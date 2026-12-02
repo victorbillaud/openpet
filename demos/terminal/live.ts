@@ -21,6 +21,8 @@ const runtime = createRuntime({
   creature,
   seed,
   renderers: [createTextFaceRenderer(host.write)],
+  onRendererError: (error) =>
+    host.write(`The text face failed and was detached: ${error}`),
 })
 const { stop } = host.run(runtime)
 if (values.seconds) setTimeout(stop, Number(values.seconds) * 1000).unref()

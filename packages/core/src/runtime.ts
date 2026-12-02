@@ -20,14 +20,24 @@ export interface Runtime {
   advance(now: number): void
 }
 
-/** @experimental Owns engine time and dispatches every frame to every renderer. */
+/**
+ * @experimental Owns engine time and dispatches every frame to every renderer.
+ * A renderer that throws is detached and reported once to `onRendererError`,
+ * after the frame has reached every other renderer. The other renderers and
+ * the engine keep running.
+ */
 export function createRuntime(options: {
   readonly creature: Creature
   readonly seed: number
   readonly tickHz?: number
   readonly renderers: readonly Renderer[]
+  readonly onRendererError?: (error: unknown, renderer: Renderer) => void
 }): Runtime {
-  const { creature, renderers, tickHz = defaultTickHz } = options
+  const { creature, onRendererError, tickHz = defaultTickHz } = options
+  if (new Set(options.renderers).size !== options.renderers.length) {
+    throw new Error("A renderer is attached twice.")
+  }
+  let renderers = options.renderers
   const longGap = msToTicks(longGapMs, tickHz)
   let state = createState(creature, { seed: options.seed, tickHz })
   let origin: number | undefined
@@ -44,7 +54,21 @@ export function createRuntime(options: {
       while (state.tick <= elapsed - skipped) {
         const next = step(creature, state)
         state = next.state
-        for (const renderer of renderers) renderer.render(next.frame)
+        const failures: [Renderer, unknown][] = []
+        for (const renderer of renderers) {
+          try {
+            renderer.render(next.frame)
+          } catch (error) {
+            failures.push([renderer, error])
+          }
+        }
+        if (failures.length === 0) continue
+        renderers = renderers.filter(
+          (attached) => !failures.some(([failed]) => failed === attached)
+        )
+        for (const [renderer, error] of failures) {
+          onRendererError?.(error, renderer)
+        }
       }
     },
   }
