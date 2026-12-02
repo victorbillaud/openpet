@@ -4,7 +4,6 @@ import {
   nextRandom,
   randomInt,
   step,
-  streamSeed,
   type Behavior,
   type Creature,
 } from "../src/index.ts"
@@ -29,15 +28,19 @@ const counter: Behavior<{ seed: number; count: number }> = {
   }),
 }
 
-const noise: Behavior<{ seed: number }> = {
-  name: "noise",
-  channels: { "body.noise": { range: [0, 1] } },
-  init: (seed) => ({ seed }),
-  step: (state) => {
-    const { value, seed } = nextRandom(state.seed)
-    return { state: { seed }, values: { "body.noise": value } }
-  },
+function noiseNamed(name: string): Behavior<{ seed: number }> {
+  return {
+    name,
+    channels: { [`body.${name}`]: { range: [0, 1] } },
+    init: (seed) => ({ seed }),
+    step: (state) => {
+      const { value, seed } = nextRandom(state.seed)
+      return { state: { seed }, values: { [`body.${name}`]: value } }
+    },
+  }
 }
+
+const noise = noiseNamed("noise")
 
 function run(creature: Creature, seed: number, ticks: number) {
   let state = createState(creature, { seed, tickHz: 60 })
@@ -76,11 +79,6 @@ describe("seeded randomness", () => {
     }
     expect([...seen].sort()).toEqual([3, 4, 5, 6])
   })
-
-  test("each behavior gets its own stream", () => {
-    expect(streamSeed(7, "blink")).not.toBe(streamSeed(7, "breathing"))
-    expect(streamSeed(7, "blink")).not.toBe(streamSeed(8, "blink"))
-  })
 })
 
 describe("the engine step", () => {
@@ -99,6 +97,19 @@ describe("the engine step", () => {
     expect(run({ behaviors: [counter, noise] }, 9, 50)).toEqual(
       run({ behaviors: [noise, counter] }, 9, 50)
     )
+  })
+
+  test("adding a behavior never shifts another behavior's draws", () => {
+    const channel = (creature: Creature) =>
+      run(creature, 9, 50).map((frame) => frame.channels["body.noise"])
+    expect(channel({ behaviors: [noiseNamed("other"), noise] })).toEqual(
+      channel({ behaviors: [noise] })
+    )
+  })
+
+  test("two behaviors of one kind draw different values", () => {
+    const [frame] = run({ behaviors: [noiseNamed("a"), noiseNamed("b")] }, 9, 1)
+    expect(frame!.channels["body.a"]).not.toBe(frame!.channels["body.b"])
   })
 
   test("a step leaves its input state untouched", () => {
