@@ -161,6 +161,37 @@ describe("the engine step", () => {
     ).toThrow(/seed/)
   })
 
+  test("each behavior finds its own state whatever the behavior order", () => {
+    const from = (name: string, start: number): Behavior<number> => ({
+      name,
+      channels: { [`body.${name}`]: { range: [0, Infinity] } },
+      init: () => start,
+      step: (count) => ({
+        state: count + 1,
+        values: { [`body.${name}`]: count },
+      }),
+    })
+    const [low, high] = [from("low", 0), from("high", 100)]
+    const state = createState(
+      { behaviors: [low, high] },
+      { seed: 1, tickHz: 60 }
+    )
+    const { frame } = step({ behaviors: [high, low] }, state)
+    expect(frame.channels).toEqual({ "body.high": 100, "body.low": 0 })
+  })
+
+  test("a creature with two behaviors of one name is rejected on resume", () => {
+    const state = createState({ behaviors: [counter] }, { seed: 1, tickHz: 60 })
+    expect(() => step({ behaviors: [counter, counter] }, state)).toThrow(
+      /counter/
+    )
+  })
+
+  test("a state with no entry for a behavior is rejected", () => {
+    const state = createState({ behaviors: [counter] }, { seed: 1, tickHz: 60 })
+    expect(() => step({ behaviors: [counter, noise] }, state)).toThrow(/noise/)
+  })
+
   test("a step leaves its input state untouched", () => {
     const creature = { behaviors: [counter, noise] }
     const state = createState(creature, { seed: 3, tickHz: 60 })

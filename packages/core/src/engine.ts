@@ -28,7 +28,8 @@ export interface Creature {
 export interface EngineState {
   readonly tick: number
   readonly tickHz: number
-  readonly behaviors: readonly unknown[]
+  /** Each behavior's state, keyed by its name like its random stream. */
+  readonly behaviors: Readonly<Record<string, unknown>>
 }
 
 /** @experimental Provisional: the tick rate isn't settled. */
@@ -66,8 +67,11 @@ export function createState(
   return {
     tick: 0,
     tickHz: options.tickHz,
-    behaviors: creature.behaviors.map((behavior) =>
-      behavior.init(streamSeed(options.seed, behavior.name), options.tickHz)
+    behaviors: Object.fromEntries(
+      creature.behaviors.map((behavior) => [
+        behavior.name,
+        behavior.init(streamSeed(options.seed, behavior.name), options.tickHz),
+      ])
     ),
   }
 }
@@ -82,8 +86,16 @@ export function step(
   state: EngineState
 ): { state: EngineState; frame: Frame } {
   const values: [string, number][] = []
-  const behaviors = creature.behaviors.map((behavior, i) => {
-    const next = behavior.step(state.behaviors[i], state.tickHz)
+  const names = new Set<string>()
+  const states = creature.behaviors.map((behavior) => {
+    if (names.has(behavior.name)) {
+      throw new Error(`Two behaviors are named ${behavior.name}.`)
+    }
+    names.add(behavior.name)
+    if (!Object.hasOwn(state.behaviors, behavior.name)) {
+      throw new Error(`The state has no entry for ${behavior.name}.`)
+    }
+    const next = behavior.step(state.behaviors[behavior.name], state.tickHz)
     for (const channel of Object.keys(next.values)) {
       if (!Object.hasOwn(behavior.channels, channel)) {
         throw new Error(
@@ -98,11 +110,15 @@ export function step(
       }
       values.push([channel, value as number])
     }
-    return next.state
+    return [behavior.name, next.state] as const
   })
   values.sort(([a], [b]) => (a < b ? -1 : 1))
   return {
-    state: { ...state, tick: state.tick + 1, behaviors },
+    state: {
+      ...state,
+      tick: state.tick + 1,
+      behaviors: Object.fromEntries(states),
+    },
     frame: Object.freeze({
       tick: state.tick,
       channels: Object.freeze(Object.fromEntries(values)),
