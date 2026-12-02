@@ -255,6 +255,17 @@ const mutations = [
     ],
     projects: ["determinism"],
   },
+  {
+    name: "a renderer can widen the breath's range",
+    edits: [
+      [
+        "packages/contract/src/index.ts",
+        "range: Object.freeze([0, 2] as const),",
+        "range: [0, 2] as const,",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 /** @type {Map<string, string>} */
