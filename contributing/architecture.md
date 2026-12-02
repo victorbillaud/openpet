@@ -105,7 +105,7 @@ Success and failure come from observed events, such as exit codes and test resul
 ## Frames and events
 
 - **Exists:** a **frame** holds every channel's value at one tick. The runtime gives every frame to every renderer, each frame of a catch-up included, and each renderer decides on its own clock what to draw. The text-face renderer writes each frame it gets.
-- **Exists:** the canvas renderer keeps the frames it receives and plays them with a **playhead**. The playhead interpolates between two consecutive frames by each channel's interpolation and trails the newest frame by up to a tick. After a stall it plays the backlog at 2×, moving at most two ticks per drawn frame, until it catches up, so a blink inside the stall is still drawn.
+- **Exists:** the canvas renderer keeps the frames it receives and plays them with a **playhead**. The playhead interpolates between two consecutive frames by each channel's interpolation, moves at the display's pace and trails the newest frame by up to two ticks. A stall stops the drawing too, so the first draw after one moves only as far as the draw before. The playhead then plays the backlog at 2× until it is a tick behind again, so a blink inside the stall is still drawn.
 - **Exists:** a renderer may declare its **capabilities**, the channels it draws, and it ignores every other channel. A renderer that declares none says nothing about what it shows, like the recorder, which keeps every channel. Nothing reads capabilities yet.
 - **Planned:** an **event** happens at a precise moment, such as a syllable or a startle. Events are ordered and never dropped. Events that must line up across renderers carry a presentation time and an id, so they can be cancelled until presented.
 
@@ -189,7 +189,7 @@ Nobody has decided these. Don't pick one in passing. Settle it in code with a ma
 - **Lifecycle port.** The list of events and their payloads, which observed events count as success or failure, and whether subagents drive the same creature.
 - **Presence.** How the engine learns that the user is present, and from which input.
 - **Babble.** Whether a babble is drawn from its text or fresh from the seed.
-- **Renderer timing.** For the events slice: how the canvas renderer's playhead, which trails engine time after a stall, lines up with presentation time.
+- **Renderer timing.** For the events slice: how the canvas renderer's playhead, which trails engine time by up to two ticks and by more after a stall, lines up with presentation time.
 - **Runtime.** Whether any part of the runtime needs an exception to the purity rules. Today it has none, and gets its clock and scheduler from the host adapter.
 - **Testing kit.** The recorder's input log and plot formats, the report a renderer gives for fidelity, the standard scenarios, and whether conformance tests replay whole recorded sessions, and from which corpus.
 - **Promotion.** Who reviews a community behavior's preview clips, what passes, and what counts as two different implementations under the lock rule.

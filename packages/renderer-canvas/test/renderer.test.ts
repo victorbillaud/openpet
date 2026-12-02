@@ -60,16 +60,16 @@ describe("the canvas renderer", () => {
     expect(values!["face.mouthOpenness"]).toBeCloseTo(0, 9)
   })
 
-  test("interpolates between the last two frames on its own clock", () => {
+  test("interpolates between two consecutive frames on its own clock", () => {
     const { renderer, display, drawn } = setup()
     renderer.render({ tick: 0, channels: { "face.eyeOpenness": 1 } })
-    display()
     renderer.render({ tick: 1, channels: { "face.eyeOpenness": 0 } })
+    display()
     display(tickMs / 4)
     display(tickMs / 4)
     display(tickMs / 2)
     const eyes = drawn().map((values) => values["face.eyeOpenness"])
-    expect(eyes[0]).toBe(1)
+    expect(eyes[0]).toBeCloseTo(1, 9)
     expect(eyes[1]).toBeCloseTo(0.75, 9)
     expect(eyes[2]).toBeCloseTo(0.5, 9)
     expect(eyes[3]).toBeCloseTo(0, 9)
@@ -90,7 +90,7 @@ describe("the canvas renderer", () => {
     expect(plain.drawn()[0]!["face.eyeOpenness"]).toBe(1)
   })
 
-  test("trails the newest frame by at most a tick while frames arrive steadily", () => {
+  test("trails the newest frame by at most two ticks while frames arrive unevenly", () => {
     const { renderer, display, drawn } = setup()
     const newest: number[] = []
     let tick = 0
@@ -103,9 +103,30 @@ describe("the canvas renderer", () => {
     drawn().forEach((values, i) => {
       const lag = newest[i]! - positionOf(values)
       expect(lag).toBeGreaterThanOrEqual(0)
-      expect(lag).toBeLessThanOrEqual(1)
+      expect(lag).toBeLessThanOrEqual(2)
     })
   })
+
+  test.each([30, 60, 144])(
+    "moves at the display's pace at %i Hz, never holding or rushing",
+    (displayHz) => {
+      const { renderer, display, drawn } = setup()
+      const strides: number[] = []
+      let time = 0
+      let tick = 0
+      for (let refresh = 0; refresh < 600; refresh++) {
+        const ms = 1000 / displayHz + ((refresh % 5) - 2) * 0.05
+        time += ms
+        while (tick * tickMs <= time) renderer.render(ramp(tick++))
+        display(ms)
+        strides.push(ms / tickMs)
+      }
+      const positions = drawn().map(positionOf)
+      positions.slice(10).forEach((position, i) => {
+        expect(position - positions[i + 9]!).toBeCloseTo(strides[i + 10]!, 5)
+      })
+    }
+  )
 
   test("after a stall, plays every missed frame at twice the speed, then keeps up", () => {
     const { renderer, display, drawn } = setup()
@@ -127,10 +148,27 @@ describe("the canvas renderer", () => {
     const strides = positions.slice(1).map((p, i) => p - positions[i]!)
     expect(Math.max(...strides)).toBeLessThanOrEqual(2 + 1e-9)
     expect(strides.slice(0, 25).every((s) => Math.abs(s - 2) < 1e-9)).toBe(true)
-    const caughtUp = positions.findIndex((p, i) => p >= 89 + i - 1)
+    const caughtUp = positions.findIndex((p, i) => p >= 88 + i - 1)
     expect(caughtUp).toBeGreaterThan(25)
     expect(caughtUp).toBeLessThanOrEqual(32)
-    expect(positions.at(-1)).toBe(tick - 1)
+    expect(positions.at(-1)).toBe(tick - 2)
+  })
+
+  test("follows a display that slows to a third of its rate within a few frames", () => {
+    const { renderer, display, drawn } = setup()
+    let tick = 0
+    for (let i = 0; i < 60; i++) {
+      renderer.render(ramp(tick++))
+      display()
+    }
+    for (let i = 0; i < 60; i++) {
+      for (let k = 0; k < 3; k++) renderer.render(ramp(tick++))
+      display(3 * tickMs)
+    }
+    const positions = drawn().slice(-40).map(positionOf)
+    positions.slice(1).forEach((position, i) => {
+      expect(position - positions[i]!).toBeCloseTo(3, 9)
+    })
   })
 
   test("never trails by more than two seconds", () => {

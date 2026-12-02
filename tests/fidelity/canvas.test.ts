@@ -13,42 +13,68 @@ import {
 const tickHz = 60
 const tickMs = 1000 / tickHz
 const creature = { behaviors: [breathing(), blink(), sigh(), yawn()] }
+const faceChannels = [
+  "face.breath",
+  "face.eyeOpenness",
+  "face.mouthOpenness",
+] as const
 
 /**
- * Runs the creature on a display that refreshes at the tick rate: each
- * refresh advances the runtime, then draws. No refresh happens during a stall.
- * Gives each drawn face with the time it was drawn.
+ * Runs the creature on a display that refreshes at `displayHz`, a little
+ * unevenly: each refresh advances the runtime, then draws. No refresh happens
+ * during a stall. A second canvas gets a breath that rises with the tick, so
+ * its drawn breath tells where the playhead is. Gives each drawn face with the
+ * time it was drawn and the playhead's position.
  */
 function show(
   seed: number,
   seconds: number,
+  displayHz: number,
   stall?: { readonly from: number; readonly ms: number }
 ) {
   let time = 0
   let pending: (() => void)[] = []
-  const { context, calls } = fakeContext()
-  const renderer = createCanvasRenderer({
-    context,
+  const face = fakeContext()
+  const ruler = fakeContext()
+  const clock = {
     tickHz,
     now: () => time,
-    requestFrame: (draw) => pending.push(draw),
+    requestFrame: (draw: () => void) => pending.push(draw),
+  }
+  const canvas = createCanvasRenderer({ context: face.context, ...clock })
+  const playhead = createCanvasRenderer({ context: ruler.context, ...clock })
+  const runtime = createRuntime({
+    creature,
+    seed,
+    renderers: [
+      canvas,
+      {
+        render: (frame) =>
+          playhead.render({
+            tick: frame.tick,
+            channels: { "face.breath": frame.tick / 1e5 },
+          }),
+      },
+    ],
   })
-  const runtime = createRuntime({ creature, seed, renderers: [renderer] })
   const times: number[] = []
-  for (let refresh = 0; refresh * tickMs <= seconds * 1000; refresh++) {
-    time = refresh * tickMs
+  const refreshMs = 1000 / displayHz
+  for (let refresh = 0; refresh * refreshMs <= seconds * 1000; refresh++) {
+    time = refresh * refreshMs + (refresh % 5) * 0.05
     if (stall && time > stall.from && time < stall.from + stall.ms) continue
     runtime.advance(time)
     const due = pending
     pending = []
-    for (const draw of due) {
-      draw()
-      times.push(time)
-    }
+    for (const draw of due) draw()
+    if (due.length > 0) times.push(time)
   }
-  return drawings(calls).map((face, i) => ({
+  const positions = drawings(ruler.calls).map(
+    (drawn) => valuesOf(drawn)["face.breath"] * 1e5
+  )
+  return drawings(face.calls).map((drawn, i) => ({
     time: times[i]!,
-    ...valuesOf(face),
+    position: positions[i]!,
+    ...valuesOf(drawn),
   }))
 }
 
@@ -64,50 +90,72 @@ function runsWhere<T>(items: readonly T[], hit: (item: T) => boolean) {
 
 const eyesOf = (frame: Frame) => frame.channels["face.eyeOpenness"]!
 
-describe.each([1, 2, 3])(
-  "the canvas face over ten minutes, seed %i",
-  (seed) => {
-    const { frames } = record(creature, { seed, seconds: 600, tickHz })
-    const shown = show(seed, 600).slice(0, frames.length)
+describe.each([
+  [30, 1],
+  [60, 1],
+  [60, 2],
+  [60, 3],
+  [144, 1],
+])("the canvas face over ten minutes at %i Hz, seed %i", (displayHz, seed) => {
+  const { frames } = record(creature, { seed, seconds: 600, tickHz })
+  const shown = show(seed, 600, displayHz).filter(
+    ({ position }) => position > 0 && position < frames.length - 1
+  )
+
+  test("draws each sent value at the playhead, interpolated and nothing else", () => {
+    for (const drawn of shown) {
+      const from = Math.floor(drawn.position)
+      const t = drawn.position - from
+      for (const channel of faceChannels) {
+        const a = frames[from]!.channels[channel]!
+        const b = frames[from + 1]!.channels[channel]!
+        expect(drawn[channel]).toBeCloseTo(a * (1 - t) + b * t, 4)
+      }
+    }
+  })
+
+  test("moves the playhead at the display's pace, never holding or rushing", () => {
+    for (let i = 1; i < shown.length; i++) {
+      const stride = shown[i]!.position - shown[i - 1]!.position
+      const elapsed = (shown[i]!.time - shown[i - 1]!.time) / tickMs
+      expect(stride).toBeCloseTo(elapsed, 3)
+    }
+  })
+
+  test("draws every time the eyes shut", () => {
     const shut = (eyes: number) => eyes < 0.3
+    const sent = runsWhere(frames.map(eyesOf), shut)
+    const drawn = runsWhere(
+      shown.map((values) => values["face.eyeOpenness"]),
+      shut
+    )
+    expect(sent.length).toBeGreaterThan(100)
+    expect(drawn).toHaveLength(sent.length)
+  })
 
-    test("draws every time the eyes shut, and nothing more", () => {
-      const sent = runsWhere(frames.map(eyesOf), shut)
-      const drawn = runsWhere(
-        shown.map((values) => values["face.eyeOpenness"]),
-        shut
+  test("draws every yawn with the mouth wide", () => {
+    const yawns = runsWhere(
+      frames,
+      (frame) => frame.channels["face.mouthOpenness"]! > 0
+    )
+    expect(yawns.length).toBeGreaterThan(0)
+    for (const run of yawns) {
+      const widest = Math.max(
+        ...shown
+          .filter(({ position }) => run.includes(Math.round(position)))
+          .map((values) => values["face.mouthOpenness"])
       )
-      expect(sent.length).toBeGreaterThan(100)
-      expect(drawn).toHaveLength(sent.length)
-    })
+      expect(widest).toBeGreaterThan(0.99)
+    }
+  })
+})
 
-    test("draws every blink fully closed", () => {
-      const closed = frames.flatMap((frame, tick) =>
-        eyesOf(frame) === 0 ? [tick] : []
-      )
-      const eyes = shown.map((values) => values["face.eyeOpenness"])
-      for (const tick of closed) {
-        expect(Math.min(...eyes.slice(tick - 1, tick + 2))).toBeCloseTo(0, 9)
-      }
-    })
-
-    test("draws every yawn with the mouth wide", () => {
-      const yawns = runsWhere(
-        frames,
-        (frame) => frame.channels["face.mouthOpenness"]! > 0
-      )
-      expect(yawns.length).toBeGreaterThan(0)
-      for (const run of yawns) {
-        const widest = Math.max(
-          ...run.map((tick) => shown[tick]?.["face.mouthOpenness"] ?? 0)
-        )
-        expect(widest).toBeGreaterThan(0.99)
-      }
-    })
-  }
-)
-
-describe.each([1, 2, 3])("a stall over a whole blink, seed %i", (seed) => {
+describe.each([
+  [60, 1],
+  [60, 2],
+  [60, 3],
+  [144, 1],
+])("a stall over a whole blink at %i Hz, seed %i", (displayHz, seed) => {
   const { frames } = record(creature, { seed, seconds: 30, tickHz })
   const closedTicks = frames.flatMap((frame, tick) =>
     eyesOf(frame) === 0 ? [tick] : []
@@ -116,9 +164,8 @@ describe.each([1, 2, 3])("a stall over a whole blink, seed %i", (seed) => {
   const closed = closedTicks.find(
     (tick, i) => (closedTicks[i + 1] ?? Infinity) - tick > tickHz
   )!
-  const start = closed - 12
-  const stall = { from: start * tickMs, ms: 400 }
-  const shown = show(seed, 30, stall)
+  const stall = { from: (closed - 12) * tickMs, ms: 400 }
+  const shown = show(seed, 30, displayHz, stall)
 
   test("the stall spans the whole blink", () => {
     const blink = runsWhere(frames.map(eyesOf), (eyes) => eyes < 1).find(
@@ -139,20 +186,31 @@ describe.each([1, 2, 3])("a stall over a whole blink, seed %i", (seed) => {
     const eyes = after.map((values) => values["face.eyeOpenness"])
     expect(Math.min(...eyes)).toBeLessThanOrEqual(nearest)
   })
+})
 
-  test("catches up with the engine within the stall's length", () => {
-    const caughtUp = shown.filter(
-      ({ time }) => time >= stall.from + 2 * stall.ms + 100
-    )
+describe.each([30, 60, 144])("a stall at %i Hz", (displayHz) => {
+  const stall = { from: 5000, ms: 400 }
+  const shown = show(1, 10, displayHz, stall)
+
+  test("plays the backlog, then trails by at most two ticks again within the stall's length", () => {
+    const end = stall.from + stall.ms
+    const lagOf = ({ time, position }: (typeof shown)[number]) =>
+      time / tickMs - position
+    const replay = shown.filter(({ time }) => time >= end && time < end + 100)
+    expect(Math.max(...replay.map(lagOf))).toBeGreaterThan(10)
+    const caughtUp = shown.filter(({ time }) => time >= end + stall.ms)
     expect(caughtUp.length).toBeGreaterThan(0)
-    for (const drawn of caughtUp) {
-      const sent = frames[Math.round(drawn.time / tickMs)]!.channels
-      for (const channel of Object.keys(sent)) {
-        expect(drawn[channel as keyof typeof drawn]).toBeCloseTo(
-          sent[channel]!,
-          6
-        )
-      }
+    for (const drawn of caughtUp) expect(lagOf(drawn)).toBeLessThanOrEqual(2.01)
+  })
+
+  test("moves at the display's pace again once it has caught up", () => {
+    const caughtUp = shown.filter(
+      ({ time }) => time >= stall.from + 2 * stall.ms
+    )
+    for (let i = 1; i < caughtUp.length; i++) {
+      const stride = caughtUp[i]!.position - caughtUp[i - 1]!.position
+      const elapsed = (caughtUp[i]!.time - caughtUp[i - 1]!.time) / tickMs
+      expect(stride).toBeCloseTo(elapsed, 3)
     }
   })
 })

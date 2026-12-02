@@ -128,8 +128,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "position + Math.min(elapsed * speed, maxTicksPerDraw)",
-        "newest",
+        "position + step * (catchingUp ? catchUpSpeed : 1),",
+        "newest,",
       ],
     ],
     projects: ["unit", "fidelity"],
@@ -139,22 +139,82 @@ const mutations = [
     edits: [
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "const speed = newest - position > 1 ? catchUpSpeed : 1",
-        "const speed = 1",
+        "step * (catchingUp ? catchUpSpeed : 1)",
+        "step",
       ],
     ],
-    projects: ["unit"],
+    projects: ["unit", "fidelity"],
   },
   {
     name: "the canvas moves as far as its clock says after a stall",
     edits: [
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "Math.min(elapsed * speed, maxTicksPerDraw)",
-        "elapsed * speed",
+        "const step = stalled ? interval : elapsed",
+        "const step = elapsed",
       ],
     ],
     projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the canvas counts every draw of a slower display as a stall",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "interval = stalled ? 2 * interval : elapsed",
+        "interval = stalled ? interval : elapsed",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas playhead starts on the newest frame",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "if (drawnAt === undefined) position = newest - 1",
+        "if (drawnAt === undefined) position = newest",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the canvas catches up as soon as it trails by more than a tick",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "newest - position - step > catchUpFrom",
+        "newest - position > 1",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the canvas never stops catching up",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "if (newest - position <= 1) catchingUp = false",
+        "",
+      ],
+    ],
+    projects: ["fidelity"],
+  },
+  {
+    name: "the canvas eases the breath toward each new value",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "let catchingUp = false",
+        "let catchingUp = false\n  let eased = 0",
+      ],
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "drawFace(context, values)",
+        'drawFace(context, { ...values, "face.breath": (eased += (values["face.breath"] - eased) * 0.15) })',
+      ],
+    ],
+    projects: ["fidelity"],
   },
   {
     name: "a canvas that failed to draw is never detached",

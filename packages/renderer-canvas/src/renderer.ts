@@ -11,11 +11,11 @@ import { interpolate } from "./interpolate.ts"
 const catchUpSpeed = 2
 
 /**
- * Provisional, no source. A stall also stalls the drawing, so the first draw
- * after one sees a long time pass. Moving at most two ticks per drawn frame
- * keeps every frame of the backlog within one tick of a drawn position.
+ * Provisional, no source: the backlog, in ticks, past which it catches up. It
+ * stops once the backlog is back to a tick. Steady playback trails by up to
+ * two ticks, since the playhead can't know where in a tick it started.
  */
-const maxTicksPerDraw = 2
+const catchUpFrom = 3
 
 /** Provisional: the runtime's long gap, itself provisional. */
 const maxLagMs = 2000
@@ -32,10 +32,11 @@ const channels = Object.keys(faceProfile.channels) as FaceChannel[]
  * @experimental Draws the face profile on a 2D canvas, on its own clock, and
  * ignores every other channel. It keeps the frames it receives and plays them
  * with a playhead, interpolating between two consecutive frames by each
- * channel's interpolation. The playhead trails the newest frame by up to a
- * tick, and plays any backlog at twice the speed until it catches up. A draw
- * that throws stops the drawing and is thrown again from the next `render`,
- * so the runtime detaches the renderer.
+ * channel's interpolation. The playhead moves at the display's pace and
+ * trails the newest frame by up to two ticks. It plays a longer backlog at
+ * twice the speed until it is a tick behind again. A draw that throws stops
+ * the drawing and is thrown again from the next `render`, so the runtime
+ * detaches the renderer.
  */
 export function createCanvasRenderer(options: {
   readonly context: FaceContext
@@ -53,6 +54,8 @@ export function createCanvasRenderer(options: {
   let frames: Frame[] = []
   let position = 0
   let drawnAt: number | undefined
+  let interval = 0
+  let catchingUp = false
   let failure: { readonly error: unknown } | undefined
   let drawing = false
   let stopped = false
@@ -63,14 +66,21 @@ export function createCanvasRenderer(options: {
       const time = now()
       const elapsed =
         drawnAt === undefined ? 0 : ((time - drawnAt) * tickHz) / 1000
-      drawnAt = time
+      // A stall stalls the drawing too. The draw after one moves only as far
+      // as the draw before, so the backlog is played rather than skipped.
+      const stalled = interval > 0 && elapsed > 2 * interval
+      const step = stalled ? interval : elapsed
+      interval = stalled ? 2 * interval : elapsed
       const newest = frames.at(-1)!.tick
-      const speed = newest - position > 1 ? catchUpSpeed : 1
+      if (drawnAt === undefined) position = newest - 1
+      drawnAt = time
+      if (newest - position - step > catchUpFrom) catchingUp = true
       position = Math.min(
-        newest,
-        position + Math.min(elapsed * speed, maxTicksPerDraw)
+        position + step * (catchingUp ? catchUpSpeed : 1),
+        catchingUp ? newest - 1 : newest
       )
-      const from = Math.floor(position)
+      if (newest - position <= 1) catchingUp = false
+      const from = Math.max(Math.floor(position), frames[0]!.tick)
       frames = frames.slice(from - frames[0]!.tick)
       const [a, b = a] = frames as [Frame, Frame?]
       const values = Object.fromEntries(
@@ -80,7 +90,12 @@ export function createCanvasRenderer(options: {
           const { interpolation } = faceProfile.channels[channel]
           return [
             channel,
-            interpolate(interpolation, start, end, position - from),
+            interpolate(
+              interpolation,
+              start,
+              end,
+              Math.max(0, position - from)
+            ),
           ]
         })
       ) as FaceValues
@@ -98,7 +113,8 @@ export function createCanvasRenderer(options: {
       if (failure) throw failure.error
       if (frames.length === 0 || frame.tick - position > maxLag) {
         frames = []
-        position = frame.tick
+        position = frame.tick - 1
+        catchingUp = false
       }
       frames.push(frame)
       if (drawing) return
