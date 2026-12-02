@@ -36,5 +36,6 @@ describe("the web host", () => {
     }
     const recorded = record(creature, { seed: 7, seconds }).frames
     expect(frames.slice(0, recorded.length)).toEqual(recorded)
+    expect(frames).toHaveLength(Math.floor((clock * 60) / 1000) + 1)
   })
 })

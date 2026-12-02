@@ -288,6 +288,17 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "the web host's clock runs twice as fast",
+    edits: [
+      [
+        "packages/host-web/src/index.ts",
+        "runtime.advance(now())",
+        "runtime.advance(now() * 2)",
+      ],
+    ],
+    projects: ["determinism"],
+  },
 ]
 
 /** @type {Map<string, string>} */
