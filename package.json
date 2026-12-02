@@ -8,7 +8,8 @@
     "format": "prettier --check . --log-level warn",
     "format:write": "prettier --write . --log-level warn",
     "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:deps": "node scripts/check-deps.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
