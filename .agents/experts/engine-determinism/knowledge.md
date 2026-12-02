@@ -1,0 +1,58 @@
+# Engine determinism: knowledge
+
+Part 1 is what holds for any deterministic simulation in JavaScript. Part 2 is how it applies to openpet. Part 3 is the checklist a review walks. When the engine's code changes, update part 2.
+
+## 1. Deterministic simulation
+
+### Fixed step
+
+- A fixed-step loop advances the simulation by a constant step, whatever the display rate. The host's variable frame time goes into an accumulator, and the loop takes as many whole steps as the accumulator holds.
+- Rendering interpolates between the last two states by the leftover fraction. That's why a frame can be skipped and still look smooth.
+- A loop that tries to catch up after a long stall can spiral: each catch-up step makes the next frame later. The usual guard is a cap on steps per frame. openpet goes further: long gaps are not simulated at all.
+
+### Sources of nondeterminism in JavaScript
+
+- **Clocks.** `Date.now()`, `performance.now()` and timer callbacks differ between runs.
+- **Unseeded randomness.** `Math.random()` can't be seeded or replayed.
+- **Floating point.** Basic arithmetic (`+ - * /`, `Math.sqrt`) is exactly rounded under IEEE 754, so it gives the same bits everywhere for the same order of operations. `Math.sin`, `cos`, `exp`, `log`, `pow` and friends are "implementation-approximated" in the ECMAScript spec, and can differ in the last bits between V8, JavaScriptCore and Hermes. Over many steps those bits can grow into visible drift, which matters for "the same timeline on every host".
+- **Order.** Reordering a sum changes its bits. Object keys iterate in insertion order, except integer-like keys, which come first in ascending order. `Map` and `Set` iterate in insertion order. `Array.prototype.sort` is stable, but an inconsistent comparator gives engine-dependent results.
+- **Shared mutable state.** A module variable or a shared object mutated by one step and read by the next makes the result depend on history outside the state.
+- **Asynchrony.** Promise and microtask timing depends on what else the host is doing.
+
+### Seeded randomness
+
+- A seeded generator is a pure function from a state to a value and the next state. Its state must live in the simulation state so a snapshot can resume it.
+- Common families include xorshift variants, PCG and splitmix. They differ in speed, period, quality and how cheaply they split into independent streams.
+- If every consumer draws from one stream, adding or removing a consumer shifts every later draw. Splitting streams by a stable key keeps consumers independent.
+
+### Timed events
+
+- An event planned for a future time needs a stable id, so it can be cancelled until it happens.
+- Two events at the same time need a deterministic tiebreak, such as the order they were planned.
+- Planning a constant horizon ahead gives downstream consumers time to compensate their latency. The horizon must not depend on who is listening, or the timeline changes with the listeners.
+
+### Replay
+
+- An input log records every input with the tick it applied at. Replaying the log from the same seed reproduces the timeline.
+- Inputs that arrive between ticks apply at a tick boundary. Applying them mid-step makes replay depend on wall-clock arrival.
+- A timeline snapshot (every frame and event over a run) is the strongest determinism test: run twice, diff, then compare against the stored snapshot.
+
+## 2. In openpet
+
+- **Where.** The engine, affect, mixer and runtime live in `packages/core`. The contract in `packages/contract`. The recorder and conformance tests in `packages/testing`. Nothing is implemented yet.
+- **Invariants you own:** 1 (deterministic engine), 2 (the engine owns time), 3 (data flows one way), 6 (behavior order never matters), 7 (long gaps are not simulated) and 9 (failures stay local) in [architecture.md](../../../contributing/architecture.md#invariants).
+- **Time.** The host adapter gives one monotonic clock. Only the runtime turns it into engine time. Synced events are planned a constant horizon ahead. Startles are published at once, unplanned. Planned events are cancelled when the user interrupts or the answer stops.
+- **Purity.** ESLint bans clocks, `Math.random`, timers, I/O, asynchrony and module-level `let`/`var` in contract, core and behaviors ([code.md](../../../contributing/code.md#purity)). Lint can't see a shared object mutated across steps, or a transcendental function drifting between engines. Determinism tests catch those.
+- **Not settled:** tick rate, horizon, the generator and how behaviors draw from it, the input log format. See [Not settled yet](../../../contributing/architecture.md#not-settled-yet). Point out the trade-offs, but don't pick.
+
+## 3. Review checklist
+
+1. Does any code in contract, core or behaviors read a clock, a global or anything outside its arguments?
+2. Does every random draw come from the seed in the state, and does the step return the advanced seed?
+3. Does any result depend on the order behaviors run, or on iteration order that isn't guaranteed?
+4. Does anything depend on which renderers are attached?
+5. Can every planned event be cancelled by id, and do events at the same time have a stable order?
+6. Do inputs apply at tick boundaries, and are they recorded so replay reproduces them?
+7. After a long gap, does the creature wake up instead of catching up?
+8. Does a failing renderer get detached without touching engine state?
+9. Is there a test that replays the same inputs twice and compares timelines?
