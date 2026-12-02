@@ -60,7 +60,7 @@ What the creature shows comes from four layers.
 
 - **Exists:** every channel is under `body.*` and declared by each behavior that writes it. Behaviors that share a channel must agree on its range and blend mode.
 - **Planned:** standard body profiles in the contract, starting with a face. A profile names a set of channels and their metadata, so a renderer that supports the profile draws any creature that uses it. A creature adds its own channels on top, under `body.*`.
-- **Shared affect. Planned.** A minimal part of the affect, such as pleasantness and energy, is in every frame under `affect.*`, next to the body profiles and `body.*`. Any renderer can read it.
+- **Shared affect. Planned.** A minimal part of the affect, such as pleasantness and energy, is in every frame under `affect.*`, next to the body profiles and `body.*`. Any renderer can read it to shape how the creature looks and sounds, never to display it as a meter. See honesty under [principles](../AGENTS.md#principles).
 
 ## The engine step
 
