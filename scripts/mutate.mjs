@@ -189,6 +189,72 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "the web host waits for a display frame before tick zero",
+    edits: [
+      [
+        "packages/host-web/src/index.ts",
+        "frame()\n      return",
+        "pending = requestFrame(frame)\n      return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the web host reads the real clock, not its own",
+    edits: [
+      [
+        "packages/host-web/src/index.ts",
+        "runtime.advance(now())",
+        "runtime.advance(performance.now())",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the web host's stop cancels nothing",
+    edits: [
+      [
+        "packages/host-web/src/index.ts",
+        "stop: () => cancelFrame(pending)",
+        "stop: () => {}",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the web host's stop cancels a stale frame id",
+    edits: [
+      [
+        "packages/host-web/src/index.ts",
+        "pending = requestFrame(frame)",
+        "requestFrame(frame)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the web host advances before requesting the next frame",
+    edits: [
+      [
+        "packages/host-web/src/index.ts",
+        "pending = requestFrame(frame)\n        runtime.advance(now())",
+        "runtime.advance(now())\n        pending = requestFrame(frame)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the web host passes its clock in microseconds",
+    edits: [
+      [
+        "packages/host-web/src/index.ts",
+        "runtime.advance(now())",
+        "runtime.advance(now() * 1000)",
+      ],
+    ],
+    projects: ["determinism"],
+  },
 ]
 
 /** @type {Map<string, string>} */

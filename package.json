@@ -22,6 +22,7 @@
     "@openpet/contract": "workspace:*",
     "@openpet/core": "workspace:*",
     "@openpet/host-terminal": "workspace:*",
+    "@openpet/host-web": "workspace:*",
     "@openpet/renderer-canvas": "workspace:*",
     "@openpet/renderer-text-face": "workspace:*",
     "@openpet/testing": "workspace:*",

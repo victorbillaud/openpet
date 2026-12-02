@@ -5,7 +5,7 @@
   "@openpet/contract": 155,
   "@openpet/core": 2106,
   "@openpet/host-terminal": 237,
-  "@openpet/host-web": 20,
+  "@openpet/host-web": 181,
   "@openpet/renderer-canvas": 1123,
   "@openpet/renderer-text-face": 467,
   "@openpet/renderer-web-audio": 20,
