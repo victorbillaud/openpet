@@ -4,6 +4,7 @@
   "@openpet/bridge-ag-ui": 20,
   "@openpet/contract": 20,
   "@openpet/core": 781,
+  "@openpet/host-terminal": 237,
   "@openpet/host-web": 20,
   "@openpet/renderer-canvas": 20,
   "@openpet/renderer-text-face": 301,

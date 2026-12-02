@@ -103,6 +103,16 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
+  packages/host-terminal:
+    dependencies:
+      '@openpet/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
   packages/host-web:
     dependencies:
       '@openpet/contract':

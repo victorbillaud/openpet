@@ -1,0 +1,21 @@
+{
+  "name": "@openpet/host-terminal",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The openpet host adapter for terminal apps.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@openpet/core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}
