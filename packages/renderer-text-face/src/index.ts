@@ -8,20 +8,23 @@ const eyes = [
 ] as const
 
 /**
- * @experimental Provisional band edges. Eased breath spends most of its time
- * near 0 and 1, so equal bands would hold the face still at either end.
+ * @experimental Provisional band edges, no source. Eased breath spends most of
+ * its time near 0 and 1, so equal bands would hold the face still at either
+ * end. The band above a full breath is reached only by an overlay such as a
+ * sigh.
  */
 const swells = [
-  { from: 0.85, inner: 2 },
+  { from: 1.1, inner: 3 },
+  { from: 0.6, inner: 2 },
   { from: 0.15, inner: 1 },
   { from: -Infinity, inner: 0 },
 ] as const
 
-const maxSwell = 2
+const maxSwell = 3
 
 /**
  * @experimental Draws `body.eyeOpenness` as the eyes and `body.breath` as the
- * face swelling by up to two spaces, always in the same width.
+ * face swelling by up to three spaces, always in the same width.
  */
 export function textFace(frame: Frame): string {
   const openness = frame.channels["body.eyeOpenness"] ?? 1

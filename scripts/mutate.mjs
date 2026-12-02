@@ -18,7 +18,7 @@ const mutations = [
         "values.at(-1)!",
       ],
     ],
-    projects: ["unit"],
+    projects: ["unit", "aliveness"],
   },
   {
     name: "a claim never releases",

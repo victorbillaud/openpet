@@ -3,6 +3,7 @@ import {
   blinkDefaults,
   breathing,
   breathingDefaults,
+  sigh,
 } from "@openpet/behaviors"
 import { msToTicks } from "@openpet/core"
 import { textFace } from "@openpet/renderer-text-face"
@@ -11,10 +12,14 @@ import { describe, expect, test } from "vitest"
 
 const tickHz = 60
 const shortestReadable = msToTicks(100, tickHz)
+const creature = { behaviors: [breathing(), blink(), sigh()] }
 
 const faceAt = (breath: number) =>
   textFace({ tick: 0, channels: { "body.breath": breath } })
 const maxDoubleGap = msToTicks(blinkDefaults.doubleGapMaxMs, tickHz)
+const blinkLength =
+  msToTicks(blinkDefaults.closeMs, tickHz) +
+  msToTicks(blinkDefaults.openMs, tickHz)
 
 function runsWhere<T>(items: readonly T[], hit: (item: T) => boolean) {
   const runs: number[][] = []
@@ -27,45 +32,58 @@ function runsWhere<T>(items: readonly T[], hit: (item: T) => boolean) {
 }
 
 describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
-  const { frames } = record(
-    { behaviors: [breathing(), blink()] },
-    { seed, seconds: 600, tickHz }
-  )
-  const engineBlinks = runsWhere(
-    frames,
-    (frame) => frame.channels["body.eyeOpenness"] !== 1
-  )
+  const { frames } = record(creature, { seed, seconds: 600, tickHz })
   const faces = frames.map(textFace)
+  const eyesAt = (tick: number) => frames[tick]!.channels["body.eyeOpenness"]!
   const breathAt = (tick: number) => frames[tick]!.channels["body.breath"]!
   // The recording can end a few ticks into a breath.
   const breaths = runsWhere(
     frames,
     (frame) => frame.channels["body.breath"]! > 0
   ).slice(0, -1)
-  const shownBlinks = runsWhere(faces, (face) => !face.includes("◕"))
 
-  test("shows every blink the engine sends", () => {
-    expect(shownBlinks).toHaveLength(engineBlinks.length)
+  // Only a blink reaches 0; a sigh droops the eyes.
+  const blinks = faces.flatMap((_, tick) => (eyesAt(tick) === 0 ? [tick] : []))
+  const runAround = (tick: number, runs: number[][]) =>
+    runs.find((run) => run.includes(tick))!
+  const notOpen = runsWhere(faces, (face) => !face.includes("◕"))
+  const engineRuns = runsWhere(
+    frames,
+    (frame) => frame.channels["body.eyeOpenness"]! < 1
+  )
+  const duringSigh = (tick: number) =>
+    runAround(tick, engineRuns).length >= blinkLength
+  const shownBlinks = runsWhere(faces, (face) => face.includes("-‿-"))
+
+  test("shows every blink the engine sends, including during a sigh", () => {
+    expect(blinks.some(duringSigh)).toBe(true)
+    expect(shownBlinks).toHaveLength(blinks.length)
+    for (const tick of blinks) expect(faces[tick]).toContain("-‿-")
   })
 
-  test("shows both blinks of every double blink", () => {
-    const doubles = engineBlinks.flatMap((second, i) => {
-      const first = engineBlinks[i - 1]
-      return first && second[0]! - first[0]! <= maxDoubleGap
-        ? [[first, second]]
-        : []
-    })
+  test("shows both blinks of every double blink apart", () => {
+    const doubles = blinks.filter(
+      (tick, i) => i > 0 && tick - blinks[i - 1]! <= maxDoubleGap
+    )
     expect(doubles.length).toBeGreaterThan(0)
-    const shownStarts = new Set(shownBlinks.map((run) => run[0]))
-    for (const run of doubles.flat()) {
-      expect(run.some((tick) => shownStarts.has(tick))).toBe(true)
+    const shown = new Set(blinks.map((tick) => runAround(tick, shownBlinks)))
+    expect(shown.size).toBe(blinks.length)
+  })
+
+  test("shows each blink long enough to read", () => {
+    for (const tick of blinks) {
+      expect(runAround(tick, notOpen).length).toBeGreaterThanOrEqual(
+        shortestReadable
+      )
     }
   })
 
-  test("shows each blink long enough to read, with the eyes shut", () => {
-    for (const run of shownBlinks) {
-      expect(run.length).toBeGreaterThanOrEqual(shortestReadable)
-      expect(run.some((tick) => faces[tick]!.includes("-‿-"))).toBe(true)
+  test("keeps a blink outside a sigh within the engine's blink", () => {
+    for (const tick of blinks.filter((tick) => !duringSigh(tick))) {
+      const shown = runAround(tick, notOpen)
+      const sent = runAround(tick, engineRuns)
+      expect(shown[0]).toBeGreaterThanOrEqual(sent[0]!)
+      expect(shown.at(-1)).toBeLessThanOrEqual(sent.at(-1)!)
     }
   })
 
@@ -84,11 +102,42 @@ describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
     const peaks = breaths.map((run) => faceAt(Math.max(...run.map(breathAt))))
     expect(new Set(peaks).size).toBeGreaterThan(1)
   })
-
-  test("keeps the blink within the engine's blink", () => {
-    const length =
-      msToTicks(blinkDefaults.closeMs, tickHz) +
-      msToTicks(blinkDefaults.openMs, tickHz)
-    for (const run of shownBlinks) expect(run.length).toBeLessThan(length)
-  })
 })
+
+describe.each([1, 2, 3])(
+  "sighs on the text face over an hour, seed %i",
+  (seed) => {
+    const hour = (behaviors: typeof creature.behaviors) =>
+      record({ behaviors }, { seed, seconds: 3600, tickHz }).frames
+    const frames = hour(creature.behaviors)
+    const breathAlone = hour([breathing()]).map(
+      (frame) => frame.channels["body.breath"]!
+    )
+    const breath = frames.map((frame) => frame.channels["body.breath"]!)
+    const sighs = runsWhere(
+      breath.map((value, tick) => value - breathAlone[tick]!),
+      (added) => added !== 0
+    )
+    const topSwell = faceAt(2)
+
+    test("shows every sigh with the eyes drooping, long enough to read", () => {
+      expect(sighs.length).toBeGreaterThan(0)
+      for (const run of sighs) {
+        const shown = run.filter((tick) =>
+          textFace(frames[tick]!).includes("◒")
+        )
+        expect(shown.length).toBeGreaterThanOrEqual(shortestReadable)
+      }
+    })
+
+    test("swells to the top only for a sigh, and for most sighs", () => {
+      expect(breathAlone.some((value) => faceAt(value) === topSwell)).toBe(
+        false
+      )
+      const topped = sighs.filter((run) =>
+        run.some((tick) => faceAt(breath[tick]!) === topSwell)
+      )
+      expect(topped.length).toBeGreaterThan(sighs.length / 2)
+    })
+  }
+)
