@@ -37,24 +37,12 @@ export function record(
   return { seed, tickHz, frames: frames.slice(0, ticks) }
 }
 
-/**
- * @experimental JSON Lines: a header, then one frame per line with its
- * channels sorted by name, so the bytes never depend on behavior order.
- */
+/** @experimental JSON Lines: a header, then one frame per line. */
 export function serializeTimeline(timeline: Timeline): string {
   const header = JSON.stringify({
     seed: timeline.seed,
     tickHz: timeline.tickHz,
   })
-  const lines = timeline.frames.map(({ tick, channels }) =>
-    JSON.stringify({
-      tick,
-      channels: Object.fromEntries(
-        Object.keys(channels)
-          .sort()
-          .map((name) => [name, channels[name]])
-      ),
-    })
-  )
+  const lines = timeline.frames.map((frame) => JSON.stringify(frame))
   return [header, ...lines].join("\n") + "\n"
 }
