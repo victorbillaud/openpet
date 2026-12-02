@@ -46,7 +46,7 @@ Every package is an empty typed entry point. The build order, each step demoable
 
 ## Before a pull request
 
-Run these from the root and check each exit code:
+pnpm runs every script on the Node version pinned in `package.json` (`devEngines.runtime`) and downloads it on first install, whatever Node your system has. Run these from the root and check each exit code:
 
 ```bash
 pnpm lint          # ESLint, including the purity rules
