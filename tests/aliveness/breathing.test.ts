@@ -1,0 +1,57 @@
+import { breathing, breathingDefaults } from "@openpet/behaviors"
+import { msToTicks } from "@openpet/core"
+import { record } from "@openpet/testing"
+import { describe, expect, test } from "vitest"
+
+const tickHz = 60
+const { minPeriodMs, maxPeriodMs, inhaleShare } = breathingDefaults
+const maxPeriod = msToTicks(maxPeriodMs, tickHz)
+const shortestInhale = Math.round(msToTicks(minPeriodMs, tickHz) * inhaleShare)
+
+const lowest = (values: number[]) => values.reduce((a, b) => Math.min(a, b))
+const highest = (values: number[]) => values.reduce((a, b) => Math.max(a, b))
+
+function longestStretchWithout(values: number[], hit: (v: number) => boolean) {
+  let longest = 0
+  let current = 0
+  for (const value of values) {
+    current = hit(value) ? 0 : current + 1
+    longest = Math.max(longest, current)
+  }
+  return longest
+}
+
+describe.each([1, 2, 3])("breathing over an hour, seed %i", (seed) => {
+  const breath = record(
+    { behaviors: [breathing()] },
+    { seed, seconds: 3600, tickHz }
+  ).frames.map((frame) => frame.channels["body.breath"]!)
+
+  test("stays within the channel's range", () => {
+    expect(lowest(breath)).toBeGreaterThanOrEqual(0)
+    expect(highest(breath)).toBeLessThanOrEqual(1)
+  })
+
+  test("never goes flat: every breath fills and empties", () => {
+    expect(longestStretchWithout(breath, (v) => v >= 0.95)).toBeLessThan(
+      maxPeriod
+    )
+    expect(longestStretchWithout(breath, (v) => v <= 0.05)).toBeLessThan(
+      maxPeriod
+    )
+  })
+
+  test("moves smoothly, without jumps", () => {
+    const steepestSmoothstep = 1.5
+    const largestStep = highest(
+      breath.slice(1).map((v, i) => Math.abs(v - breath[i]!))
+    )
+    expect(largestStep).toBeLessThanOrEqual(steepestSmoothstep / shortestInhale)
+  })
+
+  test("varies its period from breath to breath", () => {
+    const peaks = breath.flatMap((v, i) => (v === 1 ? [i] : []))
+    const periods = new Set(peaks.slice(1).map((p, i) => p - peaks[i]!))
+    expect(periods.size).toBeGreaterThan(10)
+  })
+})

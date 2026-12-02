@@ -15,6 +15,10 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
+    "@openpet/behaviors": "workspace:*",
+    "@openpet/contract": "workspace:*",
+    "@openpet/core": "workspace:*",
+    "@openpet/testing": "workspace:*",
     "@types/node": "^24.19.4",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
