@@ -33,6 +33,101 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@24.19.4)(vite@8.4.0(@types/node@24.19.4))
 
+  packages/agent-kit:
+    dependencies:
+      '@openpet/contract':
+        specifier: workspace:*
+        version: link:../contract
+      '@openpet/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/behaviors:
+    dependencies:
+      '@openpet/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/bridge-ag-ui:
+    dependencies:
+      '@openpet/agent-kit':
+        specifier: workspace:*
+        version: link:../agent-kit
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/contract:
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/core:
+    dependencies:
+      '@openpet/contract':
+        specifier: workspace:*
+        version: link:../contract
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/host-web:
+    dependencies:
+      '@openpet/contract':
+        specifier: workspace:*
+        version: link:../contract
+      '@openpet/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/renderer-canvas:
+    dependencies:
+      '@openpet/contract':
+        specifier: workspace:*
+        version: link:../contract
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/renderer-web-audio:
+    dependencies:
+      '@openpet/contract':
+        specifier: workspace:*
+        version: link:../contract
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/testing:
+    dependencies:
+      '@openpet/contract':
+        specifier: workspace:*
+        version: link:../contract
+      '@openpet/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
 packages:
 
   '@cacheable/memory@2.2.0':
