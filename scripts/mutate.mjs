@@ -79,6 +79,17 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "linear interpolation ignores where it is between the frames",
+    edits: [
+      [
+        "packages/renderer-canvas/src/interpolate.ts",
+        "linear: (from, to, t) => from * (1 - t) + to * t,",
+        "linear: (from) => from,",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 /** @type {Map<string, string>} */

@@ -6,7 +6,7 @@
   "@openpet/core": 2106,
   "@openpet/host-terminal": 237,
   "@openpet/host-web": 20,
-  "@openpet/renderer-canvas": 20,
+  "@openpet/renderer-canvas": 107,
   "@openpet/renderer-text-face": 467,
   "@openpet/renderer-web-audio": 20,
   "@openpet/testing": 2099
