@@ -9,10 +9,12 @@
     "format:write": "prettier --write . --log-level warn",
     "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
     "test": "vitest run",
-    "check:deps": "node scripts/check-deps.mjs"
+    "check:deps": "node scripts/check-deps.mjs",
+    "size": "node scripts/size.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "prettier": "^3.10.1",
     "typescript": "catalog:",

@@ -1,0 +1,11 @@
+{
+  "@openpet/agent-kit": 20,
+  "@openpet/behaviors": 20,
+  "@openpet/bridge-ag-ui": 20,
+  "@openpet/contract": 20,
+  "@openpet/core": 20,
+  "@openpet/host-web": 20,
+  "@openpet/renderer-canvas": 20,
+  "@openpet/renderer-web-audio": 20,
+  "@openpet/testing": 20
+}
