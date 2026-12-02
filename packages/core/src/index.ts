@@ -8,3 +8,4 @@ export {
   type EngineState,
 } from "./engine.ts"
 export { nextRandom, randomInt, streamSeed } from "./random.ts"
+export { createRuntime, maxCatchUpMs, type Runtime } from "./runtime.ts"
