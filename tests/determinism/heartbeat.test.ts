@@ -1,10 +1,10 @@
 import type { Frame } from "@openpet/contract"
-import { blink, breathing } from "@openpet/behaviors"
+import { blink, breathing, sigh } from "@openpet/behaviors"
 import { createRuntime } from "@openpet/core"
 import { record, serializeTimeline } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 
-const creature = { behaviors: [breathing(), blink()] }
+const creature = { behaviors: [breathing(), blink(), sigh()] }
 
 function timeline(seed: number, behaviors = creature.behaviors) {
   return serializeTimeline(record({ behaviors }, { seed, seconds: 120 }))
@@ -42,8 +42,17 @@ describe("the heartbeat creature", () => {
   })
 
   test("matches the stored timeline", async () => {
-    await expect(
-      serializeTimeline(record(creature, { seed: 7, seconds: 10 }))
-    ).toMatchFileSnapshot("__snapshots__/heartbeat-seed-7.jsonl")
+    const recorded = record(creature, { seed: 7, seconds: 50 })
+    const alone = record({ behaviors: [breathing()] }, { seed: 7, seconds: 50 })
+    const sighing = recorded.frames.map(
+      (frame, tick) =>
+        frame.channels["body.breath"] !==
+        alone.frames[tick]!.channels["body.breath"]
+    )
+    expect(sighing.includes(true), "it holds a sigh").toBe(true)
+    expect(sighing.at(-1), "the sigh ends before the timeline").toBe(false)
+    await expect(serializeTimeline(recorded)).toMatchFileSnapshot(
+      "__snapshots__/heartbeat-seed-7.jsonl"
+    )
   })
 })
