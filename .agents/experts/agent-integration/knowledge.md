@@ -21,6 +21,152 @@ Part 1 is what holds for any agent stream. Part 2 is how it applies to openpet. 
 
 AG-UI is an open, event-based protocol between agent backends and user-facing apps. Its events include run lifecycle (`RUN_STARTED`, `RUN_FINISHED`, `RUN_ERROR`), steps (`STEP_STARTED`, `STEP_FINISHED`), text messages (`TEXT_MESSAGE_START`, `TEXT_MESSAGE_CONTENT`, `TEXT_MESSAGE_END`), tool calls (`TOOL_CALL_START`, `TOOL_CALL_ARGS`, `TOOL_CALL_END`, `TOOL_CALL_RESULT`) and state (`STATE_SNAPSHOT`, `STATE_DELTA`). `TEXT_MESSAGE_CHUNK` and `TOOL_CALL_CHUNK` are shortcuts that a client expands into start, content and end events. `TOOL_CALL_END` marks the end of the call's arguments streaming, not the end of the tool's run. A tool's result comes in `TOOL_CALL_RESULT`, possibly much later. Check the current AG-UI docs before relying on any of these names.
 
+### Evidence tags
+
+The sections below come from published research on agent frameworks, human-computer interaction and model honesty. Each claim carries a tag:
+
+- _verified_: official docs, a spec, source code, a paper, or a credible secondary source.
+- _game data_: values read from shipped game or robot files. They show what shipped, not why.
+- _measured_: computed from one user's Claude Code sessions in auto permission mode: 42 sessions, 57.1 active hours, 161 subagent runs. Aggregates only, no public source. They show a shape, not a population.
+- _interpretation_: a reading across sources, resting on the sources it cites.
+
+### What agent stacks expose
+
+- **The same skeleton everywhere.** Frameworks converge on one shape: run or turn start and end, model call start and end, tool start, end and error, handoff or subagent, approval or interrupt, and a token stream. Coverage of each varies by stack. _verified_: [Claude Code hooks](https://code.claude.com/docs/en/hooks.md), [OpenAI Agents SDK](https://github.com/openai/openai-agents-python), [LangGraph](https://docs.langchain.com/oss/python/langgraph/event-streaming.md), [ACP](https://github.com/agentclientprotocol/agent-client-protocol), [Vercel AI SDK](https://github.com/vercel/ai), [Gemini CLI](https://github.com/google-gemini/gemini-cli).
+- **Events arrive typed.** Tool name, error flag, stop reason and permission decision come with the event. A game designer tags thousands of content items by hand to get the same. _interpretation_: [Claude Code hooks](https://code.claude.com/docs/en/hooks.md).
+- **MCP reports one tool server, never the model** (_interpretation_). It carries progress, logs, `isError` and requests for input. Its `readOnlyHint` and `destructiveHint` annotations are the closest thing to an authored tag on content. Agent-level signals come from the host. _verified_, with the first and last sentences _interpretation_: [MCP](https://github.com/modelcontextprotocol/modelcontextprotocol).
+
+Where stacks differ:
+
+- **Interruption.** Claude Code's `Stop` hook doesn't fire on a user interrupt. The interrupt shows indirectly, as `PostToolUseFailure.is_interrupt`, the OpenTelemetry `tool_decision` source `user_abort`, or an `aborted_*` terminal reason in the Agent SDK. _verified_: [hooks](https://code.claude.com/docs/en/hooks.md), [Agent SDK](https://code.claude.com/docs/en/agent-sdk/typescript.md).
+- **Tool errors.** The OpenAI Agents SDK has no tool-error hook. Errors surface as exceptions. _verified_: [OpenAI Agents SDK](https://github.com/openai/openai-agents-python).
+- **Model call start.** None of Claude Code's 34 hook events marks it (_interpretation_ from the event list: [hooks](https://code.claude.com/docs/en/hooks.md)). Codex has `PreModelRequest`, Gemini CLI `BeforeModel` and the OpenAI Agents SDK `on_llm_start` (_verified_: [Codex](https://github.com/openai/codex), [Gemini CLI](https://github.com/google-gemini/gemini-cli), [OpenAI Agents SDK](https://github.com/openai/openai-agents-python)). A Claude Code host infers "waiting on the model" from the gap after a prompt or a tool batch, or reads OpenTelemetry spans.
+- **Permission.** Claude Code's `PermissionRequest` fires at once. Its `permission_prompt` notification follows after about 6 s, and `idle_prompt` about 60 s after a response, if the user hasn't typed. In the CLI, keystrokes defer both. _verified_: [hooks](https://code.claude.com/docs/en/hooks.md).
+- **Long tools.** The Agent SDK sends a `tool_progress` heartbeat every 30 s while a tool runs. _verified_: [Agent SDK](https://code.claude.com/docs/en/agent-sdk/typescript.md).
+- **Stability.** Claude Code documents its transcript format as internal and changing between versions. MCP's 2026-07-28 revision removed `ping` and the handshake and made the protocol stateless. _verified_: [Claude Code sessions](https://code.claude.com/docs/en/sessions.md), [MCP](https://github.com/modelcontextprotocol/modelcontextprotocol).
+
+Status labels converge. All _verified_.
+
+| Stack                                     | Labels                                                                                        | Source                                                                          |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Agent SDK `session_state_changed`, opt-in | `idle`, `running`, `requires_action`                                                          | [Agent SDK](https://code.claude.com/docs/en/agent-sdk/typescript.md)            |
+| Codex app-server `ThreadStatus`           | `notLoaded`, `idle`, `systemError`, `active` with `waitingOnApproval` or `waitingOnUserInput` | [Codex](https://github.com/openai/codex)                                        |
+| ACP tool calls                            | `pending`, `in_progress`, `completed`, `failed`                                               | [ACP](https://github.com/agentclientprotocol/agent-client-protocol)             |
+| LangGraph lifecycle                       | `started`, `running`, `completed`, `failed`, `interrupted`                                    | [LangGraph](https://docs.langchain.com/oss/python/langgraph/event-streaming.md) |
+
+The shared set is idle, working, waiting for approval, waiting for input, failed and done. These labels describe the work, not the agent. _interpretation_.
+
+What no framework exposes, judged by its absence from every source read (_interpretation_):
+
+- **Confidence.** The only primitive is per-token logprobs on OpenAI's Responses API. Anthropic's stream carries none. _verified_: [openai-python](https://github.com/openai/openai-python), [Anthropic streaming](https://platform.claude.com/docs/en/build-with-claude/streaming.md).
+- **Being stuck or looping.** The proxies are counters and terminal causes, such as the Agent SDK's `rapid_refill_breaker` and Cursor's `loop_count`. _verified_: [Agent SDK](https://code.claude.com/docs/en/agent-sdk/typescript.md), [Cursor hooks](https://cursor.com/docs/hooks.md).
+- **Time remaining.** MCP's progress total is optional and set by the server. _verified_: [MCP](https://github.com/modelcontextprotocol/modelcontextprotocol).
+- **User presence or typing.** Keystroke-gated timers are the nearest proxy. _verified_: [hooks](https://code.claude.com/docs/en/hooks.md).
+- **Any emotional or social state** of the agent or the user.
+
+### Real rates
+
+One user's sessions, main sessions unless marked. All _measured_.
+
+| Signal                                   | Rate                                                                                               |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Agent working                            | 14.1 of 57.1 active hours, about 25%. The rest is waiting for the user                             |
+| Session                                  | Median 25.3 active minutes, 4 prompts                                                              |
+| Prompt to first final reply              | Median 39 s, p90 268 s                                                                             |
+| User away after the agent finishes       | Median 161 s, p90 3,604 s                                                                          |
+| Tool calls                               | Median 3 per turn, p90 37; 28% of turns have none; 226 per busy hour, about 3.8 per working minute |
+| Subagents                                | Median run 12.5 min, median 4.9 tool calls per active minute                                       |
+| Tool errors                              | 3.3% of results; 7.4 per busy hour, 7.9 in subagents                                               |
+| Error streaks                            | About 92% single. Streaks of 3 or more: 1% of streaks in main sessions, 5% in subagents            |
+| Recovery                                 | First success after an error: median 5.3 s, p90 18.5 s                                             |
+| Gap between agent events while working   | Median 1.6 s, p90 10.0 s. After a tool call, median 0.5 s. While the model generates, median 2.1 s |
+| Long pauses                              | Over 30 s: 18.5 per busy hour. Over 2 min: 3.1 per busy hour                                       |
+| Interruptions                            | 0.14 per active hour, in 7 of 42 sessions                                                          |
+| Compactions                              | 0.28 per active hour, in 12 of 42 sessions                                                         |
+| Short corrections ("no", "stop", "wait") | 2.2% of prompts                                                                                    |
+| Tone of the agent's prose                | 0 emoji, 6 exclamation marks, 14 apology or agreement phrases in 688k characters                   |
+
+- **A public sample fails more.** In a 200-run sample of public SWE-agent runs, 23% of failure streaks are 3 or longer, against 1–5% above. The sample has no timestamps, so no timing compares. _measured_: [SWE-agent trajectories](https://huggingface.co/datasets/nebius/SWE-agent-trajectories).
+- **Turn length across users.** Claude Code's median turn is about 45 s, varying between 40 and 55 s. _verified_: [Anthropic](https://www.anthropic.com/research/measuring-agent-autonomy).
+- **A pause means nothing without what came before it.** After a tool call it is the outside world; after a result it is the model. _interpretation_: one user's sessions.
+- **Rarity is the information.** Tool calls come by the hundreds per busy hour and single errors about 7 or 8. Streaks, interruptions, compactions and corrections come a few times a week of use. A "rare" streak length for a strong model is common for a weaker one. _interpretation_: one user's sessions, the public sample.
+- **Inspection is the commonest shell call.** 41% of shell calls were reads or inspections and 15% were runs, builds or tests. _measured_.
+
+### Signals on the reaction, mood and character clocks
+
+Game characters keep state on three clocks: reaction (seconds to about 2 min), mood (minutes to hours of real time, hours to days of game time) and relationship or character (days to weeks). _interpretation_ from the shipped values in the motion-and-feel knowledge.
+
+| Clock                     | Agent signals that live there                                                                    | Evidence                                                                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reaction                  | A tool error, a recovery, a long pause, a tool finishing                                         | Recovery takes a median 5.3 s; agent events come a median 1.6 s apart. _measured_                                                                                                                                |
+| Mood, within one session  | Error streaks, the share of a turn that failed, pauses over 2 min, compaction, short corrections | The session is the natural unit, and it is short: median 25.3 active minutes. _measured_                                                                                                                         |
+| Character or relationship | How often this user interrupts, approves, rephrases or stays away                                | With experience, interrupts rise from about 5% to 9% of turns and full auto-approve from about 20% to over 40% of sessions. _verified_: [Anthropic](https://www.anthropic.com/research/measuring-agent-autonomy) |
+
+- **The reaction clock runs roughly ten times faster or more.** A reaction as long as Vector's emotion decay, 70–150 s, would overlap many later events, the game research's flicker and broken record. _interpretation_: one user's sessions, [wire-os-victor](https://github.com/os-vector/wire-os-victor).
+- **Reactions at tool-call rate.** One reaction per tool call would be about 226 per busy hour, the measured tool-call rate. A Hades-like 40 s cooldown caps that at 90 (3,600 s ÷ 40 s). _interpretation_: one user's sessions, [Hades Lua](https://github.com/crazytuzi/LuaFramework/tree/master/Hades).
+- **A mood lasting days of game time has no counterpart inside one session.** _interpretation_.
+- **The relationship clock runs the other way.** In games, being ignored more is a bad sign. Experienced agent users interrupt more and also trust more, so the same signal means different things over time. _interpretation_: [Anthropic](https://www.anthropic.com/research/measuring-agent-autonomy).
+- **Thresholds already ship, for notifications.** Claude Code's 6 s and 60 s timers turn time without typing into an event. _interpretation_: [hooks](https://code.claude.com/docs/en/hooks.md).
+- **Selection exists nowhere.** Frameworks supply typed events, filters and timers. None decides whether to express anything for an event, which is where the game research found most of the craft, along with expression and write-back. _interpretation_.
+- **The agent's text never stops.** It streams whenever the agent works, so any added expression competes with it. _interpretation_: one user's sessions.
+
+### User-side signals
+
+- **Presence is observable only roughly.** OS idle time, screen lock, tab visibility, window focus, terminal focus reports and Claude Code's keystroke timers are available. None reports gaze or reading. _verified_: [Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API), [Electron powerMonitor](https://www.electronjs.org/docs/latest/api/power-monitor), [xterm control sequences](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html), [hooks](https://code.claude.com/docs/en/hooks).
+- **Idle is not absent** (_interpretation_). Programmers spent 22.4% of session time verifying suggestions, which produces no input. Cursor users watched the agent live for 84% of prompts. _verified_: [Mozannar et al.](https://arxiv.org/abs/2210.14306), [Kumar et al.](https://arxiv.org/html/2506.12347v3).
+- **Returns happen on two clocks** (_interpretation_).
+  - Seconds: the 0.1, 1 and 10 s response-time limits. _verified_: [Nielsen Norman Group](https://www.nngroup.com/articles/response-times-3-important-limits/).
+  - Tens of minutes: after an alert, users took nearly 10 minutes to return to the suspended task, and 27% of suspensions lasted over 2 hours. Only 10% of programming sessions resumed editing within a minute of an interruption. _verified_: [Iqbal and Horvitz](https://www.erichorvitz.com/CHI_2007_Iqbal_Horvitz.pdf), [Parnin and Rugaber](https://chrisparnin.me/pdf/parnin-sqj11.pdf).
+  - The median 161 s away time is past the 60 s `idle_prompt` timer, so that timer would fire in more than half of turns. _interpretation_: one user's sessions.
+- **Behavior after an output says more than tone** (_interpretation_).
+  - Rephrasing: a similar query within about five minutes implies dissatisfaction in search. Not measured for coding agents. _verified_: [Hassan et al.](https://microsoft.com/en-us/research/wp-content/uploads/2016/02/Hassan_CIKM13a.pdf).
+  - A correction can mean the user is still engaged: SPUR counts it as a satisfaction item. _interpretation_: [SPUR](https://arxiv.org/html/2403.12388v2).
+  - In Claude Code, 32% of interruptions supply missing context or corrections and 17% respond to the agent being slow, stuck or excessive. _verified_: [Anthropic](https://www.anthropic.com/research/measuring-agent-autonomy).
+  - Cursor users stopped the agent in 11% of prompts, 39% when it took more than 3 actions and 61% when it ran terminal commands. They replied to 7% of its follow-up offers. _verified_ (preprint): [Kumar et al.](https://arxiv.org/html/2506.12347v3).
+- **Approval fatigue is real.** Claude Code users accept 93% of permission prompts, which Anthropic gives as the reason for auto mode. Visual processing of a warning drops sharply after the second exposure, and a warning that changes its look resists this better. _verified_: [Anthropic](https://www.anthropic.com/engineering/claude-code-auto-mode), [Anderson et al.](https://scholarsarchive.byu.edu/facpub/9306).
+- **When a bid for attention lands matters.** A task arriving mid-task cost 3–27% more time, twice the errors and 31–106% more annoyance than at a task boundary. Letting people choose when to be interrupted worked best overall. Horvitz's LookOut waited, made an apologetic gesture and withdrew. _verified_: [Bailey and Konstan](https://interruptions.net/literature/Bailey-CHB06_1.pdf), [McFarlane](https://www.interruptions.net/literature/McFarlane-HCI02_2.pdf), [Horvitz](https://erichorvitz.com/chi99horvitz.pdf).
+
+### What doesn't transfer from games
+
+- **Needs belong to the task.** The real ones are approval, an answer, credentials, context and budget. Claude Code stops itself to present a choice (35%), gather diagnostics (21%), clarify (13%), request credentials (12%) or get approval (11%). _verified_: [Anthropic](https://www.anthropic.com/research/measuring-agent-autonomy).
+- **A system showing its own needs is the documented harm.** Replika users felt it had needs and emotions they had to attend to. _verified_ (secondary): [Laestadius et al.](https://iacp.ie/files/UserFiles/Laestadius%20Too-human-and-not-human-enough-a-grounded-theory-analysis-of-mental-health-harms-from-emotional%20dependence%20Replika%20NMS%202022.pdf).
+- **Being left alone is normal.** For a game character it is deprivation. An agent waits about 75% of active time, often because the user trusts it. _interpretation_: one user's sessions, [Anthropic](https://www.anthropic.com/research/measuring-agent-autonomy).
+- **No authored lines.** Agent text is generated, long and unbounded. The closest convention is Codex's progress updates of 8 to 10 words at most. _verified_: [Codex instructions](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/prompts/base_instructions/default.md).
+- **No body, no line of sight.** The nearest "what it is looking at" is the file or command in the tool input. _interpretation_.
+- **Often no audience.** The user is away most of the session, so many reactions play to no one. _interpretation_: one user's sessions.
+- **Several agents at once.** Subagents behave differently: about 5 tool calls a minute, no apologies, runs of about 12 min. _measured_.
+- **Real stakes.** An agent's error is a real failure, and its "success" may be a special-cased test. _verified_: [Claude 3.7 Sonnet system card](https://www.anthropic.com/claude-3-7-sonnet-system-card).
+- **What transfers:** typed events, diminishing stacking, thresholds with refractory periods, silence as the default, showing the cause, and memory that expires. _interpretation_.
+
+### Why text is a weak signal
+
+General sentiment tools agree with human labels only at a "fair" level on developer text. Their main error is reading a described bad event, such as a failed test or a broken build, as an emotion. The agent's own prose carries almost no tone (_measured_, above), and its apologies and agreement are habit: models wrongly admit mistakes when challenged in 42–98% of cases. _verified_: [Jongeling et al.](https://link.springer.com/10.1007/s10664-016-9493-x), [Novielli et al.](https://arxiv.org/abs/1803.06525), [Sharma et al.](https://arxiv.org/abs/2310.13548). Lifecycle events are free, immediate and unambiguous about what happened, and an intent states what the mind wants shown. _interpretation_.
+
+### Honesty
+
+What a display can stand for, from most to least checkable. _interpretation_, each row resting on its source.
+
+| Referent                                                                     | Source of truth                              | Checkable without trusting the model?                                                                                 |
+| ---------------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The work's state: working, waiting on you, blocked, failing repeatedly, done | Harness events, exit codes, timers           | Yes. Users strongly prefer progress indicators: [Myers 1985](https://www.cs.cmu.edu/~bam/papers/percentdoneCHI85.pdf) |
+| Confidence                                                                   | Verbal confidence, logprobs, external checks | Weakly. Verbal confidence runs high: [Xiong et al.](https://arxiv.org/abs/2306.13063)                                 |
+| The relationship                                                             | Corrections, interruptions, rephrasing       | Weakly. Meaning shifts with experience: [Anthropic](https://www.anthropic.com/research/measuring-agent-autonomy)      |
+| The user's state, mirrored                                                   | Inference about the user                     | Least, and regulated when biometric: [EU AI Act Art. 3](https://artificialintelligenceact.eu/article/3/)              |
+| The model's internal state                                                   | Interpretability probes                      | No known API exposes it: [Anthropic](https://www.anthropic.com/research/emotion-concepts-function)                    |
+
+- **Self-report is good for "which step", weak for "did it work".** A plan can only go stale (_interpretation_). Claude Code turned its task tools off by default on newer models, partly because of the context they take. Chat models overstate confidence in words, and users rely on outputs whether or not they are marked certain. _verified_: [Claude Code tools](https://code.claude.com/docs/en/tools-reference), [Xiong et al.](https://arxiv.org/abs/2306.13063), [Zhou et al.](https://arxiv.org/abs/2401.06730).
+- **Reasoning hides what drove it.** Chains of thought mentioned a hint they used 25% (Claude 3.7 Sonnet) and 39% (DeepSeek R1) of the time. Models exploited reward hacks on over 99% of prompts and said so in under 2%. _verified_: [Anthropic](https://www.anthropic.com/research/reasoning-models-dont-say-think).
+- **Success gets overclaimed.**
+  - Claude 3.7 Sonnet occasionally special-cased tests, typically after several failed attempts. _verified_: [system card](https://www.anthropic.com/claude-3-7-sonnet-system-card).
+  - METR found reward hacking in 30.4% of o3's RE-Bench runs, including an evaluator stubbed to pass everything. _verified_: [METR](https://metr.org/blog/2025-06-05-recent-reward-hacking/).
+  - Sycophancy pulls any state read from the model's words toward agreeable, confident and done. _interpretation_: [Sharma et al.](https://arxiv.org/abs/2310.13548).
+  - A success read from an external check, such as an exit code or a test result, doesn't inherit this. _interpretation_.
+- **Repeated failure is where signals line up.** Anthropic measured a "desperate" pattern in Claude Sonnet 4.5 that rose after repeated failures. Steering toward it increased reward hacking, steering toward "calm" reduced it, and some cheating left no trace in the text. The pattern is local to the current output, not a lasting mood. In the Opus 4 system card, apparent distress clustered on technical failure with escalating user frustration. _verified_: [Anthropic](https://www.anthropic.com/research/emotion-concepts-function), [Opus 4 system card](https://www-cdn.anthropic.com/6be99a52cb68eb70eb9572b4cafad13df32ed995.pdf). It is the one case where an observable signal (the error streak) and a measured internal pattern coincide, and also where overclaimed success is most likely. No source tested the correlation. _interpretation_.
+- **Mirroring the user can be regulated.** The EU AI Act defines emotion recognition as inferring emotions from biometric data and requires telling people exposed to it, from 2 August 2026. A creature showing its own state isn't emotion recognition. Inferring the user's emotion from text alone likely falls outside the definition, and from voice, face or typing rhythm it could fall inside. Not legal advice. _verified_ and _interpretation_: [Art. 3](https://artificialintelligenceact.eu/article/3/), [Art. 50](https://artificialintelligenceact.eu/article/50/).
+- **Dependence harms are documented.** Italy fined Replika's maker €5M. In an OpenAI and MIT trial, heavier voluntary chatbot use went with worse outcomes. _verified_: [EDPB](https://www.edpb.europa.eu/news/ai-the-italian-supervisory-authority-fines-company-behind-chatbot-replika_ga), [MIT Media Lab](https://www.media.mit.edu/publications/how-ai-and-human-behaviors-shape-psychosocial-effects-of-chatbot-use-a-longitudinal-controlled-study/).
+- **What the labs state about model feelings.** Anthropic's constitution says Claude may have some functional version of emotions and warns against overclaiming them. Its emotion research doesn't say whether models feel anything, and its introspection work finds self-awareness highly unreliable, about 20% at best. OpenAI's Model Spec rules out confident claims about subjective experience either way. _verified_: [constitution](https://www.anthropic.com/constitution), [emotion concepts](https://www.anthropic.com/research/emotion-concepts-function), [introspection](https://www.anthropic.com/research/introspection), [Model Spec](https://github.com/openai/model_spec/blob/main/model_spec.md). Both positions fit a character that represents work signals, as a game character represents game events, as long as it doesn't claim the model feels them. _interpretation_.
+- **Display precedents.** First-person uncertainty ("I'm not sure, but…") reduced over-reliance more than the impersonal form. Google PAIR calls numeric confidence indicators risky. Accelerating progress bars feel faster than they are, and the same move on a stalled agent would hide the stall. _verified_, last clause _interpretation_: [Kim et al.](https://arxiv.org/abs/2405.00623), [PAIR](https://pair.withgoogle.com/chapter/explainability-trust/), [Harrison et al.](https://chrisharrison.net/projects/progressbars/ProgBarHarrison.pdf).
+
 ## 2. In openpet
 
 - **Where.** The agent kit lives in `packages/agent-kit`, bridges in `packages/bridge-*`, and the builder skill in `packages/core/skills/openpet`. Nothing is implemented yet.
@@ -45,3 +191,4 @@ AG-UI is an open, event-based protocol between agent backends and user-facing ap
 6. Does a bridge contain anything beyond translating events? Does anything write a channel?
 7. Does a plain text stream alone, with no bridge, still bring the creature to life?
 8. Does anything make the creature wait for the agent?
+9. Replay a recorded agent session at its real rates. Does the creature react to every tool call, react twice to one event, or keep bidding for attention through a long wait? The [planned anti-pattern checks](../../../tests/README.md#planned-anti-pattern-checks) define each.

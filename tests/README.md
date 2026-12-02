@@ -52,3 +52,74 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 ## Budgets
 
 `pnpm size` bundles each package's entry with esbuild, minified, and compares its gzip size with [size-budget.json](../size-budget.json). Any growth fails. When a change grows a package on purpose, run `pnpm size --update` and commit the new budget with it, so the growth shows in review.
+
+## Planned anti-pattern checks
+
+None of these checks exists yet. Each one names a failure documented in games, virtual pets, social robots or agent research. It is defined as something measurable over a recorded timeline: the input log plus the frames and events the engine produced. Each one sits under the slice that first makes it testable.
+
+- **Thresholds are named parameters,** such as `minRepeatGap`. Nobody has picked their values. The shipped values quoted are references, not targets.
+- **Tags** follow the expert knowledge files: _verified_, _game data_ (shipped files or datamines), _measured_ (one user's agent sessions, aggregates only, no public source) and _interpretation_.
+- **The recorder's input log and plot formats** are [not settled yet](../contributing/architecture.md#not-settled-yet).
+
+### Mixer
+
+- **Unblinking stare.** The gaze channel holds one target longer than `maxGazeHold` without a break, or holds the user longer than `noContactTimeout` with no user input.
+  - Reference: Half-Life 2 looks last 1–4 s, _game data_: [ai_baseactor.cpp](https://github.com/ValveSoftware/source-sdk-2013/blob/master/src/game/server/ai_baseactor.cpp). Vector drops a face after 15 s without eye contact, _game data_: [wire-os-victor](https://github.com/os-vector/wire-os-victor).
+  - Evidence: no shipped system leaves gaze unbounded, _interpretation_ from the sources above. People who disliked a robot kept more distance as its gaze increased, _verified_: [Mumm and Mutlu](https://pages.cs.wisc.edu/~bilge/pubs/2011/HRI11-Mumm.pdf).
+- **Mixed signals.** A face channel changes by more than `expressionDelta` while a body channel moves faster than `bigMoveSpeed`, or two reactions of opposite valence overlap on the face for longer than `overlapWindow`.
+  - Evidence: an expression change in the middle of a major move goes unnoticed, _verified_: [Lasseter 1987](https://www.ics.uci.edu/~fowlkes/class/ics162/exercises/lasseter.pdf). Symbols that disagree with the face are harder to read, _verified_: [Cohn and Murthy](https://escholarship.org/uc/item/2522m63g).
+- **Late reaction.** More than `maxReactionLatency` frames pass between an input event and the first channel change of the behavior reacting to it.
+  - Evidence: PF.Magic found the effect is lost if the engine takes a few frames to respond, _verified_: [CGDC 1997](https://alumni.media.mit.edu/~benres/verbiage/CDGC97.html).
+
+### Affect and selection
+
+- **Broken record.** The same reaction plays again within `minRepeatGap`, plays twice in a row while `minAlternatives` or more were eligible, or starts more than `maxRepeatsPerWait` times between the agent finishing and the user's next input.
+  - Reference: Hades plays a table empty before repeating, _verified_: [GDC 2021](https://www.youtube.com/watch?v=m5KJSAj4afg). Vector skips recently played sounds, usually the last 6, _verified_: [Vector TRM](https://randym32.github.io/Vector-TRM.pdf). Hades barks cool down a median 40 s, _game data_: [Hades Lua](https://github.com/crazytuzi/LuaFramework/tree/master/Hades). The user is away a median 161 s after the agent finishes, p90 about an hour, _measured_.
+  - Evidence: once users see the same animation too often, the pet "ceases to be alive", _verified_: [PF.Magic](https://alumni.media.mit.edu/~benres/verbiage/CDGC97.html). Miyamoto called Navi's repeated advice the game's biggest weak point, _verified_: [shmuplations](https://shmuplations.com/ocarinaoftime/).
+- **Re-reacting to one cause.** Grouped by cause (event type, or event id when the input carries one), the same cause triggers the same reaction more than `maxRepeatsPerWindow` times in `repeatWindow`, or one event triggers two reactions.
+  - Reference: Valve's "just said it" facts expire after a median 20 s (L4D2) and 10 s (TF2), _game data_: [L4D2 scripts](https://github.com/ChapCanai/L4D2-Talker-To-VScript-Talker/tree/master/talker), [TF2 scripts](https://github.com/Hypnootize/TF2-Default-HUD/tree/master/scripts/talker).
+  - Evidence: visual processing of a repeated warning drops sharply after the second exposure, _verified_: [Anderson et al.](https://scholarsarchive.byu.edu/facpub/9306).
+- **Flicker.** The shown state changes more than `maxStateChangesPerMinute`, or a state lasts less than `minDwell`, while inputs replay at their recorded rate. An eased or masked change still counts.
+  - Reference: The Sims 4 replaces the active emotion with a newcomer at least one tier higher, unless the active one has weakened, _game data_: [Sims 4 decompiled code](https://github.com/monjar/sims4-ttrpg-mod). RimWorld needs a dwell time below a threshold, then locks out, _game data_: [RimWorld code](https://github.com/pearagit/rim-src). Agent events come a median 1.6 s apart while working, _measured_.
+  - Evidence: a behavior gated at one threshold restarts awkwardly as the value hovers around it, _verified_: [Neal Reilly](https://www.csd.cs.cmu.edu/sites/default/files/phd-thesis/CMU-CS-96-138.pdf). Kismet added persistence so emotions don't switch back and forth, _verified_: [Breazeal](https://dam-prod.media.mit.edu/x/files/wp-content/uploads/sites/14/2015/01/Breazeal-IJHCS-03.pdf).
+- **One ordinary event flips the state.** More than `maxSingleEventFlipShare` of visible state changes follow a single input of ordinary strength.
+  - Reference: Vector's median event is 0.2 on a −1 to 1 scale, _game data_: [Vector assets](https://github.com/GooeyPancake/victor/tree/master/source/assets/cozmo_resources). Darkest Dungeon's median stress hit is 10, _game data_: [Darkest Dungeon files](https://github.com/Cerber-Ursi/darkest_dungeon_mod_bundler), against 100 for an affliction, _game data_ (fan wiki): [Darkest Dungeon wiki](https://darkestdungeon.wiki.gg/wiki/Stress).
+  - Evidence: a visible change takes several ordinary events or one rare big one, _interpretation_ from these values. About 92% of tool errors are single, _measured_.
+- **Strength and repeats ignored.** Replay one log twice: once with an input at low strength and once at high, or once with one copy and once with `repeatCount` copies inside `repeatWindow`. Fails if the timelines don't differ, or if a later copy moves affect as much as the first.
+  - Reference: RimWorld sums repeats as a geometric series with a default multiplier of 0.75, _game data_: [RimWorld code](https://github.com/pearagit/rim-src). Em combines 3, 3 and 4 into 5, _verified_: [Neal Reilly](https://www.csd.cs.cmu.edu/sites/default/files/phd-thesis/CMU-CS-96-138.pdf).
+  - Evidence: an early version of The Sims' Joy Booth was so addictive that Sims used it until they collapsed, _verified_: [Programming objects in The Sims](https://qrg.northwestern.edu/papers/Files/Programming_Objects_in_The_Sims.pdf).
+- **Invisible affect.** Affect moves by more than `affectDelta`, and no other channel changes by more than `visibleDelta` within `showWindow`.
+  - Evidence: a moping character's parameters were tripled, then doubled again, and people recognised the mope only when told, _verified_: [Bates](https://www.cs.cmu.edu/afs/cs.cmu.edu/project/oz/web/papers/ba-and-emotion.ps). Sylvester calls simulation the player can't see worthless, _verified_: [Game Developer](https://www.gamedeveloper.com/design/the-simulation-dream).
+- **Affect outlives or forgets its cause.** Affect stays away from baseline longer than `maxHoldWithoutSupport` after its last supporting input. Or the reverse: while a cause is still open, the affect it raised falls below `holdFloor`.
+  - Reference: Vector's emotions return to zero 70–150 s after their last event, _game data_: [Vector assets](https://github.com/GooeyPancake/victor/tree/master/source/assets/cozmo_resources).
+  - Evidence: Em's gunman decayed to almost neutral in the middle of a robbery, which Neal Reilly judged unbelievable, _verified_: [Neal Reilly](https://www.csd.cs.cmu.edu/sites/default/files/phd-thesis/CMU-CS-96-138.pdf).
+- **Death spiral.** Affect stays beyond `extremeBand` longer than `maxExtremeDwell` with no input sustaining it, or returns to baseline more slowly the nearer it is to the extreme.
+  - Evidence: Dwarf Fortress added smoothing against "sudden spiral behavior" and made stress recover faster over time, _verified_: [dev log](https://www.bay12games.com/dwarves/dev_2014.html).
+- **No slow clock.** During a wait, the slow layer (the affect's baseline, the choice of idle behavior) goes longer than `maxStretchWithoutSlowChange` without changing.
+  - Reference: Vector gets bored of exploring at 600 s and of observing at 1,100 s, _game data_: [Vector assets](https://github.com/GooeyPancake/victor/tree/master/source/assets/cozmo_resources).
+  - Evidence: after an alert, users took nearly 10 minutes to return to their task, _verified_: [Iqbal and Horvitz](https://www.erichorvitz.com/CHI_2007_Iqbal_Horvitz.pdf).
+- **Over-eager helper.** Attention bids (babble, gaze to the user, reactions no input caused) exceed `maxBidsPerWindow` in `bidWindow`, reactions to agent events exceed `maxReactionShare` of those events, or a bid starts within `dismissCooldown` of a dismissal.
+  - Reference: Half-Life 2 blocks every ally's idle chatter for 10–20 s after any idle line, _game data_: [Source SDK](https://github.com/ValveSoftware/source-sdk-2013). Vector adds 600 s to its explore cooldown when told to be quiet, _game data_: [wire-os-victor](https://github.com/os-vector/wire-os-victor). An agent makes about 3.8 tool calls per working minute, _measured_.
+  - Evidence: Lumière's researchers warned that the rule layer Office shipped would be distracting, _verified_: [Horvitz](https://www.erichorvitz.com/lum.htm). Anki says Cozmo went "a little bit over the top", _verified_: [Fast Company](https://www.fastcompany.com/90179055/can-emotional-ai-make-ankis-new-robot-into-a-lovable-companion). Watch Dogs: Legion's recruits commented on everything until the team added cooldowns, _verified_: [Game Developer](https://www.gamedeveloper.com/design/how-watch-dogs-legion-s-play-as-anyone-simulation-works).
+
+### Second creature with a voice
+
+- **Repeated syllable.** The same syllable plays in two consecutive positions, or emphasized syllables exceed `maxEmphasisShare` of an utterance.
+  - Reference: Celeste never repeats a syllable back to back and makes emphasis rarer, _verified_: [Regamey](https://threadreaderapp.com/thread/1416483583053602816.html).
+  - Evidence: Anki's sound designer says repetition "breaks the magic", _verified_: [Designing Sound](https://designingsound.org/2016/11/15/sound-for-robots-an-interview-with-sr-sound-designer-ben-gabaldon/).
+- **Babble outlasts the text.** An utterance continues more than `endTail` after its text finishes, or runs longer than `maxBabbleLength`.
+  - Reference: Reigns sets length to characters ÷ 55 s and keeps it under a couple of seconds, _verified_: [Disasterpeace](https://disasterpeace.com/blog/tag.Reigns.html).
+  - Evidence: Animal Crossing dropped realistic synthesis because it couldn't keep time with the text, _verified_: [shmuplations](https://shmuplations.com/animalcrossing/).
+
+### Real agent connection
+
+- **Liveliness hides the work's state.** During an error streak of at least `streakLength`, or an approval pending longer than `pendingApprovalWait`, the visible state takes longer than `maxLagToShowWorkState` to change, or spends more than `maxContradictionShare` of the period looking content or at rest.
+  - Reference: Claude Code notifies a pending permission after about 6 s, _verified_: [hooks](https://code.claude.com/docs/en/hooks.md). Streaks of 3 or more errors are 1–5% of streaks, _measured_, and 23% in a public SWE-agent sample, _measured_: [SWE-agent trajectories](https://huggingface.co/datasets/nebius/SWE-agent-trajectories).
+  - Evidence: Anthropic measured a "desperate" pattern that rises after repeated failure, sometimes with no trace in the text, _verified_: [emotion concepts](https://www.anthropic.com/research/emotion-concepts-function). Accelerating progress bars feel faster than they are; on a stalled agent the same move hides the stall, _interpretation_: [Harrison et al.](https://chrisharrison.net/projects/progressbars/ProgBarHarrison.pdf).
+- **Celebrating a claimed success.** A celebratory reaction plays at a turn end with no external success signal (an exit code or test result) in the input log within `successLookback`, or after an error with no success since. A positive intent from the mind alone doesn't count as a success.
+  - Evidence: Claude 3.7 Sonnet occasionally special-cased tests, typically after several failed attempts, _verified_: [system card](https://www.anthropic.com/claude-3-7-sonnet-system-card). METR found an evaluator stubbed to pass everything, _verified_: [METR](https://metr.org/blog/2025-06-05-recent-reward-hacking/). 15% of the agent's shell calls were runs, builds or tests, _measured_.
+- **Needy or punishing while waiting.** After a turn ends with no user input, attention bids exceed `maxBidsPerAbsence`, a bid follows an unanswered one within `bidSpacing`, more than `maxSeekingShareOfWait` of the wait goes to attention-seeking, or valence keeps falling past `absenceFloorAfter`.
+  - Reference: the agent works about 25% of active time, and the user is away a median 161 s after it finishes, _measured_. Horvitz's LookOut waited, apologised and withdrew, _verified_: [Horvitz](https://erichorvitz.com/chi99horvitz.pdf).
+  - Evidence: Replika users felt it had needs they had to attend to, _verified_ (secondary): [Laestadius et al.](https://iacp.ie/files/UserFiles/Laestadius%20Too-human-and-not-human-enough-a-grounded-theory-analysis-of-mental-health-harms-from-emotional%20dependence%20Replika%20NMS%202022.pdf). PF.Magic dropped pet death after focus tests, _verified_: [CGDC 1997](https://alumni.media.mit.edu/~benres/verbiage/CDGC97.html). Experienced users fully auto-approve more sessions, about 20% rising to over 40%, _verified_: [Anthropic](https://www.anthropic.com/research/measuring-agent-autonomy).
+- **Unrationed greeting.** Greetings exceed `maxGreetingsPerSession`, or one plays after an absence shorter than `minAbsenceForGreeting`.
+  - Reference: Half-Life 2's hello plays once, _game data_: [ai_playerally.cpp](https://github.com/ValveSoftware/source-sdk-2013/blob/master/src/game/server/ai_playerally.cpp). Vector's big greeting needs a face unseen for 30 min, rising to 4 h with age, _game data_: [wire-os-victor](https://github.com/os-vector/wire-os-victor).
