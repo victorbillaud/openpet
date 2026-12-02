@@ -34,7 +34,7 @@ Part 1 is what holds for any character that should read as alive. Part 2 is how 
 
 ## 2. In openpet
 
-- **Where.** Behaviors live in `packages/behaviors`. Channel metadata lives in `packages/contract`. Reference renderers live in `packages/renderer-canvas` and `packages/renderer-web-audio`. Starter creatures live in `examples/`. Nothing is implemented yet.
+- **Where.** Behaviors live in `packages/behaviors`. Channel metadata lives in `packages/contract`. Reference renderers live in `packages/renderer-canvas` and `packages/renderer-web-audio`. Starter creatures live in `examples/`. What exists, all experimental: breathing and blink in `packages/behaviors`, which count whole ticks and ease with polynomials, and the text-face renderer in `packages/renderer-text-face`. With no mixer yet, each channel has exactly one writer.
 - **Feel lives in the engine.** Easing, overshoot and micro-motion are part of the channel values. A renderer interpolates only between the last two frames, using the channel's interpolation, and adds nothing.
 - **The mixer.** Each channel has a blend mode: additive, maximum or override by priority. Breathing sits on an additive base layer no behavior can override.
 - **Affect** moves at a capped rate and decays toward the creature's baseline. Intents push it, they don't set it.

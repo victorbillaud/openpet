@@ -2,7 +2,7 @@
 
 Every kind of test in openpet: what it covers, where it lives and the exact command. Every test runs on Vitest from the root, as a project in [vitest.config.ts](../vitest.config.ts). CI runs `pnpm test`, which runs them all.
 
-The conformance tests (determinism, aliveness, fidelity) ship in `@openpet/testing`, so any part, official or not, runs the same ones. The folders here run them against the reference parts. No conformance test exists yet. Each folder appears with its first test.
+The conformance tests (determinism, aliveness, fidelity) ship in `@openpet/testing`, so any part, official or not, runs the same ones. The folders here run them against the reference parts. No conformance test ships in `@openpet/testing` yet. `tests/determinism` and `tests/aliveness` hold the first checks, against breathing and blink. `tests/fidelity` appears with its first test.
 
 ## At a glance
 

@@ -23,12 +23,15 @@ Everything you need to work on openpet, for people and agents alike. Start with 
 - `packages/testing`: the recorder and the conformance tests.
 - `examples`: starter creatures.
 - `tests`: the conformance tests run against the reference parts.
+- `demos`: temporary scripts that run a creature until the manifest exists.
 - `scripts`: the dependency check, its layer table, the size check and their tests.
 - `.agents`: internal skills and experts. `.claude` loads them in Claude Code.
 
 ## Where things stand
 
-Every package is an empty typed entry point. The build order, each step demoable:
+Step 1 is under way. The contract, the engine step, the runtime, breathing, blink, the recorder, a terminal host and a text-face renderer exist, all experimental. `pnpm demo` shows the creature in a terminal and `pnpm record` writes its timeline. Affect and the mixer don't exist yet, and the other packages are empty typed entry points.
+
+The build order, each step demoable:
 
 1. Engine, affect, mixer, contract, three behaviors, recorder and a text-face renderer, in a terminal script.
 2. Reference visual renderer and web host: alive on a page.

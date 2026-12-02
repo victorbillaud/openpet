@@ -103,7 +103,6 @@ Nobody has decided these. Don't pick one in passing. Settle it in code with a ma
 - **Lifecycle port.** The payload of each of the six events.
 - **Runtime.** Whether any part of the runtime needs an exception to the purity rules. Today it has none, and gets its clock and scheduler from the host adapter.
 - **Testing kit.** The recorder's input log and plot formats, and the report a renderer gives for fidelity.
-- **Text-face renderer.** Where the unpublished terminal renderer from build step 1 lives.
 - **Labels.** How a part earns official, verified or community.
 - **Build and publish.** How packages are built for npm. They stay `private` until this is settled.
 - **Coverage.** A check that every behavior and renderer has its conformance tests.

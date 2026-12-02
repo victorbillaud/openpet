@@ -8,9 +8,9 @@ Unpublished. It proves the frame contract is enough: it imports `@openpet/contra
 
 ## What exists
 
-- `textFace(frame)` turns a frame into a 9-column face. `body.eyeOpenness` picks the eyes (`◕`, `•`, `-`) and `body.breath` swells the face by up to two spaces. A missing channel reads as open eyes at rest.
+- `textFace(frame)` turns a frame into a face of constant width. Eye openness picks the eyes and breath swells the face. A missing channel reads as open eyes at rest.
 - `createTextFaceRenderer(write)` calls `write` whenever the face changes. The host owns the terminal.
 
-Everything here is experimental: the channel names, glyphs and thresholds are provisional.
+Everything here is experimental. See [src/index.ts](src/index.ts).
 
 **Never:** Writing engine state, talking to other renderers or smoothing away feel.
