@@ -1,6 +1,6 @@
 ---
 name: openpet
-description: Builds openpet creatures and their parts (creature manifests, behaviors, renderers, host adapters and agent bridges) following the rules every part must keep, such as intents instead of channel values, determinism, aliveness, and renderers that depend only on the frame contract. Use whenever a project has an @openpet/* package installed, or the user wants a living creature for their AI agent.
+description: Builds openpet creatures and their parts (creature manifests, behaviors, renderers and agent bridges) following the rules every part must keep, such as intents instead of channel values, determinism, aliveness, and renderers that depend only on the frame contract. Use whenever a project has an @openpet/* package installed, or the user wants a living creature for their AI agent.
 ---
 
 # Build with openpet
@@ -9,15 +9,14 @@ openpet gives an AI agent a living presence: a creature with emotions, motion an
 
 ## Before you start
 
-openpet has no released API yet. The packages' types are the API: read the `.d.ts` files of the installed `@openpet/*` packages, never compiled JavaScript. If a package you need exports nothing yet, say so and stop. Don't invent an API.
+openpet has no released API yet. The exported types of the installed `@openpet/*` packages are the API. Read them, never compiled JavaScript. If a package you need exports nothing yet, say so and stop. Don't invent an API.
 
 ## Pick your path
 
 1. **A creature.** Most tasks. A creature is a manifest: data that lists its behaviors and their parameters, the intents it accepts and the body channels it drives. Write no code. Compose existing behaviors and tune their parameters.
 2. **A behavior.** One aspect of being alive, such as a blink or a breath. It reads the previous tick's state and the affect, and writes proposals for the mixer. Write one only when no existing behavior covers the aspect.
-3. **A renderer.** One medium, such as a canvas, a terminal or a speaker. It reads frames and events and shows them. It imports `@openpet/contract` and nothing else.
-4. **A host adapter.** Gives the runtime a monotonic clock, a tick scheduler and inputs for one platform.
-5. **An agent bridge.** Translates one agent stack's events into the lifecycle port's six events: turn started, text, tool started, tool ended, turn ended and error.
+3. **A renderer.** One medium, such as a canvas, a terminal or a speaker. It reads frames and events and shows them. It shows the channels it supports, ignores the rest, and imports `@openpet/contract` and nothing else.
+4. **An agent bridge.** Translates one agent stack's events into the lifecycle port's six events: turn started, text, tool started, tool ended, turn ended and error. It holds no creature logic.
 
 ## Rules for every path
 
