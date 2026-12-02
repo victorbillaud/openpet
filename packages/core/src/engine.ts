@@ -44,15 +44,21 @@ export function createState(
   creature: Creature,
   options: { readonly seed: number; readonly tickHz: number }
 ): EngineState {
+  if ((options.seed | 0) !== options.seed) {
+    throw new RangeError(
+      `The seed must be a 32-bit integer, not ${options.seed}.`
+    )
+  }
   const names = new Set<string>()
   const owners = new Map<string, string>()
   for (const { name, channels } of creature.behaviors) {
     if (names.has(name)) throw new Error(`Two behaviors are named ${name}.`)
     names.add(name)
     for (const channel of Object.keys(channels)) {
-      const owner = owners.get(channel)
-      if (owner) {
-        throw new Error(`${owner} and ${name} both write ${channel}.`)
+      if (owners.has(channel)) {
+        throw new Error(
+          `${owners.get(channel)} and ${name} both write ${channel}.`
+        )
       }
       owners.set(channel, name)
     }
@@ -66,19 +72,40 @@ export function createState(
   }
 }
 
-/** @experimental The engine step: pure, synchronous, one tick. */
+/**
+ * @experimental The engine step: pure, synchronous, one tick. The frame lists
+ * channels in name order and is frozen, so no renderer can change what the
+ * next one sees.
+ */
 export function step(
   creature: Creature,
   state: EngineState
 ): { state: EngineState; frame: Frame } {
-  const channels: Record<string, number> = {}
+  const values: [string, number][] = []
   const behaviors = creature.behaviors.map((behavior, i) => {
     const next = behavior.step(state.behaviors[i], state.tickHz)
-    Object.assign(channels, next.values)
+    for (const channel of Object.keys(next.values)) {
+      if (!Object.hasOwn(behavior.channels, channel)) {
+        throw new Error(
+          `${behavior.name} wrote ${channel}, which it doesn't declare.`
+        )
+      }
+    }
+    for (const channel of Object.keys(behavior.channels)) {
+      const value = next.values[channel]
+      if (!Number.isFinite(value)) {
+        throw new Error(`${behavior.name} wrote ${value} to ${channel}.`)
+      }
+      values.push([channel, value as number])
+    }
     return next.state
   })
+  values.sort(([a], [b]) => (a < b ? -1 : 1))
   return {
     state: { ...state, tick: state.tick + 1, behaviors },
-    frame: { tick: state.tick, channels },
+    frame: Object.freeze({
+      tick: state.tick,
+      channels: Object.freeze(Object.fromEntries(values)),
+    }),
   }
 }

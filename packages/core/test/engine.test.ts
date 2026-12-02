@@ -112,6 +112,55 @@ describe("the engine step", () => {
     expect(frame!.channels["body.a"]).not.toBe(frame!.channels["body.b"])
   })
 
+  test("frames list channels in name order whatever the behavior order", () => {
+    const [frame] = run({ behaviors: [noiseNamed("b"), noiseNamed("a")] }, 1, 1)
+    expect(Object.keys(frame!.channels)).toEqual(["body.a", "body.b"])
+  })
+
+  test("a renderer can't change a frame", () => {
+    const [frame] = run({ behaviors: [noise] }, 1, 1)
+    expect(() => {
+      ;(frame!.channels as Record<string, number>)["body.noise"] = 42
+    }).toThrow(TypeError)
+  })
+
+  test("a behavior writing a channel it didn't declare is rejected", () => {
+    const stray: Behavior<null> = {
+      name: "stray",
+      channels: { "body.stray": { range: [0, 1] } },
+      init: () => null,
+      step: (state) => ({
+        state,
+        values: { "body.stray": 0, "body.noise": 1 },
+      }),
+    }
+    expect(() => run({ behaviors: [noise, stray] }, 1, 1)).toThrow(
+      /stray.*body.noise/
+    )
+  })
+
+  test.each([NaN, Infinity, undefined])(
+    "a behavior writing %s is rejected",
+    (value) => {
+      const broken: Behavior<null> = {
+        name: "broken",
+        channels: { "body.broken": { range: [0, 1] } },
+        init: () => null,
+        step: (state) => ({
+          state,
+          values: { "body.broken": value as number },
+        }),
+      }
+      expect(() => run({ behaviors: [broken] }, 1, 1)).toThrow(/body.broken/)
+    }
+  )
+
+  test.each([2 ** 32 + 7, 7.5, NaN])("seed %d is rejected", (seed) => {
+    expect(() =>
+      createState({ behaviors: [noise] }, { seed, tickHz: 60 })
+    ).toThrow(/seed/)
+  })
+
   test("a step leaves its input state untouched", () => {
     const creature = { behaviors: [counter, noise] }
     const state = createState(creature, { seed: 3, tickHz: 60 })
@@ -125,6 +174,19 @@ describe("the engine step", () => {
     expect(() =>
       createState({ behaviors: [counter, twin] }, { seed: 1, tickHz: 60 })
     ).toThrow(/body.count/)
+  })
+
+  test("two writers of one channel are rejected, even with an empty name", () => {
+    const unnamed = { ...counter, name: "" }
+    const named = { ...counter, name: "z" }
+    for (const behaviors of [
+      [unnamed, named],
+      [named, unnamed],
+    ]) {
+      expect(() => createState({ behaviors }, { seed: 1, tickHz: 60 })).toThrow(
+        /body.count/
+      )
+    }
   })
 
   test("two behaviors with one name are rejected", () => {
