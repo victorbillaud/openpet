@@ -5,3 +5,4 @@ export {
   type BreathingOptions,
 } from "./breathing.ts"
 export { sigh, sighDefaults, type SighOptions } from "./sigh.ts"
+export { yawn, yawnDefaults, type YawnOptions } from "./yawn.ts"

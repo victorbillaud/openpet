@@ -1,13 +1,13 @@
 {
   "@openpet/agent-kit": 20,
-  "@openpet/behaviors": 1302,
+  "@openpet/behaviors": 1733,
   "@openpet/bridge-ag-ui": 20,
   "@openpet/contract": 20,
   "@openpet/core": 1855,
   "@openpet/host-terminal": 237,
   "@openpet/host-web": 20,
   "@openpet/renderer-canvas": 20,
-  "@openpet/renderer-text-face": 317,
+  "@openpet/renderer-text-face": 352,
   "@openpet/renderer-web-audio": 20,
   "@openpet/testing": 1863
 }

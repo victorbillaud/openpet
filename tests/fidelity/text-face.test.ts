@@ -4,6 +4,7 @@ import {
   breathing,
   breathingDefaults,
   sigh,
+  yawn,
 } from "@openpet/behaviors"
 import { msToTicks } from "@openpet/core"
 import { textFace } from "@openpet/renderer-text-face"
@@ -12,7 +13,7 @@ import { describe, expect, test } from "vitest"
 
 const tickHz = 60
 const shortestReadable = msToTicks(100, tickHz)
-const creature = { behaviors: [breathing(), blink(), sigh()] }
+const creature = { behaviors: [breathing(), blink(), sigh(), yawn()] }
 
 const faceAt = (breath: number) =>
   textFace({ tick: 0, channels: { "body.breath": breath } })
@@ -42,7 +43,7 @@ describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
     (frame) => frame.channels["body.breath"]! > 0
   ).slice(0, -1)
 
-  // Only a blink reaches 0; a sigh droops the eyes.
+  // Only a blink reaches 0; a sigh droops the eyes and a yawn stops short of shut.
   const blinks = faces.flatMap((_, tick) => (eyesAt(tick) === 0 ? [tick] : []))
   const runAround = (tick: number, runs: number[][]) =>
     runs.find((run) => run.includes(tick))!
@@ -84,6 +85,18 @@ describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
       const sent = runAround(tick, engineRuns)
       expect(shown[0]).toBeGreaterThanOrEqual(sent[0]!)
       expect(shown.at(-1)).toBeLessThanOrEqual(sent.at(-1)!)
+    }
+  })
+
+  test("shows every yawn with the eyes shut and the mouth wide, long enough to read", () => {
+    const yawns = runsWhere(
+      frames,
+      (frame) => frame.channels["body.mouthOpenness"]! > 0
+    )
+    expect(yawns.length).toBeGreaterThan(0)
+    for (const run of yawns) {
+      const shown = run.filter((tick) => faces[tick]!.includes("-O-"))
+      expect(shown.length).toBeGreaterThanOrEqual(shortestReadable)
     }
   })
 
