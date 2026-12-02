@@ -2,7 +2,7 @@
   "name": "@openpet/renderer-canvas",
   "version": "0.0.0",
   "private": true,
-  "description": "The reference openpet visual renderer: a GPU shader on a canvas.",
+  "description": "The reference openpet visual renderer. It draws on a canvas.",
   "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,

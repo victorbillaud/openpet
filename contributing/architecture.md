@@ -58,8 +58,9 @@ What the creature shows comes from four layers.
 
 ## Channels and body profiles
 
-- **Exists:** every channel is under `body.*` and declared by each behavior that writes it. Behaviors that share a channel must agree on its range and blend mode.
-- **Planned:** standard body profiles in the contract, starting with a face. A profile names a set of channels and their metadata, so a renderer that supports the profile draws any creature that uses it. A creature adds its own channels on top, under `body.*`.
+- **Exists:** the face profile in the contract, the first standard body profile. A profile names a set of channels and their metadata (range, blend mode and interpolation), so a renderer that supports the profile draws any creature that uses it. The official behaviors write the face's channels. They get the profile through core, since behaviors import only core.
+- **Exists:** a channel either belongs to a body profile and carries that profile's metadata exactly, or is the creature's own and sits under `body.*`, declared by each behavior that writes it. The engine rejects any other channel. Behaviors that share a channel must agree on its metadata.
+- **Planned:** more body profiles.
 - **Shared affect. Planned.** A minimal part of the affect, such as pleasantness and energy, is in every frame under `affect.*`, next to the body profiles and `body.*`. Any renderer can read it to shape how the creature looks and sounds, never to display it as a meter. See honesty under [principles](../AGENTS.md#principles).
 
 ## The engine step
@@ -103,7 +104,9 @@ Success and failure come from observed events, such as exit codes and test resul
 
 ## Frames and events
 
-- **Exists:** a **frame** holds every channel's value at one tick. Only the latest matters: a renderer that draws less often skips frames. **Planned:** it interpolates between the last two, by the channel's interpolation.
+- **Exists:** a **frame** holds every channel's value at one tick. The runtime gives every frame to every renderer, each frame of a catch-up included, and each renderer decides on its own clock what to draw. The text-face renderer writes each frame it gets.
+- **Exists:** the canvas renderer keeps the frames it receives and plays them with a **playhead**. The playhead interpolates between two consecutive frames by each channel's interpolation and trails the newest frame by up to a tick. After a stall it plays the backlog at 2×, moving at most two ticks per drawn frame, until it catches up, so a blink inside the stall is still drawn.
+- **Exists:** a renderer may declare its **capabilities**, the channels it draws, and it ignores every other channel. A renderer that declares none says nothing about what it shows, like the recorder, which keeps every channel. Nothing reads capabilities yet.
 - **Planned:** an **event** happens at a precise moment, such as a syllable or a startle. Events are ordered and never dropped. Events that must line up across renderers carry a presentation time and an id, so they can be cancelled until presented.
 
 ## Time
@@ -161,10 +164,12 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 | Clip              | An authored motion, data only, that a manifest declares                                                                                                  |
 | Event             | Something at a precise moment, such as a syllable. Ordered, never dropped, cancellable while planned                                                     |
 | Fact              | Something the creature remembers, with an expiry, kept in the engine state                                                                               |
-| Frame             | Every channel's value at one tick. Renderers read the latest                                                                                             |
+| Frame             | Every channel's value at one tick. Each renderer decides on its own clock which frames to draw                                                           |
+| Interpolation     | How a renderer draws a channel between two consecutive frames: linear so far                                                                             |
 | Intent            | What the mind wants expressed, with `feel`, `look` or `do`, such as "feel curious, clearly"                                                              |
 | Lifecycle port    | The standard set of typed events through which any agent stack reports its work                                                                          |
 | Mind              | Agent driving a creature at run time                                                                                                                     |
+| Playhead          | The point in engine time a renderer draws, between two consecutive frames. It trails the newest frame                                                    |
 | Planning horizon  | The constant time by which synced events are planned ahead                                                                                               |
 | Presentation time | Engine time at which an event must be perceived                                                                                                          |
 | Reflex            | Always-on motion on the base layer, such as breathing                                                                                                    |
@@ -177,13 +182,14 @@ Nobody has decided these. Don't pick one in passing. Settle it in code with a ma
 
 - **Numbers.** The tick rate, the planning horizon, the affect's rate cap and decay on each clock, the blink bounds, the bounds on how often selection stays silent, and how long a fact lasts by default.
 - **Randomness.** The seeded generator's algorithm, and how behaviors draw from it.
-- **Contract shape.** The full list of blend modes, the interpolation kinds, channel metadata beyond range, interpolation and blend mode, the shared `affect.*` channel names, the face profile's channels and which profiles follow it, how a creature's own channels sit next to a profile, and how the contract version is written and compared.
+- **Contract shape.** The full list of blend modes, channel metadata beyond range, interpolation and blend mode, the shared `affect.*` channel names, which profiles follow the face, and how the contract version is written and compared.
 - **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. The shape of appraisal tables, reaction pools and clips.
 - **Affect.** What a session is, so the mood clock knows when to start over. Whether affect from an ongoing cause holds until the cause ends or decays on a fixed curve.
 - **Intents.** The inline tag syntax, how the contract prompt is phrased, the emotion vocabulary and how each emotion maps onto the affect, what each level means for a given character, the targets `look` accepts, how a `feel` colors a reaction, and how a dropped intent is reported in development.
 - **Lifecycle port.** The list of events and their payloads, which observed events count as success or failure, and whether subagents drive the same creature.
 - **Presence.** How the engine learns that the user is present, and from which input.
 - **Babble.** Whether a babble is drawn from its text or fresh from the seed.
+- **Renderer timing.** For the events slice: how the canvas renderer's playhead, which trails engine time after a stall, lines up with presentation time.
 - **Runtime.** Whether any part of the runtime needs an exception to the purity rules. Today it has none, and gets its clock and scheduler from the host adapter.
 - **Testing kit.** The recorder's input log and plot formats, the report a renderer gives for fidelity, the standard scenarios, and whether conformance tests replay whole recorded sessions, and from which corpus.
 - **Promotion.** Who reviews a community behavior's preview clips, what passes, and what counts as two different implementations under the lock rule.

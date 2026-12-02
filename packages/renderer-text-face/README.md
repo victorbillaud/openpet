@@ -8,8 +8,8 @@ Unpublished. It proves the frame contract is enough: it imports `@openpet/contra
 
 ## What exists
 
-- `textFace(frame)` turns a frame into a face of constant width. Eye openness picks the eyes, mouth openness picks the mouth and breath swells the face. A missing channel reads as open eyes and a closed mouth at rest.
-- `createTextFaceRenderer(write)` calls `write` whenever the face changes. The host owns the terminal.
+- `textFace(frame)` turns a frame's face profile channels into a face of constant width. Eye openness picks the eyes, mouth openness picks the mouth and breath swells the face. A missing channel reads as open eyes and a closed mouth at rest.
+- `createTextFaceRenderer(write)` calls `write` whenever the face changes, and declares the face profile's channels as its capabilities. The host owns the terminal.
 
 Everything here is experimental. See [src/index.ts](src/index.ts).
 

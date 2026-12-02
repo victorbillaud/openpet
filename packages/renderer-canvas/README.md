@@ -1,11 +1,17 @@
 # @openpet/renderer-canvas
 
-The reference openpet visual renderer: a GPU shader on a canvas.
+The reference openpet visual renderer. It draws on a canvas.
 
 **Layer:** Renderers. See [contributing/architecture.md](../../contributing/architecture.md).
 
-Draws a creature from frames on a canvas, on its own clock. It skips frames it can't draw, interpolates between the last two, shows the channels it supports and ignores the rest.
+It imports `@openpet/contract` and nothing else.
+
+## What exists
+
+- `createCanvasRenderer({ context, tickHz })` draws the face profile on a 2D canvas context, on its own clock, and declares the face's channels as its capabilities. It ignores every other channel. It keeps the frames it receives and draws them with a playhead, interpolating between two consecutive frames by each channel's interpolation. After a stall it plays the backlog faster than real time until it catches up, so a blink inside the stall is still drawn. A draw that throws is thrown again from the next `render`, so the runtime detaches the renderer. `stop()` ends its drawing.
+- `drawFace(context, values)` draws one face: breath makes the head taller, eye openness sets the eyes' height and mouth openness deepens the mouth.
+- `interpolate(kind, from, to, t)` gives a channel's value between two frames.
+
+The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
 
 **Never:** Writing engine state, talking to other renderers or smoothing away feel.
-
-Nothing is implemented yet.

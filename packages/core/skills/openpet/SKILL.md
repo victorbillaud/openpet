@@ -14,8 +14,8 @@ openpet has no released API yet. The exported types of the installed `@openpet/*
 ## Pick your path
 
 1. **A creature.** Most tasks. Compose existing behaviors and tune their parameters. Today a creature is the `Creature` type from `@openpet/core`: the behaviors you hand to the runtime. A manifest, data you write with no code, comes later.
-2. **A behavior.** One aspect of being alive, such as a blink or a breath. It reads its state from the previous tick and writes proposals for the mixer. Write one only when no existing behavior covers the aspect.
-3. **A renderer.** One medium, such as a canvas, a terminal or a speaker. It reads frames and shows them. Events come later. It shows the channels it supports, ignores the rest, and imports `@openpet/contract` and nothing else.
+2. **A behavior.** One aspect of being alive, such as a blink or a breath. It reads its state from the previous tick and writes proposals for the mixer. It writes a body profile's channels, such as the face's, with the profile's metadata, or the creature's own channels under `body.*`. Write one only when no existing behavior covers the aspect.
+3. **A renderer.** One medium, such as a canvas, a terminal or a speaker. It reads frames and shows them. Events come later. It shows the channels it supports, declares them as its capabilities, ignores the rest, and imports `@openpet/contract` and nothing else.
 4. **An agent bridge.** The lifecycle port doesn't ship yet, so say so and stop. Once it does, a bridge translates one agent stack's events into the port's standard events. Success and failure come from what the stack observed, such as exit codes and test results, never from the agent's words. It holds no creature logic.
 
 ## Rules for every path
@@ -26,7 +26,7 @@ These hold for every part, official or not. The conformance tests in `@openpet/t
 - **Determinism.** Behaviors and the engine read no clock, do no I/O, are synchronous and draw randomness only from the seed in the state. The same seed and inputs give the same timeline on every host.
 - **Behavior order never matters.** A behavior never reads another behavior's proposal from the same tick.
 - **Aliveness.** Breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent. Tune the bounds; never switch them off.
-- **Feel lives in the engine.** A renderer interpolates between the last two frames and adds nothing: no smoothing, no extra easing. Easing and overshoot belong in the channel values.
+- **Feel lives in the engine.** A renderer interpolates between two consecutive frames, by each channel's interpolation, and adds nothing: no smoothing, no extra easing. Easing and overshoot belong in the channel values.
 - **Renderers are read-only and independent.** A renderer never changes engine state and never talks to another renderer. It handles its own latency and, when unsure, aims late: sound may lag the image, never lead it.
 - **Events are never dropped.** A renderer may skip frames. Once the contract has events, it must present every event, in order, unless the event is cancelled first.
 - **Use openpet's words.** Affect, intent, channel, frame, event, presentation time, planning horizon, lifecycle port, capability, babble. Don't invent synonyms.

@@ -29,7 +29,7 @@ Everything you need to work on openpet, for people and agents alike. Start with 
 
 ## Where things stand
 
-Step 1 is under way. The contract, the engine step and its mixer, the runtime, breathing, blink, the recorder, a terminal host and a text-face renderer exist, all experimental. `pnpm demo` shows the creature in a terminal and `pnpm record` writes its timeline. Affect doesn't exist yet, and the other packages are empty typed entry points.
+Steps 1 and 2 are under way. The contract with the face profile, the engine step and its mixer, the runtime, breathing, blink, sigh, yawn, the recorder, a terminal host, a text-face renderer, a web host and a canvas renderer exist, all experimental. `pnpm demo` shows the creature in a terminal, `pnpm demo:web` shows it on a web page, and `pnpm record` writes its timeline. Affect doesn't exist yet, and the other packages are empty typed entry points.
 
 The build order, each step demoable:
 
