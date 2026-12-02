@@ -1,4 +1,4 @@
-import type { faceProfile, Frame, Renderer } from "@openpet/contract"
+import { faceProfile, type Frame, type Renderer } from "@openpet/contract"
 
 /** @experimental Provisional glyphs and thresholds, most open first. */
 const eyes = [
@@ -57,6 +57,7 @@ export function createTextFaceRenderer(
 ): Renderer {
   let shown: string | undefined
   return {
+    capabilities: { channels: Object.keys(faceProfile.channels) },
     render(frame) {
       const face = textFace(frame)
       if (face === shown) return

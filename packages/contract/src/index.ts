@@ -62,7 +62,20 @@ export interface Frame {
   readonly channels: Readonly<Record<string, number>>
 }
 
+/**
+ * @experimental What a renderer can show: the channels it draws. It ignores
+ * every other channel. Nothing reads capabilities yet.
+ */
+export interface Capabilities {
+  readonly channels: readonly string[]
+}
+
 /** @experimental Receives every frame. It may draw only some of them. */
 export interface Renderer {
+  /**
+   * Missing means the renderer declares nothing about what it shows, like the
+   * recorder, which keeps every channel.
+   */
+  readonly capabilities?: Capabilities
   render(frame: Frame): void
 }

@@ -68,6 +68,12 @@ describe("the text face", () => {
 })
 
 describe("the text-face renderer", () => {
+  test("declares the face profile's channels as its capabilities", () => {
+    expect(createTextFaceRenderer(() => {}).capabilities).toEqual({
+      channels: ["face.breath", "face.eyeOpenness", "face.mouthOpenness"],
+    })
+  })
+
   test("writes only when the face changes", () => {
     const written: string[] = []
     const renderer = createTextFaceRenderer((text) => written.push(text))
