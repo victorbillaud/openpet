@@ -11,13 +11,17 @@
     "test": "vitest run",
     "check:deps": "node scripts/check-deps.mjs",
     "size": "node scripts/size.mjs",
-    "changeset": "changeset"
+    "changeset": "changeset",
+    "demo": "node demos/terminal/live.ts",
+    "record": "node demos/terminal/record.ts"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
     "@openpet/behaviors": "workspace:*",
     "@openpet/contract": "workspace:*",
     "@openpet/core": "workspace:*",
+    "@openpet/host-terminal": "workspace:*",
+    "@openpet/renderer-text-face": "workspace:*",
     "@openpet/testing": "workspace:*",
     "@types/node": "^24.19.4",
     "esbuild": "^0.28.2",
