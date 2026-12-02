@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest"
 import {
   createState,
+  faceProfile,
   nextRandom,
   randomInt,
   step,
@@ -232,4 +233,40 @@ describe("the engine step", () => {
       createState({ behaviors: [counter, other] }, { seed: 1, tickHz: 60 })
     ).toThrow(/counter/)
   })
+})
+
+describe("channels and body profiles", () => {
+  const writing = (
+    channel: string,
+    meta: Behavior["channels"][string]
+  ): Behavior<null> => ({
+    name: "writer",
+    channels: { [channel]: meta },
+    init: () => null,
+    step: (state) => ({ state, values: { [channel]: 1 } }),
+  })
+  const create = (behavior: Behavior) =>
+    createState({ behaviors: [behavior] }, { seed: 1, tickHz: 60 })
+  const lid = faceProfile.channels["face.eyeOpenness"]
+
+  test("a profile channel with its profile's metadata is accepted", () => {
+    const [frame] = run({ behaviors: [writing("face.eyeOpenness", lid)] }, 1, 1)
+    expect(frame!.channels).toEqual({ "face.eyeOpenness": 1 })
+  })
+
+  test.each([
+    ["range", { ...lid, range: [0, 2] as const }],
+    ["blend mode", { ...lid, blend: "add" as const }],
+  ])("a profile channel with another %s is rejected", (_, meta) => {
+    expect(() => create(writing("face.eyeOpenness", meta))).toThrow(
+      /face.eyeOpenness.*face profile/
+    )
+  })
+
+  test.each(["face.nose", "ears.left", "affect.mood", "breath"])(
+    "%s, neither a profile channel nor under body.*, is rejected",
+    (channel) => {
+      expect(() => create(writing(channel, lid))).toThrow(channel)
+    }
+  )
 })

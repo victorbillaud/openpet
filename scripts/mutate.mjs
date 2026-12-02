@@ -57,6 +57,28 @@ const mutations = [
     ],
     projects: ["aliveness"],
   },
+  {
+    name: "a profile channel may carry other metadata than its profile's",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (standard && !sameMeta(standard.meta, meta)) {",
+        "if (standard && !sameMeta(standard.meta, standard.meta)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a channel may sit outside body.* and every profile",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '!channel.startsWith("body.")',
+        '!channel.includes(".")',
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 /** @type {Map<string, string>} */

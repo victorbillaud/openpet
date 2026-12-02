@@ -1,4 +1,10 @@
-import type { BlendMode, ChannelMeta, Frame } from "@openpet/contract"
+import {
+  faceProfile,
+  type BlendMode,
+  type BodyProfile,
+  type ChannelMeta,
+  type Frame,
+} from "@openpet/contract"
 import { streamSeed } from "./random.ts"
 
 /**
@@ -85,20 +91,42 @@ function inNameOrder(behaviors: readonly Behavior[]): Behavior[] {
   return sorted
 }
 
+const profiles: readonly BodyProfile[] = [faceProfile]
+
+const profileOf = new Map(
+  profiles.flatMap((profile) =>
+    Object.entries(profile.channels).map(
+      ([channel, meta]) => [channel, { profile: profile.name, meta }] as const
+    )
+  )
+)
+
+const sameMeta = (a: ChannelMeta, b: ChannelMeta) =>
+  a.blend === b.blend &&
+  a.interpolation === b.interpolation &&
+  a.range[0] === b.range[0] &&
+  a.range[1] === b.range[1]
+
 function channelsOf(behaviors: readonly Behavior[]): Map<string, ChannelMeta> {
   const metas = new Map<string, ChannelMeta>()
   const writers = new Map<string, string>()
   for (const { name, channels } of behaviors) {
     for (const [channel, meta] of Object.entries(channels)) {
-      const known = metas.get(channel)
-      if (
-        known &&
-        (known.blend !== meta.blend ||
-          known.range[0] !== meta.range[0] ||
-          known.range[1] !== meta.range[1])
-      ) {
+      const standard = profileOf.get(channel)
+      if (standard && !sameMeta(standard.meta, meta)) {
         throw new Error(
-          `${writers.get(channel)} and ${name} disagree on the range or blend mode of ${channel}.`
+          `${name} declares ${channel} with metadata other than the ${standard.profile} profile's.`
+        )
+      }
+      if (!standard && !channel.startsWith("body.")) {
+        throw new Error(
+          `${name} declares ${channel}, which is neither under body.* nor in a body profile.`
+        )
+      }
+      const known = metas.get(channel)
+      if (known && !sameMeta(known, meta)) {
+        throw new Error(
+          `${writers.get(channel)} and ${name} disagree on the metadata of ${channel}.`
         )
       }
       metas.set(channel, meta)
