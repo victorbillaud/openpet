@@ -10,9 +10,11 @@
     "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
     "test": "vitest run",
     "check:deps": "node scripts/check-deps.mjs",
-    "size": "node scripts/size.mjs"
+    "size": "node scripts/size.mjs",
+    "changeset": "changeset"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.1.0",
     "@types/node": "^24.19.4",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
