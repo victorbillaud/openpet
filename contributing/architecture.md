@@ -60,19 +60,19 @@ What the creature shows comes from four layers.
 
 - **Exists:** every channel is under `body.*` and declared by each behavior that writes it. Behaviors that share a channel must agree on its range and blend mode.
 - **Planned:** standard body profiles in the contract, starting with a face. A profile names a set of channels and their metadata, so a renderer that supports the profile draws any creature that uses it. A creature adds its own channels on top, under `body.*`.
-- **Affect is never a channel.** Renderers see what the body does, never the affect behind it.
+- **Shared affect. Planned.** A minimal part of the affect, such as pleasantness and energy, is in every frame under `affect.*`, next to the body profiles and `body.*`. Any renderer can read it.
 
 ## The engine step
 
 At every fixed tick, inputs arrive at the tick boundary and the engine turns them, with the previous state, into the next state and a frame.
 
 - **Appraisal. Planned.** The manifest maps each lifecycle event type to its effect: how strong it is, how long it lasts, and how repeats add up. Each repeat counts for less. A threshold turns accumulated effect into a named moment, then cools down before it can fire again. Appraisal reads only observed events, so success and failure come from what happened, such as an exit code or a test result.
-- **Affect. Planned.** The creature's emotional state, kept thin, on three clocks:
+- **Affect. Planned.** The creature's emotional state, such as pleasantness and energy, kept thin, on three clocks:
   - _Reaction:_ seconds. Appraisal and intents push it, and it fades fast.
   - _Mood:_ one session. It builds from reactions and decays slowly toward the baseline.
   - _Character:_ fixed. The manifest's parameters, such as the baseline and how strongly the creature expresses. It never changes at run time.
 
-  Affect moves at a capped rate and decays toward the baseline. Behaviors and selection read it.
+  Affect moves at a capped rate and decays toward the baseline. Behaviors and selection read it, and a minimal part of it goes into the frame.
 
 - **Memory. Planned.** Facts with an expiry, such as "greeted the user" or "just reacted to this error", kept in the engine state. Selection reads them. A fact past its expiry is gone.
 - **Selection. Planned.** Pools of authored reactions. The state filters a pool and weights what is left. Chance, cooldowns, shuffle bags and habituation pick one. Silence is the default outcome: most moments pick nothing. Selection is made of official behaviors, so it runs inside the step and draws from the seed.
@@ -144,32 +144,32 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 
 ## Glossary
 
-| Term              | Meaning                                                                                                  |
-| ----------------- | -------------------------------------------------------------------------------------------------------- |
-| Activity          | A behavior that comes and goes on its own timing, such as a sigh                                         |
-| Affect            | The creature's emotional state, on three clocks: reaction, mood and the fixed character. Never a channel |
-| Appraisal         | Turning a lifecycle event into an effect on the affect, as the manifest maps it                          |
-| Attention         | Where the creature looks. Its own motion layer                                                           |
-| Babble            | Non-verbal speech: short sounds that punctuate moments, such as the start of an answer                   |
-| Blend mode        | How the mixer combines proposals for one channel: add or min                                             |
-| Body profile      | A standard set of channels in the contract, such as a face, that any renderer supporting it can draw     |
-| Builder           | Coding agent that writes creatures and their parts                                                       |
-| Capability        | A channel or event a renderer declares it can show                                                       |
-| Channel           | One normalized output with metadata, in a body profile or under a creature's `body.*`                    |
-| Character         | The creature's fixed parameters in its manifest, such as its baseline and how strongly it expresses      |
-| Claim             | A behavior taking over some of its channels for a while, freezing their other writers                    |
-| Clip              | An authored motion, data only, that a manifest declares                                                  |
-| Event             | Something at a precise moment, such as a syllable. Ordered, never dropped, cancellable while planned     |
-| Fact              | Something the creature remembers, with an expiry, kept in the engine state                               |
-| Frame             | Every channel's value at one tick. Renderers read the latest                                             |
-| Intent            | What the mind wants expressed, with `feel`, `look` or `do`, such as "feel curious, clearly"              |
-| Lifecycle port    | The standard set of typed events through which any agent stack reports its work                          |
-| Mind              | Agent driving a creature at run time                                                                     |
-| Planning horizon  | The constant time by which synced events are planned ahead                                               |
-| Presentation time | Engine time at which an event must be perceived                                                          |
-| Reflex            | Always-on motion on the base layer, such as breathing                                                    |
-| Selection         | Picking one reaction from a pool, or none                                                                |
-| Stability label   | Experimental, beta or stable, carried by every export                                                    |
+| Term              | Meaning                                                                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Activity          | A behavior that comes and goes on its own timing, such as a sigh                                                                                         |
+| Affect            | The creature's emotional state, such as pleasantness and energy, on three clocks: reaction, mood and the fixed character. A minimal part is in the frame |
+| Appraisal         | Turning a lifecycle event into an effect on the affect, as the manifest maps it                                                                          |
+| Attention         | Where the creature looks. Its own motion layer                                                                                                           |
+| Babble            | Non-verbal speech: short sounds that punctuate moments, such as the start of an answer                                                                   |
+| Blend mode        | How the mixer combines proposals for one channel: add or min so far                                                                                      |
+| Body profile      | A standard set of channels in the contract, such as a face, that any renderer supporting it can draw                                                     |
+| Builder           | Coding agent that writes creatures and their parts                                                                                                       |
+| Capability        | A channel or event a renderer declares it can show                                                                                                       |
+| Channel           | One normalized output with metadata: in the shared `affect.*`, in a body profile or under a creature's `body.*`                                          |
+| Character         | The creature's fixed parameters in its manifest, such as its baseline and how strongly it expresses                                                      |
+| Claim             | A behavior taking over some of its channels for a while, freezing their other writers                                                                    |
+| Clip              | An authored motion, data only, that a manifest declares                                                                                                  |
+| Event             | Something at a precise moment, such as a syllable. Ordered, never dropped, cancellable while planned                                                     |
+| Fact              | Something the creature remembers, with an expiry, kept in the engine state                                                                               |
+| Frame             | Every channel's value at one tick. Renderers read the latest                                                                                             |
+| Intent            | What the mind wants expressed, with `feel`, `look` or `do`, such as "feel curious, clearly"                                                              |
+| Lifecycle port    | The standard set of typed events through which any agent stack reports its work                                                                          |
+| Mind              | Agent driving a creature at run time                                                                                                                     |
+| Planning horizon  | The constant time by which synced events are planned ahead                                                                                               |
+| Presentation time | Engine time at which an event must be perceived                                                                                                          |
+| Reflex            | Always-on motion on the base layer, such as breathing                                                                                                    |
+| Selection         | Picking one reaction from a pool, or none                                                                                                                |
+| Stability label   | Experimental, beta or stable, carried by every export                                                                                                    |
 
 ## Not settled yet
 
@@ -177,7 +177,7 @@ Nobody has decided these. Don't pick one in passing. Settle it in code with a ma
 
 - **Numbers.** The tick rate, the planning horizon, the affect's rate cap and decay on each clock, the blink bounds, the bounds on how often selection stays silent, and how long a fact lasts by default.
 - **Randomness.** The seeded generator's algorithm, and how behaviors draw from it.
-- **Contract shape.** The full list of blend modes, the interpolation kinds, channel metadata beyond range, interpolation and blend mode, the face profile's channels and which profiles follow it, how a creature's own channels sit next to a profile, and how the contract version is written and compared.
+- **Contract shape.** The full list of blend modes, the interpolation kinds, channel metadata beyond range, interpolation and blend mode, the shared `affect.*` channel names, the face profile's channels and which profiles follow it, how a creature's own channels sit next to a profile, and how the contract version is written and compared.
 - **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. The shape of appraisal tables, reaction pools and clips.
 - **Affect.** What a session is, so the mood clock knows when to start over. Whether affect from an ongoing cause holds until the cause ends or decays on a fixed curve.
 - **Intents.** The inline tag syntax, how the contract prompt is phrased, the emotion vocabulary and how each emotion maps onto the affect, what each level means for a given character, the targets `look` accepts, how a `feel` colors a reaction, and how a dropped intent is reported in development.

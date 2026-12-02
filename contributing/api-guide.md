@@ -32,7 +32,7 @@ When you're about to write by hand something a declaration could generate, chang
 ## Names
 
 - Use the [glossary](architecture.md#glossary) terms exactly: affect, intent, channel, frame, event, presentation time, planning horizon, lifecycle port, capability, babble. Don't invent synonyms like "emotion state", "command" or "tick data".
-- Shared channels belong to the standard body profiles in the contract. A creature's own channels live under `body.*`.
+- Shared channels live under `affect.*` and in the standard body profiles in the contract. A creature's own channels live under `body.*`.
 
 ## Stability
 

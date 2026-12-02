@@ -2,7 +2,7 @@
 
 Every kind of test in openpet: what it covers, where it lives and the exact command. Every test runs on Vitest from the root, as a project in [vitest.config.ts](../vitest.config.ts). CI runs `pnpm test`, which runs them all.
 
-The conformance tests (determinism, aliveness, fidelity) ship in `@openpet/testing`, so any part, official or not, runs the same ones. The folders here run them against the reference parts. No conformance test ships in `@openpet/testing` yet. `tests/determinism`, `tests/aliveness` and `tests/fidelity` hold the first checks, against the behaviors that exist and the text-face renderer.
+The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/testing`, so any part, official or not, runs the same ones, and the folders here will run them against the reference parts. No conformance test ships in `@openpet/testing` yet. `tests/determinism`, `tests/aliveness` and `tests/fidelity` hold the first checks, against the behaviors that exist and the text-face renderer.
 
 ## At a glance
 
@@ -26,22 +26,22 @@ Check the exit code, not the output: `echo $?` after the command.
 
 ```bash
 pnpm vitest run packages/core/test/mixer.test.ts
-pnpm vitest run -t "decays toward baseline"
+pnpm vitest run -t "min keeps the smallest proposal"
 ```
 
 ## Determinism and timeline snapshots
 
-`tests/determinism/`. Same seed and inputs, same timeline. A test replays an input log through the engine and compares the resulting timeline (every frame and event) with a stored snapshot. Running it twice must give identical timelines, and so must every host. Purity can't be proven, so this is where it is checked.
+`tests/determinism/`. Same seed and inputs, same timeline. A test records the creature from a seed and compares the resulting timeline (every frame) with a stored snapshot. Running it twice must give identical timelines, and so must every host. **Planned:** replaying an input log, and events in the timeline. Purity can't be proven, so this is where it is checked.
 
 A snapshot changes only when behavior changes on purpose. Update it with `pnpm vitest run --project determinism -u`, and say why in the pull request.
 
 ## Aliveness
 
-`tests/aliveness/`. The creature never freezes, breathing is never overridden, blinking never stops and stays within bounds, and affect never jumps, including while the agent is silent or the answer is streaming.
+`tests/aliveness/`. Breathing never holds still and is never overridden, and blinking never stops and stays within bounds. **Planned:** affect never jumps, and the creature never freezes while the agent is silent or the answer is streaming.
 
 ## Fidelity
 
-`tests/fidelity/`. Each renderer reports what it actually displayed, and the test compares it with what the engine sent. It catches lost blinks, lag and over-smoothing.
+`tests/fidelity/`. The test runs the text-face renderer on recorded frames and checks the faces it draws, such as lost blinks. **Planned:** each renderer reports what it actually displayed, and the test compares it with what the engine sent, which also catches lag and over-smoothing.
 
 ## Repo checks
 
@@ -126,7 +126,7 @@ None of these checks exists yet. Each one names a failure documented in games, v
 - **Strength and repeats ignored.** Replay one log twice: once with an input at low strength and once at high, or once with one copy and once with `repeatCount` copies inside `repeatWindow`. Fails if the timelines don't differ, or if a later copy moves affect as much as the first.
   - Reference: RimWorld sums repeats as a geometric series with a default multiplier of 0.75, _game data_: [RimWorld code](https://github.com/pearagit/rim-src). Em combines 3, 3 and 4 into 5, _verified_: [Neal Reilly](https://www.csd.cs.cmu.edu/sites/default/files/phd-thesis/CMU-CS-96-138.pdf).
   - Evidence: an early version of The Sims' Joy Booth was so addictive that Sims used it until they collapsed, _verified_: [Programming objects in The Sims](https://qrg.northwestern.edu/papers/Files/Programming_Objects_in_The_Sims.pdf).
-- **Invisible affect.** Affect moves by more than `affectDelta`, and no channel changes by more than `visibleDelta` within `showWindow`.
+- **Invisible affect.** Affect moves by more than `affectDelta`, and no other channel changes by more than `visibleDelta` within `showWindow`.
   - Evidence: a moping character's parameters were tripled, then doubled again, and people recognised the mope only when told, _verified_: [Bates](https://www.cs.cmu.edu/afs/cs.cmu.edu/project/oz/web/papers/ba-and-emotion.ps). Sylvester calls simulation the player can't see worthless, _verified_: [Game Developer](https://www.gamedeveloper.com/design/the-simulation-dream).
 - **Affect outlives or forgets its cause.** Affect stays away from baseline longer than `maxHoldWithoutSupport` after its last supporting input. Or the reverse: while a cause is still open, the affect it raised falls below `holdFloor`. The reverse applies only if affect holds until its cause ends, which is [not settled](../contributing/architecture.md#not-settled-yet).
   - Reference: Vector's emotions return to zero 70–150 s after their last event, _game data_: [Vector assets](https://github.com/GooeyPancake/victor/tree/master/source/assets/cozmo_resources).
