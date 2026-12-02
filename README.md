@@ -7,14 +7,14 @@ A creature feels alive through small details. It blinks at irregular times, its 
 ## How it works
 
 - **You build a creature from behaviors.** A behavior owns one aspect of being alive: blinking, breathing, gaze, startle, babble. A creature is a manifest: data that lists its behaviors and their parameters, the intents it accepts and the body channels it drives. Your coding agent can write one for you.
-- **Your agent drives it with intents.** The agent in your product says how it feels, such as "feel curious at 0.6", every few seconds. In between, the behaviors keep the creature moving on their own. The creature also reacts to what the agent is doing, such as thinking, writing or calling a tool, with no prompt and no tokens.
+- **Your agent drives it with intents.** The agent in your product writes intents into its answer, such as "feel curious, clearly", and the creature acts on each one when the displayed text reaches it. In between, the behaviors keep the creature moving on their own. The creature also reacts to what the agent is doing, such as thinking, writing or calling a tool, with no prompt and no tokens.
 - **It runs anywhere.** A deterministic engine decides what the creature does. Renderers show it as pixels, sound or vibration. A versioned frame contract sits between them, so one creature runs on the web, in a terminal or on a phone, and the same inputs and seed always give the same result.
 
 openpet is not speech synthesis: its voice is non-verbal sound. It is not a game engine, not an agent framework (it never calls a model) and not a catalog of finished creatures.
 
 ## Status
 
-A first experimental slice runs in a terminal: a creature that breathes and blinks, the same way from the same seed every time. Try it with `pnpm demo`. The first version builds one thin slice through every layer: a web host, a reference visual renderer and sound renderer, one agent bridge (AG-UI) and one creature.
+A first experimental slice runs in a terminal: a creature that breathes, blinks, sighs and yawns, the same way from the same seed every time. Try it with `pnpm demo`. The first version builds one thin slice through every layer: a web host, a reference visual renderer and sound renderer, one agent bridge (AG-UI) and one creature.
 
 ## Packages
 
@@ -22,7 +22,7 @@ A first experimental slice runs in a terminal: a creature that breathes and blin
 | ----------------------------- | ------------------------------------------------------------- |
 | `@openpet/contract`           | The frame contract between the engine and renderers           |
 | `@openpet/core`               | The engine, affect, mixer and runtime, and the builder skill  |
-| `@openpet/behaviors`          | Reference behaviors                                           |
+| `@openpet/behaviors`          | Official behaviors                                            |
 | `@openpet/agent-kit`          | Connects an agent: lifecycle port, intents, prompt, snapshots |
 | `@openpet/bridge-ag-ui`       | Turns an AG-UI event stream into lifecycle events             |
 | `@openpet/host-web`           | Clock, tick scheduler and inputs for web apps                 |

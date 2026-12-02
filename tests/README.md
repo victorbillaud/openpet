@@ -2,7 +2,7 @@
 
 Every kind of test in openpet: what it covers, where it lives and the exact command. Every test runs on Vitest from the root, as a project in [vitest.config.ts](../vitest.config.ts). CI runs `pnpm test`, which runs them all.
 
-The conformance tests (determinism, aliveness, fidelity) ship in `@openpet/testing`, so any part, official or not, runs the same ones. The folders here run them against the reference parts. No conformance test ships in `@openpet/testing` yet. `tests/determinism` and `tests/aliveness` hold the first checks, against breathing and blink. `tests/fidelity` appears with its first test.
+The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/testing`, so any part, official or not, runs the same ones, and the folders here will run them against the reference parts. No conformance test ships in `@openpet/testing` yet. `tests/determinism`, `tests/aliveness` and `tests/fidelity` hold the first checks, against the behaviors that exist and the text-face renderer.
 
 ## At a glance
 
@@ -26,22 +26,22 @@ Check the exit code, not the output: `echo $?` after the command.
 
 ```bash
 pnpm vitest run packages/core/test/mixer.test.ts
-pnpm vitest run -t "decays toward baseline"
+pnpm vitest run -t "min keeps the smallest proposal"
 ```
 
 ## Determinism and timeline snapshots
 
-`tests/determinism/`. Same seed and inputs, same timeline. A test replays an input log through the engine and compares the resulting timeline (every frame and event) with a stored snapshot. Running it twice must give identical timelines, and so must every host. Purity can't be proven, so this is where it is checked.
+`tests/determinism/`. Same seed and inputs, same timeline. A test records the creature from a seed and compares the resulting timeline (every frame) with a stored snapshot. Running it twice must give identical timelines, and so must every host. **Planned:** replaying an input log, and events in the timeline. Purity can't be proven, so this is where it is checked.
 
 A snapshot changes only when behavior changes on purpose. Update it with `pnpm vitest run --project determinism -u`, and say why in the pull request.
 
 ## Aliveness
 
-`tests/aliveness/`. The creature never freezes, breathing is never overridden, blinking never stops and stays within bounds, and affect never jumps, including while the agent is silent or the answer is streaming.
+`tests/aliveness/`. Breathing never holds still and is never overridden, and blinking never stops and stays within bounds. **Planned:** affect never jumps, and the creature never freezes while the agent is silent or the answer is streaming.
 
 ## Fidelity
 
-`tests/fidelity/`. Each renderer reports what it actually displayed, and the test compares it with what the engine sent. It catches lost blinks, lag and over-smoothing.
+`tests/fidelity/`. The test runs the text-face renderer on recorded frames and checks the faces it draws, such as lost blinks. **Planned:** each renderer reports what it actually displayed, and the test compares it with what the engine sent, which also catches lag and over-smoothing.
 
 ## Repo checks
 
@@ -60,6 +60,36 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 ## Mutation checks
 
 `pnpm mutate` breaks the mixer in ways a careless change would, one at a time, and checks that the tests catch each one. It restores the source after each run and exits 1 if a mutation survives. It is slow, so CI doesn't run it. Run it after changing the mixer or its tests.
+
+## Planned conformance checks
+
+None of these exists yet. Each one checks a rule in [architecture.md](../contributing/architecture.md), most of them over a recorded timeline. Each sits under the slice that first makes it testable. Thresholds are named parameters, and nobody has picked their values.
+
+### With affect and intents
+
+- **Undeclared intents are dropped.** Replay a log with an intent the manifest doesn't declare, such as an unknown emotion or a `do` of a clip it doesn't have. The timeline equals the one without that intent, and the development report names it.
+- **Intents carry no timing.** The same text and intents, split into chunks at different points, give the same timeline. Each intent takes effect when the displayed text reaches its position.
+- **Levels stay ordered.** For every emotion and every character tested, "slightly" moves the affect less than "clearly", and "clearly" less than "strongly".
+- **Character never changes.** After any log, the character parameters in the state equal the manifest's.
+- **Intents never override what happened.** A failed test with a strong joy intent next to it gives a failure reaction. The opposite case is "celebrating a claimed success" under [planned anti-pattern checks](#planned-anti-pattern-checks).
+- **Thresholds cool down.** Once a threshold fires, it doesn't fire again within its cool-down, however many events arrive.
+
+### With selection and memory
+
+- **Silence within bounds.** Over a recorded session, the share of appraised events that start no visible reaction stays between `minSilenceShare` and `maxSilenceShare`.
+- **Facts expire.** A fact stops affecting selection at its expiry tick, the same tick on every replay.
+
+### With a real agent
+
+- **Expression follows presence.** While the user is away, reactions and attention bids per minute stay below `maxAwayShare` of the rate while they are present.
+
+### With a voice
+
+- **Babble punctuates.** Babble covers at most `maxBabbleShare` of the time the text streams.
+
+### In the repo
+
+- **Every export carries a stability label.** The check fails when an export of a shipped package has no experimental, beta or stable label.
 
 ## Planned anti-pattern checks
 
@@ -98,12 +128,12 @@ None of these checks exists yet. Each one names a failure documented in games, v
   - Evidence: an early version of The Sims' Joy Booth was so addictive that Sims used it until they collapsed, _verified_: [Programming objects in The Sims](https://qrg.northwestern.edu/papers/Files/Programming_Objects_in_The_Sims.pdf).
 - **Invisible affect.** Affect moves by more than `affectDelta`, and no other channel changes by more than `visibleDelta` within `showWindow`.
   - Evidence: a moping character's parameters were tripled, then doubled again, and people recognised the mope only when told, _verified_: [Bates](https://www.cs.cmu.edu/afs/cs.cmu.edu/project/oz/web/papers/ba-and-emotion.ps). Sylvester calls simulation the player can't see worthless, _verified_: [Game Developer](https://www.gamedeveloper.com/design/the-simulation-dream).
-- **Affect outlives or forgets its cause.** Affect stays away from baseline longer than `maxHoldWithoutSupport` after its last supporting input. Or the reverse: while a cause is still open, the affect it raised falls below `holdFloor`.
+- **Affect outlives or forgets its cause.** Affect stays away from baseline longer than `maxHoldWithoutSupport` after its last supporting input. Or the reverse: while a cause is still open, the affect it raised falls below `holdFloor`. The reverse applies only if affect holds until its cause ends, which is [not settled](../contributing/architecture.md#not-settled-yet).
   - Reference: Vector's emotions return to zero 70–150 s after their last event, _game data_: [Vector assets](https://github.com/GooeyPancake/victor/tree/master/source/assets/cozmo_resources).
   - Evidence: Em's gunman decayed to almost neutral in the middle of a robbery, which Neal Reilly judged unbelievable, _verified_: [Neal Reilly](https://www.csd.cs.cmu.edu/sites/default/files/phd-thesis/CMU-CS-96-138.pdf).
 - **Death spiral.** Affect stays beyond `extremeBand` longer than `maxExtremeDwell` with no input sustaining it, or returns to baseline more slowly the nearer it is to the extreme.
   - Evidence: Dwarf Fortress added smoothing against "sudden spiral behavior" and made stress recover faster over time, _verified_: [dev log](https://www.bay12games.com/dwarves/dev_2014.html).
-- **No slow clock.** During a wait, the slow layer (the affect's baseline, the choice of idle behavior) goes longer than `maxStretchWithoutSlowChange` without changing.
+- **No slow clock.** During a wait, the slow layer (the mood, the choice of idle behavior) goes longer than `maxStretchWithoutSlowChange` without changing.
   - Reference: Vector gets bored of exploring at 600 s and of observing at 1,100 s, _game data_: [Vector assets](https://github.com/GooeyPancake/victor/tree/master/source/assets/cozmo_resources).
   - Evidence: after an alert, users took nearly 10 minutes to return to their task, _verified_: [Iqbal and Horvitz](https://www.erichorvitz.com/CHI_2007_Iqbal_Horvitz.pdf).
 - **Over-eager helper.** Attention bids (babble, gaze to the user, reactions no input caused) exceed `maxBidsPerWindow` in `bidWindow`, reactions to agent events exceed `maxReactionShare` of those events, or a bid starts within `dismissCooldown` of a dismissal.
