@@ -238,8 +238,8 @@ const mutations = [
     edits: [
       [
         "packages/host-web/src/index.ts",
-        "pending = requestFrame(frame)\n        runtime.advance(now())",
-        "runtime.advance(now())\n        pending = requestFrame(frame)",
+        "pending = requestFrame(frame)\n        try {\n          runtime.advance(now())",
+        "try {\n          runtime.advance(now())\n          pending = requestFrame(frame)",
       ],
     ],
     projects: ["unit"],
@@ -273,6 +273,17 @@ const mutations = [
         "packages/core/src/engine.ts",
         "a.range[0] === b.range[0] &&",
         "true &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the web host keeps ticking a runtime that throws",
+    edits: [
+      [
+        "packages/host-web/src/index.ts",
+        "cancelFrame(pending)\n          throw error",
+        "throw error",
       ],
     ],
     projects: ["unit"],

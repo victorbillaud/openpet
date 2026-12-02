@@ -30,7 +30,12 @@ export function createWebHost(
       // the frames that display frame produced.
       function frame() {
         pending = requestFrame(frame)
-        runtime.advance(now())
+        try {
+          runtime.advance(now())
+        } catch (error) {
+          cancelFrame(pending)
+          throw error
+        }
       }
       frame()
       return { stop: () => cancelFrame(pending) }

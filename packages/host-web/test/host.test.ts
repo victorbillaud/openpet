@@ -103,4 +103,20 @@ describe("the web host", () => {
       expect(drawn.at(-1)).toBe(frames.at(-1)!.tick)
     }
   })
+
+  test("stops ticking when the runtime throws, so no display frame throws again", () => {
+    const display = fakeDisplay()
+    let advances = 0
+    const failing = {
+      tickHz: 60,
+      advance() {
+        advances++
+        throw new Error("a behavior wrote NaN")
+      },
+    }
+    expect(() => createWebHost(display).run(failing)).toThrow(/NaN/)
+    expect(display.pending()).toEqual([])
+    for (let i = 1; i <= 5; i++) display.frame((i * 1000) / 60)
+    expect(advances).toBe(1)
+  })
 })
