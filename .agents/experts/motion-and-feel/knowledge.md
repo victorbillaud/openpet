@@ -172,7 +172,7 @@ The last column is _interpretation_. Its scaling factor reads one user's agent s
 
 ## 2. In openpet
 
-- **Where.** Behaviors live in `packages/behaviors`. Channel metadata lives in `packages/contract`. Reference renderers live in `packages/renderer-canvas` and `packages/renderer-web-audio`. Starter creatures live in `examples/`. What exists, all experimental: breathing and blink in `packages/behaviors`, which count whole ticks and ease with polynomials, and the text-face renderer in `packages/renderer-text-face`. With no mixer yet, each channel has exactly one writer.
+- **Where.** Behaviors live in `packages/behaviors`. Channel metadata lives in `packages/contract`. Reference renderers live in `packages/renderer-canvas` and `packages/renderer-web-audio`. Starter creatures live in `examples/`. What exists, all experimental: breathing and blink in `packages/behaviors`, which count whole ticks and ease with polynomials, with blink skewing its intervals short and adding occasional double blinks, and the text-face renderer in `packages/renderer-text-face`. With no mixer yet, each channel has exactly one writer.
 - **Feel lives in the engine.** Easing, overshoot and micro-motion are part of the channel values. A renderer interpolates only between the last two frames, using the channel's interpolation, and adds nothing.
 - **The mixer.** Each channel has a blend mode: additive, maximum or override by priority. Breathing sits on an additive base layer no behavior can override.
 - **Affect** moves at a capped rate and decays toward the creature's baseline. Intents push it, they don't set it.
