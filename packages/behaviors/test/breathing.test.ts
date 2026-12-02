@@ -7,6 +7,8 @@ describe("breathing's bounds can be tuned, not switched off", () => {
     ["a minimum above the maximum", { minPeriodMs: 5000, maxPeriodMs: 4000 }],
     ["no inhale", { inhaleShare: 0 }],
     ["no exhale", { inhaleShare: 1 }],
+    ["no depth", { minDepth: 0 }],
+    ["a depth that never varies", { minDepth: 1 }],
   ])("rejects %s", (_, options) => {
     expect(() => breathing(options)).toThrow()
   })

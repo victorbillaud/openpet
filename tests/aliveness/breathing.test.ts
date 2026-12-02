@@ -4,12 +4,20 @@ import { record } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 
 const tickHz = 60
-const { minPeriodMs, maxPeriodMs, inhaleShare } = breathingDefaults
+const { minPeriodMs, maxPeriodMs, inhaleShare, minDepth } = breathingDefaults
 const maxPeriod = msToTicks(maxPeriodMs, tickHz)
 const shortestInhale = Math.round(msToTicks(minPeriodMs, tickHz) * inhaleShare)
 
 const lowest = (values: number[]) => values.reduce((a, b) => Math.min(a, b))
 const highest = (values: number[]) => values.reduce((a, b) => Math.max(a, b))
+
+function peaksOf(values: number[]) {
+  return values.flatMap((v, i) =>
+    v > (values[i - 1] ?? Infinity) && v > (values[i + 1] ?? Infinity)
+      ? [i]
+      : []
+  )
+}
 
 function longestStretchWithout(values: number[], hit: (v: number) => boolean) {
   let longest = 0
@@ -26,14 +34,16 @@ describe.each([1, 2, 3])("breathing over an hour, seed %i", (seed) => {
     { behaviors: [breathing()] },
     { seed, seconds: 3600, tickHz }
   ).frames.map((frame) => frame.channels["body.breath"]!)
+  const peaks = peaksOf(breath)
+  const depths = peaks.map((i) => breath[i]!)
 
   test("stays within the channel's range", () => {
     expect(lowest(breath)).toBeGreaterThanOrEqual(0)
     expect(highest(breath)).toBeLessThanOrEqual(1)
   })
 
-  test("never goes flat: every breath fills and empties", () => {
-    expect(longestStretchWithout(breath, (v) => v >= 0.95)).toBeLessThan(
+  test("never goes flat: every breath fills at least to its minimum depth and empties", () => {
+    expect(longestStretchWithout(breath, (v) => v >= minDepth)).toBeLessThan(
       maxPeriod
     )
     expect(longestStretchWithout(breath, (v) => v <= 0.05)).toBeLessThan(
@@ -53,14 +63,22 @@ describe.each([1, 2, 3])("breathing over an hour, seed %i", (seed) => {
     const step = (i: number) => Math.abs(breath[i]! - breath[i - 1]!)
     const largestStep = highest(breath.slice(1).map((_, i) => step(i + 1)))
     breath.forEach((v, i) => {
-      if (i > 0 && (v === 0 || v === 1)) {
+      if (i > 0 && (v === 0 || peaks.includes(i))) {
         expect(step(i)).toBeLessThan(largestStep / 10)
       }
     })
   })
 
+  test("varies its depth from breath to breath, within bounds", () => {
+    expect(lowest(depths)).toBeGreaterThanOrEqual(minDepth)
+    expect(highest(depths)).toBeLessThanOrEqual(1)
+    expect(new Set(depths).size).toBeGreaterThan(10)
+    expect(highest(depths) - lowest(depths)).toBeGreaterThanOrEqual(
+      (1 - minDepth) / 2
+    )
+  })
+
   test("varies its period from breath to breath", () => {
-    const peaks = breath.flatMap((v, i) => (v === 1 ? [i] : []))
     const periods = new Set(peaks.slice(1).map((p, i) => p - peaks[i]!))
     expect(periods.size).toBeGreaterThan(10)
   })
