@@ -30,7 +30,7 @@ At every fixed tick, intents move the affect, behaviors propose channel values, 
 
 - **Affect** is the creature's emotional state: mood, energy, attention. Intents push it. It moves at a capped rate and decays toward the creature's baseline.
 - **Behaviors** read the previous tick's state and the affect, then write proposals, so their order never matters.
-- **The mixer** combines proposals per channel by the channel's blend mode: additive, maximum or override by priority. Breathing sits on an additive base layer no behavior can override.
+- **The mixer** combines proposals per channel by the channel's blend mode: add or min. For a takeover, a behavior claims a group of its channels for a while. The other behaviors writing them are frozen until the claim ends. Breathing sits on the base layer, which no claim can take.
 
 ## Frames and events
 
@@ -78,7 +78,8 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 | Term              | Meaning                                                                                              |
 | ----------------- | ---------------------------------------------------------------------------------------------------- |
 | Affect            | The creature's emotional state (mood, energy, attention). Intents feed it, behaviors read it         |
-| Blend mode        | How the mixer combines proposals for one channel: additive, maximum, override                        |
+| Blend mode        | How the mixer combines proposals for one channel: add or min                                         |
+| Claim             | A behavior taking over some of its channels for a while, freezing their other writers                |
 | Intent            | What the agent wants expressed, such as "feel curious at 0.6"                                        |
 | Channel           | One normalized output with metadata, in the shared `affect.*` core or a creature's `body.*`          |
 | Frame             | Every channel's value at one tick. Renderers read the latest                                         |

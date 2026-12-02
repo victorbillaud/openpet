@@ -1,4 +1,4 @@
-import type { ChannelMeta, Frame } from "@openpet/contract"
+import type { BlendMode, ChannelMeta, Frame } from "@openpet/contract"
 import { streamSeed } from "./random.ts"
 
 /**
@@ -9,13 +9,28 @@ import { streamSeed } from "./random.ts"
 export interface Behavior<State = unknown> {
   readonly name: string
   readonly channels: Readonly<Record<string, ChannelMeta>>
+  /** On the base layer: no behavior may claim a channel it writes. */
+  readonly base?: true
+  /** The channels it may take over, all among its own. */
+  readonly claims?: readonly string[]
   init(seed: number, tickHz: number): State
   step(
     state: State,
-    tickHz: number
+    input: {
+      readonly tickHz: number
+      readonly holding: boolean
+    }
   ): {
     readonly state: State
     readonly values: Readonly<Record<string, number>>
+    /**
+     * Asks to hold its claimed channels for this many whole ticks, from the
+     * next tick. Granted only if nobody holds them and every behavior that
+     * writes one of them, this one included, proposed the rest value on every
+     * channel it writes this tick. A refused request is dropped: ask again
+     * next tick.
+     */
+    readonly claim?: number
   }
 }
 
@@ -30,6 +45,8 @@ export interface EngineState {
   readonly tickHz: number
   /** Each behavior's state, keyed by its name like its random stream. */
   readonly behaviors: Readonly<Record<string, unknown>>
+  /** Ticks left on each claim, keyed by the name of the behavior holding it. */
+  readonly claims: Readonly<Record<string, number>>
 }
 
 /** @experimental Provisional: the tick rate isn't settled. */
@@ -38,6 +55,57 @@ export const defaultTickHz = 60
 /** @experimental Whole ticks in a duration, at least one. */
 export function msToTicks(ms: number, tickHz: number): number {
   return Math.max(1, Math.round((ms * tickHz) / 1000))
+}
+
+const blends: Readonly<
+  Record<
+    BlendMode,
+    {
+      readonly combine: (a: number, b: number) => number
+      readonly rest: (meta: ChannelMeta) => number
+    }
+  >
+> = {
+  add: { combine: (a, b) => a + b, rest: () => 0 },
+  min: { combine: (a, b) => Math.min(a, b), rest: (meta) => meta.range[1] },
+}
+
+const restOf = (meta: ChannelMeta) => blends[meta.blend].rest(meta)
+
+/** Float addition isn't associative, so proposals always combine in name order. */
+function inNameOrder(behaviors: readonly Behavior[]): Behavior[] {
+  const sorted = [...behaviors].sort((a, b) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+  )
+  sorted.forEach(({ name }, i) => {
+    if (i > 0 && sorted[i - 1]!.name === name) {
+      throw new Error(`Two behaviors are named ${name}.`)
+    }
+  })
+  return sorted
+}
+
+function channelsOf(behaviors: readonly Behavior[]): Map<string, ChannelMeta> {
+  const metas = new Map<string, ChannelMeta>()
+  const writers = new Map<string, string>()
+  for (const { name, channels } of behaviors) {
+    for (const [channel, meta] of Object.entries(channels)) {
+      const known = metas.get(channel)
+      if (
+        known &&
+        (known.blend !== meta.blend ||
+          known.range[0] !== meta.range[0] ||
+          known.range[1] !== meta.range[1])
+      ) {
+        throw new Error(
+          `${writers.get(channel)} and ${name} disagree on the range or blend mode of ${channel}.`
+        )
+      }
+      metas.set(channel, meta)
+      writers.set(channel, name)
+    }
+  }
+  return metas
 }
 
 /** @experimental */
@@ -50,78 +118,153 @@ export function createState(
       `The seed must be a 32-bit integer, not ${options.seed}.`
     )
   }
-  const names = new Set<string>()
-  const owners = new Map<string, string>()
-  for (const { name, channels } of creature.behaviors) {
-    if (names.has(name)) throw new Error(`Two behaviors are named ${name}.`)
-    names.add(name)
-    for (const channel of Object.keys(channels)) {
-      if (owners.has(channel)) {
+  const behaviors = inNameOrder(creature.behaviors)
+  channelsOf(behaviors)
+  const keepers = new Map<string, string>()
+  for (const { name, channels, base } of behaviors) {
+    if (base) for (const channel in channels) keepers.set(channel, name)
+  }
+  for (const { name, channels, claims = [] } of behaviors) {
+    for (const channel of claims) {
+      if (!Object.hasOwn(channels, channel)) {
+        throw new Error(`${name} claims ${channel}, which it doesn't write.`)
+      }
+      const keeper = keepers.get(channel)
+      if (keeper !== undefined) {
         throw new Error(
-          `${owners.get(channel)} and ${name} both write ${channel}.`
+          `${name} claims ${channel}, which ${keeper} keeps on the base layer.`
         )
       }
-      owners.set(channel, name)
     }
   }
   return {
     tick: 0,
     tickHz: options.tickHz,
     behaviors: Object.fromEntries(
-      creature.behaviors.map((behavior) => [
+      behaviors.map((behavior) => [
         behavior.name,
         behavior.init(streamSeed(options.seed, behavior.name), options.tickHz),
       ])
     ),
+    claims: {},
   }
 }
 
 /**
- * @experimental The engine step: pure, synchronous, one tick. The frame lists
- * channels in name order and is frozen, so no renderer can change what the
- * next one sees.
+ * @experimental One pure, synchronous tick. A behavior that writes a channel
+ * another behavior holds isn't stepped and keeps its state. A held channel
+ * takes its holder's value. Claim requests are granted in name order. The
+ * frame lists channels in name order and is frozen.
  */
 export function step(
   creature: Creature,
   state: EngineState
 ): { state: EngineState; frame: Frame } {
-  const values: [string, number][] = []
-  const names = new Set<string>()
-  const states = creature.behaviors.map((behavior) => {
-    if (names.has(behavior.name)) {
-      throw new Error(`Two behaviors are named ${behavior.name}.`)
+  const behaviors = inNameOrder(creature.behaviors)
+  const metas = channelsOf(behaviors)
+  const holders = new Map<string, string>()
+  for (const { name, claims = [] } of behaviors) {
+    if (Object.hasOwn(state.claims, name)) {
+      for (const channel of claims) holders.set(channel, name)
     }
-    names.add(behavior.name)
-    if (!Object.hasOwn(state.behaviors, behavior.name)) {
-      throw new Error(`The state has no entry for ${behavior.name}.`)
+  }
+
+  const proposals = new Map<string, number[]>()
+  const resting = new Set<string>()
+  const requests: [Behavior, number][] = []
+  const states = behaviors.map((behavior) => {
+    const { name } = behavior
+    if (!Object.hasOwn(state.behaviors, name)) {
+      throw new Error(`The state has no entry for ${name}.`)
     }
-    const next = behavior.step(state.behaviors[behavior.name], state.tickHz)
+    const holding = Object.hasOwn(state.claims, name)
+    const writes = Object.keys(behavior.channels)
+    if (!holding && writes.some((channel) => holders.has(channel))) {
+      return [name, state.behaviors[name]] as const
+    }
+    const next = behavior.step(state.behaviors[name], {
+      tickHz: state.tickHz,
+      holding,
+    })
     for (const channel of Object.keys(next.values)) {
       if (!Object.hasOwn(behavior.channels, channel)) {
-        throw new Error(
-          `${behavior.name} wrote ${channel}, which it doesn't declare.`
-        )
+        throw new Error(`${name} wrote ${channel}, which it doesn't declare.`)
       }
     }
-    for (const channel of Object.keys(behavior.channels)) {
+    let atRest = true
+    for (const channel of writes) {
       const value = next.values[channel]
       if (!Number.isFinite(value)) {
-        throw new Error(`${behavior.name} wrote ${value} to ${channel}.`)
+        throw new Error(`${name} wrote ${value} to ${channel}.`)
       }
-      values.push([channel, value as number])
+      if (value !== restOf(metas.get(channel)!)) atRest = false
+      const holder = holders.get(channel)
+      if (holder !== undefined && holder !== name) continue
+      const list = proposals.get(channel)
+      if (list) list.push(value as number)
+      else proposals.set(channel, [value as number])
     }
-    return [behavior.name, next.state] as const
+    if (atRest) resting.add(name)
+    if (next.claim !== undefined) {
+      if (!behavior.claims?.length) {
+        throw new Error(`${name} asked for a claim but claims nothing.`)
+      }
+      if (!(Number.isInteger(next.claim) && next.claim > 0)) {
+        throw new Error(
+          `${name} asked for ${next.claim} ticks. A claim lasts a whole number of ticks, at least one.`
+        )
+      }
+      if (holding) {
+        throw new Error(`${name} asked for a claim while holding one.`)
+      }
+      requests.push([behavior, next.claim])
+    }
+    return [name, next.state] as const
   })
-  values.sort(([a], [b]) => (a < b ? -1 : 1))
+
+  const channels: Record<string, number> = {}
+  for (const channel of [...metas.keys()].sort()) {
+    const meta = metas.get(channel)!
+    const values = proposals.get(channel)
+    const value = values
+      ? values.reduce(blends[meta.blend].combine)
+      : restOf(meta)
+    channels[channel] = Math.min(meta.range[1], Math.max(meta.range[0], value))
+  }
+
+  const claims: [string, number][] = []
+  const taken = new Set<string>()
+  for (const { name, claims: group = [] } of behaviors) {
+    const left = Object.hasOwn(state.claims, name)
+      ? state.claims[name]
+      : undefined
+    if (left === undefined || left <= 1) continue
+    claims.push([name, left - 1])
+    for (const channel of group) taken.add(channel)
+  }
+  for (const [{ name, claims: group = [] }, ticks] of requests) {
+    const free =
+      group.every((channel) => !taken.has(channel)) &&
+      behaviors.every(
+        (writer) =>
+          resting.has(writer.name) ||
+          !group.some((channel) => Object.hasOwn(writer.channels, channel))
+      )
+    if (!free) continue
+    claims.push([name, ticks])
+    for (const channel of group) taken.add(channel)
+  }
+
   return {
     state: {
       ...state,
       tick: state.tick + 1,
       behaviors: Object.fromEntries(states),
+      claims: Object.fromEntries(claims),
     },
     frame: Object.freeze({
       tick: state.tick,
-      channels: Object.freeze(Object.fromEntries(values)),
+      channels: Object.freeze(channels),
     }),
   }
 }

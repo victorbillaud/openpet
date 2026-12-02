@@ -5,7 +5,7 @@ import { record, serializeTimeline } from "../src/index.ts"
 function noise(name: string): Behavior<{ seed: number }> {
   return {
     name,
-    channels: { [`body.${name}`]: { range: [0, 1] } },
+    channels: { [`body.${name}`]: { range: [0, 1], blend: "add" } },
     init: (seed) => ({ seed }),
     step: (state) => {
       const { value, seed } = nextRandom(state.seed)

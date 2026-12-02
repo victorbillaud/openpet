@@ -15,6 +15,8 @@ The conformance tests (determinism, aliveness, fidelity) ship in `@openpet/testi
 | [Repo checks](#repo-checks)                                               | `scripts/test/`             | `pnpm vitest run --project scripts`     |
 | [Dependency rules](#dependency-rules)                                     | `scripts/layers.mjs`        | `pnpm check:deps`                       |
 | [Budgets](#budgets)                                                       | `size-budget.json`          | `pnpm size`                             |
+| [Budgets](#budgets)                                                       | `tests/budget/`             | `pnpm vitest run --project budget`      |
+| [Mutation checks](#mutation-checks)                                       | `scripts/mutate.mjs`        | `pnpm mutate`                           |
 
 Check the exit code, not the output: `echo $?` after the command.
 
@@ -52,6 +54,12 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 ## Budgets
 
 `pnpm size` bundles each package's entry with esbuild, minified, and compares its gzip size with [size-budget.json](../size-budget.json). Any growth fails. When a change grows a package on purpose, run `pnpm size --update` and commit the new budget with it, so the growth shows in review.
+
+`tests/budget/` runs the demo creature for 10 minutes at seed 7 and counts, in each tick, the behavior steps plus the proposals the engine reads. It catches a behavior stepped twice or proposals read again, not the mixer's own arithmetic. The most work in one tick may not grow past [tick-budget.json](budget/tick-budget.json). When a change grows it on purpose, raise the baseline in the same commit. The test also prints the mean time per tick, for information only.
+
+## Mutation checks
+
+`pnpm mutate` breaks the mixer in ways a careless change would, one at a time, and checks that the tests catch each one. It restores the source after each run and exits 1 if a mutation survives. It is slow, so CI doesn't run it. Run it after changing the mixer or its tests.
 
 ## Planned anti-pattern checks
 

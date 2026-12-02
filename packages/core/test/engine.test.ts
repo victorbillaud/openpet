@@ -20,7 +20,7 @@ function draws(seed: number, count: number) {
 
 const counter: Behavior<{ seed: number; count: number }> = {
   name: "counter",
-  channels: { "body.count": { range: [0, Infinity] } },
+  channels: { "body.count": { range: [0, Infinity], blend: "add" } },
   init: (seed) => ({ seed, count: 0 }),
   step: (state) => ({
     state: { ...state, count: state.count + 1 },
@@ -31,7 +31,7 @@ const counter: Behavior<{ seed: number; count: number }> = {
 function noiseNamed(name: string): Behavior<{ seed: number }> {
   return {
     name,
-    channels: { [`body.${name}`]: { range: [0, 1] } },
+    channels: { [`body.${name}`]: { range: [0, 1], blend: "add" } },
     init: (seed) => ({ seed }),
     step: (state) => {
       const { value, seed } = nextRandom(state.seed)
@@ -127,7 +127,7 @@ describe("the engine step", () => {
   test("a behavior writing a channel it didn't declare is rejected", () => {
     const stray: Behavior<null> = {
       name: "stray",
-      channels: { "body.stray": { range: [0, 1] } },
+      channels: { "body.stray": { range: [0, 1], blend: "add" } },
       init: () => null,
       step: (state) => ({
         state,
@@ -144,7 +144,7 @@ describe("the engine step", () => {
     (value) => {
       const broken: Behavior<null> = {
         name: "broken",
-        channels: { "body.broken": { range: [0, 1] } },
+        channels: { "body.broken": { range: [0, 1], blend: "add" } },
         init: () => null,
         step: (state) => ({
           state,
@@ -164,7 +164,7 @@ describe("the engine step", () => {
   test("each behavior finds its own state whatever the behavior order", () => {
     const from = (name: string, start: number): Behavior<number> => ({
       name,
-      channels: { [`body.${name}`]: { range: [0, Infinity] } },
+      channels: { [`body.${name}`]: { range: [0, Infinity], blend: "add" } },
       init: () => start,
       step: (count) => ({
         state: count + 1,
@@ -198,26 +198,6 @@ describe("the engine step", () => {
     const before = structuredClone(state)
     step(creature, state)
     expect(state).toEqual(before)
-  })
-
-  test("two behaviors writing one channel are rejected", () => {
-    const twin = { ...counter, name: "twin" }
-    expect(() =>
-      createState({ behaviors: [counter, twin] }, { seed: 1, tickHz: 60 })
-    ).toThrow(/body.count/)
-  })
-
-  test("two writers of one channel are rejected, even with an empty name", () => {
-    const unnamed = { ...counter, name: "" }
-    const named = { ...counter, name: "z" }
-    for (const behaviors of [
-      [unnamed, named],
-      [named, unnamed],
-    ]) {
-      expect(() => createState({ behaviors }, { seed: 1, tickHz: 60 })).toThrow(
-        /body.count/
-      )
-    }
   })
 
   test("two behaviors with one name are rejected", () => {
