@@ -1,3 +1,4 @@
+export { faceProfile } from "@openpet/contract"
 export {
   createState,
   defaultTickHz,

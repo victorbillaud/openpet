@@ -11,7 +11,7 @@ describe("the text face", () => {
     [0.3, "   (◒‿◒)   "],
     [0.2, "   (-‿-)   "],
   ])("shows eye openness %d", (eyeOpenness, expected) => {
-    expect(face({ "body.eyeOpenness": eyeOpenness, "body.breath": 0 })).toBe(
+    expect(face({ "face.eyeOpenness": eyeOpenness, "face.breath": 0 })).toBe(
       expected
     )
   })
@@ -24,7 +24,7 @@ describe("the text face", () => {
     [1, " (  ◕‿◕  ) "],
     [1.2, "(   ◕‿◕   )"],
   ])("swells with breath %d", (breath, expected) => {
-    expect(face({ "body.eyeOpenness": 1, "body.breath": breath })).toBe(
+    expect(face({ "face.eyeOpenness": 1, "face.breath": breath })).toBe(
       expected
     )
   })
@@ -37,11 +37,11 @@ describe("the text face", () => {
     [0.7, "   (◕O◕)   "],
     [1, "   (◕O◕)   "],
   ])("shows mouth openness %d", (mouthOpenness, expected) => {
-    expect(face({ "body.mouthOpenness": mouthOpenness })).toBe(expected)
+    expect(face({ "face.mouthOpenness": mouthOpenness })).toBe(expected)
   })
 
   test("shows a yawn as shut eyes and a wide mouth", () => {
-    expect(face({ "body.eyeOpenness": 0.1, "body.mouthOpenness": 1 })).toBe(
+    expect(face({ "face.eyeOpenness": 0.1, "face.mouthOpenness": 1 })).toBe(
       "   (-O-)   "
     )
   })
@@ -52,9 +52,9 @@ describe("the text face", () => {
         [0, 0.5, 1].map(
           (open) =>
             face({
-              "body.breath": breath,
-              "body.eyeOpenness": open,
-              "body.mouthOpenness": open,
+              "face.breath": breath,
+              "face.eyeOpenness": open,
+              "face.mouthOpenness": open,
             }).length
         )
       )
@@ -72,7 +72,7 @@ describe("the text-face renderer", () => {
     const written: string[] = []
     const renderer = createTextFaceRenderer((text) => written.push(text))
     for (const [tick, breath] of [0, 0.1, 0.2, 0.4, 0.5].entries()) {
-      renderer.render({ tick, channels: { "body.breath": breath } })
+      renderer.render({ tick, channels: { "face.breath": breath } })
     }
     expect(written).toEqual(["   (◕‿◕)   ", "  ( ◕‿◕ )  "])
   })

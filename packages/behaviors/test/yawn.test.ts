@@ -14,8 +14,8 @@ function run(seed: number, seconds: number) {
   for (let i = 0; i < seconds * tickHz; i++) {
     const next = step(creature, state)
     frames.push({
-      eyes: next.frame.channels["body.eyeOpenness"]!,
-      mouth: next.frame.channels["body.mouthOpenness"]!,
+      eyes: next.frame.channels["face.eyeOpenness"]!,
+      mouth: next.frame.channels["face.mouthOpenness"]!,
       holding: Object.hasOwn(state.claims, "yawn"),
     })
     state = next.state

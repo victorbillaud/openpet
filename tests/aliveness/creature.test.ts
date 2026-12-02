@@ -48,14 +48,14 @@ describe.each([1, 2, 3])("the whole creature over an hour, seed %i", (seed) => {
     record({ behaviors }, { seed, seconds: 3600, tickHz }).frames
   const frames = hour(creature.behaviors)
   const channel = (name: string) => frames.map((frame) => frame.channels[name]!)
-  const breath = channel("body.breath")
-  const eyes = channel("body.eyeOpenness")
+  const breath = channel("face.breath")
+  const eyes = channel("face.eyeOpenness")
   const breathAlone = hour([breathing()]).map(
-    (frame) => frame.channels["body.breath"]!
+    (frame) => frame.channels["face.breath"]!
   )
   const added = breath.map((value, tick) => value - breathAlone[tick]!)
   const sighs = runsWhere(added, (value) => value !== 0)
-  const yawns = runsWhere(channel("body.mouthOpenness"), (value) => value > 0)
+  const yawns = runsWhere(channel("face.mouthOpenness"), (value) => value > 0)
 
   test("breathing is never overridden: only a sigh changes it, and only by adding to it", () => {
     expect(lowest(added)).toBeGreaterThanOrEqual(0)

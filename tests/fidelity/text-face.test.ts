@@ -16,7 +16,7 @@ const shortestReadable = msToTicks(100, tickHz)
 const creature = { behaviors: [breathing(), blink(), sigh(), yawn()] }
 
 const faceAt = (breath: number) =>
-  textFace({ tick: 0, channels: { "body.breath": breath } })
+  textFace({ tick: 0, channels: { "face.breath": breath } })
 const maxDoubleGap = msToTicks(blinkDefaults.doubleGapMaxMs, tickHz)
 const blinkLength =
   msToTicks(blinkDefaults.closeMs, tickHz) +
@@ -35,12 +35,12 @@ function runsWhere<T>(items: readonly T[], hit: (item: T) => boolean) {
 describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
   const { frames } = record(creature, { seed, seconds: 600, tickHz })
   const faces = frames.map(textFace)
-  const eyesAt = (tick: number) => frames[tick]!.channels["body.eyeOpenness"]!
-  const breathAt = (tick: number) => frames[tick]!.channels["body.breath"]!
+  const eyesAt = (tick: number) => frames[tick]!.channels["face.eyeOpenness"]!
+  const breathAt = (tick: number) => frames[tick]!.channels["face.breath"]!
   // The recording can end a few ticks into a breath.
   const breaths = runsWhere(
     frames,
-    (frame) => frame.channels["body.breath"]! > 0
+    (frame) => frame.channels["face.breath"]! > 0
   ).slice(0, -1)
 
   // Only a blink reaches 0; a sigh droops the eyes and a yawn stops short of shut.
@@ -50,7 +50,7 @@ describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
   const notOpen = runsWhere(faces, (face) => !face.includes("◕"))
   const engineRuns = runsWhere(
     frames,
-    (frame) => frame.channels["body.eyeOpenness"]! < 1
+    (frame) => frame.channels["face.eyeOpenness"]! < 1
   )
   const duringSigh = (tick: number) =>
     runAround(tick, engineRuns).length >= blinkLength
@@ -91,7 +91,7 @@ describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
   test("shows every yawn with the eyes shut and the mouth wide, long enough to read", () => {
     const yawns = runsWhere(
       frames,
-      (frame) => frame.channels["body.mouthOpenness"]! > 0
+      (frame) => frame.channels["face.mouthOpenness"]! > 0
     )
     expect(yawns.length).toBeGreaterThan(0)
     for (const run of yawns) {
@@ -124,9 +124,9 @@ describe.each([1, 2, 3])(
       record({ behaviors }, { seed, seconds: 3600, tickHz }).frames
     const frames = hour(creature.behaviors)
     const breathAlone = hour([breathing()]).map(
-      (frame) => frame.channels["body.breath"]!
+      (frame) => frame.channels["face.breath"]!
     )
-    const breath = frames.map((frame) => frame.channels["body.breath"]!)
+    const breath = frames.map((frame) => frame.channels["face.breath"]!)
     const sighs = runsWhere(
       breath.map((value, tick) => value - breathAlone[tick]!),
       (added) => added !== 0

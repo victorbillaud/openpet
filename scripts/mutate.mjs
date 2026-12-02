@@ -32,27 +32,22 @@ const mutations = [
     projects: ["unit", "aliveness"],
   },
   {
-    name: "the yawn claims body.breath and the base layer check is bypassed",
+    name: "the yawn claims face.breath and the base layer check is bypassed",
     edits: [
       [
         "packages/behaviors/src/yawn.ts",
-        "import { eyeOpennessMeta, mouthOpennessMeta }",
-        "import { breathMeta, eyeOpennessMeta, mouthOpennessMeta }",
+        '"face.mouthOpenness": mouth,',
+        '"face.mouthOpenness": mouth,\n  "face.breath": 0,',
       ],
       [
         "packages/behaviors/src/yawn.ts",
-        '"body.mouthOpenness": mouth,',
-        '"body.mouthOpenness": mouth,\n  "body.breath": 0,',
+        '"face.mouthOpenness": faceProfile.channels["face.mouthOpenness"],',
+        '"face.mouthOpenness": faceProfile.channels["face.mouthOpenness"],\n      "face.breath": faceProfile.channels["face.breath"],',
       ],
       [
         "packages/behaviors/src/yawn.ts",
-        '"body.mouthOpenness": mouthOpennessMeta,',
-        '"body.mouthOpenness": mouthOpennessMeta,\n      "body.breath": breathMeta,',
-      ],
-      [
-        "packages/behaviors/src/yawn.ts",
-        'claims: ["body.eyeOpenness", "body.mouthOpenness"]',
-        'claims: ["body.eyeOpenness", "body.mouthOpenness", "body.breath"]',
+        'claims: ["face.eyeOpenness", "face.mouthOpenness"]',
+        'claims: ["face.eyeOpenness", "face.mouthOpenness", "face.breath"]',
       ],
       [
         "packages/core/src/engine.ts",
