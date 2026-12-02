@@ -26,6 +26,8 @@ const impure: [string, string][] = [
   ["imports a node builtin", 'import { readFileSync } from "node:fs"\n'],
   ["imports a bare builtin", 'import { readFileSync } from "fs"\n'],
   ["loads code lazily", 'export const m = import("./other.ts")\n'],
+  ["keeps state in the module", "let ticks = 0\nexport { ticks }\n"],
+  ["exports module state", "export let ticks = 0\n"],
 ]
 
 describe.each(["contract", "core", "behaviors"])(

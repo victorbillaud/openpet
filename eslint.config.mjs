@@ -65,6 +65,11 @@ const purity = {
         selector: "ImportExpression",
         message: "Engine steps and behaviors are synchronous.",
       },
+      {
+        selector:
+          "Program > VariableDeclaration[kind!='const'], Program > ExportNamedDeclaration > VariableDeclaration[kind!='const']",
+        message: "Keep state in the creature's state, not in the module.",
+      },
     ],
     "no-restricted-imports": [
       "error",
