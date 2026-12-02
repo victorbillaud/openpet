@@ -2,9 +2,19 @@ import type { Frame, Renderer } from "@openpet/contract"
 
 /** @experimental Provisional glyphs and thresholds, most open first. */
 const eyes = [
-  { from: 0.7, glyph: "◕" },
-  { from: 0.3, glyph: "•" },
+  { from: 0.9, glyph: "◕" },
+  { from: 0.3, glyph: "◒" },
   { from: -Infinity, glyph: "-" },
+] as const
+
+/**
+ * @experimental Provisional band edges. Eased breath spends most of its time
+ * near 0 and 1, so equal bands would hold the face still at either end.
+ */
+const swells = [
+  { from: 0.85, inner: 2 },
+  { from: 0.15, inner: 1 },
+  { from: -Infinity, inner: 0 },
 ] as const
 
 const maxSwell = 2
@@ -17,7 +27,7 @@ export function textFace(frame: Frame): string {
   const openness = frame.channels["body.eyeOpenness"] ?? 1
   const breath = frame.channels["body.breath"] ?? 0
   const eye = eyes.find(({ from }) => openness >= from)?.glyph ?? "-"
-  const swell = Math.min(maxSwell, Math.floor(breath * (maxSwell + 1)))
+  const swell = swells.find(({ from }) => breath >= from)?.inner ?? 0
   const inner = " ".repeat(swell)
   const outer = " ".repeat(maxSwell - swell)
   return `${outer}(${inner}${eye}‿${eye}${inner})${outer}`
