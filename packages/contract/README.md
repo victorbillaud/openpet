@@ -8,4 +8,6 @@ Defines what crosses from the engine to renderers: frames (every channel's value
 
 **Never:** Logic or dependencies. It holds types and data only.
 
-Nothing is implemented yet.
+## What exists
+
+Frames with an integer tick and every channel's value, channel metadata with a range, and the renderer interface. All of it is experimental. See [src/index.ts](src/index.ts). Events, capabilities and the version come later.

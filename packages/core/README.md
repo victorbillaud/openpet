@@ -8,4 +8,9 @@ The engine advances one fixed tick at a time: intents move the affect, behaviors
 
 **Never:** I/O, reading a clock or knowing renderers. The runtime never changes what the creature does.
 
-Nothing is implemented yet.
+## What exists
+
+- **The engine step.** Pure and synchronous: one tick from the state to the next state and a frame. Each behavior draws from its own seeded stream.
+- **The runtime.** Turns readings of the host's clock into whole ticks, skips a long gap instead of simulating it, and gives every frame to every renderer.
+
+All of it is experimental. Affect, the mixer, events and the manifest schema come later. See [src/](src/).

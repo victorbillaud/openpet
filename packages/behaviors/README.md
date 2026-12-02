@@ -8,4 +8,9 @@ Each behavior owns one aspect of being alive, with its parameters and rules. It 
 
 **Never:** Knowing renderers, hosts or wall-clock time.
 
-Nothing is implemented yet.
+## What exists
+
+- **Breathing.** Always on, a smooth cycle whose period changes from breath to breath.
+- **Blink.** Irregular intervals between blinks, drawn within bounds.
+
+Each one draws its durations in whole ticks from its own seeded stream. Its bounds can be tuned but not switched off. All of it is experimental. See [src/](src/).

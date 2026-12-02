@@ -8,4 +8,6 @@ The recorder attaches like a renderer and keeps the input log, replays it, and p
 
 **Never:** Production paths.
 
-Nothing is implemented yet.
+## What exists
+
+The recorder. It runs a creature headless on virtual time, keeps every frame, and writes the timeline as JSON Lines. It is experimental. See [src/index.ts](src/index.ts). The conformance tests come later. Until then, [tests/aliveness](../../tests/aliveness) and [tests/determinism](../../tests/determinism) hold the first checks.
