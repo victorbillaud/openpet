@@ -1,4 +1,4 @@
-import type { Frame } from "@openpet/contract"
+import type { Frame, Renderer } from "@openpet/contract"
 import { describe, expect, test } from "vitest"
 import { createRuntime, nextRandom, type Behavior } from "../src/index.ts"
 
@@ -90,5 +90,108 @@ describe("the runtime", () => {
     for (const now of every(250, 0, 500)) runtime.advance(now)
     expect(a).toHaveLength(31)
     expect(b).toEqual(a)
+  })
+
+  test("detaches a renderer that throws, and keeps everything else running", () => {
+    const shown: number[] = []
+    const recorded: Frame[] = []
+    const errors: [unknown, Renderer][] = []
+    const broken: Renderer = {
+      render(frame) {
+        shown.push(frame.tick)
+        if (frame.tick === 3) throw new Error("no terminal")
+      },
+    }
+    const runtime = createRuntime({
+      creature: { behaviors: [noise] },
+      seed: 1,
+      renderers: [broken, { render: (frame) => recorded.push(frame) }],
+      onRendererError: (error, renderer) => errors.push([error, renderer]),
+    })
+    for (const now of every(250, 0, 500)) runtime.advance(now)
+    expect(recorded.map((f) => f.tick)).toEqual(
+      Array.from({ length: 31 }, (_, i) => i)
+    )
+    expect(shown).toEqual([0, 1, 2, 3])
+    expect(errors).toEqual([[new Error("no terminal"), broken]])
+  })
+
+  test("detaches a throwing renderer quietly when nobody listens", () => {
+    const recorded: Frame[] = []
+    const runtime = createRuntime({
+      creature: { behaviors: [noise] },
+      seed: 1,
+      renderers: [
+        {
+          render() {
+            throw new Error("no terminal")
+          },
+        },
+        { render: (frame) => recorded.push(frame) },
+      ],
+    })
+    expect(() => {
+      for (const now of every(250, 0, 500)) runtime.advance(now)
+    }).not.toThrow()
+    expect(recorded).toHaveLength(31)
+  })
+
+  function throwsAtTick3(): Renderer {
+    return {
+      render(frame) {
+        if (frame.tick === 3) throw new Error("no terminal")
+      },
+    }
+  }
+
+  test.each([0, 1])(
+    "a failing renderer at position %i leaves the other frames as they were",
+    (position) => {
+      const recorded: Frame[] = []
+      const renderers: Renderer[] = [
+        { render: (frame) => recorded.push(frame) },
+      ]
+      renderers.splice(position, 0, throwsAtTick3())
+      const runtime = createRuntime({
+        creature: { behaviors: [noise] },
+        seed: 1,
+        renderers,
+      })
+      const clock = every(250, 0, 1000)
+      for (const now of clock) runtime.advance(now)
+      expect(recorded).toEqual(runOn(clock))
+    }
+  )
+
+  test("a report that throws costs the other renderers no frame", () => {
+    const recorded: Frame[] = []
+    const runtime = createRuntime({
+      creature: { behaviors: [noise] },
+      seed: 1,
+      renderers: [throwsAtTick3(), { render: (frame) => recorded.push(frame) }],
+      onRendererError: () => {
+        throw new Error("no log")
+      },
+    })
+    const clock = every(250, 0, 1000)
+    for (const now of clock) {
+      try {
+        runtime.advance(now)
+      } catch {
+        continue
+      }
+    }
+    expect(recorded).toEqual(runOn(clock))
+  })
+
+  test("a renderer attached twice is rejected", () => {
+    const renderer = throwsAtTick3()
+    expect(() =>
+      createRuntime({
+        creature: { behaviors: [noise] },
+        seed: 1,
+        renderers: [renderer, renderer],
+      })
+    ).toThrow(/twice/)
   })
 })
