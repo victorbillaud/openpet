@@ -1,13 +1,14 @@
 import type { Frame } from "@openpet/contract"
-import { blink, breathing, sigh } from "@openpet/behaviors"
+import { blink, breathing, sigh, yawn } from "@openpet/behaviors"
 import { createRuntime } from "@openpet/core"
 import { record, serializeTimeline } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 
-const creature = { behaviors: [breathing(), blink(), sigh()] }
+const creature = { behaviors: [breathing(), blink(), sigh(), yawn()] }
+const seconds = 140
 
 function timeline(seed: number, behaviors = creature.behaviors) {
-  return serializeTimeline(record({ behaviors }, { seed, seconds: 120 }))
+  return serializeTimeline(record({ behaviors }, { seed, seconds }))
 }
 
 describe("the heartbeat creature", () => {
@@ -32,18 +33,18 @@ describe("the heartbeat creature", () => {
         renderers: [{ render: (frame) => frames[i]!.push(frame) }],
       })
     )
-    for (let now = 0; now < 60_000; now += 50) {
+    for (let now = 0; now <= seconds * 1000; now += 50) {
       for (const runtime of runtimes) runtime.advance(now)
     }
-    const alone = (seed: number) =>
-      record(creature, { seed, seconds: 60 }).frames.slice(0, 3598)
-    expect(frames[0]).toEqual(alone(7))
-    expect(frames[1]).toEqual(alone(8))
+    for (const [i, seed] of [7, 8].entries()) {
+      const alone = record(creature, { seed, seconds }).frames
+      expect(frames[i]!.slice(0, alone.length)).toEqual(alone)
+    }
   })
 
   test("matches the stored timeline", async () => {
-    const recorded = record(creature, { seed: 7, seconds: 50 })
-    const alone = record({ behaviors: [breathing()] }, { seed: 7, seconds: 50 })
+    const recorded = record(creature, { seed: 7, seconds })
+    const alone = record({ behaviors: [breathing()] }, { seed: 7, seconds })
     const sighing = recorded.frames.map(
       (frame, tick) =>
         frame.channels["body.breath"] !==
@@ -51,6 +52,11 @@ describe("the heartbeat creature", () => {
     )
     expect(sighing.includes(true), "it holds a sigh").toBe(true)
     expect(sighing.at(-1), "the sigh ends before the timeline").toBe(false)
+    const yawning = recorded.frames.map(
+      (frame) => frame.channels["body.mouthOpenness"]! > 0
+    )
+    expect(yawning.includes(true), "it holds a yawn").toBe(true)
+    expect(yawning.at(-1), "the yawn ends before the timeline").toBe(false)
     await expect(serializeTimeline(recorded)).toMatchFileSnapshot(
       "__snapshots__/heartbeat-seed-7.jsonl"
     )

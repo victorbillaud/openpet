@@ -7,6 +7,13 @@ const eyes = [
   { from: -Infinity, glyph: "-" },
 ] as const
 
+/** @experimental Provisional glyphs and thresholds, most open first. */
+const mouths = [
+  { from: 0.7, glyph: "O" },
+  { from: 0.3, glyph: "o" },
+  { from: -Infinity, glyph: "‿" },
+] as const
+
 /**
  * @experimental Provisional band edges, no source. Eased breath spends most of
  * its time near 0 and 1, so equal bands would hold the face still at either
@@ -23,17 +30,20 @@ const swells = [
 const maxSwell = 3
 
 /**
- * @experimental Draws `body.eyeOpenness` as the eyes and `body.breath` as the
- * face swelling by up to three spaces, always in the same width.
+ * @experimental Draws `body.eyeOpenness` as the eyes, `body.mouthOpenness` as
+ * the mouth and `body.breath` as the face swelling by up to three spaces, always
+ * in the same width.
  */
 export function textFace(frame: Frame): string {
   const openness = frame.channels["body.eyeOpenness"] ?? 1
+  const mouthOpenness = frame.channels["body.mouthOpenness"] ?? 0
   const breath = frame.channels["body.breath"] ?? 0
   const eye = eyes.find(({ from }) => openness >= from)?.glyph ?? "-"
+  const mouth = mouths.find(({ from }) => mouthOpenness >= from)?.glyph ?? "‿"
   const swell = swells.find(({ from }) => breath >= from)?.inner ?? 0
   const inner = " ".repeat(swell)
   const outer = " ".repeat(maxSwell - swell)
-  return `${outer}(${inner}${eye}‿${eye}${inner})${outer}`
+  return `${outer}(${inner}${eye}${mouth}${eye}${inner})${outer}`
 }
 
 /**

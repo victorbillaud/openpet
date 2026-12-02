@@ -4,6 +4,8 @@ import {
   breathing,
   sigh,
   sighDefaults,
+  yawn,
+  yawnDefaults,
 } from "@openpet/behaviors"
 import { msToTicks } from "@openpet/core"
 import { record } from "@openpet/testing"
@@ -11,9 +13,13 @@ import { describe, expect, test } from "vitest"
 
 const tickHz = 60
 const ticks = (ms: number) => msToTicks(ms, tickHz)
-const creature = { behaviors: [breathing(), blink(), sigh()] }
+const creature = { behaviors: [breathing(), blink(), sigh(), yawn()] }
 const sighLength = ticks(sighDefaults.riseMs) + ticks(sighDefaults.fallMs)
-const longestBlinkGap = ticks(blinkDefaults.maxIntervalMs)
+const yawnLength =
+  ticks(yawnDefaults.fadeInMs) +
+  ticks(yawnDefaults.holdMs) +
+  ticks(yawnDefaults.fadeOutMs)
+const longestBlinkGap = ticks(blinkDefaults.maxIntervalMs) + yawnLength
 
 const lowest = (values: number[]) => values.reduce((a, b) => Math.min(a, b))
 
@@ -49,21 +55,29 @@ describe.each([1, 2, 3])("the whole creature over an hour, seed %i", (seed) => {
   )
   const added = breath.map((value, tick) => value - breathAlone[tick]!)
   const sighs = runsWhere(added, (value) => value !== 0)
+  const yawns = runsWhere(channel("body.mouthOpenness"), (value) => value > 0)
 
   test("breathing is never overridden: only a sigh changes it, and only by adding to it", () => {
     expect(lowest(added)).toBeGreaterThanOrEqual(0)
     for (const run of sighs) expect(run.length).toBeLessThan(sighLength)
   })
 
-  test("sighs happen", () => {
+  test("breathing is never overridden: a yawn leaves it untouched", () => {
+    for (const run of yawns) {
+      expect(run.every((tick) => added[tick] === 0)).toBe(true)
+    }
+  })
+
+  test("sighs and yawns happen", () => {
     expect(sighs.length).toBeGreaterThan(0)
+    expect(yawns.length).toBeGreaterThan(0)
   })
 
   test("the breath never holds still", () => {
     expect(longestStill(breath)).toBeLessThan(ticks(100))
   })
 
-  test("blinking never stops: the eyes shut fully within every longest interval", () => {
+  test("blinking never stops: the eyes shut fully within every longest interval plus a yawn", () => {
     const shut = eyes.flatMap((value, tick) => (value === 0 ? [tick] : []))
     const gaps = [shut[0]!, ...shut.slice(1).map((t, i) => t - shut[i]!)]
     gaps.push(eyes.length - shut.at(-1)!)

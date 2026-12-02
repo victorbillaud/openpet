@@ -29,7 +29,38 @@ const mutations = [
         "if (left === undefined) continue",
       ],
     ],
-    projects: ["unit"],
+    projects: ["unit", "aliveness"],
+  },
+  {
+    name: "the yawn claims body.breath and the base layer check is bypassed",
+    edits: [
+      [
+        "packages/behaviors/src/yawn.ts",
+        "import { eyeOpennessMeta, mouthOpennessMeta }",
+        "import { breathMeta, eyeOpennessMeta, mouthOpennessMeta }",
+      ],
+      [
+        "packages/behaviors/src/yawn.ts",
+        '"body.mouthOpenness": mouth,',
+        '"body.mouthOpenness": mouth,\n  "body.breath": 0,',
+      ],
+      [
+        "packages/behaviors/src/yawn.ts",
+        '"body.mouthOpenness": mouthOpennessMeta,',
+        '"body.mouthOpenness": mouthOpennessMeta,\n      "body.breath": breathMeta,',
+      ],
+      [
+        "packages/behaviors/src/yawn.ts",
+        'claims: ["body.eyeOpenness", "body.mouthOpenness"]',
+        'claims: ["body.eyeOpenness", "body.mouthOpenness", "body.breath"]',
+      ],
+      [
+        "packages/core/src/engine.ts",
+        "if (keeper !== undefined) {",
+        "if (keeper === undefined && keeper !== undefined) {",
+      ],
+    ],
+    projects: ["aliveness"],
   },
 ]
 
