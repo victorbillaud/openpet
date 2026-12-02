@@ -1,0 +1,21 @@
+{
+  "name": "openpet",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --check . --log-level warn",
+    "format:write": "prettier --write . --log-level warn",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.1",
+    "typescript": "catalog:",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}
