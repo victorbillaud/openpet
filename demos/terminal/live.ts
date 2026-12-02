@@ -6,13 +6,16 @@ import { creature } from "./creature.ts"
 
 const { values } = parseArgs({
   options: {
-    seed: { type: "string", default: "7" },
+    seed: { type: "string" },
     seconds: { type: "string" },
   },
 })
-const seed = Number(values.seed)
-if (!Number.isInteger(seed)) throw new Error("--seed takes a whole number.")
+const seed =
+  values.seed === undefined
+    ? (Math.random() * 2 ** 32) | 0
+    : Number(values.seed)
 
+console.log(`Seed ${seed}. Replay it with pnpm demo --seed ${seed}.`)
 const host = createTerminalHost()
 const runtime = createRuntime({
   creature,
