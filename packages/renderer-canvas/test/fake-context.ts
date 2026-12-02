@@ -79,13 +79,16 @@ const full = {
   "face.mouthOpenness": 1,
 }
 
+const low = shapesFor(none)
+const high = shapesFor(full)
+
 /**
  * Reads the channel values back from one drawn face on a 200 by 200 canvas,
  * by comparing it with faces drawn at 0 and at 1. Each shape is linear in
  * its channel.
  */
 export function valuesOf(face: readonly Call[]): FaceValues {
-  const [low, high, drawn] = [shapesFor(none), shapesFor(full), shapesOf(face)]
+  const drawn = shapesOf(face)
   const scale = (value: number, at0: number, at1: number) =>
     (value - at0) / (at1 - at0)
   return {

@@ -123,6 +123,72 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "the canvas jumps to the newest frame, as if only the latest mattered",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "position + Math.min(elapsed * speed, maxTicksPerDraw)",
+        "newest",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the canvas never plays a backlog faster than real time",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "const speed = newest - position > 1 ? catchUpSpeed : 1",
+        "const speed = 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas moves as far as its clock says after a stall",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "Math.min(elapsed * speed, maxTicksPerDraw)",
+        "elapsed * speed",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "a canvas that failed to draw is never detached",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "if (failure) throw failure.error",
+        "if (failure) return",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the canvas trails without bound",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "if (frames.length === 0 || frame.tick - position > maxLag) {",
+        "if (frames.length === 0) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas keeps drawing after stop",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "if (stopped) return",
+        "if (stopped && !stopped) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 /** @type {Map<string, string>} */

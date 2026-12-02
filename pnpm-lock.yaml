@@ -29,6 +29,9 @@ importers:
       '@openpet/host-terminal':
         specifier: workspace:*
         version: link:packages/host-terminal
+      '@openpet/renderer-canvas':
+        specifier: workspace:*
+        version: link:packages/renderer-canvas
       '@openpet/renderer-text-face':
         specifier: workspace:*
         version: link:packages/renderer-text-face
