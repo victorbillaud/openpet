@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -81,6 +81,25 @@ describe("renderers depend only on the frame contract", () => {
       }),
     })
     expect(checkDeps(root)[0]).toContain("may not depend on @openpet/core")
+  })
+})
+
+describe("the text-face renderer", () => {
+  test("passes as it is, and fails once it imports core", () => {
+    const real = join(repo, "packages", "renderer-text-face")
+    const at = "packages/renderer-text-face"
+    const root = workspace({
+      [`${at}/package.json`]: readFileSync(join(real, "package.json"), "utf8"),
+      [`${at}/src/index.ts`]: readFileSync(join(real, "src/index.ts"), "utf8"),
+    })
+    expect(checkDeps(root)).toEqual([])
+    writeFileSync(
+      join(root, at, "src/engine.ts"),
+      `import { step } from "@openpet/core"\n`
+    )
+    expect(checkDeps(root)[0]).toContain(
+      "renderer may not import @openpet/core"
+    )
   })
 })
 
