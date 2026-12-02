@@ -1,4 +1,5 @@
 import { msToTicks, nextRandom, randomInt, type Behavior } from "@openpet/core"
+import { breathMeta } from "./channels.ts"
 import { smoothstep } from "./ease.ts"
 
 /** @experimental */
@@ -29,8 +30,9 @@ interface BreathState {
 }
 
 /**
- * @experimental Always on: `body.breath` rises from 0 (exhaled) to its depth
- * and back. Each breath draws its own period, and a depth from `minDepth` to 1.
+ * @experimental Always on, on the base layer: `body.breath` rises from 0
+ * (exhaled) to its depth and back. Each breath draws its own period, and a
+ * depth from `minDepth` to 1.
  */
 export function breathing(
   options: Partial<BreathingOptions> = {}
@@ -69,9 +71,10 @@ export function breathing(
 
   return {
     name: "breathing",
-    channels: { "body.breath": { range: [0, 1] } },
+    channels: { "body.breath": breathMeta },
+    base: true,
     init: nextBreath,
-    step(state, tickHz) {
+    step(state, { tickHz }) {
       const { tick, inhale, exhale, depth } = state
       const breath =
         depth *

@@ -1,4 +1,5 @@
 import { msToTicks, nextRandom, randomInt, type Behavior } from "@openpet/core"
+import { eyeOpennessMeta } from "./channels.ts"
 import { smoothstep } from "./ease.ts"
 
 /** @experimental */
@@ -110,9 +111,9 @@ export function blink(
 
   return {
     name: "blink",
-    channels: { "body.eyeOpenness": { range: [0, 1] } },
+    channels: { "body.eyeOpenness": eyeOpennessMeta },
     init: (seed, tickHz) => nextBlink(seed, tickHz, false),
-    step(state, tickHz) {
+    step(state, { tickHz }) {
       const close = msToTicks(closeMs, tickHz)
       const open = msToTicks(openMs, tickHz)
       const inBlink = state.tick - (state.interval - close - open)

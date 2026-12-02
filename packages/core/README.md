@@ -11,6 +11,7 @@ The engine advances one fixed tick at a time: intents move the affect, behaviors
 ## What exists
 
 - **The engine step.** Pure and synchronous: one tick from the state to the next state and a frame. Each behavior draws from its own seeded stream.
+- **The mixer.** Blends each channel's proposals by its blend mode, add or min, and clamps to its range. A behavior can claim some of its channels for a takeover: their other writers are frozen until the claim ends, and the base layer can't be claimed.
 - **The runtime.** Turns readings of the host's clock into whole ticks, skips a long gap instead of simulating it, and gives every frame to every renderer.
 
-All of it is experimental. Affect, the mixer, events and the manifest schema come later. See [src/](src/).
+All of it is experimental. Affect, events and the manifest schema come later. See [src/](src/).

@@ -11,6 +11,7 @@
     "test": "vitest run",
     "check:deps": "node scripts/check-deps.mjs",
     "size": "node scripts/size.mjs",
+    "mutate": "node scripts/mutate.mjs",
     "changeset": "changeset",
     "demo": "node demos/terminal/live.ts",
     "record": "node demos/terminal/record.ts"

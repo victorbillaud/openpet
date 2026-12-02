@@ -4,7 +4,7 @@ import { createRuntime, nextRandom, type Behavior } from "../src/index.ts"
 
 const noise: Behavior<{ seed: number }> = {
   name: "noise",
-  channels: { "body.noise": { range: [0, 1] } },
+  channels: { "body.noise": { range: [0, 1], blend: "add" } },
   init: (seed) => ({ seed }),
   step: (state) => {
     const { value, seed } = nextRandom(state.seed)
