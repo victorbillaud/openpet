@@ -12,7 +12,6 @@ const { values } = parseArgs({
 })
 const seed = Number(values.seed)
 const seconds = Number(values.seconds)
-if (!Number.isInteger(seed)) throw new Error("--seed takes a whole number.")
 if (!(seconds > 0)) throw new Error("--seconds takes a positive number.")
 
 const timeline = record(creature, { seed, seconds })

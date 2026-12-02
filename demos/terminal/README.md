@@ -5,7 +5,7 @@ A creature that breathes and blinks in the terminal. It wires breathing and blin
 **Temporary.** `creature.ts` composes behaviors in code until the creature manifest exists. Then the creature becomes a manifest in `examples/` and this folder goes away.
 
 ```bash
-pnpm demo                    # live until Ctrl+C. Takes --seed and --seconds
+pnpm demo                    # live until Ctrl+C, on a random seed it prints. Takes --seed and --seconds
 pnpm record --seed 7 --seconds 60 --out timeline.jsonl
 ```
 
