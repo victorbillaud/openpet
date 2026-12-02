@@ -1,11 +1,12 @@
 # API guide
 
-The rules every public API in openpet follows. No API exists yet. When one does, its types are its reference, and this file keeps only the rules that shaped it.
+The rules every public API in openpet follows. No API is stable yet. Each API's types are its reference, and this file keeps only the rules that shaped it.
 
 ## Agents express, the engine moves
 
-- **Intents, never channel values.** Anything an agent calls takes intents ("feel joy at 0.7"), never channel values ("set mouth curve to 0.7"). No API lets an agent or a bridge write a channel.
+- **Intents, never channel values.** Anything an agent calls takes intents ("feel joy, clearly"), never channel values ("set mouth curve to 0.7"). No API lets an agent or a bridge write a channel.
 - **Aliveness never waits for the agent.** No API makes the creature's motion depend on a call from the agent. Questions back to the agent go through a tool call or a snapshot, and feelings never wait for the answer.
+- **Intents carry no timing.** No intent takes a duration, a delay or a time. It fires where it sits in the displayed text.
 - **Lifecycle events are the floor.** A plain text stream must be enough to bring a creature to life. Anything richer is optional.
 
 ## A creature is data
@@ -31,7 +32,11 @@ When you're about to write by hand something a declaration could generate, chang
 ## Names
 
 - Use the [glossary](architecture.md#glossary) terms exactly: affect, intent, channel, frame, event, presentation time, planning horizon, lifecycle port, capability, babble. Don't invent synonyms like "emotion state", "command" or "tick data".
-- Shared channels live under `affect.*`. A creature's own channels live under `body.*`.
+- Shared channels belong to the standard body profiles in the contract. A creature's own channels live under `body.*`.
+
+## Stability
+
+Every export carries a stability label in its doc comment: `@experimental`, `@beta` or `@stable`. Raise a label only under the lock rule in [AGENTS.md](../AGENTS.md#principles).
 
 ## Small and dependency-free
 

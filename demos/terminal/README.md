@@ -1,6 +1,6 @@
 # Terminal demo
 
-A creature that breathes and blinks in the terminal. It wires breathing and blink from `@openpet/behaviors` into the runtime, the terminal host and the text-face renderer.
+A creature that breathes, blinks, sighs and yawns in the terminal. It wires breathing, blink, sigh and yawn from `@openpet/behaviors` into the runtime, the terminal host and the text-face renderer.
 
 **Temporary.** `creature.ts` composes behaviors in code until the creature manifest exists. Then the creature becomes a manifest in `examples/` and this folder goes away.
 

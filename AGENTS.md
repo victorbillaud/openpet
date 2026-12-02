@@ -1,12 +1,12 @@
 # openpet
 
-openpet gives an AI agent a living presence: a creature with emotions, motion and a non-verbal voice. Coding agents build creatures by composing behaviors. The product's agent, the mind, then drives its creature with intents such as "feel curious at 0.6". A deterministic engine decides what the creature does, and renderers show it.
+openpet gives an AI agent a living presence: a creature with emotions, motion and a non-verbal voice. Coding agents build creatures by composing behaviors. The product's agent, the mind, then drives its creature with intents such as "feel curious, clearly". A deterministic engine decides what the creature does, and renderers show it.
 
 ## How it fits together
 
-- **Frame contract** (`@openpet/contract`). Frames, events, channel metadata, capabilities and the version. The SDK owns it. Renderers depend on it and nothing else.
-- **Core** (`@openpet/core`). The engine runs one fixed tick: intents move the affect, behaviors propose channel values, the mixer decides. The runtime owns engine time and dispatches to renderers.
-- **Behaviors** (`@openpet/behaviors`). Each owns one aspect of aliveness: breathing, blink, gaze, startle, babble, wake-up.
+- **Frame contract** (`@openpet/contract`). Frames, events, channel metadata, body profiles, capabilities and the version. The SDK owns it. Renderers depend on it and nothing else.
+- **Core** (`@openpet/core`). The engine runs one fixed tick: lifecycle events and intents move the affect, behaviors propose channel values, the mixer decides. The runtime owns engine time and dispatches to renderers.
+- **Behaviors** (`@openpet/behaviors`). Each owns one aspect of aliveness, such as breathing, blink or gaze. Selection is made of official behaviors too.
 - **Creature manifests** (`examples/`). Data: behaviors and parameters, intents, body channels.
 - **Agent kit and bridges** (`@openpet/agent-kit`, `@openpet/bridge-*`). The lifecycle port, intent parsing, the contract prompt and snapshots. A bridge turns one agent stack into lifecycle events.
 - **Host adapters** (`@openpet/host-*`). A clock, a tick scheduler and inputs.
@@ -15,16 +15,19 @@ openpet gives an AI agent a living presence: a creature with emotions, motion an
 
 ## Principles
 
-- **Own the contract, open everything else.** The SDK owns the frame contract, the engine and the conformance tests. Anyone can write the rest, and every part passes the same tests.
+- **The SDK owns the feel, anyone composes.** The SDK owns the engine, the contract, the mixer, the official behaviors, the standard body profiles and the conformance tests. Anyone writes creature manifests, clips, renderers, hosts and bridges. Community behaviors are welcome: labeled "community", held to the same tests, and made official after a review of their preview clips on the standard scenarios.
 - **Determinism first.** The same inputs and seed produce the same timeline on every host.
 - **Declare once, generate everything.** Parameters, intents and channel metadata are declared once. Schemas, docs, prompts, parsers and tools are generated from them.
 - **Feel lives in the engine.** Easing, overshoot and micro-motion are part of the channel values, so no renderer can smooth them away.
 - **Spend effort only where people perceive it.**
+- **Silence is the default.** Most moments get no reaction. Selection picks one reaction or none, and the creature spends its expression mostly while the user is present.
+- **Honesty.** The creature shows the state of the work, never the model's feelings. It shows causes, not meters, and has no needs of its own. Success and failure come from observed events, never from the agent's words. Being left alone is normal.
+- **Lock late.** A part becomes stable only if changing it later would break someone else's part, and only after two different implementations use it. Every export carries a stability label: experimental, beta or stable.
 
 ## Read first
 
 1. [contributing/README.md](contributing/README.md): the repo map, how we work and the checks to run.
-2. [contributing/architecture.md](contributing/architecture.md): layers, invariants, dependency rules, and what is not settled yet.
+2. [contributing/architecture.md](contributing/architecture.md): ownership, layers, the engine step, intents, invariants, dependency rules, and what is not settled yet.
 3. [tests/README.md](tests/README.md): every kind of test and its command.
 
 ## Rules
@@ -33,7 +36,7 @@ openpet gives an AI agent a living presence: a creature with emotions, motion an
 - **Don't decide what isn't decided.** A number, name, API shape or library that [architecture.md](contributing/architecture.md#not-settled-yet) lists as not settled needs a maintainer's sign-off. Settle it in code and remove it from the list in the same change.
 - **Dependency rules.** `pnpm check:deps` checks every import against [scripts/layers.mjs](scripts/layers.mjs). Renderers import only `@openpet/contract`.
 - **Purity.** Contract, core and behaviors are synchronous, do no I/O, read no clock and draw randomness only from the seed in the state. See [contributing/code.md](contributing/code.md). `pnpm lint` enforces what a rule can see.
-- **Intents, never channel values.** Agents say "feel joy at 0.7", never "set mouth curve to 0.7".
+- **Intents, never channel values.** Agents say "feel joy, clearly", never "set mouth curve to 0.7".
 - **Zero runtime dependencies** in shipped packages.
 - **Discuss first** before changing a public API's name or shape, a dependency rule, an invariant or a principle, or adding a dependency.
 - **Commits** are conventional, with a lowercase subject. Each commit is green.

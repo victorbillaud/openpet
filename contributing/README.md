@@ -2,22 +2,22 @@
 
 Everything you need to work on openpet, for people and agents alike. Start with the root [AGENTS.md](../AGENTS.md), then read what your task needs:
 
-| File                                     | What's in it                                                                 |
-| ---------------------------------------- | ---------------------------------------------------------------------------- |
-| [architecture.md](architecture.md)       | Layers, invariants, dependency rules, the glossary, and what isn't settled   |
-| [api-guide.md](api-guide.md)             | Rules every public API follows                                               |
-| [code.md](code.md)                       | How code is written, including the purity rules for the engine and behaviors |
-| [pitfalls.md](pitfalls.md)               | Traps that make a creature look dead or break determinism                    |
-| [docs-writing.md](docs-writing.md)       | How Markdown in this repo is written                                         |
-| [examples.md](examples.md)               | How starter creatures are written                                            |
-| [releasing.md](releasing.md)             | Changesets and versions                                                      |
-| [../tests/README.md](../tests/README.md) | Every kind of test and its command                                           |
+| File                                     | What's in it                                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [architecture.md](architecture.md)       | Ownership, layers, the engine step, intents, invariants, the glossary, and what isn't settled |
+| [api-guide.md](api-guide.md)             | Rules every public API follows                                                                |
+| [code.md](code.md)                       | How code is written, including the purity rules for the engine and behaviors                  |
+| [pitfalls.md](pitfalls.md)               | Traps that make a creature look dead or break determinism                                     |
+| [docs-writing.md](docs-writing.md)       | How Markdown in this repo is written                                                          |
+| [examples.md](examples.md)               | How starter creatures are written                                                             |
+| [releasing.md](releasing.md)             | Changesets and versions                                                                       |
+| [../tests/README.md](../tests/README.md) | Every kind of test and its command                                                            |
 
 ## The repo
 
 - `packages/contract`: the frame contract. The only package renderers import.
 - `packages/core`: the engine, affect, mixer, runtime and manifest schema. `skills/openpet` is the builder skill it ships.
-- `packages/behaviors`: the reference behaviors.
+- `packages/behaviors`: the official behaviors.
 - `packages/agent-kit` and `packages/bridge-*`: how an agent drives a creature.
 - `packages/host-*`: host adapters. `packages/renderer-*`: renderers.
 - `packages/testing`: the recorder and the conformance tests.

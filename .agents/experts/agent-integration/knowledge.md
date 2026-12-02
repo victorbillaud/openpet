@@ -170,16 +170,16 @@ What a display can stand for, from most to least checkable. _interpretation_, ea
 ## 2. In openpet
 
 - **Where.** The agent kit lives in `packages/agent-kit`, bridges in `packages/bridge-*`, and the builder skill in `packages/core/skills/openpet`. Nothing is implemented yet.
-- **Two speeds.** The mind sets how the creature feels every few seconds. Behaviors keep it alive every tick. Aliveness never depends on the agent.
+- **Two speeds.** The mind writes intents now and then. Behaviors keep it alive every tick. Aliveness never depends on the agent.
 - **Three channels from the mind:**
-  - **Body language, for free.** Six lifecycle events: turn started, text, tool started, tool ended, turn ended, error. The creature reacts to them with no prompt or tokens. A plain text stream is the baseline with no integration.
-  - **Intentional emotions.** A contract prompt, generated from the manifest, lists the allowed intents. The mind writes them inline. The kit validates them, strips them, and anchors each to its place in the text, so the creature reacts when the babble reaches that point, not when the token arrives.
+  - **Body language, for free.** A standard set of typed lifecycle events, drawn from what agent stacks expose. The creature reacts to them with no prompt or tokens. Success and failure come from observed events, such as exit codes and test results, never from the agent's words. A plain text stream is the baseline with no integration.
+  - **Intents.** A contract prompt, generated from the manifest, lists the allowed intents: `feel` with an emotion and a level, `look` at a semantic target, `do` with a declared clip. The mind writes them inline and never sets timing. Intents color a reaction, never override what happened. The kit validates them, strips them, and anchors each to its place in the text, so the creature reacts when the babble reaches that point, not when the token arrives.
   - **Questions and actions.** A tool call or a snapshot. Feelings never wait for an answer.
 - **Intents, never channel values.** Nothing in the kit or a bridge writes a channel.
-- **Timing.** The babble planner smooths bursty text with a small buffer inside the planning horizon. Planned events are cancelled when the user interrupts or the answer stops.
+- **Timing.** Babble punctuates moments, such as the start of an answer or "done!", stays short and stops when the text stops. Planned events are cancelled when the user interrupts or the answer stops.
 - **The mind test** passes when intents come at a reasonable frequency, nearly all are valid, reactions land at the right place in the text, and no tag leaks into the displayed text.
 - **Bridges** translate one agent stack into lifecycle events and contain no creature logic. V1 ships one, for AG-UI.
-- **Not settled:** the tag syntax, the prompt's wording, and the payload of each lifecycle event. The mapping from AG-UI events to lifecycle events is part of the bridge, which doesn't exist yet. See [Not settled yet](../../../contributing/architecture.md#not-settled-yet). Point out the trade-offs, but don't pick.
+- **Not settled:** the tag syntax, the prompt's wording, the emotion vocabulary, the targets `look` accepts, and the list and payloads of lifecycle events. The mapping from AG-UI events to lifecycle events is part of the bridge, which doesn't exist yet. See [Not settled yet](../../../contributing/architecture.md#not-settled-yet). Point out the trade-offs, but don't pick.
 
 ## 3. Review checklist
 

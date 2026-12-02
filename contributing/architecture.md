@@ -1,45 +1,114 @@
 # Architecture
 
-How openpet is shaped: the layers, what each one owns, the rules that keep them swappable, and what isn't decided yet. Read it before you write code in any package.
+How openpet is shaped: who owns what, the layers, the engine step, how an agent drives a creature, the rules that keep parts swappable, and what isn't decided yet. Read it before you write code in any package.
 
 Everything above the frame contract decides what the creature does. Everything below it decides how the creature is shown.
 
+Each part is marked **exists** (in the code today) or **planned** (decided, not built yet). A planned part describes the design, not an API. Its names and shape arrive with its code.
+
+## Ownership
+
+The SDK owns the feel. Anyone can compose.
+
+| The SDK owns                           | Anyone can write    |
+| -------------------------------------- | ------------------- |
+| The engine, the contract and the mixer | Creature manifests  |
+| Official behaviors                     | Authored clips      |
+| Standard body profiles                 | Renderers and hosts |
+| The conformance tests                  | Agent bridges       |
+
+- **Community behaviors. Planned.** Anyone may publish a behavior. It carries the label "community" and passes the same conformance tests as official ones.
+- **Promotion.** A community behavior becomes official after a review of its preview clips: recordings of it on shared standard scenarios. **Planned:** the scenarios, in `@openpet/testing`.
+- **Stability.** Every export carries a label: experimental, beta or stable. A part becomes stable only if changing it later would break someone else's part, and only after two different implementations use it. **Exists:** every export today is experimental.
+- What no part may change, official or not, is under [Invariants](#invariants).
+
 ## Layers
 
-Each layer has one job. The "never" column keeps layers swappable.
+Each layer has one job. The "never" column keeps layers swappable. Each package's README says what exists in it.
 
-| Layer             | Where                          | Owns                                                                                        | Never                                                                 |
-| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Frame contract    | `packages/contract`            | Channel shapes and metadata, events, capabilities, version                                  | Logic or dependencies                                                 |
-| Engine            | `packages/core`                | One fixed tick: affect, behaviors, mixer, timed events and their cancellation               | I/O, reading a clock, knowing renderers                               |
-| Runtime           | `packages/core`                | Engine time, the tick loop, attached renderers, dispatch, isolating failures                | Changing what the creature does                                       |
-| Behaviors         | `packages/behaviors`           | One aspect of aliveness, with its parameters and rules                                      | Knowing renderers, hosts or wall-clock time                           |
-| Creature manifest | `examples/`                    | Behaviors and parameters, intents, body channels                                            | Code or rendering details                                             |
-| Agent kit         | `packages/agent-kit`           | Lifecycle port, intent parsing and placement, contract prompt, snapshots                    | Setting channels or bypassing the engine                              |
-| Agent bridges     | `packages/bridge-*`            | Translating one agent stack into lifecycle events                                           | Creature logic                                                        |
-| Host adapter      | `packages/host-*`              | Clock, tick scheduler, inputs                                                               | Creature state or logic                                               |
-| Renderer          | `packages/renderer-*`          | One medium, on its own clock, compensating its own latency                                  | Writing engine state, talking to other renderers, smoothing away feel |
-| Testing kit       | `packages/testing`             | Recorder (attached like a renderer: input log, replay, channel plots) and conformance tests | Production paths                                                      |
-| Skill and docs    | `packages/core/skills/openpet` | Teaching builders the rules, from reference code                                            | Replacing the tests                                                   |
+| Layer             | Where                          | Owns                                                                                        | Never                                                                 | Status  |
+| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------- |
+| Frame contract    | `packages/contract`            | Channel shapes and metadata, body profiles, events, capabilities, version                   | Logic or dependencies                                                 | Partial |
+| Engine            | `packages/core`                | One fixed tick: appraisal, affect, memory, behaviors, mixer, timed events                   | I/O, reading a clock, knowing renderers                               | Partial |
+| Runtime           | `packages/core`                | Engine time, the tick loop, attached renderers, dispatch, isolating failures                | Changing what the creature does                                       | Exists  |
+| Behaviors         | `packages/behaviors`           | One aspect of aliveness, with its parameters and rules. Selection                           | Knowing renderers, hosts or wall-clock time                           | Partial |
+| Creature manifest | `examples/`                    | Behaviors and parameters, character, appraisal, reaction pools, clips, intents, channels    | Code or rendering details                                             | Planned |
+| Agent kit         | `packages/agent-kit`           | Lifecycle port, intent parsing and placement, contract prompt, snapshots                    | Setting channels or bypassing the engine                              | Planned |
+| Agent bridges     | `packages/bridge-*`            | Translating one agent stack into lifecycle events                                           | Creature logic                                                        | Planned |
+| Host adapter      | `packages/host-*`              | Clock, tick scheduler, inputs                                                               | Creature state or logic                                               | Partial |
+| Renderer          | `packages/renderer-*`          | One medium, on its own clock, compensating its own latency                                  | Writing engine state, talking to other renderers, smoothing away feel | Partial |
+| Testing kit       | `packages/testing`             | Recorder (attached like a renderer: input log, replay, channel plots) and conformance tests | Production paths                                                      | Partial |
+| Skill and docs    | `packages/core/skills/openpet` | Teaching builders the rules, from reference code                                            | Replacing the tests                                                   | Exists  |
 
 **Tie-breaker.** If two renderers must agree on something, it belongs in the engine. If it is style, it belongs in the renderer. A syllable's timing is engine; its timbre is renderer.
 
+## Motion layers
+
+What the creature shows comes from four layers.
+
+| Layer      | What it is                                                                          | Status             |
+| ---------- | ----------------------------------------------------------------------------------- | ------------------ |
+| Reflexes   | Always on. They sit on the base layer, which no claim can take                      | Exists: breathing  |
+| Attention  | Where the creature looks. Gaze is its own layer, separate from affect               | Planned            |
+| Activities | Behaviors that come and go on their own timing, such as a sigh or a yawn            | Exists: sigh, yawn |
+| Clips      | Authored motions, data only, that a manifest declares. Selection or `do` plays them | Planned            |
+
+- **Overlay or takeover.** A reaction either adds on top of what is running, like the sigh, or takes over a body group with a claim, like the yawn. A claim is granted only when every writer of its channels is at rest. It freezes those writers and ends on its own, so the base comes back without the reaction knowing what it paused. **Exists.**
+- **Blink is not a reflex yet.** It isn't on the base layer, so a yawn's claim pauses it. The aliveness test allows for that pause.
+
+## Channels and body profiles
+
+- **Exists:** every channel is under `body.*` and declared by each behavior that writes it. Behaviors that share a channel must agree on its range and blend mode.
+- **Planned:** standard body profiles in the contract, starting with a face. A profile names a set of channels and their metadata, so a renderer that supports the profile draws any creature that uses it. A creature adds its own channels on top, under `body.*`.
+- **Affect is never a channel.** Renderers see what the body does, never the affect behind it.
+
 ## The engine step
 
-At every fixed tick, intents move the affect, behaviors propose channel values, and the mixer decides.
+At every fixed tick, inputs arrive at the tick boundary and the engine turns them, with the previous state, into the next state and a frame.
 
-- **Affect** is the creature's emotional state: mood, energy, attention. Intents push it. It moves at a capped rate and decays toward the creature's baseline.
-- **Behaviors** read the previous tick's state and the affect, then write proposals, so their order never matters.
-- **The mixer** combines proposals per channel by the channel's blend mode: add or min. For a takeover, a behavior claims a group of its channels for a while. The other behaviors writing them are frozen until the claim ends. Breathing sits on the base layer, which no claim can take.
+- **Appraisal. Planned.** The manifest maps each lifecycle event type to its effect: how strong it is, how long it lasts, and how repeats add up. Each repeat counts for less. A threshold turns accumulated effect into a named moment, then cools down before it can fire again. Appraisal reads only observed events, so success and failure come from what happened, such as an exit code or a test result.
+- **Affect. Planned.** The creature's emotional state, kept thin, on three clocks:
+  - _Reaction:_ seconds. Appraisal and intents push it, and it fades fast.
+  - _Mood:_ one session. It builds from reactions and decays slowly toward the baseline.
+  - _Character:_ fixed. The manifest's parameters, such as the baseline and how strongly the creature expresses. It never changes at run time.
+
+  Affect moves at a capped rate and decays toward the baseline. Behaviors and selection read it.
+
+- **Memory. Planned.** Facts with an expiry, such as "greeted the user" or "just reacted to this error", kept in the engine state. Selection reads them. A fact past its expiry is gone.
+- **Selection. Planned.** Pools of authored reactions. The state filters a pool and weights what is left. Chance, cooldowns, shuffle bags and habituation pick one. Silence is the default outcome: most moments pick nothing. Selection is made of official behaviors, so it runs inside the step and draws from the seed.
+- **Behaviors. Exists.** Each reads its own state from the previous tick and writes proposals, so their order never matters. **Planned:** they also read the affect.
+- **The mixer. Exists.** A claimed channel takes only its holder's proposal. Every other channel combines its proposals by the channel's blend mode. Claims work as in [Motion layers](#motion-layers).
+- **Babble. Planned.** Babble punctuates moments, such as the start of an answer or "done!". It stays short and stops when the text stops.
+
+## Intents
+
+**Planned.** The mind expresses itself with three verbs. The examples are in words: the tag syntax isn't settled.
+
+| Verb   | Takes                                                                               | Example                 |
+| ------ | ----------------------------------------------------------------------------------- | ----------------------- |
+| `feel` | An emotion from a small fixed vocabulary, at a level: slightly, clearly or strongly | "feel curious, clearly" |
+| `look` | A semantic target, never a direction or a position                                  | "look at the user"      |
+| `do`   | A clip the manifest declares                                                        | "do a stretch"          |
+
+- **Emotions map onto the affect.** A level is relative to the creature's character: a shy creature's "strongly" is smaller than a bold one's.
+- **No timing.** The mind never sets a duration or a time. An intent fires when the displayed text reaches its position.
+- **Undeclared intents are dropped.** An intent the manifest doesn't declare does nothing. In development, it is reported.
+- **Intents color, never override.** An intent changes how a reaction looks, never what happened. A strong joy next to a failed test is still a failure.
+
+## Lifecycle port
+
+**Planned.** A standard set of typed events, drawn from what agent frameworks expose: turns, model output, tool calls and their results, approvals and interrupts. A bridge translates one agent stack into these events. A plain text stream alone is enough to bring a creature to life.
+
+Success and failure come from observed events, such as exit codes and test results, never from the agent's words.
 
 ## Frames and events
 
-- A **frame** holds every channel's value at one tick. Only the latest matters: a renderer that draws less often skips frames and interpolates between the last two. `affect.*` channels are the shared core every renderer understands. `body.*` channels are the ones a creature declares for its own body.
-- An **event** happens at a precise moment, such as a syllable or a startle. Events are ordered and never dropped. Events that must line up across renderers carry a presentation time and an id, so they can be cancelled until presented.
+- **Exists:** a **frame** holds every channel's value at one tick. Only the latest matters: a renderer that draws less often skips frames. **Planned:** it interpolates between the last two, by the channel's interpolation.
+- **Planned:** an **event** happens at a precise moment, such as a syllable or a startle. Events are ordered and never dropped. Events that must line up across renderers carry a presentation time and an id, so they can be cancelled until presented.
 
 ## Time
 
-The engine owns time. The host adapter provides one monotonic clock and the runtime turns it into engine time. Synced events are planned a constant planning horizon ahead, which never depends on the attached renderers. Each renderer converts presentation time to its own clock and subtracts its own latency, aiming late when unsure. Reactions such as a startle are published at once, unplanned. Planned events are cancelled when the user interrupts or the agent's answer stops.
+The engine owns time. **Exists:** the host adapter provides one monotonic clock, and the runtime turns it into whole engine ticks and skips a long gap instead of simulating it. **Planned:** synced events are planned a constant planning horizon ahead, which never depends on the attached renderers. Each renderer converts presentation time to its own clock and subtracts its own latency, aiming late when unsure. Reactions such as a startle are published at once, unplanned. Planned events are cancelled when the user interrupts or the agent's answer stops.
 
 Sound is not the master clock: that would let one renderer steer the engine.
 
@@ -53,11 +122,11 @@ Breaking one of these is a design change, not an implementation detail.
 4. **Renderers are read-only and independent.** They never change engine state or coordinate with each other, and each handles its own latency.
 5. **Agents send intents, never channel values.**
 6. **Behavior order never matters.**
-7. **Long gaps are not simulated.** Affect decays toward baseline, and a returning creature plays a wake-up reaction.
+7. **Long gaps are not simulated.** Affect decays toward baseline, and a returning creature plays a wake-up reaction. **Planned:** affect and the wake-up reaction.
 8. **One writer per output medium per host,** such as a terminal's text stream.
 9. **Failures stay local.** A failing renderer is detached. Everything else keeps running.
 
-**Aliveness invariants**, checked by the conformance tests: breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent.
+**Aliveness invariants:** breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent. **Exists:** `tests/aliveness` checks breathing and blinking. A blink paused by a claim counts as within bounds.
 
 **Fixed for every part, official or not:** the contract's structure, intents instead of channel values, determinism, and the aliveness rules of included behaviors. Bounds can be tuned, not switched off.
 
@@ -75,35 +144,48 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 
 ## Glossary
 
-| Term              | Meaning                                                                                              |
-| ----------------- | ---------------------------------------------------------------------------------------------------- |
-| Affect            | The creature's emotional state (mood, energy, attention). Intents feed it, behaviors read it         |
-| Blend mode        | How the mixer combines proposals for one channel: add or min                                         |
-| Claim             | A behavior taking over some of its channels for a while, freezing their other writers                |
-| Intent            | What the agent wants expressed, such as "feel curious at 0.6"                                        |
-| Channel           | One normalized output with metadata, in the shared `affect.*` core or a creature's `body.*`          |
-| Frame             | Every channel's value at one tick. Renderers read the latest                                         |
-| Event             | Something at a precise moment, such as a syllable. Ordered, never dropped, cancellable while planned |
-| Presentation time | Engine time at which an event must be perceived                                                      |
-| Planning horizon  | The constant time by which synced events are planned ahead                                           |
-| Lifecycle port    | The small, fixed set of events through which any agent stack reports its activity                    |
-| Capability        | A channel or event a renderer declares it can show                                                   |
-| Builder           | Coding agent that writes creatures and their parts                                                   |
-| Mind              | Agent driving a creature at run time                                                                 |
-| Babble            | Non-verbal speech: short sounds following the text's rhythm and the emotion                          |
+| Term              | Meaning                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------- |
+| Activity          | A behavior that comes and goes on its own timing, such as a sigh                                         |
+| Affect            | The creature's emotional state, on three clocks: reaction, mood and the fixed character. Never a channel |
+| Appraisal         | Turning a lifecycle event into an effect on the affect, as the manifest maps it                          |
+| Attention         | Where the creature looks. Its own motion layer                                                           |
+| Babble            | Non-verbal speech: short sounds that punctuate moments, such as the start of an answer                   |
+| Blend mode        | How the mixer combines proposals for one channel: add or min                                             |
+| Body profile      | A standard set of channels in the contract, such as a face, that any renderer supporting it can draw     |
+| Builder           | Coding agent that writes creatures and their parts                                                       |
+| Capability        | A channel or event a renderer declares it can show                                                       |
+| Channel           | One normalized output with metadata, in a body profile or under a creature's `body.*`                    |
+| Character         | The creature's fixed parameters in its manifest, such as its baseline and how strongly it expresses      |
+| Claim             | A behavior taking over some of its channels for a while, freezing their other writers                    |
+| Clip              | An authored motion, data only, that a manifest declares                                                  |
+| Event             | Something at a precise moment, such as a syllable. Ordered, never dropped, cancellable while planned     |
+| Fact              | Something the creature remembers, with an expiry, kept in the engine state                               |
+| Frame             | Every channel's value at one tick. Renderers read the latest                                             |
+| Intent            | What the mind wants expressed, with `feel`, `look` or `do`, such as "feel curious, clearly"              |
+| Lifecycle port    | The standard set of typed events through which any agent stack reports its work                          |
+| Mind              | Agent driving a creature at run time                                                                     |
+| Planning horizon  | The constant time by which synced events are planned ahead                                               |
+| Presentation time | Engine time at which an event must be perceived                                                          |
+| Reflex            | Always-on motion on the base layer, such as breathing                                                    |
+| Selection         | Picking one reaction from a pool, or none                                                                |
+| Stability label   | Experimental, beta or stable, carried by every export                                                    |
 
 ## Not settled yet
 
 Nobody has decided these. Don't pick one in passing. Settle it in code with a maintainer's sign-off, then delete the line.
 
-- **Numbers.** The tick rate, the planning horizon, the affect's rate cap and decay, the blink bounds and the babble buffer size.
+- **Numbers.** The tick rate, the planning horizon, the affect's rate cap and decay on each clock, the blink bounds, the bounds on how often selection stays silent, and how long a fact lasts by default.
 - **Randomness.** The seeded generator's algorithm, and how behaviors draw from it.
-- **Contract shape.** The full list of blend modes, the interpolation kinds, channel metadata beyond range, interpolation and blend mode, the shared `affect.*` channel names, and how the contract version is written and compared.
-- **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined.
-- **Intents.** The inline tag syntax and how the contract prompt is phrased.
-- **Lifecycle port.** The payload of each of the six events.
+- **Contract shape.** The full list of blend modes, the interpolation kinds, channel metadata beyond range, interpolation and blend mode, the face profile's channels and which profiles follow it, how a creature's own channels sit next to a profile, and how the contract version is written and compared.
+- **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. The shape of appraisal tables, reaction pools and clips.
+- **Affect.** What a session is, so the mood clock knows when to start over. Whether affect from an ongoing cause holds until the cause ends or decays on a fixed curve.
+- **Intents.** The inline tag syntax, how the contract prompt is phrased, the emotion vocabulary and how each emotion maps onto the affect, what each level means for a given character, the targets `look` accepts, how a `feel` colors a reaction, and how a dropped intent is reported in development.
+- **Lifecycle port.** The list of events and their payloads, which observed events count as success or failure, and whether subagents drive the same creature.
+- **Presence.** How the engine learns that the user is present, and from which input.
+- **Babble.** Whether a babble is drawn from its text or fresh from the seed.
 - **Runtime.** Whether any part of the runtime needs an exception to the purity rules. Today it has none, and gets its clock and scheduler from the host adapter.
-- **Testing kit.** The recorder's input log and plot formats, and the report a renderer gives for fidelity.
-- **Labels.** How a part earns official, verified or community.
+- **Testing kit.** The recorder's input log and plot formats, the report a renderer gives for fidelity, the standard scenarios, and whether conformance tests replay whole recorded sessions, and from which corpus.
+- **Promotion.** Who reviews a community behavior's preview clips, what passes, and what counts as two different implementations under the lock rule.
 - **Build and publish.** How packages are built for npm. They stay `private` until this is settled.
 - **Coverage.** A check that every behavior and renderer has its conformance tests.

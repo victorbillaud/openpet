@@ -15,7 +15,7 @@ Contract, core and behaviors run the same on every host and every thread. Same s
 
 **No outside references.** A step reads only its arguments. ESLint bans module-level `let` and `var`. A shared object mutated across steps can't be caught by lint, so the determinism tests catch it.
 
-**Behavior order never matters.** A behavior reads the previous tick's state and the affect, and writes proposals. It never reads another behavior's proposal from the same tick.
+**Behavior order never matters.** A behavior reads its state from the previous tick and writes proposals. It never reads another behavior's proposal from the same tick.
 
 The rules live in [eslint.config.mjs](../eslint.config.mjs), with tests in [scripts/test/purity.test.ts](../scripts/test/purity.test.ts). A file that needs an exception gets an override in the config with the reason, after a maintainer agrees.
 

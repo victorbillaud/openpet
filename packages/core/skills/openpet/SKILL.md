@@ -5,7 +5,7 @@ description: Builds openpet creatures and their parts (creature manifests, behav
 
 # Build with openpet
 
-openpet gives an AI agent a living presence: a creature with emotions, motion and a non-verbal voice. You build creatures by composing behaviors, not by writing animation timing. The product's agent, the mind, then drives the creature with intents such as "feel curious at 0.6". A deterministic engine decides what the creature does, and renderers show it.
+openpet gives an AI agent a living presence: a creature with emotions, motion and a non-verbal voice. You build creatures by composing behaviors, not by writing animation timing. The product's agent, the mind, then drives the creature with intents such as "feel curious, clearly". A deterministic engine decides what the creature does, and renderers show it.
 
 ## Before you start
 
@@ -14,15 +14,15 @@ openpet has no released API yet. The exported types of the installed `@openpet/*
 ## Pick your path
 
 1. **A creature.** Most tasks. A creature is a manifest: data that lists its behaviors and their parameters, the intents it accepts and the body channels it drives. Write no code. Compose existing behaviors and tune their parameters.
-2. **A behavior.** One aspect of being alive, such as a blink or a breath. It reads the previous tick's state and the affect, and writes proposals for the mixer. Write one only when no existing behavior covers the aspect.
+2. **A behavior.** One aspect of being alive, such as a blink or a breath. It reads its state from the previous tick and writes proposals for the mixer. Write one only when no existing behavior covers the aspect.
 3. **A renderer.** One medium, such as a canvas, a terminal or a speaker. It reads frames and events and shows them. It shows the channels it supports, ignores the rest, and imports `@openpet/contract` and nothing else.
-4. **An agent bridge.** Translates one agent stack's events into the lifecycle port's six events: turn started, text, tool started, tool ended, turn ended and error. It holds no creature logic.
+4. **An agent bridge.** Translates one agent stack's events into the lifecycle port's standard events. Success and failure come from what the stack observed, such as exit codes and test results, never from the agent's words. It holds no creature logic.
 
 ## Rules for every path
 
 These hold for every part, official or not. A part that breaks one fails the conformance tests.
 
-- **Intents, never channel values.** An agent says "feel joy at 0.7", never "set mouth curve to 0.7". Nothing an agent or bridge sends writes a channel.
+- **Intents, never channel values.** An agent says "feel joy, clearly", never "set mouth curve to 0.7". Nothing an agent or bridge sends writes a channel.
 - **Determinism.** Behaviors and the engine read no clock, do no I/O, are synchronous and draw randomness only from the seed in the state. The same seed and inputs give the same timeline on every host.
 - **Behavior order never matters.** A behavior never reads another behavior's proposal from the same tick.
 - **Aliveness.** Breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent. Tune the bounds; never switch them off.

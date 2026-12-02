@@ -10,4 +10,4 @@ Defines what crosses from the engine to renderers: frames (every channel's value
 
 ## What exists
 
-Frames with an integer tick and every channel's value, channel metadata with a range, and the renderer interface. All of it is experimental. See [src/index.ts](src/index.ts). Events, capabilities and the version come later.
+Frames with an integer tick and every channel's value, channel metadata with a range and a blend mode, and the renderer interface. All of it is experimental. See [src/index.ts](src/index.ts). Events, standard body profiles, capabilities and the version come later.
