@@ -2,7 +2,7 @@
 
 A creature that breathes, blinks, sighs and yawns in the terminal. It wires breathing, blink, sigh and yawn from `@openpet/behaviors` into the runtime, the terminal host and the text-face renderer.
 
-**Temporary.** `creature.ts` composes behaviors in code until the creature manifest exists. Then the creature becomes a manifest in `examples/` and this folder goes away.
+**Temporary.** [`../creature.ts`](../creature.ts), shared with the [web demo](../web/README.md), composes behaviors in code until the creature manifest exists. Then the creature becomes a manifest in `examples/` and this folder goes away.
 
 ```bash
 pnpm demo                    # live until Ctrl+C, on a random seed it prints. Takes --seed and --seconds

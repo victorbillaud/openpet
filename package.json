@@ -14,6 +14,7 @@
     "mutate": "node scripts/mutate.mjs",
     "changeset": "changeset",
     "demo": "node demos/terminal/live.ts",
+    "demo:web": "node demos/web/serve.ts",
     "record": "node demos/terminal/record.ts"
   },
   "devDependencies": {

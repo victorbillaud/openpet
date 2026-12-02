@@ -7,7 +7,7 @@ import {
   type Creature,
 } from "@openpet/core"
 import { expect, test } from "vitest"
-import { creature } from "../../demos/terminal/creature.ts"
+import { creature } from "../../demos/creature.ts"
 
 const seed = 7
 const ticks = 10 * 60 * defaultTickHz

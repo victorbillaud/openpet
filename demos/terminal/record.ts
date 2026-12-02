@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs"
 import { parseArgs } from "node:util"
 import { record, serializeTimeline } from "@openpet/testing"
-import { creature } from "./creature.ts"
+import { creature } from "../creature.ts"
 
 const { values } = parseArgs({
   options: {
