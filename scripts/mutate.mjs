@@ -90,6 +90,39 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "the canvas eyes ignore their openness",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        'size * look.eye.ry * values["face.eyeOpenness"],',
+        "size * look.eye.ry,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas face ignores the breath",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        'const breath = values["face.breath"]',
+        "const breath = 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas mouth ignores its openness",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        'openDepth * values["face.mouthOpenness"]',
+        "openDepth",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 /** @type {Map<string, string>} */
