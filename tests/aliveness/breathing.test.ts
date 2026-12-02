@@ -49,6 +49,16 @@ describe.each([1, 2, 3])("breathing over an hour, seed %i", (seed) => {
     expect(largestStep).toBeLessThanOrEqual(steepestSmoothstep / shortestInhale)
   })
 
+  test("eases into every turn instead of bouncing off it", () => {
+    const step = (i: number) => Math.abs(breath[i]! - breath[i - 1]!)
+    const largestStep = highest(breath.slice(1).map((_, i) => step(i + 1)))
+    breath.forEach((v, i) => {
+      if (i > 0 && (v === 0 || v === 1)) {
+        expect(step(i)).toBeLessThan(largestStep / 10)
+      }
+    })
+  })
+
   test("varies its period from breath to breath", () => {
     const peaks = breath.flatMap((v, i) => (v === 1 ? [i] : []))
     const periods = new Set(peaks.slice(1).map((p, i) => p - peaks[i]!))

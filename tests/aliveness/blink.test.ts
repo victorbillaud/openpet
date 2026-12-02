@@ -54,6 +54,15 @@ describe.each([1, 2, 3])("blinking over an hour, seed %i", (seed) => {
     }
   })
 
+  test("eases in and out instead of snapping shut and open", () => {
+    const between = (v: number) => v > 0.1 && v < 0.9
+    for (const { values } of blinks) {
+      const closed = values.indexOf(0)
+      expect(values.slice(0, closed).some(between)).toBe(true)
+      expect(values.slice(closed).some(between)).toBe(true)
+    }
+  })
+
   test("is irregular", () => {
     expect(new Set(intervals).size).toBeGreaterThan(10)
   })
