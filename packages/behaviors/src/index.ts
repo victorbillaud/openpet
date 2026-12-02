@@ -1,3 +1,4 @@
+export { blink, blinkDefaults, type BlinkOptions } from "./blink.ts"
 export {
   breathing,
   breathingDefaults,
