@@ -17,6 +17,18 @@ importers:
       '@changesets/cli':
         specifier: ^3.1.0
         version: 3.1.0
+      '@openpet/behaviors':
+        specifier: workspace:*
+        version: link:packages/behaviors
+      '@openpet/contract':
+        specifier: workspace:*
+        version: link:packages/contract
+      '@openpet/core':
+        specifier: workspace:*
+        version: link:packages/core
+      '@openpet/testing':
+        specifier: workspace:*
+        version: link:packages/testing
       '@types/node':
         specifier: ^24.19.4
         version: 24.19.4
