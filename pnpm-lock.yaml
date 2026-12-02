@@ -26,6 +26,12 @@ importers:
       '@openpet/core':
         specifier: workspace:*
         version: link:packages/core
+      '@openpet/host-terminal':
+        specifier: workspace:*
+        version: link:packages/host-terminal
+      '@openpet/renderer-text-face':
+        specifier: workspace:*
+        version: link:packages/renderer-text-face
       '@openpet/testing':
         specifier: workspace:*
         version: link:packages/testing
