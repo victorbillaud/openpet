@@ -1,0 +1,54 @@
+import { describe, expect, test } from "vitest"
+import { createTextFaceRenderer, textFace } from "../src/index.ts"
+
+const face = (channels: Record<string, number>) =>
+  textFace({ tick: 0, channels })
+
+describe("the text face", () => {
+  test.each([
+    [1, "  (◕‿◕)  "],
+    [0.5, "  (•‿•)  "],
+    [0, "  (-‿-)  "],
+  ])("shows eye openness %d", (eyeOpenness, expected) => {
+    expect(face({ "body.eyeOpenness": eyeOpenness, "body.breath": 0 })).toBe(
+      expected
+    )
+  })
+
+  test.each([
+    [0, "  (◕‿◕)  "],
+    [0.5, " ( ◕‿◕ ) "],
+    [1, "(  ◕‿◕  )"],
+  ])("swells with breath %d", (breath, expected) => {
+    expect(face({ "body.eyeOpenness": 1, "body.breath": breath })).toBe(
+      expected
+    )
+  })
+
+  test("keeps one width, so a redraw leaves nothing behind", () => {
+    const widths = new Set(
+      [0, 0.2, 0.4, 0.6, 0.8, 1].flatMap((breath) =>
+        [0, 0.5, 1].map(
+          (eyes) =>
+            face({ "body.breath": breath, "body.eyeOpenness": eyes }).length
+        )
+      )
+    )
+    expect(widths).toEqual(new Set([9]))
+  })
+
+  test("shows an open, resting face when it gets neither channel", () => {
+    expect(face({ "affect.mood": 0.3 })).toBe("  (◕‿◕)  ")
+  })
+})
+
+describe("the text-face renderer", () => {
+  test("writes only when the face changes", () => {
+    const written: string[] = []
+    const renderer = createTextFaceRenderer((text) => written.push(text))
+    for (const [tick, breath] of [0, 0.1, 0.2, 0.5, 0.6].entries()) {
+      renderer.render({ tick, channels: { "body.breath": breath } })
+    }
+    expect(written).toEqual(["  (◕‿◕)  ", " ( ◕‿◕ ) "])
+  })
+})

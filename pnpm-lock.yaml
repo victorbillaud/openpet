@@ -126,6 +126,16 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
+  packages/renderer-text-face:
+    dependencies:
+      '@openpet/contract':
+        specifier: workspace:*
+        version: link:../contract
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
   packages/renderer-web-audio:
     dependencies:
       '@openpet/contract':
