@@ -11,7 +11,7 @@ import {
  * @experimental Provisional: the most host time one `advance` catches up.
  * Beyond it the gap is skipped, never simulated.
  */
-export const maxCatchUpMs = 250
+const maxCatchUpMs = 250
 
 /** @experimental */
 export interface Runtime {
