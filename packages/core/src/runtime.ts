@@ -8,10 +8,10 @@ import {
 } from "./engine.ts"
 
 /**
- * @experimental Provisional: the most host time one `advance` catches up.
- * Beyond it the gap is skipped, never simulated.
+ * @experimental Provisional: a gap longer than this is skipped, never
+ * simulated. A shorter one, such as a throttled background tab, is caught up.
  */
-const maxCatchUpMs = 250
+const longGapMs = 2000
 
 /** @experimental */
 export interface Runtime {
@@ -28,7 +28,7 @@ export function createRuntime(options: {
   readonly renderers: readonly Renderer[]
 }): Runtime {
   const { creature, renderers, tickHz = defaultTickHz } = options
-  const maxCatchUp = msToTicks(maxCatchUpMs, tickHz)
+  const longGap = msToTicks(longGapMs, tickHz)
   let state = createState(creature, { seed: options.seed, tickHz })
   let origin: number | undefined
   let skipped = 0
@@ -36,9 +36,11 @@ export function createRuntime(options: {
   return {
     tickHz,
     advance(now) {
+      if (!Number.isFinite(now)) return
       origin ??= now
       const elapsed = Math.floor(((now - origin) * tickHz) / 1000)
-      skipped = Math.max(skipped, elapsed + 1 - state.tick - maxCatchUp)
+      const behind = elapsed - skipped + 1 - state.tick
+      if (behind > longGap) skipped += behind - 1
       while (state.tick <= elapsed - skipped) {
         const next = step(creature, state)
         state = next.state

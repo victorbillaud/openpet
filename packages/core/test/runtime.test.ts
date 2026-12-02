@@ -39,7 +39,7 @@ describe("the runtime", () => {
     expect(runOn(every(200, 0, 1000))).toHaveLength(61)
   })
 
-  test("gives the same frames however the host schedules it", () => {
+  test("gives the same frames however the host jitters below the long gap", () => {
     const steady = every(10, 0, 3000)
     let seed = 99
     const jittered = [0]
@@ -57,6 +57,14 @@ describe("the runtime", () => {
     )
   })
 
+  test("catches up fully on a host throttled to once a second", () => {
+    expect(runOn(every(1000, 0, 10_000))).toHaveLength(601)
+  })
+
+  test("ignores a clock reading that isn't a finite number", () => {
+    expect(runOn([0, 250, NaN, 500, Infinity, 750, 1000])).toHaveLength(61)
+  })
+
   test("skips a long gap instead of simulating it", () => {
     const frames = runOn([
       ...every(200, 0, 1000),
@@ -65,7 +73,7 @@ describe("the runtime", () => {
     expect(frames.map((f) => f.tick)).toEqual(
       Array.from({ length: frames.length }, (_, i) => i)
     )
-    expect(frames).toHaveLength(61 + 15 + 60)
+    expect(frames).toHaveLength(61 + 1 + 60)
   })
 
   test("every renderer gets every frame", () => {
