@@ -1,9 +1,9 @@
 {
   "@openpet/agent-kit": 20,
-  "@openpet/behaviors": 1761,
+  "@openpet/behaviors": 1778,
   "@openpet/bridge-ag-ui": 20,
-  "@openpet/contract": 140,
-  "@openpet/core": 1934,
+  "@openpet/contract": 155,
+  "@openpet/core": 1951,
   "@openpet/host-terminal": 237,
   "@openpet/host-web": 20,
   "@openpet/renderer-canvas": 20,

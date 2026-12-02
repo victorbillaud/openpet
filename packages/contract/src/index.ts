@@ -6,12 +6,21 @@
 export type BlendMode = "add" | "min"
 
 /**
- * @experimental Provisional: channel metadata beyond the range and blend mode
- * isn't settled.
+ * @experimental How a renderer draws a channel between two consecutive frames.
+ * `linear` moves in a straight line from one frame's value to the next.
+ * Provisional: interpolating between the last two states is the fixed-step
+ * norm (engine determinism knowledge). More kinds come when a channel needs one.
+ */
+export type Interpolation = "linear"
+
+/**
+ * @experimental Provisional: channel metadata beyond the range, blend mode and
+ * interpolation isn't settled.
  */
 export interface ChannelMeta {
   readonly range: readonly [min: number, max: number]
   readonly blend: BlendMode
+  readonly interpolation: Interpolation
 }
 
 /**
@@ -31,11 +40,19 @@ export const faceProfile = {
      * 0 is exhaled. Provisional: the top is 2 so a sigh added to a full breath
      * isn't clamped, which would flatten it.
      */
-    "face.breath": { range: [0, 2], blend: "add" },
+    "face.breath": { range: [0, 2], blend: "add", interpolation: "linear" },
     /** 1 is open. */
-    "face.eyeOpenness": { range: [0, 1], blend: "min" },
+    "face.eyeOpenness": {
+      range: [0, 1],
+      blend: "min",
+      interpolation: "linear",
+    },
     /** 0 is closed. */
-    "face.mouthOpenness": { range: [0, 1], blend: "add" },
+    "face.mouthOpenness": {
+      range: [0, 1],
+      blend: "add",
+      interpolation: "linear",
+    },
   },
 } as const satisfies BodyProfile
 
