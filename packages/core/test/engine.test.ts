@@ -255,7 +255,8 @@ describe("channels and body profiles", () => {
   })
 
   test.each([
-    ["range", { ...lid, range: [0, 2] as const }],
+    ["range top", { ...lid, range: [0, 2] as const }],
+    ["range bottom", { ...lid, range: [-1, 1] as const }],
     ["blend mode", { ...lid, blend: "add" as const }],
   ])("a profile channel with another %s is rejected", (_, meta) => {
     expect(() => create(writing("face.eyeOpenness", meta))).toThrow(

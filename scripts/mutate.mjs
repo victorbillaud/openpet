@@ -266,6 +266,17 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "channel metadata may differ in where its range starts",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "a.range[0] === b.range[0] &&",
+        "true &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 /** @type {Map<string, string>} */
