@@ -7,8 +7,9 @@ const face = (channels: Record<string, number>) =>
 describe("the text face", () => {
   test.each([
     [1, "  (◕‿◕)  "],
-    [0.5, "  (•‿•)  "],
-    [0, "  (-‿-)  "],
+    [0.8, "  (◒‿◒)  "],
+    [0.3, "  (◒‿◒)  "],
+    [0.2, "  (-‿-)  "],
   ])("shows eye openness %d", (eyeOpenness, expected) => {
     expect(face({ "body.eyeOpenness": eyeOpenness, "body.breath": 0 })).toBe(
       expected
@@ -16,9 +17,10 @@ describe("the text face", () => {
   })
 
   test.each([
-    [0, "  (◕‿◕)  "],
-    [0.5, " ( ◕‿◕ ) "],
-    [1, "(  ◕‿◕  )"],
+    [0.1, "  (◕‿◕)  "],
+    [0.2, " ( ◕‿◕ ) "],
+    [0.8, " ( ◕‿◕ ) "],
+    [0.9, "(  ◕‿◕  )"],
   ])("swells with breath %d", (breath, expected) => {
     expect(face({ "body.eyeOpenness": 1, "body.breath": breath })).toBe(
       expected
