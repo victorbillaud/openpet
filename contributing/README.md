@@ -1,0 +1,60 @@
+# Contributing
+
+Everything you need to work on openpet, for people and agents alike. Start with the root [AGENTS.md](../AGENTS.md), then read what your task needs:
+
+| File                                     | What's in it                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| [architecture.md](architecture.md)       | Layers, invariants, dependency rules, the glossary, and what isn't settled   |
+| [api-guide.md](api-guide.md)             | Rules every public API follows                                               |
+| [code.md](code.md)                       | How code is written, including the purity rules for the engine and behaviors |
+| [pitfalls.md](pitfalls.md)               | Traps that make a creature look dead or break determinism                    |
+| [docs-writing.md](docs-writing.md)       | How Markdown in this repo is written                                         |
+| [examples.md](examples.md)               | How starter creatures are written                                            |
+| [releasing.md](releasing.md)             | Changesets and versions                                                      |
+| [../tests/README.md](../tests/README.md) | Every kind of test and its command                                           |
+
+## The repo
+
+- `packages/contract`: the frame contract. The only package renderers import.
+- `packages/core`: the engine, affect, mixer, runtime and manifest schema. `skills/openpet` is the builder skill it ships.
+- `packages/behaviors`: the reference behaviors.
+- `packages/agent-kit` and `packages/bridge-*`: how an agent drives a creature.
+- `packages/host-*`: host adapters. `packages/renderer-*`: renderers.
+- `packages/testing`: the recorder and the conformance tests.
+- `examples`: starter creatures.
+- `tests`: the conformance tests run against the reference parts.
+- `scripts`: the dependency check, its layer table, the size check and their tests.
+- `.agents`: internal skills and experts. `.claude` loads them in Claude Code.
+
+## Where things stand
+
+Every package is an empty typed entry point. The build order, each step demoable:
+
+1. Engine, affect, mixer, contract, three behaviors, recorder and a text-face renderer, in a terminal script.
+2. Reference visual renderer and web host: alive on a page.
+3. Agent kit, bridge and reference sound, wired to a real streaming agent.
+4. Skill, docs and conformance tests. Then a coding agent tries to build creatures from them alone.
+5. Public demo. Then people judge whether it looks alive, and whether the model uses intents well.
+
+## How we work
+
+- **Small steps, each green.** A change ships with the tests that prove it, and a fix with the test that fails without it.
+- **Code is the source of truth.** Types and conformance tests define the contract. Markdown explains how to work.
+- **Settle in code.** When a change settles an item under [Not settled yet](architecture.md#not-settled-yet), it removes the item in the same change. Ask a maintainer first.
+- **Ask before changing what users see.** A public API's name or shape, a dependency rule, an invariant, a new dependency or a principle needs a maintainer's sign-off. Internal layout, tests and tooling don't.
+- **Experts.** Before merging a change to contract, core, behaviors, the agent kit, a bridge, a host adapter or a renderer, run the [expert-review](../.agents/skills/expert-review/SKILL.md) skill.
+
+## Before a pull request
+
+Run these from the root and check each exit code:
+
+```bash
+pnpm lint          # ESLint, including the purity rules
+pnpm format        # Prettier check; pnpm format:write fixes it
+pnpm typecheck     # Every package, scripts and tests
+pnpm test          # Every Vitest project
+pnpm check:deps    # The dependency rules
+pnpm size          # Size budgets
+```
+
+Add a changeset with `pnpm changeset` when the change reaches users of a package. CI runs the same commands on every pull request.
