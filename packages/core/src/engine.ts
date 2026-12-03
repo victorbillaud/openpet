@@ -5,6 +5,14 @@ import {
   type ChannelMeta,
   type Frame,
 } from "@openpet/contract"
+import {
+  initialAffect,
+  neutralCharacter,
+  stepAffect,
+  type AffectState,
+  type Appraisal,
+  type Character,
+} from "./affect.ts"
 import type { LifecycleEvent } from "./events.ts"
 import { streamSeed } from "./random.ts"
 
@@ -41,9 +49,14 @@ export interface Behavior<State = unknown> {
   }
 }
 
-/** @experimental Temporary until the creature manifest exists. */
+/**
+ * @experimental Temporary until the creature manifest exists. With no
+ * character the creature is neutral, and with no appraisal no event moves it.
+ */
 export interface Creature {
   readonly behaviors: readonly Behavior[]
+  readonly character?: Character
+  readonly appraisal?: Appraisal
 }
 
 /** @experimental */
@@ -54,6 +67,7 @@ export interface EngineState {
   readonly behaviors: Readonly<Record<string, unknown>>
   /** Ticks left on each claim, keyed by the name of the behavior holding it. */
   readonly claims: Readonly<Record<string, number>>
+  readonly affect: AffectState
 }
 
 /** @experimental What reaches the engine at one tick boundary. */
@@ -67,14 +81,6 @@ const noInput: StepInput = Object.freeze({ events: [], skippedTicks: 0 })
 
 interface Work {
   count: number
-}
-
-/** @experimental Provisional: the tick rate isn't settled. */
-export const defaultTickHz = 60
-
-/** @experimental Whole ticks in a duration, at least one. */
-export function msToTicks(ms: number, tickHz: number): number {
-  return Math.max(1, Math.round((ms * tickHz) / 1000))
 }
 
 const blends: Readonly<
@@ -91,6 +97,9 @@ const blends: Readonly<
 }
 
 const restOf = (meta: ChannelMeta) => blends[meta.blend].rest(meta)
+
+const characterOf = (creature: Creature) =>
+  creature.character ?? neutralCharacter
 
 /**
  * Float addition isn't associative, so proposals always combine in name order.
@@ -176,6 +185,16 @@ export function createState(
       `The seed must be a 32-bit integer, not ${options.seed}.`
     )
   }
+  const { baseline, expressiveness } = characterOf(creature)
+  const outside = (value: number) => !(Math.abs(value) <= 1)
+  if (outside(baseline.pleasantness) || outside(baseline.energy)) {
+    throw new RangeError("The character's baseline must lie within -1 and 1.")
+  }
+  if (!(expressiveness >= 0 && Number.isFinite(expressiveness))) {
+    throw new RangeError(
+      `The character's expressiveness must be a finite number from 0, not ${expressiveness}.`
+    )
+  }
   const work = { count: 0 }
   const behaviors = inNameOrder(creature.behaviors, work)
   channelsOf(behaviors, work)
@@ -206,6 +225,7 @@ export function createState(
       ])
     ),
     claims: {},
+    affect: initialAffect(characterOf(creature)),
   }
 }
 
@@ -221,7 +241,6 @@ export function step(
   state: EngineState,
   input: StepInput = noInput
 ): { state: EngineState; frame: Frame; work: number } {
-  void input
   const work = { count: 0 }
   const behaviors = inNameOrder(creature.behaviors, work)
   const metas = channelsOf(behaviors, work)
@@ -296,9 +315,17 @@ export function step(
     return [name, next.state] as const
   })
 
+  const affect = stepAffect(
+    state.affect,
+    characterOf(creature),
+    creature.appraisal ?? {},
+    input,
+    state.tickHz,
+    work
+  )
   const channels: Record<string, number> = {
-    "affect.energy": 0,
-    "affect.pleasantness": 0,
+    "affect.energy": affect.shown.energy,
+    "affect.pleasantness": affect.shown.pleasantness,
   }
   work.count += metas.size
   for (const channel of [...metas.keys()].sort()) {
@@ -360,6 +387,7 @@ export function step(
       tick: state.tick + 1,
       behaviors: Object.fromEntries(states),
       claims: Object.fromEntries(claims),
+      affect,
     },
     frame: Object.freeze({
       tick: state.tick,

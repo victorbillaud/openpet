@@ -1,8 +1,7 @@
 export { faceProfile } from "@openpet/contract"
+export type { Affect, AffectState, Appraisal, Character } from "./affect.ts"
 export {
   createState,
-  defaultTickHz,
-  msToTicks,
   step,
   type Behavior,
   type Creature,
@@ -12,3 +11,4 @@ export {
 export type { LifecycleEvent } from "./events.ts"
 export { nextRandom, randomInt } from "./random.ts"
 export { createRuntime, type Runtime } from "./runtime.ts"
+export { defaultTickHz, msToTicks } from "./time.ts"

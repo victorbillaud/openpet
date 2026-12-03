@@ -1,6 +1,14 @@
 import type { Frame, Renderer } from "@openpet/contract"
 import { describe, expect, test } from "vitest"
-import { createRuntime, nextRandom, type Behavior } from "../src/index.ts"
+import {
+  createRuntime,
+  createState,
+  nextRandom,
+  step,
+  type Behavior,
+  type Creature,
+  type Runtime,
+} from "../src/index.ts"
 
 const noise: Behavior<{ seed: number }> = {
   name: "noise",
@@ -76,6 +84,64 @@ describe("the runtime", () => {
       Array.from({ length: frames.length }, (_, i) => i)
     )
     expect(frames).toHaveLength(61 + 1 + 60)
+  })
+
+  describe("with an appraisal", () => {
+    const creature: Creature = {
+      behaviors: [noise],
+      appraisal: {
+        "turn.started": { energy: 0.5 },
+        "approval.requested": {
+          energy: 0.5,
+          holdsUntil: ["approval.resolved"],
+        },
+      },
+    }
+    const energies = (send: (runtime: Runtime) => void, clock: number[]) => {
+      const frames: Frame[] = []
+      const runtime = createRuntime({
+        creature,
+        seed: 1,
+        renderers: [{ render: (frame) => frames.push(frame) }],
+      })
+      runtime.advance(clock[0]!)
+      send(runtime)
+      for (const now of clock.slice(1)) runtime.advance(now)
+      return frames.map((frame) => frame.channels["affect.energy"]!)
+    }
+
+    test("applies a sent event at the next tick, once", () => {
+      const clock = every(100, 0, 3000)
+      const sent = energies(
+        (runtime) => runtime.send({ type: "turn.started" }),
+        clock
+      )
+      let state = createState(creature, { seed: 1, tickHz: 60 })
+      const stepped = sent.map((_, tick) => {
+        const next = step(creature, state, {
+          events: tick === 1 ? [{ type: "turn.started" }] : [],
+          skippedTicks: 0,
+        })
+        state = next.state
+        return next.frame.channels["affect.energy"]!
+      })
+      expect(sent[0]).toBe(0)
+      expect(sent[1]).toBeGreaterThan(0)
+      expect(sent).toEqual(stepped)
+    })
+
+    test("ages the affect over a skipped gap instead of freezing it", () => {
+      const sent = energies(
+        (runtime) => runtime.send({ type: "approval.requested", id: "a" }),
+        [...every(200, 0, 2000), ...every(200, 3_601_000, 3_602_000)]
+      )
+      const lastBefore = sent[120]!
+      const afterGap = sent.slice(121, 130)
+      expect(lastBefore).toBeGreaterThan(0.5)
+      afterGap.forEach((value, i) => {
+        expect(value).toBeLessThan(i === 0 ? lastBefore : afterGap[i - 1]!)
+      })
+    })
   })
 
   test("every renderer gets every frame", () => {

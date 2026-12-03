@@ -1,11 +1,7 @@
 import type { Renderer } from "@openpet/contract"
-import {
-  createState,
-  defaultTickHz,
-  msToTicks,
-  step,
-  type Creature,
-} from "./engine.ts"
+import { createState, step, type Creature } from "./engine.ts"
+import type { LifecycleEvent } from "./events.ts"
+import { defaultTickHz, msToTicks } from "./time.ts"
 
 /**
  * @experimental Provisional: a gap longer than this is skipped, never
@@ -18,10 +14,14 @@ export interface Runtime {
   readonly tickHz: number
   /** Runs every tick due by `now`, a reading of the host's monotonic clock in ms. */
   advance(now: number): void
+  /** Queues an event for the next tick. */
+  send(event: LifecycleEvent): void
 }
 
 /**
  * @experimental Owns engine time and dispatches every frame to every renderer.
+ * Events sent between two ticks reach the engine at the next tick, in the
+ * order they were sent.
  * A renderer that throws is detached and reported once to `onRendererError`,
  * after the frame has reached every other renderer. The other renderers and
  * the engine keep running.
@@ -42,9 +42,13 @@ export function createRuntime(options: {
   let state = createState(creature, { seed: options.seed, tickHz })
   let origin: number | undefined
   let skipped = 0
+  let pending: LifecycleEvent[] = []
 
   return {
     tickHz,
+    send(event) {
+      pending.push(event)
+    },
     advance(now) {
       if (!Number.isFinite(now)) return
       origin ??= now
@@ -53,7 +57,8 @@ export function createRuntime(options: {
       let skippedTicks = behind > longGap ? behind - 1 : 0
       skipped += skippedTicks
       while (state.tick <= elapsed - skipped) {
-        const next = step(creature, state, { events: [], skippedTicks })
+        const next = step(creature, state, { events: pending, skippedTicks })
+        pending = []
         skippedTicks = 0
         state = next.state
         const failures: [Renderer, unknown][] = []
