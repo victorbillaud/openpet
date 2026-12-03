@@ -93,7 +93,9 @@ function reduceSession(transcript) {
   }
   const started = new Set()
   const ended = new Set()
-  let turnOpen = false
+  let turns = 0
+  /** @type {string | undefined} */
+  let openTurn
 
   /** @type {TimedEvent[]} */
   const events = [[0, "session.start"]]
@@ -105,14 +107,18 @@ function reduceSession(transcript) {
       (entry.type === "system" && entry.subtype === "turn_duration") ||
       isInterrupt(entry)
     ) {
-      if (turnOpen) events.push([at, "turn.ended"])
-      turnOpen = false
+      if (openTurn) events.push([at, "turn.ended", openTurn])
+      openTurn = undefined
     } else if (
       (entry.type === "user" && !entry.isMeta && isPrompt(content)) ||
-      (isPeerMessage(entry) && !turnOpen)
+      (isPeerMessage(entry) && !openTurn)
     ) {
-      events.push([at, "turn.started"])
-      turnOpen = true
+      // Claude Code queues input typed mid-turn as attachments, so a prompt
+      // finds a turn open only when that turn died without a turn_duration.
+      // Ending it here keeps turns from overlapping.
+      if (openTurn) events.push([at, "turn.ended", openTurn])
+      openTurn = `turn${++turns}`
+      events.push([at, "turn.started", openTurn])
     } else if (entry.type === "assistant" && Array.isArray(content)) {
       for (const block of content) {
         if (block.type !== "tool_use" || started.has(block.id)) continue

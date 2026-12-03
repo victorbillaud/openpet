@@ -67,10 +67,10 @@ What the creature shows comes from four layers.
 
 At every fixed tick, inputs arrive at the tick boundary and the engine turns them, with the previous state, into the next state and a frame.
 
-- **Appraisal. Exists.** The creature's appraisal maps each lifecycle event type to an impulse on the affect. An event type with no entry does nothing. A repeat of the same type within its recovery time counts for less. An event with an id may hold its impulse until the end event with the same id arrives, up to a cap. An end event with no matching start releases nothing, and its own appraisal entry still applies. Appraisal reads only observed events, so success and failure come from what happened, such as an exit code or a test result. **Planned:** a threshold turns accumulated effect into a named moment, then cools down before it can fire again.
+- **Appraisal. Exists.** The creature's appraisal maps each lifecycle event type to an impulse on the affect. An event type with no entry does nothing. A repeat of the same type within its recovery time counts for less. An event with an id may hold its impulse until the end event with the same id arrives, up to a cap that the entry may set for itself. An end event with no matching start releases nothing, and its own appraisal entry still applies. Appraisal reads only observed events, so success and failure come from what happened, such as an exit code or a test result. **Planned:** a threshold turns accumulated effect into a named moment, then cools down before it can fire again.
 - **Affect. Exists.** The creature's emotional state, pleasantness and energy, kept thin, on three clocks:
   - _Reaction:_ seconds. Each impulse eases in over a quarter second, holds, then eases to zero. Appraisal pushes it, and intents will.
-  - _Mood:_ one session. It follows the reaction at a capped rate, so with no events it drifts back to the baseline. `session.start` clears the reaction and the mood.
+  - _Mood:_ one session. It follows the reaction at a capped rate, so with no events it drifts back to the baseline. A held impulse doesn't move the mood: the frame shows it while it holds, and the mood follows only its fall. `session.start` clears the reaction and the mood.
   - _Character:_ fixed. The creature's baseline and its expressiveness, which scales every impulse. It never changes at run time.
 
   The frame's affect is the baseline plus an offset from the mood and the reaction, per dimension. When they share a sign, the offset is whichever is further from 0, so a lasting cause never shows past its own size. When their signs differ, they sum. The frame moves toward that at a capped rate, a guard so it never jumps. **Planned:** behaviors and selection read it.
@@ -102,7 +102,7 @@ At every fixed tick, inputs arrive at the tick boundary and the engine turns the
 
 A standard set of typed events, drawn from what agent frameworks expose: turns, model output, tool calls and their results, approvals and interrupts. A bridge translates one agent stack into these events. A plain text stream alone is enough to bring a creature to life.
 
-- **Exists:** a provisional list of lifecycle events in core, covering sessions, turns, tools and approvals. Tool and approval events carry an id and nothing else. `runtime.send` queues an event for the next tick. The final list comes in slice 8.
+- **Exists:** a provisional list of lifecycle events in core, covering sessions, turns, tools and approvals. Turn, tool and approval events carry an id and nothing else. `runtime.send` queues an event for the next tick. The final list comes in slice 8.
 - **Planned:** the port in the agent kit, text-stream events and the bridges.
 
 Success and failure come from observed events, such as exit codes and test results, never from the agent's words.
@@ -192,7 +192,7 @@ Nobody has decided these. Don't pick one in passing. Settle it in code with a ma
 - **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. The shape of reaction pools and clips.
 - **Moments.** For slice 5: the thresholds that turn accumulated affect into named moments, and how long each cools down.
 - **Intents.** The inline tag syntax, how the contract prompt is phrased, the emotion vocabulary and how each emotion maps onto the affect, what each level means for a given character, the targets `look` accepts, how a `feel` colors a reaction, and how a dropped intent is reported in development.
-- **Lifecycle port.** The list of events and their payloads, which observed events count as success or failure, and whether subagents drive the same creature.
+- **Lifecycle port.** The list of events and their payloads, which observed events count as success or failure, whether subagents drive the same creature, and whether turns may overlap.
 - **Presence.** How the engine learns that the user is present, and from which input.
 - **Babble.** Whether a babble is drawn from its text or fresh from the seed.
 - **Renderer timing.** For the events slice: how the canvas renderer's playhead, which trails engine time by up to two ticks and by more after a stall, lines up with presentation time.

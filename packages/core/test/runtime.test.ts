@@ -113,13 +113,13 @@ describe("the runtime", () => {
 
     test("keeps a sent event as it was when sent", () => {
       const clock = every(100, 0, 3000)
-      const event = { type: "turn.started" } as { type: string }
+      const event = { type: "turn.started", id: "turn1" } as { type: string }
       const changed = energies((runtime) => {
         runtime.send(event as LifecycleEvent)
         event.type = "turn.ended"
       }, clock)
       const kept = energies(
-        (runtime) => runtime.send({ type: "turn.started" }),
+        (runtime) => runtime.send({ type: "turn.started", id: "turn1" }),
         clock
       )
       expect(changed).toEqual(kept)
@@ -128,13 +128,13 @@ describe("the runtime", () => {
     test("applies a sent event at the next tick, once", () => {
       const clock = every(100, 0, 3000)
       const sent = energies(
-        (runtime) => runtime.send({ type: "turn.started" }),
+        (runtime) => runtime.send({ type: "turn.started", id: "turn1" }),
         clock
       )
       let state = createState(creature, { seed: 1, tickHz: 60 })
       const stepped = sent.map((_, tick) => {
         const next = step(creature, state, {
-          events: tick === 1 ? [{ type: "turn.started" }] : [],
+          events: tick === 1 ? [{ type: "turn.started", id: "turn1" }] : [],
           skippedTicks: 0,
         })
         state = next.state

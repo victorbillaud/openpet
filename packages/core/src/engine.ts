@@ -15,6 +15,7 @@ import {
 } from "./affect.ts"
 import type { LifecycleEvent } from "./events.ts"
 import { streamSeed } from "./random.ts"
+import { msToTicks } from "./time.ts"
 
 /**
  * @experimental One aspect of aliveness. `step` turns the behavior's state at
@@ -206,6 +207,21 @@ export function createState(
       throw new RangeError(
         `The appraisal of ${type} must recover in a finite time from 0, not ${recoveryMs}.`
       )
+    }
+    if ("holdCapMs" in entry && entry.holdCapMs !== undefined) {
+      const { holdCapMs, holdsUntil } = entry
+      if (!holdsUntil?.length) {
+        throw new RangeError(
+          `The appraisal of ${type} caps a hold, so it must name the event types that end it.`
+        )
+      }
+      if (!(
+        holdCapMs >= 0 && Number.isFinite(msToTicks(holdCapMs, options.tickHz))
+      )) {
+        throw new RangeError(
+          `The appraisal of ${type} must cap its hold at a finite time from 0, not ${holdCapMs}.`
+        )
+      }
     }
   }
   const work = { count: 0 }

@@ -465,6 +465,72 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "held impulses feed the mood",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "    if (impulse.hold && u < 0) continue\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a turn.ended releases no hold",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "!hold.until.includes(event.type)",
+        '!hold.until.includes(event.type) || event.type === "turn.ended"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a hold ignores its entry's cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "(entry.holdCapMs ?? affectDefaults.holdCapMs)",
+        "affectDefaults.holdCapMs",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a hold with no cap of its own lasts 1 s",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "(entry.holdCapMs ?? affectDefaults.holdCapMs)",
+        "(entry.holdCapMs ?? affectDefaults.holdMs)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts any hold cap",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "holdCapMs >= 0 && Number.isFinite(msToTicks(holdCapMs, options.tickHz))",
+        "true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a hold cap needs nothing to hold until",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!holdsUntil?.length) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "a hold lasts up to 4 min",
     edits: [
       [
@@ -714,8 +780,30 @@ const mutations = [
     edits: [
       [
         "scripts/reduce-session.mjs",
-        'if (turnOpen) events.push([at, "turn.ended"])',
-        'events.push([at, "turn.ended"])',
+        'if (openTurn) events.push([at, "turn.ended", openTurn])\n      openTurn = undefined',
+        'events.push([at, "turn.ended", openTurn])\n      openTurn = undefined',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a prompt after a dead turn doesn't end it",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'from overlapping.\n      if (openTurn) events.push([at, "turn.ended", openTurn])',
+        "from overlapping.",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "every turn gets the same id",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "openTurn = `turn${++turns}`",
+        'openTurn = "turn1"',
       ],
     ],
     projects: ["scripts"],
@@ -915,8 +1003,8 @@ const mutations = [
       ],
       [
         "packages/core/src/affect.ts",
-        "const nextMood = moveMood(mood, reaction, moodPerTick, work)",
-        "const nextMood = moveMood(mood, reaction, moodPerTick * (1 + input.skippedTicks), work)",
+        "const nextMood = moveMood(mood, followed, moodPerTick, work)",
+        "const nextMood = moveMood(mood, followed, moodPerTick * (1 + input.skippedTicks), work)",
       ],
     ],
     projects: ["unit"],

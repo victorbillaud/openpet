@@ -73,6 +73,23 @@ const resolved = (id: string): LifecycleEvent => ({
   id,
 })
 
+const turnStarted = (id: string): LifecycleEvent => ({
+  type: "turn.started",
+  id,
+})
+const turnEnded = (id: string): LifecycleEvent => ({ type: "turn.ended", id })
+
+const toolStarted = (id: string): LifecycleEvent => ({
+  type: "tool.started",
+  id,
+})
+/** One impulse a second, none of them held, so the mood follows them. */
+const busy = { "tool.started": { energy: 1, recoveryMs: 0 } } as const
+const busyFor = (seconds: number) =>
+  Object.fromEntries(
+    Array.from({ length: seconds }, (_, i) => [at(i), [toolStarted(`t${i}`)]])
+  )
+
 const failing = creatureWith({ "tool.failed": { pleasantness: -0.2 } })
 const waiting = creatureWith({
   "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
@@ -190,6 +207,55 @@ describe("holds", () => {
     )
   })
 
+  test("a turn holds until the end of that turn, then falls", () => {
+    const working = creatureWith({
+      "turn.started": { energy: 0.15, holdsUntil: ["turn.ended"] },
+    })
+    const ticks = run(working, at(80), {
+      0: [turnStarted("turn1")],
+      [at(30)]: [turnEnded("turn2")],
+      [at(60)]: [turnEnded("turn1")],
+    })
+    expect(offset(ticks[at(59)]!, "energy")).toBeCloseTo(0.15, 12)
+    expect(offset(ticks[at(60) + 1]!, "energy")).toBeLessThan(0.15)
+    expect(offset(ticks[at(74)]!, "energy")).toBeCloseTo(
+      mood(ticks[at(74)]!, "energy"),
+      12
+    )
+  })
+
+  test("a held turn leaves the mood, so energy falls with the turn's end", () => {
+    const working = creatureWith({
+      "turn.started": { energy: 0.15, holdsUntil: ["turn.ended"] },
+      "turn.ended": { energy: -0.1 },
+    })
+    const end = at(60)
+    const ticks = run(working, end + at(21), {
+      0: [turnStarted("turn1")],
+      [end]: [turnEnded("turn1")],
+    })
+    expect(mood(ticks[end - 1]!, "energy")).toBe(0)
+    expect(shown(ticks[end + at(2)]!, "energy")).toBeLessThan(0.08)
+    expect(Math.abs(shown(ticks[end + at(20)]!, "energy"))).toBeLessThan(0.01)
+  })
+
+  test.each([10_000, 300_000])(
+    "a holdCapMs of %d ms replaces the 2 min cap",
+    (holdCapMs) => {
+      const capped = creatureWith({
+        "approval.requested": {
+          energy: 0.3,
+          holdsUntil: ["approval.resolved"],
+          holdCapMs,
+        },
+      })
+      const cap = at(holdCapMs / 1000)
+      const ticks = run(capped, cap + at(2), { 0: [requested("a")] })
+      expect(offset(ticks[cap]!, "energy")).toBeCloseTo(0.3, 12)
+      expect(offset(ticks[cap + 1]!, "energy")).toBeLessThan(0.3)
+    }
+  )
+
   test("an end event releases only the impulse with its id", () => {
     const ticks = run(waiting, at(80), {
       0: [requested("a"), requested("b")],
@@ -228,7 +294,7 @@ describe("events that do nothing", () => {
 
   test("an event type with no appraisal entry", () => {
     const ticks = run(waiting, at(20), {
-      0: [{ type: "turn.started" }, { type: "tool.started", id: "t1" }],
+      0: [turnStarted("turn1"), { type: "tool.started", id: "t1" }],
       [at(3)]: [{ type: "tool.failed", id: "t1" }],
     })
     expect(seen(ticks)).toEqual(quiet)
@@ -253,13 +319,7 @@ describe("events that do nothing", () => {
 })
 
 describe("the mood", () => {
-  const ticks = run(
-    creatureWith({
-      "approval.requested": { energy: 1, holdsUntil: ["approval.resolved"] },
-    }),
-    at(9 * 60),
-    { 0: [requested("a")] }
-  )
+  const ticks = run(creatureWith(busy), at(9 * 60), busyFor(120))
   const mood = ticks.map((t) => t.state.affect.mood.energy)
 
   test("moves by at most 0.2 per minute", () => {
@@ -278,22 +338,19 @@ describe("the mood", () => {
 })
 
 describe("how the mood and the reaction combine", () => {
-  test("a held impulse alone never shows past baseline + its size", () => {
+  test("a held impulse alone shows its size and leaves the mood", () => {
     const ticks = run(waiting, at(120), { 0: [requested("a")] })
     for (const tick of ticks) {
       expect(offset(tick, "energy")).toBeLessThanOrEqual(0.3 + slack)
+      expect(mood(tick, "energy")).toBe(0)
     }
-    expect(mood(ticks.at(-1)!, "energy")).toBeGreaterThan(0.29)
     expect(offset(ticks.at(-1)!, "energy")).toBeCloseTo(0.3, 12)
   })
 
   const ticks = run(
-    creatureWith({
-      "approval.requested": { energy: 0.5, holdsUntil: ["approval.resolved"] },
-      "tool.failed": { energy: -0.3 },
-    }),
+    creatureWith({ ...busy, "tool.failed": { energy: -0.3 } }),
     at(81),
-    { 0: [requested("a")], [at(60)]: [resolved("a")], [at(80)]: [failed("t1")] }
+    { ...busyFor(60), [at(80)]: [failed("x")] }
   )
 
   test("after the reaction ends, the mood shows and fades at the mood rate", () => {
@@ -344,7 +401,7 @@ describe("the shown affect", () => {
     const jumpy = creatureWith({
       "turn.started": { energy: 1, pleasantness: -1 },
     })
-    const ticks = run(jumpy, at(20), { 0: [{ type: "turn.started" }] })
+    const ticks = run(jumpy, at(20), { 0: [turnStarted("turn1")] })
     for (const dimension of ["energy", "pleasantness"] as const) {
       const values = ticks.map((t) => shown(t, dimension))
       values.slice(1).forEach((value, i) => {
@@ -365,7 +422,7 @@ describe("the shown affect", () => {
       { "turn.started": { pleasantness: 0.5 } },
       { baseline: { pleasantness: 0.9, energy: 0 }, expressiveness: 1 }
     )
-    const ticks = run(bright, at(5), { 0: [{ type: "turn.started" }] })
+    const ticks = run(bright, at(5), { 0: [turnStarted("turn1")] })
     expect(Math.max(...ticks.map((t) => shown(t, "pleasantness")))).toBe(1)
   })
 })
@@ -426,20 +483,47 @@ describe("a skipped gap", () => {
     }
   )
 
+  test("leaves the mood where a held impulse alone would move it", () => {
+    const held = creatureWith({
+      "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+    })
+    const state = step(held, createState(held, { seed: 1, tickHz }), {
+      events: [requested("a")],
+      skippedTicks: 0,
+    }).state
+    const after = step(held, state, { events: [], skippedTicks: at(60) })
+    expect(after.state.affect.mood.energy).toBe(0)
+  })
+
+  test("released as the creature wakes, a hold moved no mood during the gap", () => {
+    const held = creatureWith({
+      "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+    })
+    const state = step(held, createState(held, { seed: 1, tickHz }), {
+      events: [requested("a")],
+      skippedTicks: 0,
+    }).state
+    const after = step(held, state, {
+      events: [resolved("a")],
+      skippedTicks: at(60),
+    })
+    expect(after.state.affect.mood.energy).toBeCloseTo(moodPerTick, 15)
+  })
+
   test("costs the same work however long it is", () => {
     expect(skip(at(10)).work).toBe(skip(at(12)).work)
     expect(skip(at(600)).work).toBe(skip(1).work)
   })
 
   test("moves the mood toward the aged reaction by its rate over the whole gap", () => {
-    let built = start
-    for (let i = 0; i < at(30); i++) built = step(creature, built).state
+    const stream = creatureWith(busy)
+    const built = run(stream, at(30), busyFor(30)).at(-1)!.state
     const mood = built.affect.mood.energy
     const skipFromBuilt = (skippedTicks: number) =>
-      step(creature, built, { events: [], skippedTicks }).state.affect
+      step(stream, built, { events: [], skippedTicks }).state.affect
 
-    expect(skipFromBuilt(at(15)).mood.energy).toBeCloseTo(
-      mood + (0.2 * (at(15) + 1)) / (60 * tickHz),
+    expect(skipFromBuilt(at(10)).mood.energy).toBeCloseTo(
+      mood + (0.2 * (at(10) + 1)) / (60 * tickHz),
       12
     )
     const after = skipFromBuilt(at(600))
@@ -491,9 +575,51 @@ describe("boundaries", () => {
     { energy: 0.1, recoveryMs: -1 },
     { energy: 0.1, recoveryMs: Number.NaN },
     { energy: 0.1, recoveryMs: Number.POSITIVE_INFINITY },
-  ])("createState rejects the appraisal entry %o", (entry) => {
+    { energy: 0.1, holdsUntil: ["tool.succeeded"], holdCapMs: -1 },
+    { energy: 0.1, holdsUntil: ["tool.succeeded"], holdCapMs: Number.NaN },
+    {
+      energy: 0.1,
+      holdsUntil: ["tool.succeeded"],
+      holdCapMs: Number.POSITIVE_INFINITY,
+    },
+  ] as const)("createState rejects the appraisal entry %o", (entry) => {
     const creature = creatureWith({ "tool.failed": entry })
     expect(() => createState(creature, { seed: 1, tickHz })).toThrow(RangeError)
+  })
+
+  test.each([
+    { energy: 0.1, holdCapMs: 10_000 },
+    { energy: 0.1, holdsUntil: [], holdCapMs: 10_000 },
+  ] as const)(
+    "createState rejects a hold cap with nothing to hold until: %o",
+    (entry) => {
+      const creature = creatureWith({ "approval.requested": entry })
+      expect(() => createState(creature, { seed: 1, tickHz })).toThrow(
+        RangeError
+      )
+    }
+  )
+
+  test("createState rejects a hold cap too long to count in ticks", () => {
+    const creature = creatureWith({
+      "approval.requested": {
+        energy: 0.1,
+        holdsUntil: ["approval.resolved"],
+        holdCapMs: 1e307,
+      },
+    })
+    expect(() => createState(creature, { seed: 1, tickHz })).toThrow(RangeError)
+  })
+
+  test("createState accepts a hold cap of 0", () => {
+    const creature = creatureWith({
+      "approval.requested": {
+        energy: 0.1,
+        holdsUntil: ["approval.resolved"],
+        holdCapMs: 0,
+      },
+    })
+    expect(() => createState(creature, { seed: 1, tickHz })).not.toThrow()
   })
 
   test("createState accepts a recovery of 0", () => {
