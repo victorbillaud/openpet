@@ -75,3 +75,14 @@ test("a held turn and approval keep energy at the baseline plus their impulses, 
     expect(energy).toBeGreaterThan(baseline + held - 0.01)
   }
 })
+
+test("a turn past the default 2 min cap holds its energy until it ends", () => {
+  const { frames, tickHz } = replay(creature, loadFixture("approval-wait"), 7)
+  const held =
+    creature.character!.baseline.energy +
+    creature.appraisal!["turn.started"]!.energy!
+  // The approval's hold fell by 145 s, and the turn runs to 330 s.
+  for (const frame of frames.slice(240 * tickHz, 314 * tickHz)) {
+    expect(frame.channels["affect.energy"]).toBeCloseTo(held, 6)
+  }
+})
