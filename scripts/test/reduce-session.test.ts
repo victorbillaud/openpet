@@ -103,7 +103,33 @@ const entries = [
   },
   { type: "system", subtype: "away_summary", timestamp: at(41) },
   { type: "system", subtype: "turn_duration", timestamp: at(50) },
+  {
+    type: "user",
+    isMeta: true,
+    promptSource: "system",
+    timestamp: at(55),
+    message: { content: "<system-reminder>tools used" },
+  },
+  peerMessage(60),
+  peerMessage(65),
+  { type: "system", subtype: "turn_duration", timestamp: at(70) },
 ]
+
+function peerMessage(seconds: number) {
+  return {
+    type: "user",
+    isMeta: true,
+    promptSource: "system",
+    timestamp: at(seconds),
+    origin: {
+      kind: "peer",
+      from: "a8ab47",
+      name: "secret-expert",
+      body: "secret report",
+    },
+    message: { content: "Another Claude session sent a message" },
+  }
+}
 
 const transcript = entries.map((entry) => JSON.stringify(entry)).join("\n")
 const fixture = reduceSession(transcript)
@@ -139,11 +165,18 @@ describe("reducing a Claude Code session", () => {
       [12000, "turn.ended"],
       [40000, "turn.started"],
       [50000, "turn.ended"],
+      [60000, "turn.started"],
+      [70000, "turn.ended"],
     ])
   })
 
+  test("a message from another session starts a turn only when none is open", () => {
+    const starts = fixture.events.filter(([, type]) => type === "turn.started")
+    expect(starts.map(([at]) => at)).toEqual([2000, 40000, 60000])
+  })
+
   test("ends the replay 30 s after the last event", () => {
-    expect(fixture.seconds).toBe(80)
+    expect(fixture.seconds).toBe(100)
   })
 
   test("renames ids in order of first appearance, and repeats keep theirs", () => {

@@ -27,6 +27,18 @@ function isPrompt(content) {
 }
 
 /**
+ * A message from another Claude session is meta, yet it starts a turn when
+ * none is open. Arriving mid-turn, it joins the open one.
+ * @param {any} entry
+ */
+const isPeerMessage = (entry) =>
+  entry.type === "user" &&
+  entry.isMeta === true &&
+  entry.origin?.kind === "peer" &&
+  entry.promptSource === "system" &&
+  typeof entry.message?.content === "string"
+
+/**
  * Reduces a Claude Code transcript to lifecycle event types, times and
  * renamed ids. No text, tool name, path or exit code survives.
  * @param {string} transcript JSON Lines, one entry per line.
@@ -50,6 +62,7 @@ function reduceSession(transcript) {
   }
   const started = new Set()
   const ended = new Set()
+  let turnOpen = false
 
   /** @type {TimedEvent[]} */
   const events = [[0, "session.start"]]
@@ -59,8 +72,13 @@ function reduceSession(transcript) {
     const content = entry.message?.content
     if (entry.type === "system" && entry.subtype === "turn_duration") {
       events.push([at, "turn.ended"])
-    } else if (entry.type === "user" && !entry.isMeta && isPrompt(content)) {
+      turnOpen = false
+    } else if (
+      (entry.type === "user" && !entry.isMeta && isPrompt(content)) ||
+      (isPeerMessage(entry) && !turnOpen)
+    ) {
       events.push([at, "turn.started"])
+      turnOpen = true
     } else if (entry.type === "assistant" && Array.isArray(content)) {
       for (const block of content) {
         if (block.type !== "tool_use" || started.has(block.id)) continue
