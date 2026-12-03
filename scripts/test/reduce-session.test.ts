@@ -249,7 +249,7 @@ describe("reducing edge cases", () => {
     ])
   })
 
-  test("a prompt while a turn is open ends that turn first, at the prompt's time", () => {
+  test("a prompt after a turn died with no turn_duration ends that turn first, at the prompt's time", () => {
     const { events } = reduce([
       prompt(0),
       toolUse(1, "a"),

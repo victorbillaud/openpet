@@ -61,8 +61,7 @@ const isPeerMessage = (entry) =>
 
 /**
  * Reduces a Claude Code transcript to lifecycle event types, times and
- * renamed ids. No text, tool name, path or exit code survives. A prompt while
- * a turn is open ends that turn first, so turns never overlap.
+ * renamed ids. No text, tool name, path or exit code survives.
  * @param {string} transcript JSON Lines, one entry per line.
  * @returns {Fixture}
  */
@@ -114,6 +113,9 @@ function reduceSession(transcript) {
       (entry.type === "user" && !entry.isMeta && isPrompt(content)) ||
       (isPeerMessage(entry) && !openTurn)
     ) {
+      // Claude Code queues input typed mid-turn as attachments, so a prompt
+      // finds a turn open only when that turn died without a turn_duration.
+      // Ending it here keeps turns from overlapping.
       if (openTurn) events.push([at, "turn.ended", openTurn])
       openTurn = `turn${++turns}`
       events.push([at, "turn.started", openTurn])

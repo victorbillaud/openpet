@@ -787,12 +787,12 @@ const mutations = [
     projects: ["scripts"],
   },
   {
-    name: "a prompt during an open turn doesn't end it",
+    name: "a prompt after a dead turn doesn't end it",
     edits: [
       [
         "scripts/reduce-session.mjs",
-        'if (openTurn) events.push([at, "turn.ended", openTurn])\n      openTurn = `turn${++turns}`',
-        "openTurn = `turn${++turns}`",
+        'from overlapping.\n      if (openTurn) events.push([at, "turn.ended", openTurn])',
+        "from overlapping.",
       ],
     ],
     projects: ["scripts"],
