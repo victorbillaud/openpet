@@ -339,4 +339,21 @@ describe("reducing edge cases", () => {
     ])
     expect(events).toContainEqual([2000, "tool.failed", "t1"])
   })
+
+  test("a rejected tool result with no interrupt after it is still a failure", () => {
+    const { events } = reduce([
+      prompt(0),
+      toolUse(1, "a"),
+      {
+        type: "user",
+        timestamp: at(2),
+        toolUseResult: "User rejected tool use",
+        message: {
+          content: [{ type: "tool_result", tool_use_id: "a", is_error: true }],
+        },
+      },
+      turnEnd(3),
+    ])
+    expect(events).toContainEqual([2000, "tool.failed", "t1"])
+  })
 })

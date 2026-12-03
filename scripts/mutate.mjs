@@ -561,7 +561,7 @@ const mutations = [
         "        Infinity\n      )\n      return affect.shown[d]",
       ],
     ],
-    projects: ["unit", "aliveness"],
+    projects: ["unit"],
   },
   {
     name: "the shown affect starts at neutral, not at the baseline",
@@ -699,12 +699,164 @@ const mutations = [
     projects: ["unit", "determinism"],
   },
   {
+    name: "an interrupt notice doesn't end the turn",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "||\n      isInterrupt(entry)\n",
+        "||\n      false\n",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a turn can end twice",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'if (turnOpen) events.push([at, "turn.ended"])',
+        'events.push([at, "turn.ended"])',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a transcript with no turn_duration is accepted",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'if (!entries.some((entry) => entry.subtype === "turn_duration")) {',
+        "if (false) {",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a prompt with an image or a document starts no turn",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'new Set(["text", "image", "document"])',
+        'new Set(["text"])',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a compact summary is reduced like any entry",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        '"string" && !entry.isCompactSummary',
+        '"string"',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "times count from the first line's timestamp",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "origin = Math.min(origin, Date.parse(entry.timestamp))",
+        "if (origin === Infinity) origin = Date.parse(entry.timestamp)",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a user rejection counts as a failure",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "        if (rejected && block.is_error) continue\n",
+        "",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "any failure before an interrupt counts as a rejection",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'entry.toolUseResult === "User rejected tool use" &&',
+        "",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a rejection needs no interrupt after it",
+    edits: [
+      ["scripts/reduce-session.mjs", "isInterrupt(entries[index + 1])", "true"],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "the frame sums the mood and the reaction",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "  if (!sameSign) return mood + reaction\n  return size(reaction) >= size(mood) ? reaction : mood",
+        "  return mood + reaction",
+      ],
+    ],
+    projects: ["unit", "aliveness"],
+  },
+  {
+    name: "a mood and a reaction of opposite signs show the larger",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "  if (!sameSign) return mood + reaction\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the frame shows the reaction even when the mood is larger",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "  return size(reaction) >= size(mood) ? reaction : mood",
+        "  return reaction",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an impulse jumps to its peak",
+    edits: [["packages/core/src/affect.ts", "(a >= 1 ? 1 : 1 - fall(a))", "1"]],
+    projects: ["unit"],
+  },
+  {
+    name: "an impulse rises over 1 s",
+    edits: [
+      ["packages/core/src/affect.ts", "attackMs: 250,", "attackMs: 1000,"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a held impulse jumps in with no rate cap",
+    edits: [
+      ["packages/core/src/affect.ts", "(a >= 1 ? 1 : 1 - fall(a))", "1"],
+      [
+        "packages/core/src/affect.ts",
+        "return affect.shown[d] + clamp(target - affect.shown[d], shownStep)",
+        "return target",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "the demo creature's success counts a little more",
     edits: [
       [
         "demos/creature.ts",
-        '"tool.succeeded": { pleasantness: 0.05 },',
-        '"tool.succeeded": { pleasantness: 0.06 },',
+        '"tool.succeeded": {\n      pleasantness: 0.05,',
+        '"tool.succeeded": {\n      pleasantness: 0.06,',
       ],
     ],
     projects: ["determinism"],
