@@ -5,7 +5,8 @@ import type { Creature } from "@openpet/core"
  * Every value is provisional. Magnitudes start from Vector's median emotion
  * event, 0.2 on a −1 to 1 scale (game data, motion-and-feel knowledge). Tool
  * events are sized for agent-integration's real rates: about 3.8 tool calls a
- * working minute, a median 1.6 s apart.
+ * working minute, so about 16 s apart on average. 1.6 s is the median gap
+ * between any two agent events.
  */
 export const creature: Creature = {
   behaviors: [breathing(), blink(), sigh(), yawn()],

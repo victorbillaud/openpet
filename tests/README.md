@@ -60,11 +60,11 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 ## Mutation checks
 
-`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect and appraisal, the runtime's events and skipped ticks, the demo creature's replay, the purity lint, the canvas renderer and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. It restores the source after each run and exits 1 if a mutation survives. It is slow, so CI doesn't run it. Run it after changing any of them or their tests.
+`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect and appraisal, the runtime's events and skipped ticks, the demo creature's replay, the purity lint, the canvas renderer and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. It restores the source after each run and exits 1 if a mutation survives. It is slow, so CI doesn't run it. Run it after changing any of them or their tests. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
 
 ## Replays
 
-`tests/replay/sessions/` holds replay fixtures: lifecycle event types, times and ids, with no text. Some are written by hand, such as an error streak, an approval wait and a hidden tab. Others are reduced from real Claude Code sessions with the reducer, which writes the fixture to stdout and a summary to stderr:
+`tests/replay/sessions/` holds replay fixtures: lifecycle event types, times and ids, with no text. Some are written by hand, such as an error streak, an approval wait and a hidden tab. Others are reduced from real Claude Code sessions with the reducer, which needs a Claude Code CLI transcript and writes the fixture to stdout and a summary to stderr:
 
 ```bash
 node scripts/reduce-session.mjs <transcript.jsonl> > tests/replay/sessions/<name>.json
@@ -141,7 +141,7 @@ None of these checks exists yet. Each one names a failure documented in games, v
   - Evidence: an early version of The Sims' Joy Booth was so addictive that Sims used it until they collapsed, _verified_: [Programming objects in The Sims](https://qrg.northwestern.edu/papers/Files/Programming_Objects_in_The_Sims.pdf).
 - **Invisible affect.** Affect moves by more than `affectDelta`, and no other channel changes by more than `visibleDelta` within `showWindow`.
   - Evidence: a moping character's parameters were tripled, then doubled again, and people recognised the mope only when told, _verified_: [Bates](https://www.cs.cmu.edu/afs/cs.cmu.edu/project/oz/web/papers/ba-and-emotion.ps). Sylvester calls simulation the player can't see worthless, _verified_: [Game Developer](https://www.gamedeveloper.com/design/the-simulation-dream).
-- **Affect outlives or forgets its cause.** Affect stays away from baseline longer than `maxHoldWithoutSupport` after its last supporting input. Or the reverse: while a cause is still open, the affect it raised falls below `holdFloor`. The reverse applies only if affect holds until its cause ends, which is [not settled](../contributing/architecture.md#not-settled-yet).
+- **Affect outlives or forgets its cause.** Affect stays away from baseline longer than `maxHoldWithoutSupport` after its last supporting input. Or the reverse: while a cause is still open, the affect it raised falls below `holdFloor`. The reverse applies to holds, which an appraisal entry opts into with `holdsUntil`.
   - Reference: Vector's emotions return to zero 70–150 s after their last event, _game data_: [Vector assets](https://github.com/GooeyPancake/victor/tree/master/source/assets/cozmo_resources).
   - Evidence: Em's gunman decayed to almost neutral in the middle of a robbery, which Neal Reilly judged unbelievable, _verified_: [Neal Reilly](https://www.csd.cs.cmu.edu/sites/default/files/phd-thesis/CMU-CS-96-138.pdf).
 - **Death spiral.** Affect stays beyond `extremeBand` longer than `maxExtremeDwell` with no input sustaining it, or returns to baseline more slowly the nearer it is to the extreme.

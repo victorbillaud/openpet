@@ -168,6 +168,26 @@ describe("holds", () => {
     expect(ticks.at(-1)!.state.affect.impulses).toHaveLength(1)
     expect(ticks.at(-1)!.state.affect.impulses[0]!.hold?.id).toBe("a")
   })
+
+  test("an end event with no matching start releases nothing, and its own entry still applies", () => {
+    const pleased = creatureWith({
+      "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+      "approval.resolved": { pleasantness: 0.1 },
+    })
+    const ticks = run(pleased, at(4), {
+      0: [requested("a")],
+      [at(2)]: [resolved("x")],
+    })
+    const { impulses } = ticks.at(-1)!.state.affect
+    expect(impulses.map((impulse) => impulse.hold?.id)).toEqual([
+      "a",
+      undefined,
+    ])
+    expect(impulses[1]!.pleasantness).toBe(0.1)
+    expect(impulses[0]!.fallsFrom).toBe(
+      ticks[0]!.state.affect.impulses[0]!.fallsFrom
+    )
+  })
 })
 
 describe("events that do nothing", () => {
