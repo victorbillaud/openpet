@@ -137,6 +137,11 @@ function channelsOf(
     work.count++
     for (const [channel, meta] of Object.entries(channels)) {
       work.count++
+      if (channel.startsWith("affect.")) {
+        throw new Error(
+          `${name} declares ${channel}, but only the engine writes affect.`
+        )
+      }
       const standard = profileOf.get(channel)
       if (standard && !sameMeta(standard.meta, meta)) {
         throw new Error(
@@ -291,7 +296,10 @@ export function step(
     return [name, next.state] as const
   })
 
-  const channels: Record<string, number> = {}
+  const channels: Record<string, number> = {
+    "affect.energy": 0,
+    "affect.pleasantness": 0,
+  }
   work.count += metas.size
   for (const channel of [...metas.keys()].sort()) {
     work.count++

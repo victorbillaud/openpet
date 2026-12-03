@@ -1,3 +1,4 @@
+import { affectChannels } from "@openpet/contract"
 import { describe, expect, test } from "vitest"
 import {
   createState,
@@ -127,7 +128,12 @@ describe("the engine step", () => {
 
   test("frames list channels in name order whatever the behavior order", () => {
     const [frame] = run({ behaviors: [noiseNamed("b"), noiseNamed("a")] }, 1, 1)
-    expect(Object.keys(frame!.channels)).toEqual(["body.a", "body.b"])
+    expect(Object.keys(frame!.channels)).toEqual([
+      "affect.energy",
+      "affect.pleasantness",
+      "body.a",
+      "body.b",
+    ])
   })
 
   test("a renderer can't change a frame", () => {
@@ -204,7 +210,7 @@ describe("the engine step", () => {
       { seed: 1, tickHz: 60 }
     )
     const { frame } = step({ behaviors: [high, low] }, state)
-    expect(frame.channels).toEqual({ "body.high": 100, "body.low": 0 })
+    expect(frame.channels).toMatchObject({ "body.high": 100, "body.low": 0 })
   })
 
   test("a creature with two behaviors of one name is rejected on resume", () => {
@@ -251,7 +257,7 @@ describe("channels and body profiles", () => {
 
   test("a profile channel with its profile's metadata is accepted", () => {
     const [frame] = run({ behaviors: [writing("face.eyeOpenness", lid)] }, 1, 1)
-    expect(frame!.channels).toEqual({ "face.eyeOpenness": 1 })
+    expect(frame!.channels["face.eyeOpenness"]).toBe(1)
   })
 
   test.each([
@@ -264,12 +270,43 @@ describe("channels and body profiles", () => {
     )
   })
 
-  test.each(["face.nose", "ears.left", "affect.mood", "breath"])(
+  test.each(["face.nose", "ears.left", "breath"])(
     "%s, neither a profile channel nor under body.*, is rejected",
     (channel) => {
       expect(() => create(writing(channel, lid))).toThrow(channel)
     }
   )
+
+  test.each([
+    ["affect.pleasantness", affectChannels["affect.pleasantness"]],
+    ["affect.energy", affectChannels["affect.energy"]],
+    ["affect.mood", lid],
+  ])(
+    "a behavior declaring %s is rejected: only the engine writes affect",
+    (channel, meta) => {
+      expect(() => create(writing(channel, meta))).toThrow(
+        `writer declares ${channel}, but only the engine writes affect.`
+      )
+    }
+  )
+
+  test("every frame carries the shared affect, neutral for a creature with no character", () => {
+    const frames = run({ behaviors: [noise] }, 1, 30)
+    for (const frame of frames) {
+      expect(frame.channels).toMatchObject({
+        "affect.pleasantness": 0,
+        "affect.energy": 0,
+      })
+    }
+  })
+
+  test("a creature with no behaviors still has an affect", () => {
+    const [frame] = run({ behaviors: [] }, 1, 1)
+    expect(frame!.channels).toEqual({
+      "affect.energy": 0,
+      "affect.pleasantness": 0,
+    })
+  })
 })
 
 describe("work", () => {
