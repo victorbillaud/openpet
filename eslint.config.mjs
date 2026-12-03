@@ -104,6 +104,12 @@ const purity = {
       },
       {
         selector:
+          "Identifier[name='Math']:not(MemberExpression > Identifier.object)",
+        message:
+          "Write Math.name in full, so the lint sees which function is called.",
+      },
+      {
+        selector:
           "Program > VariableDeclaration[kind!='const'], Program > ExportNamedDeclaration > VariableDeclaration[kind!='const']",
         message: "Keep state in the creature's state, not in the module.",
       },

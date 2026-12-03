@@ -57,6 +57,12 @@ const impure: [string, string][] = [
   ]),
   ["raises to a power with **", "export const y = 0.5 ** 3\n"],
   ["raises to a power with **=", "export let y = 0.5\ny **= 3\n"],
+  ["aliases Math", "const M = Math\nexport const y = M.exp(1)\n"],
+  ["destructures Math", "const { exp } = Math\nexport const y = exp(1)\n"],
+  [
+    "reaches Math through globalThis",
+    "export const y = globalThis.Math.exp(1)\n",
+  ],
 ]
 
 const floatingPoint = ".agents/experts/engine-determinism/knowledge.md"
