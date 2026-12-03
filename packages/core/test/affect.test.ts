@@ -495,6 +495,21 @@ describe("a skipped gap", () => {
     expect(after.state.affect.mood.energy).toBe(0)
   })
 
+  test("released as the creature wakes, a hold moved no mood during the gap", () => {
+    const held = creatureWith({
+      "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+    })
+    const state = step(held, createState(held, { seed: 1, tickHz }), {
+      events: [requested("a")],
+      skippedTicks: 0,
+    }).state
+    const after = step(held, state, {
+      events: [resolved("a")],
+      skippedTicks: at(60),
+    })
+    expect(after.state.affect.mood.energy).toBeCloseTo(moodPerTick, 15)
+  })
+
   test("costs the same work however long it is", () => {
     expect(skip(at(10)).work).toBe(skip(at(12)).work)
     expect(skip(at(600)).work).toBe(skip(1).work)
@@ -570,6 +585,41 @@ describe("boundaries", () => {
   ] as const)("createState rejects the appraisal entry %o", (entry) => {
     const creature = creatureWith({ "tool.failed": entry })
     expect(() => createState(creature, { seed: 1, tickHz })).toThrow(RangeError)
+  })
+
+  test.each([
+    { energy: 0.1, holdCapMs: 10_000 },
+    { energy: 0.1, holdsUntil: [], holdCapMs: 10_000 },
+  ] as const)(
+    "createState rejects a hold cap with nothing to hold until: %o",
+    (entry) => {
+      const creature = creatureWith({ "approval.requested": entry })
+      expect(() => createState(creature, { seed: 1, tickHz })).toThrow(
+        RangeError
+      )
+    }
+  )
+
+  test("createState rejects a hold cap too long to count in ticks", () => {
+    const creature = creatureWith({
+      "approval.requested": {
+        energy: 0.1,
+        holdsUntil: ["approval.resolved"],
+        holdCapMs: 1e307,
+      },
+    })
+    expect(() => createState(creature, { seed: 1, tickHz })).toThrow(RangeError)
+  })
+
+  test("createState accepts a hold cap of 0", () => {
+    const creature = creatureWith({
+      "approval.requested": {
+        energy: 0.1,
+        holdsUntil: ["approval.resolved"],
+        holdCapMs: 0,
+      },
+    })
+    expect(() => createState(creature, { seed: 1, tickHz })).not.toThrow()
   })
 
   test("createState accepts a recovery of 0", () => {

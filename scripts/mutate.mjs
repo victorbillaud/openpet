@@ -513,8 +513,19 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "!(holdCapMs >= 0 && Number.isFinite(holdCapMs))",
-        "false",
+        "holdCapMs >= 0 && Number.isFinite(msToTicks(holdCapMs, options.tickHz))",
+        "true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a hold cap needs nothing to hold until",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!holdsUntil?.length) {",
+        "if (false) {",
       ],
     ],
     projects: ["unit"],
@@ -992,8 +1003,8 @@ const mutations = [
       ],
       [
         "packages/core/src/affect.ts",
-        "const nextMood = moveMood(mood, reaction, moodPerTick, work)",
-        "const nextMood = moveMood(mood, reaction, moodPerTick * (1 + input.skippedTicks), work)",
+        "const nextMood = moveMood(mood, followed, moodPerTick, work)",
+        "const nextMood = moveMood(mood, followed, moodPerTick * (1 + input.skippedTicks), work)",
       ],
     ],
     projects: ["unit"],
