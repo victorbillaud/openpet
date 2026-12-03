@@ -7,6 +7,7 @@ import {
   step,
   type Behavior,
   type Creature,
+  type LifecycleEvent,
   type Runtime,
 } from "../src/index.ts"
 
@@ -109,6 +110,20 @@ describe("the runtime", () => {
       for (const now of clock.slice(1)) runtime.advance(now)
       return frames.map((frame) => frame.channels["affect.energy"]!)
     }
+
+    test("keeps a sent event as it was when sent", () => {
+      const clock = every(100, 0, 3000)
+      const event = { type: "turn.started" } as { type: string }
+      const changed = energies((runtime) => {
+        runtime.send(event as LifecycleEvent)
+        event.type = "turn.ended"
+      }, clock)
+      const kept = energies(
+        (runtime) => runtime.send({ type: "turn.started" }),
+        clock
+      )
+      expect(changed).toEqual(kept)
+    })
 
     test("applies a sent event at the next tick, once", () => {
       const clock = every(100, 0, 3000)

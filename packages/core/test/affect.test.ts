@@ -183,6 +183,13 @@ describe("events that do nothing", () => {
     expect(seen(ticks)).toEqual(quiet)
   })
 
+  test("an event type named like an Object property", () => {
+    const ticks = run(waiting, at(20), {
+      0: [{ type: "constructor" } as unknown as LifecycleEvent],
+    })
+    expect(seen(ticks)).toEqual(quiet)
+  })
+
   test("an end event with no matching start", () => {
     expect(seen(run(waiting, at(20), { 0: [resolved("x")] }))).toEqual(quiet)
     const held = run(waiting, at(20), { 0: [requested("a")] })
@@ -365,5 +372,36 @@ describe("a skipped gap", () => {
     expect(
       Math.abs(frame.channels["affect.energy"]! - before.energy)
     ).toBeLessThanOrEqual(rateCap + slack)
+  })
+})
+
+describe("boundaries", () => {
+  test.each([-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53])(
+    "a step rejects %d skipped ticks",
+    (skippedTicks) => {
+      const state = createState(failing, { seed: 1, tickHz })
+      expect(() => step(failing, state, { events: [], skippedTicks })).toThrow(
+        RangeError
+      )
+    }
+  )
+
+  test.each([
+    { pleasantness: Number.NaN },
+    { pleasantness: Number.POSITIVE_INFINITY },
+    { energy: Number.NEGATIVE_INFINITY },
+    { energy: 0.1, recoveryMs: -1 },
+    { energy: 0.1, recoveryMs: Number.NaN },
+    { energy: 0.1, recoveryMs: Number.POSITIVE_INFINITY },
+  ])("createState rejects the appraisal entry %o", (entry) => {
+    const creature = creatureWith({ "tool.failed": entry })
+    expect(() => createState(creature, { seed: 1, tickHz })).toThrow(RangeError)
+  })
+
+  test("createState accepts a recovery of 0", () => {
+    const creature = creatureWith({
+      "tool.failed": { energy: 0.1, recoveryMs: 0 },
+    })
+    expect(() => createState(creature, { seed: 1, tickHz })).not.toThrow()
   })
 })

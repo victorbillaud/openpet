@@ -187,7 +187,9 @@ export function stepAffect(
         }
       })
     }
-    const entry: HeldAppraise | undefined = appraisal[event.type]
+    const entry: HeldAppraise | undefined = Object.hasOwn(appraisal, event.type)
+      ? appraisal[event.type]
+      : undefined
     if (!entry) continue
     const last = lastSeen[event.type]
     lastSeen = { ...lastSeen, [event.type]: now }

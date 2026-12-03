@@ -47,7 +47,7 @@ export function createRuntime(options: {
   return {
     tickHz,
     send(event) {
-      pending.push(event)
+      pending.push(Object.freeze({ ...event }))
     },
     advance(now) {
       if (!Number.isFinite(now)) return

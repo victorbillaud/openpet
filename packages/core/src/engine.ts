@@ -195,6 +195,19 @@ export function createState(
       `The character's expressiveness must be a finite number from 0, not ${expressiveness}.`
     )
   }
+  for (const [type, entry] of Object.entries(creature.appraisal ?? {})) {
+    const { pleasantness = 0, energy = 0, recoveryMs = 0 } = entry
+    if (!Number.isFinite(pleasantness) || !Number.isFinite(energy)) {
+      throw new RangeError(
+        `The appraisal of ${type} must move the affect by finite amounts.`
+      )
+    }
+    if (!(recoveryMs >= 0 && Number.isFinite(recoveryMs))) {
+      throw new RangeError(
+        `The appraisal of ${type} must recover in a finite time from 0, not ${recoveryMs}.`
+      )
+    }
+  }
   const work = { count: 0 }
   const behaviors = inNameOrder(creature.behaviors, work)
   channelsOf(behaviors, work)
@@ -241,6 +254,12 @@ export function step(
   state: EngineState,
   input: StepInput = noInput
 ): { state: EngineState; frame: Frame; work: number } {
+  const { skippedTicks } = input
+  if (!(Number.isSafeInteger(skippedTicks) && skippedTicks >= 0)) {
+    throw new RangeError(
+      `Skipped ticks must be a whole number from 0, not ${skippedTicks}.`
+    )
+  }
   const work = { count: 0 }
   const behaviors = inNameOrder(creature.behaviors, work)
   const metas = channelsOf(behaviors, work)
