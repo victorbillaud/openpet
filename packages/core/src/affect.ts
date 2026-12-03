@@ -102,15 +102,20 @@ const clamp = (value: number, limit: number) =>
 /** Falls from 1 to 0 as `u` goes from 0 to 1, flat at both ends. */
 const fall = (u: number) => 1 - u * u * (3 - 2 * u)
 
+/**
+ * The reaction sums every live impulse. The mood follows only the impulses
+ * that aren't held, so a long wait doesn't become a mood that outlasts it.
+ */
 function reactionAt(
   impulses: readonly Impulse[],
   now: number,
   clocks: { attackTicks: number; fallTicks: number },
   work: { count: number }
-): { live: Impulse[]; reaction: Affect } {
+): { live: Impulse[]; reaction: Affect; followed: Affect } {
   const { attackTicks, fallTicks } = clocks
   const live: Impulse[] = []
   const reaction = { pleasantness: 0, energy: 0 }
+  const followed = { pleasantness: 0, energy: 0 }
   for (const impulse of impulses) {
     work.count++
     const u = (now - impulse.fallsFrom) / fallTicks
@@ -120,8 +125,11 @@ function reactionAt(
     const left = (u <= 0 ? 1 : fall(u)) * (a >= 1 ? 1 : 1 - fall(a))
     reaction.pleasantness += impulse.pleasantness * left
     reaction.energy += impulse.energy * left
+    if (impulse.hold && u < 0) continue
+    followed.pleasantness += impulse.pleasantness * left
+    followed.energy += impulse.energy * left
   }
-  return { live, reaction }
+  return { live, reaction, followed }
 }
 
 function moveMood(
@@ -185,7 +193,7 @@ export function stepAffect(
   const moodPerTick = affectDefaults.moodPerMinute / (60 * tickHz)
   let { mood, impulses, lastSeen } = affect
   if (input.skippedTicks > 0) {
-    const aged = reactionAt(impulses, now, clocks, work).reaction
+    const aged = reactionAt(impulses, now, clocks, work).followed
     mood = moveMood(mood, aged, moodPerTick * input.skippedTicks, work)
   }
 
@@ -243,9 +251,9 @@ export function stepAffect(
     ]
   }
 
-  const { live, reaction } = reactionAt(impulses, now, clocks, work)
+  const { live, reaction, followed } = reactionAt(impulses, now, clocks, work)
   const shownStep = affectDefaults.shownPerSecond / tickHz
-  const nextMood = moveMood(mood, reaction, moodPerTick, work)
+  const nextMood = moveMood(mood, followed, moodPerTick, work)
   return {
     lived: now + 1,
     mood: nextMood,

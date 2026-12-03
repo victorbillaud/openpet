@@ -465,6 +465,17 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "held impulses feed the mood",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "    if (impulse.hold && u < 0) continue\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "a turn.ended releases no hold",
     edits: [
       [
