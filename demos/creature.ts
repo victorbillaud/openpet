@@ -16,8 +16,17 @@ export const creature: Creature = {
     expressiveness: 1,
   },
   appraisal: {
-    /** Provisional: the user hands over work. Vector's median event. */
-    "turn.started": { energy: 0.2 },
+    /**
+     * The creature stays lively while a turn runs: the impulse holds until that
+     * turn's turn.ended, then eases out like any other.
+     */
+    "turn.started": {
+      /** Provisional: 0.15 keeps a turn's plateau under Vector's median event, measured on the three sessions. */
+      energy: 0.15,
+      holdsUntil: ["turn.ended"],
+      /** Provisional: covers the longest measured turn, 914 s. */
+      holdCapMs: 960_000,
+    },
     /** Provisional: the work settles. Half of Vector's median event. */
     "turn.ended": { energy: -0.1 },
     /** Provisional: a few calls within a reaction's 15 s add up to about the median event. */
