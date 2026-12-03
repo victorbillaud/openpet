@@ -21,6 +21,17 @@ const mutations = [
     projects: ["unit", "aliveness"],
   },
   {
+    name: "the mixer is quadratic per channel",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "for (const channel of [...metas.keys()].sort()) {",
+        "for (const channel of [...metas.keys()].sort()) for (const _ of metas.keys()) {",
+      ],
+    ],
+    projects: ["budget"],
+  },
+  {
     name: "a claim never releases",
     edits: [
       [

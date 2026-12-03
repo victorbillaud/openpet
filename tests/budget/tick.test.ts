@@ -1,11 +1,5 @@
 import { readFileSync } from "node:fs"
-import {
-  createState,
-  defaultTickHz,
-  step,
-  type Behavior,
-  type Creature,
-} from "@openpet/core"
+import { createState, defaultTickHz, step } from "@openpet/core"
 import { expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 
@@ -15,43 +9,15 @@ const budget: { maxWorkPerTick: number } = JSON.parse(
   readFileSync(new URL("tick-budget.json", import.meta.url), "utf8")
 )
 
-function counted(creature: Creature, work: { count: number }): Creature {
-  return {
-    behaviors: creature.behaviors.map((behavior): Behavior => ({
-      ...behavior,
-      step(state, input) {
-        work.count++
-        const next = behavior.step(state, input)
-        const values = new Proxy(next.values, {
-          get(target, key) {
-            work.count++
-            return Reflect.get(target, key)
-          },
-        })
-        return { ...next, values }
-      },
-    })),
-  }
-}
-
-function run(creature: Creature, onTick: () => void) {
+test("no tick of the demo creature does more work than its baseline", () => {
   let state = createState(creature, { seed, tickHz: defaultTickHz })
-  for (let i = 0; i < ticks; i++) {
-    state = step(creature, state).state
-    onTick()
-  }
-}
-
-test("no tick of the demo creature steps behaviors or reads proposals more times than its baseline", () => {
-  const work = { count: 0 }
   let most = 0
-  run(counted(creature, work), () => {
-    most = Math.max(most, work.count)
-    work.count = 0
-  })
-
   const start = performance.now()
-  run(creature, () => {})
+  for (let i = 0; i < ticks; i++) {
+    const next = step(creature, state)
+    state = next.state
+    most = Math.max(most, next.work)
+  }
   const meanUs = ((performance.now() - start) * 1000) / ticks
   console.log(
     `Most work in one tick: ${most}, baseline ${budget.maxWorkPerTick}. Mean ${meanUs.toFixed(2)} µs per tick.`

@@ -271,3 +271,27 @@ describe("channels and body profiles", () => {
     }
   )
 })
+
+describe("work", () => {
+  const firstWork = (behaviors: Behavior[]) =>
+    step({ behaviors }, createState({ behaviors }, { seed: 1, tickHz: 60 }))
+      .work
+
+  test("is the same whatever the behavior order", () => {
+    expect(firstWork([counter, noise])).toBe(firstWork([noise, counter]))
+  })
+
+  test("grows by the same amount with every proposal the mixer combines", () => {
+    const shared = (name: string): Behavior<null> => ({
+      name,
+      channels: { "body.shared": noise.channels["body.noise"]! },
+      init: () => null,
+      step: (state) => ({ state, values: { "body.shared": 0.1 } }),
+    })
+    const one = firstWork([shared("a")])
+    const two = firstWork([shared("a"), shared("b")])
+    const three = firstWork([shared("a"), shared("b"), shared("c")])
+    expect(two).toBeGreaterThan(one)
+    expect(three - two).toBe(two - one)
+  })
+})

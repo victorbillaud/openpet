@@ -50,9 +50,11 @@ export function createRuntime(options: {
       origin ??= now
       const elapsed = Math.floor(((now - origin) * tickHz) / 1000)
       const behind = elapsed - skipped + 1 - state.tick
-      if (behind > longGap) skipped += behind - 1
+      let skippedTicks = behind > longGap ? behind - 1 : 0
+      skipped += skippedTicks
       while (state.tick <= elapsed - skipped) {
-        const next = step(creature, state)
+        const next = step(creature, state, { events: [], skippedTicks })
+        skippedTicks = 0
         state = next.state
         const failures: [Renderer, unknown][] = []
         for (const renderer of renderers) {
