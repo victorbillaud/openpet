@@ -2,7 +2,7 @@
   "seconds": 105,
   "events": [
     [0, "session.start"],
-    [1800, "turn.started"],
+    [1800, "turn.started", "turn1"],
     [4200, "tool.started", "t1"],
     [5100, "tool.succeeded", "t1"],
     [6700, "tool.started", "t2"],
@@ -35,6 +35,6 @@
     [62400, "tool.succeeded", "t15"],
     [64500, "tool.started", "t16"],
     [65100, "tool.succeeded", "t16"],
-    [74500, "turn.ended"]
+    [74500, "turn.ended", "turn1"]
   ]
 }
