@@ -61,7 +61,8 @@ const isPeerMessage = (entry) =>
 
 /**
  * Reduces a Claude Code transcript to lifecycle event types, times and
- * renamed ids. No text, tool name, path or exit code survives.
+ * renamed ids. No text, tool name, path or exit code survives. A prompt while
+ * a turn is open ends that turn first, so turns never overlap.
  * @param {string} transcript JSON Lines, one entry per line.
  * @returns {Fixture}
  */
@@ -93,7 +94,9 @@ function reduceSession(transcript) {
   }
   const started = new Set()
   const ended = new Set()
-  let turnOpen = false
+  let turns = 0
+  /** @type {string | undefined} */
+  let openTurn
 
   /** @type {TimedEvent[]} */
   const events = [[0, "session.start"]]
@@ -105,14 +108,15 @@ function reduceSession(transcript) {
       (entry.type === "system" && entry.subtype === "turn_duration") ||
       isInterrupt(entry)
     ) {
-      if (turnOpen) events.push([at, "turn.ended"])
-      turnOpen = false
+      if (openTurn) events.push([at, "turn.ended", openTurn])
+      openTurn = undefined
     } else if (
       (entry.type === "user" && !entry.isMeta && isPrompt(content)) ||
-      (isPeerMessage(entry) && !turnOpen)
+      (isPeerMessage(entry) && !openTurn)
     ) {
-      events.push([at, "turn.started"])
-      turnOpen = true
+      if (openTurn) events.push([at, "turn.ended", openTurn])
+      openTurn = `turn${++turns}`
+      events.push([at, "turn.started", openTurn])
     } else if (entry.type === "assistant" && Array.isArray(content)) {
       for (const block of content) {
         if (block.type !== "tool_use" || started.has(block.id)) continue

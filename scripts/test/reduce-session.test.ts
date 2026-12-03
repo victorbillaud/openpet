@@ -157,16 +157,16 @@ describe("reducing a Claude Code session", () => {
   test("maps prompts, tool calls, results and turn ends to timed events", () => {
     expect(fixture.events).toEqual([
       [0, "session.start"],
-      [2000, "turn.started"],
+      [2000, "turn.started", "turn1"],
       [5000, "tool.started", "t1"],
       [5000, "tool.started", "t2"],
       [8000, "tool.succeeded", "t2"],
       [8000, "tool.failed", "t1"],
-      [9000, "turn.ended"],
-      [40000, "turn.started"],
-      [50000, "turn.ended"],
-      [60000, "turn.started"],
-      [70000, "turn.ended"],
+      [9000, "turn.ended", "turn1"],
+      [40000, "turn.started", "turn2"],
+      [50000, "turn.ended", "turn2"],
+      [60000, "turn.started", "turn3"],
+      [70000, "turn.ended", "turn3"],
     ])
   })
 
@@ -180,7 +180,9 @@ describe("reducing a Claude Code session", () => {
   })
 
   test("renames ids in order of first appearance, and repeats keep theirs", () => {
-    const ids = fixture.events.flatMap(([, , id]) => (id ? [id] : []))
+    const ids = fixture.events.flatMap(([, type, id]) =>
+      id && type.startsWith("tool.") ? [id] : []
+    )
     expect(ids).toEqual(["t1", "t2", "t2", "t1"])
   })
 
@@ -192,7 +194,9 @@ describe("reducing a Claude Code session", () => {
       }
     }
     for (const value of strings(JSON.parse(output))) {
-      expect(eventTypes.includes(value) || /^t\d+$/.test(value)).toBe(true)
+      expect(eventTypes.includes(value) || /^(t|turn)\d+$/.test(value)).toBe(
+        true
+      )
     }
   })
 
@@ -238,10 +242,25 @@ describe("reducing edge cases", () => {
       turnEnd(12),
     ])
     expect(events.filter(([, type]) => type.startsWith("turn."))).toEqual([
-      [0, "turn.started"],
-      [3000, "turn.ended"],
-      [10000, "turn.started"],
-      [12000, "turn.ended"],
+      [0, "turn.started", "turn1"],
+      [3000, "turn.ended", "turn1"],
+      [10000, "turn.started", "turn2"],
+      [12000, "turn.ended", "turn2"],
+    ])
+  })
+
+  test("a prompt while a turn is open ends that turn first, at the prompt's time", () => {
+    const { events } = reduce([
+      prompt(0),
+      toolUse(1, "a"),
+      prompt(5),
+      turnEnd(9),
+    ])
+    expect(events.filter(([, type]) => type.startsWith("turn."))).toEqual([
+      [0, "turn.started", "turn1"],
+      [5000, "turn.ended", "turn1"],
+      [5000, "turn.started", "turn2"],
+      [9000, "turn.ended", "turn2"],
     ])
   })
 
@@ -265,8 +284,8 @@ describe("reducing edge cases", () => {
       turnEnd(7),
     ])
     expect(events.filter(([, type]) => type === "turn.started")).toEqual([
-      [0, "turn.started"],
-      [5000, "turn.started"],
+      [0, "turn.started", "turn1"],
+      [5000, "turn.started", "turn2"],
     ])
   })
 
@@ -278,7 +297,7 @@ describe("reducing edge cases", () => {
       turnEnd(7),
     ])
     expect(events.filter(([, type]) => type === "turn.started")).toEqual([
-      [5000, "turn.started"],
+      [5000, "turn.started", "turn1"],
     ])
   })
 
@@ -287,8 +306,8 @@ describe("reducing edge cases", () => {
     expect(events).toEqual([
       [0, "session.start"],
       [0, "tool.started", "t1"],
-      [6000, "turn.started"],
-      [8000, "turn.ended"],
+      [6000, "turn.started", "turn1"],
+      [8000, "turn.ended", "turn1"],
     ])
   })
 
@@ -316,9 +335,9 @@ describe("reducing edge cases", () => {
     ])
     expect(events).toEqual([
       [0, "session.start"],
-      [0, "turn.started"],
+      [0, "turn.started", "turn1"],
       [1000, "tool.started", "t1"],
-      [2000, "turn.ended"],
+      [2000, "turn.ended", "turn1"],
     ])
   })
 
