@@ -61,3 +61,15 @@ test("the expressive creature reaches the ±1 clamp in some replay", () => {
   )
   expect(reached).toBe(true)
 }, 60_000)
+
+test("a held approval alone keeps energy at the baseline plus its impulse, not more", () => {
+  const { frames, tickHz } = replay(creature, loadFixture("approval-wait"), 7)
+  const baseline = creature.character!.baseline.energy
+  const held = creature.appraisal!["approval.requested"]!.energy!
+  // The other impulses are gone by 26 s, and the hold ends at its 2 min cap.
+  for (const frame of frames.slice(26 * tickHz, 130 * tickHz)) {
+    const energy = frame.channels["affect.energy"]!
+    expect(energy).toBeLessThanOrEqual(baseline + held + 1e-12)
+    expect(energy).toBeGreaterThan(baseline + held - 0.01)
+  }
+})

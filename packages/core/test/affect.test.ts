@@ -54,9 +54,14 @@ function run(
 const shown = (tick: Tick, dimension: Dimension) =>
   tick.frame.channels[`affect.${dimension}`]!
 
-/** The frame without baseline and mood, once the rate cap has caught up. */
-const reaction = (tick: Tick, dimension: Dimension, baseline = 0) =>
-  shown(tick, dimension) - baseline - tick.state.affect.mood[dimension]
+/**
+ * The frame without its baseline, once the rate cap has caught up: the
+ * reaction while it outweighs a mood of the same sign, then the mood.
+ */
+const offset = (tick: Tick, dimension: Dimension, baseline = 0) =>
+  shown(tick, dimension) - baseline
+const mood = (tick: Tick, dimension: Dimension) =>
+  tick.state.affect.mood[dimension]
 
 const failed = (id: string): LifecycleEvent => ({ type: "tool.failed", id })
 const requested = (id: string): LifecycleEvent => ({
@@ -78,19 +83,22 @@ describe("the reaction", () => {
 
   test("holds an impulse for 1 s", () => {
     for (const tick of ticks.slice(13, at(1) + 1)) {
-      expect(reaction(tick, "pleasantness")).toBeCloseTo(-0.2, 12)
+      expect(offset(tick, "pleasantness")).toBeCloseTo(-0.2, 12)
     }
   })
 
   test("then eases back to baseline, which it reaches at 15 s", () => {
     const falling = ticks
       .slice(at(1), at(15))
-      .map((t) => reaction(t, "pleasantness"))
+      .map((t) => offset(t, "pleasantness"))
     falling.slice(1).forEach((value, i) => {
       expect(value).toBeGreaterThan(falling[i]!)
     })
     expect(falling.at(-1)).toBeLessThan(0)
-    expect(reaction(ticks[at(15)]!, "pleasantness")).toBeCloseTo(0, 12)
+    expect(offset(ticks[at(15)]!, "pleasantness")).toBeCloseTo(
+      mood(ticks[at(15)]!, "pleasantness"),
+      12
+    )
   })
 
   test("is scaled by the character's expressiveness", () => {
@@ -99,7 +107,7 @@ describe("the reaction", () => {
       { baseline: { pleasantness: 0, energy: 0 }, expressiveness: 0.5 }
     )
     const [tick] = run(shy, at(0.5), { 0: [failed("t1")] }).slice(-1)
-    expect(reaction(tick!, "pleasantness")).toBeCloseTo(-0.1, 12)
+    expect(offset(tick!, "pleasantness")).toBeCloseTo(-0.1, 12)
   })
 
   test("sums live impulses and clamps the sum to ±1", () => {
@@ -124,7 +132,7 @@ describe("repeats", () => {
       0: [failed("t1")],
       [gap]: [failed("t2")],
     })
-    return reaction(ticks.at(-1)!, "pleasantness")
+    return offset(ticks.at(-1)!, "pleasantness")
   }
 
   test("a repeat within the recovery time counts for its share of it", () => {
@@ -137,7 +145,7 @@ describe("repeats", () => {
 
   test("a repeat in the same tick counts for nothing", () => {
     const ticks = run(failing, at(0.5), { 0: [failed("t1"), failed("t2")] })
-    expect(reaction(ticks.at(-1)!, "pleasantness")).toBeCloseTo(-0.2, 12)
+    expect(offset(ticks.at(-1)!, "pleasantness")).toBeCloseTo(-0.2, 12)
   })
 })
 
@@ -147,16 +155,22 @@ describe("holds", () => {
       0: [requested("a")],
       [at(60)]: [resolved("a")],
     })
-    expect(reaction(ticks[at(59)]!, "energy")).toBeCloseTo(0.3, 12)
-    expect(reaction(ticks[at(60) + 1]!, "energy")).toBeLessThan(0.3)
-    expect(reaction(ticks[at(74)]!, "energy")).toBeCloseTo(0, 12)
+    expect(offset(ticks[at(59)]!, "energy")).toBeCloseTo(0.3, 12)
+    expect(offset(ticks[at(60) + 1]!, "energy")).toBeLessThan(0.3)
+    expect(offset(ticks[at(74)]!, "energy")).toBeCloseTo(
+      mood(ticks[at(74)]!, "energy"),
+      12
+    )
   })
 
   test("an impulse with no end event holds for 2 min, then falls", () => {
     const ticks = run(waiting, at(140), { 0: [requested("a")] })
-    expect(reaction(ticks[at(120)]!, "energy")).toBeCloseTo(0.3, 12)
-    expect(reaction(ticks[at(120) + 1]!, "energy")).toBeLessThan(0.3)
-    expect(reaction(ticks[at(134)]!, "energy")).toBeCloseTo(0, 12)
+    expect(offset(ticks[at(120)]!, "energy")).toBeCloseTo(0.3, 12)
+    expect(offset(ticks[at(120) + 1]!, "energy")).toBeLessThan(0.3)
+    expect(offset(ticks[at(134)]!, "energy")).toBeCloseTo(
+      mood(ticks[at(134)]!, "energy"),
+      12
+    )
   })
 
   test("an end event releases only the impulse with its id", () => {
@@ -243,6 +257,45 @@ describe("the mood", () => {
   test("drifts back to baseline within 5 min of the reaction ending", () => {
     expect(mood[at(134)]).toBeGreaterThan(0)
     expect(mood[at(134 + 5 * 60)]).toBe(0)
+  })
+})
+
+describe("how the mood and the reaction combine", () => {
+  test("a held impulse alone never shows past baseline + its size", () => {
+    const ticks = run(waiting, at(120), { 0: [requested("a")] })
+    for (const tick of ticks) {
+      expect(offset(tick, "energy")).toBeLessThanOrEqual(0.3 + slack)
+    }
+    expect(mood(ticks.at(-1)!, "energy")).toBeGreaterThan(0.29)
+    expect(offset(ticks.at(-1)!, "energy")).toBeCloseTo(0.3, 12)
+  })
+
+  const ticks = run(
+    creatureWith({
+      "approval.requested": { energy: 0.5, holdsUntil: ["approval.resolved"] },
+      "tool.failed": { energy: -0.3 },
+    }),
+    at(81),
+    { 0: [requested("a")], [at(60)]: [resolved("a")], [at(80)]: [failed("t1")] }
+  )
+
+  test("after the reaction ends, the mood shows and fades at the mood rate", () => {
+    const after = ticks.slice(at(75), at(80))
+    for (const tick of after) {
+      expect(offset(tick, "energy")).toBeCloseTo(mood(tick, "energy"), 12)
+    }
+    after.slice(1).forEach((tick, i) => {
+      expect(mood(tick, "energy") - mood(after[i]!, "energy")).toBeCloseTo(
+        -moodPerTick,
+        15
+      )
+    })
+  })
+
+  test("a mood and a reaction of opposite signs sum", () => {
+    const tick = ticks[at(80.5)]!
+    expect(mood(tick, "energy")).toBeGreaterThan(0.1)
+    expect(offset(tick, "energy")).toBeCloseTo(mood(tick, "energy") - 0.3, 12)
   })
 })
 

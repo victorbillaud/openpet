@@ -128,6 +128,18 @@ function moveMood(
   })
 }
 
+const size = (value: number) => (value < 0 ? -value : value)
+
+/**
+ * A mood and a reaction of the same sign show whichever is further from 0, so
+ * a lasting cause never grows past its own size. Opposite signs sum.
+ */
+function combine(mood: number, reaction: number): number {
+  const sameSign = (mood >= 0 && reaction >= 0) || (mood <= 0 && reaction <= 0)
+  if (!sameSign) return mood + reaction
+  return size(reaction) >= size(mood) ? reaction : mood
+}
+
 export function initialAffect(character: Character): AffectState {
   return {
     lived: 0,
@@ -142,7 +154,7 @@ export function initialAffect(character: Character): AffectState {
  * Ages every clock by the ticks skipped before this one in closed form, moving
  * the mood toward the aged reaction by the whole gap's rate, then applies the
  * events in order, takes one tick of mood, and moves the shown affect toward
- * baseline + mood + reaction at a capped rate per frame.
+ * the baseline plus the combined mood and reaction at a capped rate per frame.
  */
 export function stepAffect(
   affect: AffectState,
@@ -225,7 +237,7 @@ export function stepAffect(
     shown: both((d) => {
       work.count++
       const target = clamp(
-        character.baseline[d] + nextMood[d] + clamp(reaction[d], 1),
+        character.baseline[d] + combine(nextMood[d], clamp(reaction[d], 1)),
         1
       )
       return affect.shown[d] + clamp(target - affect.shown[d], shownStep)

@@ -152,7 +152,7 @@ describe("the runtime", () => {
       )
       const lastBefore = sent[120]!
       const afterGap = sent.slice(121, 130)
-      expect(lastBefore).toBeGreaterThan(0.5)
+      expect(lastBefore).toBeGreaterThan(0.4)
       afterGap.forEach((value, i) => {
         expect(value).toBeLessThan(i === 0 ? lastBefore : afterGap[i - 1]!)
       })
