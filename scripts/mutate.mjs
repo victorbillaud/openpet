@@ -25,8 +25,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "for (const channel of [...metas.keys()].sort()) {",
-        "for (const channel of [...metas.keys()].sort()) for (const _ of metas.keys()) {",
+        "for (const [channel, meta] of metas) {",
+        "for (const [channel, meta] of metas) for (const _ of metas.keys()) {",
       ],
     ],
     projects: ["budget"],

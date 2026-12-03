@@ -323,14 +323,12 @@ export function step(
     state.tickHz,
     work
   )
-  const channels: Record<string, number> = {
-    "affect.energy": affect.shown.energy,
-    "affect.pleasantness": affect.shown.pleasantness,
-  }
-  work.count += metas.size
-  for (const channel of [...metas.keys()].sort()) {
+  const mixed = new Map([
+    ["affect.energy", affect.shown.energy],
+    ["affect.pleasantness", affect.shown.pleasantness],
+  ])
+  for (const [channel, meta] of metas) {
     work.count++
-    const meta = metas.get(channel)!
     const { combine } = blends[meta.blend]
     const values = proposals.get(channel)
     const value = values
@@ -339,7 +337,13 @@ export function step(
           return combine(a, b)
         })
       : restOf(meta)
-    channels[channel] = Math.min(meta.range[1], Math.max(meta.range[0], value))
+    mixed.set(channel, Math.min(meta.range[1], Math.max(meta.range[0], value)))
+  }
+  const channels: Record<string, number> = {}
+  work.count += mixed.size
+  for (const channel of [...mixed.keys()].sort()) {
+    work.count++
+    channels[channel] = mixed.get(channel)!
   }
 
   const claims: [string, number][] = []
