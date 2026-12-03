@@ -33,7 +33,7 @@ export interface Replay extends Timeline {
 }
 
 const sessions = new URL("sessions/", import.meta.url)
-const hostStepMs = 50
+export const hostStepMs = 50
 
 export const fixtureNames = (): string[] =>
   readdirSync(sessions)
