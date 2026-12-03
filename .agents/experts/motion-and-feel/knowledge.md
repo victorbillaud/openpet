@@ -141,7 +141,7 @@ No source justifies its numbers. The few that say how they chose them tuned by t
 
 ### Starting values
 
-What shipped games and robots chose, as reference points for tuning. None is openpet's value. Several touch items under [Not settled yet](../../../contributing/architecture.md#not-settled-yet), such as the affect's decay, and a scaled value doesn't settle them.
+What shipped games and robots chose, as reference points for tuning. None is openpet's value. Some touch items under [Not settled yet](../../../contributing/architecture.md#not-settled-yet), such as the blink bounds, and a scaled value doesn't settle them. The affect's starting values are settled in code, each with its source.
 
 The last column is _interpretation_. Its scaling factor reads one user's agent sessions: an agent event every few seconds and a median error recovery of about 5 s, which the agent research reads as a reaction clock roughly 10 times faster than Vector's (_measured_, no public source). "Perception-bound" means a person's eyes or ears set the value, so the agent's speed doesn't change it.
 
@@ -163,7 +163,7 @@ The last column is _interpretation_. Its scaling factor reads one user's agent s
 | Pre-line pause                    | Median 0.4 s                                                        | [Hades Lua](https://github.com/crazytuzi/LuaFramework/tree/master/Hades)                                          | game data | Perception-bound: a pause the viewer reads        |
 | Silence after speech              | 2.8–3.2 s                                                           | [Source SDK](https://github.com/ValveSoftware/source-sdk-2013)                                                    | game data | Perception-bound                                  |
 | Portrait exit wait                | 0.3 s                                                               | [Hades Lua](https://github.com/crazytuzi/LuaFramework/tree/master/Hades)                                          | game data | Perception-bound                                  |
-| Motion fade-in and fade-out       | 1 s by default                                                      | [Live2D](https://docs.live2d.com/en/cubism-sdk-manual/motion/)                                                    | verified  | Perception-bound                                  |
+| Motion fade-in and fade-out       | 1 s by default, a duration for any size of change, not a rate       | [Live2D](https://docs.live2d.com/en/cubism-sdk-manual/motion/)                                                    | verified  | Perception-bound                                  |
 | Look duration                     | 1–4 s per look                                                      | [ai_baseactor.cpp](https://github.com/ValveSoftware/source-sdk-2013/blob/master/src/game/server/ai_baseactor.cpp) | game data | Perception-bound: gaze lands on a person          |
 | No-eye-contact timeout            | 15 s                                                                | [wire-os-victor](https://github.com/os-vector/wire-os-victor)                                                     | game data | Perception-bound                                  |
 | Big greeting needs an absence of  | 30 min on the first day, up to 4 h after two weeks                  | [wire-os-victor](https://github.com/os-vector/wire-os-victor)                                                     | game data | Perception-bound: tracks the user's absence       |
