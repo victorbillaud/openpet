@@ -21,11 +21,19 @@ export const creature: Creature = {
     /** Provisional: the work settles. Half of Vector's median event. */
     "turn.ended": { energy: -0.1 },
     /** Provisional: a few calls within a reaction's 15 s add up to about the median event. */
-    "tool.started": { energy: 0.05 },
+    "tool.started": {
+      energy: 0.05,
+      /** Provisional: Vector's unscaled 10 s repetition penalty. A recovery longer than the gap between events makes the reaction independent of the rate. */
+      recoveryMs: 10_000,
+    },
     /** Provisional: a weak signal, since 41% of shell calls only inspect. */
-    "tool.succeeded": { pleasantness: 0.05 },
-    /** Provisional: Vector's median event. About 92% of tool errors are single. */
-    "tool.failed": { pleasantness: -0.2, energy: 0.1 },
+    "tool.succeeded": {
+      pleasantness: 0.05,
+      /** Provisional: Vector's unscaled 10 s repetition penalty. A recovery longer than the gap between events makes the reaction independent of the rate. */
+      recoveryMs: 10_000,
+    },
+    /** Provisional: one failure reaches neutral from the baseline, and a second within the reaction crosses it. Streaks are the signal (agent-integration rates). */
+    "tool.failed": { pleasantness: -0.1, energy: 0.1 },
     /** Provisional: waiting on the user is not bad news, so energy only. */
     "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
     /** Provisional: half of Vector's median event. */
