@@ -162,7 +162,7 @@ describe("reducing a Claude Code session", () => {
       [5000, "tool.started", "t2"],
       [8000, "tool.succeeded", "t2"],
       [8000, "tool.failed", "t1"],
-      [12000, "turn.ended"],
+      [9000, "turn.ended"],
       [40000, "turn.started"],
       [50000, "turn.ended"],
       [60000, "turn.started"],
@@ -198,5 +198,145 @@ describe("reducing a Claude Code session", () => {
 
   test("writes JSON that parses back to the same fixture", () => {
     expect(JSON.parse(formatFixture(fixture))).toEqual(fixture)
+  })
+})
+
+const reduce = (lines: object[]) =>
+  reduceSession(lines.map((line) => JSON.stringify(line)).join("\n"))
+
+const prompt = (seconds: number, content: unknown = "do the thing") => ({
+  type: "user",
+  timestamp: at(seconds),
+  message: { content },
+})
+const turnEnd = (seconds: number) => ({
+  type: "system",
+  subtype: "turn_duration",
+  timestamp: at(seconds),
+})
+const toolUse = (seconds: number, id: string) => ({
+  type: "assistant",
+  timestamp: at(seconds),
+  message: { content: [{ type: "tool_use", id, name: "Bash", input: {} }] },
+})
+const interrupt = (seconds: number) => ({
+  type: "user",
+  timestamp: at(seconds),
+  message: {
+    content: [{ type: "text", text: "[Request interrupted by user]" }],
+  },
+})
+
+describe("reducing edge cases", () => {
+  test("an interrupt notice ends the open turn at its time, once", () => {
+    const { events } = reduce([
+      prompt(0),
+      toolUse(1, "a"),
+      interrupt(3),
+      turnEnd(4),
+      prompt(10),
+      turnEnd(12),
+    ])
+    expect(events.filter(([, type]) => type.startsWith("turn."))).toEqual([
+      [0, "turn.started"],
+      [3000, "turn.ended"],
+      [10000, "turn.started"],
+      [12000, "turn.ended"],
+    ])
+  })
+
+  test("a transcript with no turn_duration entry is rejected", () => {
+    expect(() =>
+      reduce([
+        prompt(0),
+        { type: "system", subtype: "stop_hook_summary", timestamp: at(5) },
+      ])
+    ).toThrow("needs a Claude Code CLI transcript")
+  })
+
+  test("a prompt of text, images and documents starts a turn", () => {
+    const { events } = reduce([
+      prompt(0, [
+        { type: "image", source: {} },
+        { type: "text", text: "what is this" },
+      ]),
+      turnEnd(2),
+      prompt(5, [{ type: "document", source: {} }]),
+      turnEnd(7),
+    ])
+    expect(events.filter(([, type]) => type === "turn.started")).toEqual([
+      [0, "turn.started"],
+      [5000, "turn.started"],
+    ])
+  })
+
+  test("a compact summary starts no turn", () => {
+    const { events } = reduce([
+      { type: "system", subtype: "local_command", timestamp: at(0) },
+      { ...prompt(1, "summary of the conversation"), isCompactSummary: true },
+      prompt(5),
+      turnEnd(7),
+    ])
+    expect(events.filter(([, type]) => type === "turn.started")).toEqual([
+      [5000, "turn.started"],
+    ])
+  })
+
+  test("times count from the earliest timestamp, so none is negative", () => {
+    const { events } = reduce([prompt(10), toolUse(4, "a"), turnEnd(12)])
+    expect(events).toEqual([
+      [0, "session.start"],
+      [0, "tool.started", "t1"],
+      [6000, "turn.started"],
+      [8000, "turn.ended"],
+    ])
+  })
+
+  test("a tool call the user rejected is neither a success nor a failure", () => {
+    const { events } = reduce([
+      prompt(0),
+      toolUse(1, "a"),
+      {
+        type: "user",
+        timestamp: at(2),
+        toolUseResult: "User rejected tool use",
+        message: {
+          content: [
+            {
+              type: "tool_result",
+              tool_use_id: "a",
+              is_error: true,
+              content: "no",
+            },
+          ],
+        },
+      },
+      interrupt(2),
+      turnEnd(3),
+    ])
+    expect(events).toEqual([
+      [0, "session.start"],
+      [0, "turn.started"],
+      [1000, "tool.started", "t1"],
+      [2000, "turn.ended"],
+    ])
+  })
+
+  test("a failed tool call followed by an interrupt is still a failure", () => {
+    const { events } = reduce([
+      prompt(0),
+      toolUse(1, "a"),
+      {
+        type: "user",
+        timestamp: at(2),
+        toolUseResult: "Error: Exit code 1",
+        message: {
+          content: [{ type: "tool_result", tool_use_id: "a", is_error: true }],
+        },
+      },
+      interrupt(2),
+      turnEnd(3),
+    ])
+    expect(events).toContainEqual([2000, "tool.failed", "t1"])
   })
 })

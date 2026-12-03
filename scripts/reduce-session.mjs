@@ -9,19 +9,40 @@ import { pathToFileURL } from "node:url"
 
 const tailSeconds = 30
 
+const promptBlocks = new Set(["text", "image", "document"])
+
+/**
+ * The text of a typed message: a string, or blocks of text, images and
+ * documents.
+ * @param {unknown} content
+ */
+function textOf(content) {
+  if (typeof content === "string") return content
+  if (
+    !Array.isArray(content) ||
+    !content.every((block) => promptBlocks.has(block.type))
+  ) {
+    return undefined
+  }
+  return content
+    .filter((block) => block.type === "text")
+    .map((block) => block.text)
+    .join("")
+}
+
+/** @param {any} entry */
+const isInterrupt = (entry) =>
+  entry?.type === "user" &&
+  !entry.isMeta &&
+  textOf(entry.message?.content)?.startsWith("[Request interrupted") === true
+
 /**
  * A typed prompt, a skill command or a task notification starts a turn. A
  * local command such as /clear and an interrupt notice get no reply.
  * @param {unknown} content
  */
 function isPrompt(content) {
-  const text =
-    typeof content === "string"
-      ? content
-      : Array.isArray(content) &&
-          content.every((block) => block.type === "text")
-        ? content.map((block) => block.text).join("")
-        : undefined
+  const text = textOf(content)
   if (text === undefined) return false
   return !/^(<command-name>|<local-command-|\[Request interrupted)/.test(text)
 }
@@ -49,9 +70,19 @@ function reduceSession(transcript) {
     .split("\n")
     .filter((line) => line.trim())
     .map((line) => JSON.parse(line))
-    .filter((entry) => typeof entry.timestamp === "string")
+    .filter(
+      (entry) => typeof entry.timestamp === "string" && !entry.isCompactSummary
+    )
   if (entries.length === 0) throw new Error("The transcript has no entries.")
-  const origin = Date.parse(entries[0].timestamp)
+  if (!entries.some((entry) => entry.subtype === "turn_duration")) {
+    throw new Error(
+      "The reducer needs a Claude Code CLI transcript, which marks each turn's end with turn_duration."
+    )
+  }
+  let origin = Infinity
+  for (const entry of entries) {
+    origin = Math.min(origin, Date.parse(entry.timestamp))
+  }
 
   /** @type {Map<string, string>} */
   const ids = new Map()
@@ -66,12 +97,15 @@ function reduceSession(transcript) {
 
   /** @type {TimedEvent[]} */
   const events = [[0, "session.start"]]
-  for (const entry of entries) {
-    if (entry.isSidechain) continue
+  entries.forEach((entry, index) => {
+    if (entry.isSidechain) return
     const at = Date.parse(entry.timestamp) - origin
     const content = entry.message?.content
-    if (entry.type === "system" && entry.subtype === "turn_duration") {
-      events.push([at, "turn.ended"])
+    if (
+      (entry.type === "system" && entry.subtype === "turn_duration") ||
+      isInterrupt(entry)
+    ) {
+      if (turnOpen) events.push([at, "turn.ended"])
       turnOpen = false
     } else if (
       (entry.type === "user" && !entry.isMeta && isPrompt(content)) ||
@@ -86,16 +120,20 @@ function reduceSession(transcript) {
         events.push([at, "tool.started", rename(block.id)])
       }
     } else if (entry.type === "user" && Array.isArray(content)) {
+      const rejected =
+        entry.toolUseResult === "User rejected tool use" &&
+        isInterrupt(entries[index + 1])
       for (const block of content) {
         if (block.type !== "tool_result" || ended.has(block.tool_use_id)) {
           continue
         }
         ended.add(block.tool_use_id)
+        if (rejected && block.is_error) continue
         const type = block.is_error ? "tool.failed" : "tool.succeeded"
         events.push([at, type, rename(block.tool_use_id)])
       }
     }
-  }
+  })
   events.sort((a, b) => a[0] - b[0])
   const last = /** @type {TimedEvent} */ (events.at(-1))
   return { seconds: Math.ceil(last[0] / 1000) + tailSeconds, events }
