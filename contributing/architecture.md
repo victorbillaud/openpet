@@ -61,19 +61,21 @@ What the creature shows comes from four layers.
 - **Exists:** the face profile in the contract, the first standard body profile. A profile names a set of channels and their metadata (range, blend mode and interpolation), so a renderer that supports the profile draws any creature that uses it. The official behaviors write the face's channels. They get the profile through core, since behaviors import only core.
 - **Exists:** a channel either belongs to a body profile and carries that profile's metadata exactly, or is the creature's own and sits under `body.*`, declared by each behavior that writes it. The engine rejects any other channel. Behaviors that share a channel must agree on its metadata.
 - **Planned:** more body profiles.
-- **Shared affect. Planned.** A minimal part of the affect, such as pleasantness and energy, is in every frame under `affect.*`, next to the body profiles and `body.*`. Any renderer can read it to shape how the creature looks and sounds, never to display it as a meter. See honesty under [principles](../AGENTS.md#principles).
+- **Shared affect. Exists.** A minimal part of the affect, pleasantness and energy, is in every frame under `affect.*`, next to the body profiles and `body.*`. The contract defines these channels. Only the engine writes them: a behavior that declares an `affect.*` channel is rejected. Any renderer can read them to shape how the creature looks and sounds, never to display them as a meter. See honesty under [principles](../AGENTS.md#principles).
 
 ## The engine step
 
 At every fixed tick, inputs arrive at the tick boundary and the engine turns them, with the previous state, into the next state and a frame.
 
-- **Appraisal. Planned.** The manifest maps each lifecycle event type to its effect: how strong it is, how long it lasts, and how repeats add up. Each repeat counts for less. A threshold turns accumulated effect into a named moment, then cools down before it can fire again. Appraisal reads only observed events, so success and failure come from what happened, such as an exit code or a test result.
-- **Affect. Planned.** The creature's emotional state, such as pleasantness and energy, kept thin, on three clocks:
-  - _Reaction:_ seconds. Appraisal and intents push it, and it fades fast.
-  - _Mood:_ one session. It builds from reactions and decays slowly toward the baseline.
-  - _Character:_ fixed. The manifest's parameters, such as the baseline and how strongly the creature expresses. It never changes at run time.
+- **Appraisal. Exists.** The creature's appraisal maps each lifecycle event type to an impulse on the affect. An event type with no entry does nothing. A repeat of the same type within its recovery time counts for less. An event with an id may hold its impulse until the end event with the same id arrives, up to a cap. An end event with no matching start does nothing. Appraisal reads only observed events, so success and failure come from what happened, such as an exit code or a test result. **Planned:** a threshold turns accumulated effect into a named moment, then cools down before it can fire again.
+- **Affect. Exists.** The creature's emotional state, pleasantness and energy, kept thin, on three clocks:
+  - _Reaction:_ seconds. Each impulse holds, then eases to zero. Appraisal pushes it, and intents will.
+  - _Mood:_ one session. It follows the reaction at a capped rate, so with no events it drifts back to the baseline. `session.start` clears the reaction and the mood.
+  - _Character:_ fixed. The creature's baseline and its expressiveness, which scales every impulse. It never changes at run time.
 
-  Affect moves at a capped rate and decays toward the baseline. Behaviors and selection read it, and a minimal part of it goes into the frame.
+  The frame's affect is the baseline plus the mood plus the reaction, and it moves at a capped rate per frame, so it never jumps. **Planned:** behaviors and selection read it.
+
+- **Lived time. Exists.** The engine's time for anything that ages, in ticks. Unlike a frame's tick, it counts the ticks the runtime skipped, so a skipped gap ages every clock and hold in one step. Later timers, such as cooldowns and fact expiry, use it.
 
 - **Memory. Planned.** Facts with an expiry, such as "greeted the user" or "just reacted to this error", kept in the engine state. Selection reads them. A fact past its expiry is gone.
 - **Selection. Planned.** Pools of authored reactions. The state filters a pool and weights what is left. Chance, cooldowns, shuffle bags and habituation pick one. Silence is the default outcome: most moments pick nothing. Selection is made of official behaviors, so it runs inside the step and draws from the seed.
@@ -98,7 +100,10 @@ At every fixed tick, inputs arrive at the tick boundary and the engine turns the
 
 ## Lifecycle port
 
-**Planned.** A standard set of typed events, drawn from what agent frameworks expose: turns, model output, tool calls and their results, approvals and interrupts. A bridge translates one agent stack into these events. A plain text stream alone is enough to bring a creature to life.
+A standard set of typed events, drawn from what agent frameworks expose: turns, model output, tool calls and their results, approvals and interrupts. A bridge translates one agent stack into these events. A plain text stream alone is enough to bring a creature to life.
+
+- **Exists:** a provisional list of lifecycle events in core, covering sessions, turns, tools and approvals. Tool and approval events carry an id and nothing else. `runtime.send` queues an event for the next tick. The final list comes in slice 8.
+- **Planned:** the port in the agent kit, text-stream events and the bridges.
 
 Success and failure come from observed events, such as exit codes and test results, never from the agent's words.
 
@@ -111,7 +116,7 @@ Success and failure come from observed events, such as exit codes and test resul
 
 ## Time
 
-The engine owns time. **Exists:** the host adapter provides one monotonic clock, and the runtime turns it into whole engine ticks and skips a long gap instead of simulating it. **Planned:** synced events are planned a constant planning horizon ahead, which never depends on the attached renderers. Each renderer converts presentation time to its own clock and subtracts its own latency, aiming late when unsure. Reactions such as a startle are published at once, unplanned. Planned events are cancelled when the user interrupts or the agent's answer stops.
+The engine owns time. **Exists:** the host adapter provides one monotonic clock, and the runtime turns it into whole engine ticks and skips a long gap instead of simulating it. It tells the engine how many ticks it skipped, so [lived time](#the-engine-step) still counts them. **Planned:** synced events are planned a constant planning horizon ahead, which never depends on the attached renderers. Each renderer converts presentation time to its own clock and subtracts its own latency, aiming late when unsure. Reactions such as a startle are published at once, unplanned. Planned events are cancelled when the user interrupts or the agent's answer stops.
 
 Sound is not the master clock: that would let one renderer steer the engine.
 
@@ -125,11 +130,11 @@ Breaking one of these is a design change, not an implementation detail.
 4. **Renderers are read-only and independent.** They never change engine state or coordinate with each other, and each handles its own latency.
 5. **Agents send intents, never channel values.**
 6. **Behavior order never matters.**
-7. **Long gaps are not simulated.** Affect decays toward baseline, and a returning creature plays a wake-up reaction. **Planned:** affect and the wake-up reaction.
+7. **Long gaps are not simulated.** Affect decays toward baseline, and a returning creature plays a wake-up reaction. **Exists:** the affect ages over a skipped gap in one step. **Planned:** the wake-up reaction.
 8. **One writer per output medium per host,** such as a terminal's text stream.
 9. **Failures stay local.** A failing renderer is detached. Everything else keeps running.
 
-**Aliveness invariants:** breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent. **Exists:** `tests/aliveness` checks breathing and blinking. A blink paused by a claim counts as within bounds.
+**Aliveness invariants:** breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent. **Exists:** `tests/aliveness` checks breathing, blinking, and that affect never jumps across every replay fixture. A blink paused by a claim counts as within bounds.
 
 **Fixed for every part, official or not:** the contract's structure, intents instead of channel values, determinism, and the aliveness rules of included behaviors. Bounds can be tuned, not switched off.
 
@@ -151,7 +156,7 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Activity          | A behavior that comes and goes on its own timing, such as a sigh                                                                                         |
 | Affect            | The creature's emotional state, such as pleasantness and energy, on three clocks: reaction, mood and the fixed character. A minimal part is in the frame |
-| Appraisal         | Turning a lifecycle event into an effect on the affect, as the manifest maps it                                                                          |
+| Appraisal         | Turning a lifecycle event into an effect on the affect, as the creature maps it                                                                          |
 | Attention         | Where the creature looks. Its own motion layer                                                                                                           |
 | Babble            | Non-verbal speech: short sounds that punctuate moments, such as the start of an answer                                                                   |
 | Blend mode        | How the mixer combines proposals for one channel: add or min so far                                                                                      |
@@ -159,7 +164,7 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 | Builder           | Coding agent that writes creatures and their parts                                                                                                       |
 | Capability        | A channel or event a renderer declares it can show                                                                                                       |
 | Channel           | One normalized output with metadata: in the shared `affect.*`, in a body profile or under a creature's `body.*`                                          |
-| Character         | The creature's fixed parameters in its manifest, such as its baseline and how strongly it expresses                                                      |
+| Character         | The creature's fixed parameters, such as its baseline and how strongly it expresses                                                                      |
 | Claim             | A behavior taking over some of its channels for a while, freezing their other writers                                                                    |
 | Clip              | An authored motion, data only, that a manifest declares                                                                                                  |
 | Event             | Something at a precise moment, such as a syllable. Ordered, never dropped, cancellable while planned                                                     |
@@ -168,6 +173,7 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 | Interpolation     | How a renderer draws a channel between two consecutive frames: linear so far                                                                             |
 | Intent            | What the mind wants expressed, with `feel`, `look` or `do`, such as "feel curious, clearly"                                                              |
 | Lifecycle port    | The standard set of typed events through which any agent stack reports its work                                                                          |
+| Lived time        | The engine's time for anything that ages. Unlike a frame's tick, it counts skipped ticks                                                                 |
 | Mind              | Agent driving a creature at run time                                                                                                                     |
 | Playhead          | The point in engine time a renderer draws, between two consecutive frames. It trails the newest frame                                                    |
 | Planning horizon  | The constant time by which synced events are planned ahead                                                                                               |
@@ -180,11 +186,11 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 
 Nobody has decided these. Don't pick one in passing. Settle it in code with a maintainer's sign-off, then delete the line.
 
-- **Numbers.** The tick rate, the planning horizon, the affect's rate cap and decay on each clock, the blink bounds, the bounds on how often selection stays silent, and how long a fact lasts by default.
+- **Numbers.** The tick rate, the planning horizon, the blink bounds, the bounds on how often selection stays silent, and how long a fact lasts by default.
 - **Randomness.** The seeded generator's algorithm, and how behaviors draw from it.
-- **Contract shape.** The full list of blend modes, channel metadata beyond range, interpolation and blend mode, the shared `affect.*` channel names, which profiles follow the face, and how the contract version is written and compared.
-- **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. The shape of appraisal tables, reaction pools and clips.
-- **Affect.** What a session is, so the mood clock knows when to start over. Whether affect from an ongoing cause holds until the cause ends or decays on a fixed curve.
+- **Contract shape.** The full list of blend modes, channel metadata beyond range, interpolation and blend mode, which profiles follow the face, and how the contract version is written and compared.
+- **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. The shape of reaction pools and clips.
+- **Moments.** For slice 5: the thresholds that turn accumulated affect into named moments, and how long each cools down.
 - **Intents.** The inline tag syntax, how the contract prompt is phrased, the emotion vocabulary and how each emotion maps onto the affect, what each level means for a given character, the targets `look` accepts, how a `feel` colors a reaction, and how a dropped intent is reported in development.
 - **Lifecycle port.** The list of events and their payloads, which observed events count as success or failure, and whether subagents drive the same creature.
 - **Presence.** How the engine learns that the user is present, and from which input.

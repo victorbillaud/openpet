@@ -169,7 +169,7 @@ What a display can stand for, from most to least checkable. _interpretation_, ea
 
 ## 2. In openpet
 
-- **Where.** The agent kit lives in `packages/agent-kit`, bridges in `packages/bridge-*`, and the builder skill in `packages/core/skills/openpet`. Nothing is implemented yet.
+- **Where.** The agent kit lives in `packages/agent-kit`, bridges in `packages/bridge-*`, and the builder skill in `packages/core/skills/openpet`. The kit and the bridges are empty. Core has a provisional list of lifecycle events, covering sessions, turns, tools and approvals, and `runtime.send` queues one for the next tick. A creature's appraisal maps each event type to an impulse on the affect, and an approval can hold its impulse until it is resolved, up to a cap. `scripts/reduce-session.mjs` reduces a Claude Code transcript to a replay fixture of these events.
 - **Two speeds.** The mind writes intents now and then. Behaviors keep it alive every tick. Aliveness never depends on the agent.
 - **Three channels from the mind:**
   - **Body language, for free.** A standard set of typed lifecycle events, drawn from what agent stacks expose. The creature reacts to them with no prompt or tokens. Success and failure come from observed events, such as exit codes and test results, never from the agent's words. A plain text stream is the baseline with no integration.
@@ -179,7 +179,7 @@ What a display can stand for, from most to least checkable. _interpretation_, ea
 - **Timing.** Babble punctuates moments, such as the start of an answer or "done!", stays short and stops when the text stops. Planned events are cancelled when the user interrupts or the answer stops.
 - **The mind test** passes when intents come at a reasonable frequency, nearly all are valid, reactions land at the right place in the text, and no tag leaks into the displayed text.
 - **Bridges** translate one agent stack into lifecycle events and contain no creature logic. V1 ships one, for AG-UI.
-- **Not settled:** the tag syntax, the prompt's wording, the emotion vocabulary, the targets `look` accepts, and the list and payloads of lifecycle events. The mapping from AG-UI events to lifecycle events is part of the bridge, which doesn't exist yet. See [Not settled yet](../../../contributing/architecture.md#not-settled-yet). Point out the trade-offs, but don't pick.
+- **Not settled:** the tag syntax, the prompt's wording, the emotion vocabulary, the targets `look` accepts, and the final list and payloads of lifecycle events, due in slice 8. The mapping from AG-UI events to lifecycle events is part of the bridge, which doesn't exist yet. See [Not settled yet](../../../contributing/architecture.md#not-settled-yet). Point out the trade-offs, but don't pick.
 
 ## 3. Review checklist
 

@@ -17,6 +17,7 @@ The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/
 | [Budgets](#budgets)                                                       | `size-budget.json`          | `pnpm size`                             |
 | [Budgets](#budgets)                                                       | `tests/budget/`             | `pnpm vitest run --project budget`      |
 | [Mutation checks](#mutation-checks)                                       | `scripts/mutate.mjs`        | `pnpm mutate`                           |
+| [Replay plots](#replays)                                                  | `tests/replay/`             | `pnpm replay`                           |
 
 Check the exit code, not the output: `echo $?` after the command.
 
@@ -31,13 +32,13 @@ pnpm vitest run -t "min keeps the smallest proposal"
 
 ## Determinism and timeline snapshots
 
-`tests/determinism/`. Same seed and inputs, same timeline. A test records the creature from a seed and compares the resulting timeline (every frame) with a stored snapshot. Running it twice must give identical timelines, and so must every host: the web host, at jittered display frames, gives the recorder's timeline. **Planned:** replaying an input log, and events in the timeline. Purity can't be proven, so this is where it is checked.
+`tests/determinism/`. Same seed and inputs, same timeline. A test records the creature from a seed and compares the resulting timeline (every frame) with a stored snapshot. Running it twice must give identical timelines, and so must every host: the web host, at jittered display frames, gives the recorder's timeline. Every [replay fixture](#replays) runs twice through the demo creature at seed 7. Its snapshot holds the sha256 of the full timeline, then the affect once a second. **Planned:** events in the timeline. Purity can't be proven, so this is where it is checked.
 
 A snapshot changes only when behavior changes on purpose. Update it with `pnpm vitest run --project determinism -u`, and say why in the pull request.
 
 ## Aliveness
 
-`tests/aliveness/`. Breathing never holds still and is never overridden, and blinking never stops and stays within bounds. **Planned:** affect never jumps, and the creature never freezes while the agent is silent or the answer is streaming.
+`tests/aliveness/`. Breathing never holds still and is never overridden, and blinking never stops and stays within bounds. Affect never jumps: across every replay fixture, no frame moves an `affect.*` channel by more than the rate cap, and it stays within its range. **Planned:** the creature never freezes while the agent is silent or the answer is streaming.
 
 ## Fidelity
 
@@ -55,11 +56,23 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 `pnpm size` bundles each package's entry with esbuild, minified, and compares its gzip size with [size-budget.json](../size-budget.json). Any growth fails. When a change grows a package on purpose, run `pnpm size --update` and commit the new budget with it, so the growth shows in review.
 
-`tests/budget/` runs the demo creature for 10 minutes at seed 7 and counts, in each tick, the behavior steps plus the proposals the engine reads. It catches a behavior stepped twice or proposals read again, not the mixer's own arithmetic. The most work in one tick may not grow past [tick-budget.json](budget/tick-budget.json). When a change grows it on purpose, raise the baseline in the same commit. The test also prints the mean time per tick, for information only.
+`tests/budget/` runs the demo creature for 10 minutes at seed 7 through the error-streak replay fixture, and reads the `work` each step reports: every loop iteration inside the step. It catches a behavior stepped twice, proposals read again and a mixer or affect loop that grows faster than its input. The most work in one tick may not grow past [tick-budget.json](budget/tick-budget.json). When a change grows it on purpose, raise the baseline in the same commit. The test also prints the mean time per tick, for information only.
 
 ## Mutation checks
 
-`pnpm mutate` breaks the mixer, the engine's body profile checks, the canvas renderer and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. It restores the source after each run and exits 1 if a mutation survives. It is slow, so CI doesn't run it. Run it after changing any of them or their tests.
+`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect and appraisal, the runtime's events and skipped ticks, the demo creature's replay, the purity lint, the canvas renderer and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. It restores the source after each run and exits 1 if a mutation survives. It is slow, so CI doesn't run it. Run it after changing any of them or their tests.
+
+## Replays
+
+`tests/replay/sessions/` holds replay fixtures: lifecycle event types, times and ids, with no text. Some are written by hand, such as an error streak, an approval wait and a hidden tab. Others are reduced from real Claude Code sessions with the reducer, which writes the fixture to stdout and a summary to stderr:
+
+```bash
+node scripts/reduce-session.mjs <transcript.jsonl> > tests/replay/sessions/<name>.json
+```
+
+`tests/replay/replay.ts` drives a fixture through the runtime on a virtual host clock and stops advancing inside a hidden range. The determinism, aliveness and budget tests use it. The fixture format is provisional, like the input log.
+
+`pnpm replay` plots every fixture: `affect.pleasantness` and `affect.energy` over engine ticks, with the events underneath. `pnpm replay error-streak` plots one. The SVGs go to `plots/`, which git ignores, and the command prints their paths.
 
 ## Planned conformance checks
 
