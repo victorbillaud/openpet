@@ -465,6 +465,50 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "a turn.ended releases no hold",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "!hold.until.includes(event.type)",
+        '!hold.until.includes(event.type) || event.type === "turn.ended"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a hold ignores its entry's cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "(entry.holdCapMs ?? affectDefaults.holdCapMs)",
+        "affectDefaults.holdCapMs",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a hold with no cap of its own lasts 1 s",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "(entry.holdCapMs ?? affectDefaults.holdCapMs)",
+        "(entry.holdCapMs ?? affectDefaults.holdMs)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts any hold cap",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "!(holdCapMs >= 0 && Number.isFinite(holdCapMs))",
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "a hold lasts up to 4 min",
     edits: [
       [
@@ -714,8 +758,30 @@ const mutations = [
     edits: [
       [
         "scripts/reduce-session.mjs",
-        'if (turnOpen) events.push([at, "turn.ended"])',
-        'events.push([at, "turn.ended"])',
+        'if (openTurn) events.push([at, "turn.ended", openTurn])\n      openTurn = undefined',
+        'events.push([at, "turn.ended", openTurn])\n      openTurn = undefined',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a prompt during an open turn doesn't end it",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'if (openTurn) events.push([at, "turn.ended", openTurn])\n      openTurn = `turn${++turns}`',
+        "openTurn = `turn${++turns}`",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "every turn gets the same id",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "openTurn = `turn${++turns}`",
+        'openTurn = "turn1"',
       ],
     ],
     projects: ["scripts"],
