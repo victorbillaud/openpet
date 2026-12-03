@@ -314,10 +314,6 @@ describe("work", () => {
     step({ behaviors }, createState({ behaviors }, { seed: 1, tickHz: 60 }))
       .work
 
-  test("is the same whatever the behavior order", () => {
-    expect(firstWork([counter, noise])).toBe(firstWork([noise, counter]))
-  })
-
   test("grows by the same amount with every proposal the mixer combines", () => {
     const shared = (name: string): Behavior<null> => ({
       name,

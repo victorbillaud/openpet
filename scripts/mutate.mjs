@@ -14,8 +14,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "values.reduce(blends[meta.blend].combine)",
-        "values.at(-1)!",
+        "          return combine(a, b)",
+        "          return b",
       ],
     ],
     projects: ["unit", "aliveness"],
@@ -369,6 +369,385 @@ const mutations = [
       ],
     ],
     projects: ["determinism"],
+  },
+  {
+    name: "the reaction holds half as long",
+    edits: [["packages/core/src/affect.ts", "holdMs: 1000,", "holdMs: 500,"]],
+    projects: ["unit"],
+  },
+  {
+    name: "the reaction reaches zero at 20 s",
+    edits: [
+      ["packages/core/src/affect.ts", "zeroAtMs: 15_000,", "zeroAtMs: 20_000,"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the mood moves twice as fast",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "moodPerMinute: 0.2,",
+        "moodPerMinute: 0.4,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the mood decays slower than it rises",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "return mood[d] + clamp(clamp(reaction[d], 1) - mood[d], moodStep)",
+        "return mood[d] + Math.max(-moodStep / 4, Math.min(moodStep, clamp(reaction[d], 1) - mood[d]))",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a repeat counts in full however soon it comes",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const scale = last === undefined ? 1 : Math.min(1, (now - last) / recovery)",
+        "const scale = 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an appraisal's own recovery time is ignored",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "entry.recoveryMs ?? affectDefaults.recoveryMs,",
+        "affectDefaults.recoveryMs,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "expressiveness doesn't scale impulses",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const strength = scale * character.expressiveness",
+        "const strength = scale",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the reaction keeps only the newest impulse",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "reaction.pleasantness += impulse.pleasantness * left",
+        "reaction.pleasantness = impulse.pleasantness * left",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an end event never releases its hold",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "fallsFrom: Math.min(impulse.fallsFrom, now),",
+        "fallsFrom: impulse.fallsFrom,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an end event releases holds of any id",
+    edits: [["packages/core/src/affect.ts", "hold.id !== event.id || ", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "a hold lasts up to 4 min",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "holdCapMs: 120_000,",
+        "holdCapMs: 240_000,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "session.start keeps the reaction and the mood",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "      mood = neutral\n      impulses = []\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a skipped gap ages nothing",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const now = affect.lived + input.skippedTicks",
+        "const now = affect.lived",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a skipped gap is simulated tick by tick",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const now = affect.lived + input.skippedTicks",
+        "let now = affect.lived\n  for (let i = 0; i < input.skippedTicks; i++) {\n    work.count++\n    now++\n  }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the mood moves one tick's worth over a skipped gap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "(affectDefaults.moodPerMinute * (1 + input.skippedTicks))",
+        "affectDefaults.moodPerMinute",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the rate cap widens over a skipped gap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const shownStep = affectDefaults.shownPerSecond / tickHz",
+        "const shownStep = (affectDefaults.shownPerSecond * (1 + input.skippedTicks)) / tickHz",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an event with no appraisal entry gets a default impulse",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const entry: HeldAppraise | undefined = appraisal[event.type]",
+        "const entry: HeldAppraise | undefined = appraisal[event.type] ?? { energy: 0.1 }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the affect moves at twice the rate cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "shownPerSecond: 1,",
+        "shownPerSecond: 2,",
+      ],
+    ],
+    projects: ["unit", "aliveness"],
+  },
+  {
+    name: "the shown affect isn't clamped to ±1",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "        1\n      )\n      return affect.shown[d]",
+        "        Infinity\n      )\n      return affect.shown[d]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the shown affect starts at neutral, not at the baseline",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "shown: both((d) => clamp(character.baseline[d], 1)),",
+        "shown: neutral,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the affect keeps its repeat memory in a module object shared across runs",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })",
+        "const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })\nconst sharedSeen: Partial<Record<EventType, number>> = {}",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "    impulses: [],\n    lastSeen: {},",
+        "    impulses: [],\n    lastSeen: sharedSeen,",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "      lastSeen = {}\n",
+        "      lastSeen = sharedSeen\n",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "lastSeen = { ...lastSeen, [event.type]: now }",
+        "lastSeen = Object.assign(lastSeen, { [event.type]: now })",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "the affect drifts with a counter shared across runs",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })",
+        "const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })\nconst drift = { ticks: 0 }",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "return affect.shown[d] + clamp(target - affect.shown[d], shownStep)",
+        "return affect.shown[d] + clamp(target - affect.shown[d], shownStep) + drift.ticks++ * 1e-15",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "a behavior may declare an affect.* channel",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'if (channel.startsWith("affect.")) {',
+        'if (channel.startsWith("affect.") && channel.length < 0) {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a frame leaves out affect.energy",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '    ["affect.energy", affect.shown.energy],\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the character's baseline isn't checked",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (outside(baseline.pleasantness) || outside(baseline.energy)) {",
+        "if (outside(baseline.pleasantness) && !outside(baseline.pleasantness)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the character's expressiveness isn't checked",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!(expressiveness >= 0 && Number.isFinite(expressiveness))) {",
+        "if (Number.isNaN(expressiveness)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the mixer counts every proposal again for each one it combines",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "          work.count++\n          return combine(a, b)",
+        "          work.count += values.length\n          return combine(a, b)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send drops the event",
+    edits: [
+      ["packages/core/src/runtime.ts", "      pending.push(event)\n", ""],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the runtime sends each event again at every tick",
+    edits: [["packages/core/src/runtime.ts", "        pending = []\n", ""]],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the runtime never passes the skipped ticks",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "{ events: pending, skippedTicks }",
+        "{ events: pending, skippedTicks: 0 }",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the demo creature's success counts a little more",
+    edits: [
+      [
+        "demos/creature.ts",
+        '"tool.succeeded": { pleasantness: 0.05 },',
+        '"tool.succeeded": { pleasantness: 0.06 },',
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "the lint bans Math.random in place of every approximated function",
+    edits: [
+      [
+        "eslint.config.mjs",
+        "        property,\n",
+        '        property: "random",\n',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "the lint lets ** and **= through",
+    edits: [
+      [
+        "eslint.config.mjs",
+        "\"BinaryExpression[operator='**'], AssignmentExpression[operator='**=']\"",
+        "\"BinaryExpression[operator='***']\"",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "the lint bans Math.sqrt too",
+    edits: [
+      [
+        "eslint.config.mjs",
+        '        "hypot",\n',
+        '        "hypot",\n        "sqrt",\n',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "the lint's message doesn't point to the floating point notes",
+    edits: [
+      [
+        "eslint.config.mjs",
+        " See .agents/experts/engine-determinism/knowledge.md (Floating point).",
+        "",
+      ],
+    ],
+    projects: ["scripts"],
   },
 ]
 

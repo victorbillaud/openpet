@@ -332,7 +332,17 @@ describe("a skipped gap", () => {
   })
 
   test("moves the mood toward the aged reaction by its rate over the whole gap", () => {
-    const after = skip(at(600)).state.affect
+    let built = start
+    for (let i = 0; i < at(30); i++) built = step(creature, built).state
+    const mood = built.affect.mood.energy
+    const skipFromBuilt = (skippedTicks: number) =>
+      step(creature, built, { events: [], skippedTicks }).state.affect
+
+    expect(skipFromBuilt(at(15)).mood.energy).toBeCloseTo(
+      mood + (0.2 * (at(15) + 1)) / (60 * tickHz),
+      12
+    )
+    const after = skipFromBuilt(at(600))
     expect(after.impulses).toEqual([])
     expect(after.mood).toEqual({ pleasantness: 0, energy: 0 })
   })
