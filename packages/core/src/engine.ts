@@ -5,6 +5,15 @@ import {
   type ChannelMeta,
   type Frame,
 } from "@openpet/contract"
+import {
+  initialAffect,
+  neutralCharacter,
+  stepAffect,
+  type AffectState,
+  type Appraisal,
+  type Character,
+} from "./affect.ts"
+import type { LifecycleEvent } from "./events.ts"
 import { streamSeed } from "./random.ts"
 
 /**
@@ -40,9 +49,14 @@ export interface Behavior<State = unknown> {
   }
 }
 
-/** @experimental Temporary until the creature manifest exists. */
+/**
+ * @experimental Temporary until the creature manifest exists. With no
+ * character the creature is neutral, and with no appraisal no event moves it.
+ */
 export interface Creature {
   readonly behaviors: readonly Behavior[]
+  readonly character?: Character
+  readonly appraisal?: Appraisal
 }
 
 /** @experimental */
@@ -53,14 +67,20 @@ export interface EngineState {
   readonly behaviors: Readonly<Record<string, unknown>>
   /** Ticks left on each claim, keyed by the name of the behavior holding it. */
   readonly claims: Readonly<Record<string, number>>
+  readonly affect: AffectState
 }
 
-/** @experimental Provisional: the tick rate isn't settled. */
-export const defaultTickHz = 60
+/** @experimental What reaches the engine at one tick boundary. */
+export interface StepInput {
+  readonly events: readonly LifecycleEvent[]
+  /** Ticks the runtime skipped just before this one. They are never simulated. */
+  readonly skippedTicks: number
+}
 
-/** @experimental Whole ticks in a duration, at least one. */
-export function msToTicks(ms: number, tickHz: number): number {
-  return Math.max(1, Math.round((ms * tickHz) / 1000))
+const noInput: StepInput = Object.freeze({ events: [], skippedTicks: 0 })
+
+interface Work {
+  count: number
 }
 
 const blends: Readonly<
@@ -78,12 +98,21 @@ const blends: Readonly<
 
 const restOf = (meta: ChannelMeta) => blends[meta.blend].rest(meta)
 
-/** Float addition isn't associative, so proposals always combine in name order. */
-function inNameOrder(behaviors: readonly Behavior[]): Behavior[] {
+const characterOf = (creature: Creature) =>
+  creature.character ?? neutralCharacter
+
+/**
+ * Float addition isn't associative, so proposals always combine in name order.
+ * A sort counts one unit of work per element: engines call the comparator a
+ * different number of times.
+ */
+function inNameOrder(behaviors: readonly Behavior[], work: Work): Behavior[] {
   const sorted = [...behaviors].sort((a, b) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : 0
   )
+  work.count += sorted.length
   sorted.forEach(({ name }, i) => {
+    work.count++
     if (i > 0 && sorted[i - 1]!.name === name) {
       throw new Error(`Two behaviors are named ${name}.`)
     }
@@ -107,11 +136,21 @@ const sameMeta = (a: ChannelMeta, b: ChannelMeta) =>
   a.range[0] === b.range[0] &&
   a.range[1] === b.range[1]
 
-function channelsOf(behaviors: readonly Behavior[]): Map<string, ChannelMeta> {
+function channelsOf(
+  behaviors: readonly Behavior[],
+  work: Work
+): Map<string, ChannelMeta> {
   const metas = new Map<string, ChannelMeta>()
   const writers = new Map<string, string>()
   for (const { name, channels } of behaviors) {
+    work.count++
     for (const [channel, meta] of Object.entries(channels)) {
+      work.count++
+      if (channel.startsWith("affect.")) {
+        throw new Error(
+          `${name} declares ${channel}, but only the engine writes affect.`
+        )
+      }
       const standard = profileOf.get(channel)
       if (standard && !sameMeta(standard.meta, meta)) {
         throw new Error(
@@ -146,8 +185,32 @@ export function createState(
       `The seed must be a 32-bit integer, not ${options.seed}.`
     )
   }
-  const behaviors = inNameOrder(creature.behaviors)
-  channelsOf(behaviors)
+  const { baseline, expressiveness } = characterOf(creature)
+  const outside = (value: number) => !(Math.abs(value) <= 1)
+  if (outside(baseline.pleasantness) || outside(baseline.energy)) {
+    throw new RangeError("The character's baseline must lie within -1 and 1.")
+  }
+  if (!(expressiveness >= 0 && Number.isFinite(expressiveness))) {
+    throw new RangeError(
+      `The character's expressiveness must be a finite number from 0, not ${expressiveness}.`
+    )
+  }
+  for (const [type, entry] of Object.entries(creature.appraisal ?? {})) {
+    const { pleasantness = 0, energy = 0, recoveryMs = 0 } = entry
+    if (!Number.isFinite(pleasantness) || !Number.isFinite(energy)) {
+      throw new RangeError(
+        `The appraisal of ${type} must move the affect by finite amounts.`
+      )
+    }
+    if (!(recoveryMs >= 0 && Number.isFinite(recoveryMs))) {
+      throw new RangeError(
+        `The appraisal of ${type} must recover in a finite time from 0, not ${recoveryMs}.`
+      )
+    }
+  }
+  const work = { count: 0 }
+  const behaviors = inNameOrder(creature.behaviors, work)
+  channelsOf(behaviors, work)
   const keepers = new Map<string, string>()
   for (const { name, channels, base } of behaviors) {
     if (base) for (const channel in channels) keepers.set(channel, name)
@@ -175,6 +238,7 @@ export function createState(
       ])
     ),
     claims: {},
+    affect: initialAffect(characterOf(creature)),
   }
 }
 
@@ -182,18 +246,31 @@ export function createState(
  * @experimental One pure, synchronous tick. A behavior that writes a channel
  * another behavior holds isn't stepped and keeps its state. A held channel
  * takes its holder's value. Claim requests are granted in name order. The
- * frame lists channels in name order and is frozen.
+ * frame lists channels in name order and is frozen. `work` counts the loop
+ * iterations the step ran, for the tick budget.
  */
 export function step(
   creature: Creature,
-  state: EngineState
-): { state: EngineState; frame: Frame } {
-  const behaviors = inNameOrder(creature.behaviors)
-  const metas = channelsOf(behaviors)
+  state: EngineState,
+  input: StepInput = noInput
+): { state: EngineState; frame: Frame; work: number } {
+  const { skippedTicks } = input
+  if (!(Number.isSafeInteger(skippedTicks) && skippedTicks >= 0)) {
+    throw new RangeError(
+      `Skipped ticks must be a whole number from 0, not ${skippedTicks}.`
+    )
+  }
+  const work = { count: 0 }
+  const behaviors = inNameOrder(creature.behaviors, work)
+  const metas = channelsOf(behaviors, work)
   const holders = new Map<string, string>()
   for (const { name, claims = [] } of behaviors) {
+    work.count++
     if (Object.hasOwn(state.claims, name)) {
-      for (const channel of claims) holders.set(channel, name)
+      for (const channel of claims) {
+        work.count++
+        holders.set(channel, name)
+      }
     }
   }
 
@@ -201,26 +278,33 @@ export function step(
   const resting = new Set<string>()
   const requests: [Behavior, number][] = []
   const states = behaviors.map((behavior) => {
+    work.count++
     const { name } = behavior
     if (!Object.hasOwn(state.behaviors, name)) {
       throw new Error(`The state has no entry for ${name}.`)
     }
     const holding = Object.hasOwn(state.claims, name)
     const writes = Object.keys(behavior.channels)
-    if (!holding && writes.some((channel) => holders.has(channel))) {
-      return [name, state.behaviors[name]] as const
-    }
+    const frozen =
+      !holding &&
+      writes.some((channel) => {
+        work.count++
+        return holders.has(channel)
+      })
+    if (frozen) return [name, state.behaviors[name]] as const
     const next = behavior.step(state.behaviors[name], {
       tickHz: state.tickHz,
       holding,
     })
     for (const channel of Object.keys(next.values)) {
+      work.count++
       if (!Object.hasOwn(behavior.channels, channel)) {
         throw new Error(`${name} wrote ${channel}, which it doesn't declare.`)
       }
     }
     let atRest = true
     for (const channel of writes) {
+      work.count++
       const value = next.values[channel]
       if (!Number.isFinite(value)) {
         throw new Error(`${name} wrote ${value} to ${channel}.`)
@@ -250,37 +334,74 @@ export function step(
     return [name, next.state] as const
   })
 
-  const channels: Record<string, number> = {}
-  for (const channel of [...metas.keys()].sort()) {
-    const meta = metas.get(channel)!
+  const affect = stepAffect(
+    state.affect,
+    characterOf(creature),
+    creature.appraisal ?? {},
+    input,
+    state.tickHz,
+    work
+  )
+  const mixed = new Map([
+    ["affect.energy", affect.shown.energy],
+    ["affect.pleasantness", affect.shown.pleasantness],
+  ])
+  for (const [channel, meta] of metas) {
+    work.count++
+    const { combine } = blends[meta.blend]
     const values = proposals.get(channel)
     const value = values
-      ? values.reduce(blends[meta.blend].combine)
+      ? values.reduce((a, b) => {
+          work.count++
+          return combine(a, b)
+        })
       : restOf(meta)
-    channels[channel] = Math.min(meta.range[1], Math.max(meta.range[0], value))
+    mixed.set(channel, Math.min(meta.range[1], Math.max(meta.range[0], value)))
+  }
+  const channels: Record<string, number> = {}
+  work.count += mixed.size
+  for (const channel of [...mixed.keys()].sort()) {
+    work.count++
+    channels[channel] = mixed.get(channel)!
   }
 
   const claims: [string, number][] = []
   const taken = new Set<string>()
   for (const { name, claims: group = [] } of behaviors) {
+    work.count++
     const left = Object.hasOwn(state.claims, name)
       ? state.claims[name]
       : undefined
     if (left === undefined || left <= 1) continue
     claims.push([name, left - 1])
-    for (const channel of group) taken.add(channel)
+    for (const channel of group) {
+      work.count++
+      taken.add(channel)
+    }
   }
   for (const [{ name, claims: group = [] }, ticks] of requests) {
+    work.count++
     const free =
-      group.every((channel) => !taken.has(channel)) &&
-      behaviors.every(
-        (writer) =>
+      group.every((channel) => {
+        work.count++
+        return !taken.has(channel)
+      }) &&
+      behaviors.every((writer) => {
+        work.count++
+        return (
           resting.has(writer.name) ||
-          !group.some((channel) => Object.hasOwn(writer.channels, channel))
-      )
+          !group.some((channel) => {
+            work.count++
+            return Object.hasOwn(writer.channels, channel)
+          })
+        )
+      })
     if (!free) continue
     claims.push([name, ticks])
-    for (const channel of group) taken.add(channel)
+    for (const channel of group) {
+      work.count++
+      taken.add(channel)
+    }
   }
 
   return {
@@ -289,10 +410,12 @@ export function step(
       tick: state.tick + 1,
       behaviors: Object.fromEntries(states),
       claims: Object.fromEntries(claims),
+      affect,
     },
     frame: Object.freeze({
       tick: state.tick,
       channels: Object.freeze(channels),
     }),
+    work: work.count,
   }
 }

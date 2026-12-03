@@ -4,7 +4,7 @@ How code is written in openpet. `pnpm lint`, `pnpm typecheck` and `pnpm check:de
 
 ## Purity
 
-Contract, core and behaviors run the same on every host and every thread. Same seed and inputs give the same timeline. Four rules make that possible. Each one names what enforces it.
+Contract, core and behaviors run the same on every host and every thread. Same seed and inputs give the same timeline. Five rules make that possible. Each one names what enforces it.
 
 | Rule                       | What it means                                                                                                                                          | Enforced by                                                                                                   |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -12,6 +12,7 @@ Contract, core and behaviors run the same on every host and every thread. Same s
 | **No I/O**                 | No network, files, console, DOM or Node built-ins.                                                                                                     | ESLint `no-restricted-globals`, `no-restricted-imports`. The packages' tsconfigs leave out DOM and Node types |
 | **No clock**               | No `Date`, `performance`, timers or animation frames. Engine time arrives as an argument from the runtime, which gets the clock from the host adapter. | ESLint `no-restricted-globals`, tsconfig                                                                      |
 | **Seeded randomness only** | No `Math.random`. The seed lives in the state, and a step returns the advanced seed with the new state.                                                | ESLint `no-restricted-properties` bans `Math.random`. The determinism tests check the seed is used            |
+| **Exactly rounded math**   | `+ - * /` and `Math.sqrt` only. Engines may round `Math.exp`, `Math.sin`, `**` and the like differently. Use polynomials for easing.                   | ESLint `no-restricted-properties`, `no-restricted-syntax`                                                     |
 
 **No outside references.** A step reads only its arguments. ESLint bans module-level `let` and `var`. A shared object mutated across steps can't be caught by lint, so the determinism tests catch it.
 

@@ -1,4 +1,4 @@
-import type { ChannelMeta } from "@openpet/contract"
+import type { ChannelMeta, Frame } from "@openpet/contract"
 import { describe, expect, test } from "vitest"
 import {
   createState,
@@ -97,6 +97,11 @@ function run(creature: Creature, ticks: number) {
 
 const channel = (creature: Creature, name: string, ticks: number) =>
   run(creature, ticks).frames.map((frame) => frame.channels[name])
+
+const bodyOf = (frame: Frame) =>
+  Object.fromEntries(
+    Object.entries(frame.channels).filter(([name]) => name.startsWith("body."))
+  )
 
 describe("blend modes", () => {
   test("add sums the proposals", () => {
@@ -282,7 +287,7 @@ describe("claims", () => {
     )
     const holder = claimant("holder", { ticks: 2, value: 0.1 })
     const { frames } = run({ behaviors: [writer, holder] }, 6)
-    expect(frames.map((frame) => frame.channels)).toEqual([
+    expect(frames.map(bodyOf)).toEqual([
       { "body.lid": 1, "body.x": 3 },
       { "body.lid": 1, "body.x": 3 },
       { "body.lid": 1, "body.x": 0 },
@@ -341,7 +346,7 @@ describe("claims", () => {
       { claims: ["body.x"] }
     )
     const { frames } = run({ behaviors: [a, b] }, 3)
-    expect(frames.map((frame) => frame.channels)).toEqual([
+    expect(frames.map(bodyOf)).toEqual([
       { "body.lid": 1, "body.x": 0 },
       { "body.lid": 0.2, "body.x": 0.5 },
       { "body.lid": 0.2, "body.x": 0.5 },

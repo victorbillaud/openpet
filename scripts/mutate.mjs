@@ -14,11 +14,22 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "values.reduce(blends[meta.blend].combine)",
-        "values.at(-1)!",
+        "          return combine(a, b)",
+        "          return b",
       ],
     ],
     projects: ["unit", "aliveness"],
+  },
+  {
+    name: "the mixer is quadratic per channel",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "for (const [channel, meta] of metas) {",
+        "for (const [channel, meta] of metas) for (const _ of metas.keys()) {",
+      ],
+    ],
+    projects: ["budget"],
   },
   {
     name: "a claim never releases",
@@ -359,6 +370,682 @@ const mutations = [
     ],
     projects: ["determinism"],
   },
+  {
+    name: "the reaction holds half as long",
+    edits: [["packages/core/src/affect.ts", "holdMs: 1000,", "holdMs: 500,"]],
+    projects: ["unit"],
+  },
+  {
+    name: "the reaction reaches zero at 20 s",
+    edits: [
+      ["packages/core/src/affect.ts", "zeroAtMs: 15_000,", "zeroAtMs: 20_000,"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the mood moves twice as fast",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "moodPerMinute: 0.2,",
+        "moodPerMinute: 0.4,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the mood decays slower than it rises",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "return mood[d] + clamp(clamp(reaction[d], 1) - mood[d], step)",
+        "return mood[d] + Math.max(-step / 4, Math.min(step, clamp(reaction[d], 1) - mood[d]))",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a repeat counts in full however soon it comes",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const scale = last === undefined ? 1 : Math.min(1, (now - last) / recovery)",
+        "const scale = 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an appraisal's own recovery time is ignored",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "entry.recoveryMs ?? affectDefaults.recoveryMs,",
+        "affectDefaults.recoveryMs,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "expressiveness doesn't scale impulses",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const strength = scale * character.expressiveness",
+        "const strength = scale",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the reaction keeps only the newest impulse",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "reaction.pleasantness += impulse.pleasantness * left",
+        "reaction.pleasantness = impulse.pleasantness * left",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an end event never releases its hold",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "fallsFrom: Math.min(impulse.fallsFrom, now),",
+        "fallsFrom: impulse.fallsFrom,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an end event releases holds of any id",
+    edits: [["packages/core/src/affect.ts", "hold.id !== event.id || ", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "a hold lasts up to 4 min",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "holdCapMs: 120_000,",
+        "holdCapMs: 240_000,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "session.start keeps the reaction and the mood",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "      mood = neutral\n      impulses = []\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a skipped gap ages nothing",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const now = affect.lived + input.skippedTicks",
+        "const now = affect.lived",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a skipped gap is simulated tick by tick",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const now = affect.lived + input.skippedTicks",
+        "let now = affect.lived\n  for (let i = 0; i < input.skippedTicks; i++) {\n    work.count++\n    now++\n  }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the mood moves one tick's worth over a skipped gap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "moodPerTick * input.skippedTicks,",
+        "0,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the rate cap widens over a skipped gap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const shownStep = affectDefaults.shownPerSecond / tickHz",
+        "const shownStep = (affectDefaults.shownPerSecond * (1 + input.skippedTicks)) / tickHz",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an event with no appraisal entry gets a default impulse",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "      : undefined\n    if (!entry) continue",
+        "      : { energy: 0.1 }\n    if (!entry) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the affect moves at twice the rate cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "shownPerSecond: 1,",
+        "shownPerSecond: 2,",
+      ],
+    ],
+    projects: ["unit", "aliveness"],
+  },
+  {
+    name: "the shown affect isn't clamped to ±1",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "        1\n      )\n      return affect.shown[d]",
+        "        Infinity\n      )\n      return affect.shown[d]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the shown affect starts at neutral, not at the baseline",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "shown: both((d) => clamp(character.baseline[d], 1)),",
+        "shown: neutral,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the affect keeps its repeat memory in a module object shared across runs",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })",
+        "const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })\nconst sharedSeen: Partial<Record<EventType, number>> = {}",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "    impulses: [],\n    lastSeen: {},",
+        "    impulses: [],\n    lastSeen: sharedSeen,",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "      lastSeen = {}\n",
+        "      lastSeen = sharedSeen\n",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "lastSeen = { ...lastSeen, [event.type]: now }",
+        "lastSeen = Object.assign(lastSeen, { [event.type]: now })",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "the affect drifts with a counter shared across runs",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })",
+        "const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })\nconst drift = { ticks: 0 }",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "return affect.shown[d] + clamp(target - affect.shown[d], shownStep)",
+        "return affect.shown[d] + clamp(target - affect.shown[d], shownStep) + drift.ticks++ * 1e-15",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "a behavior may declare an affect.* channel",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'if (channel.startsWith("affect.")) {',
+        'if (channel.startsWith("affect.") && channel.length < 0) {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a frame leaves out affect.energy",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '    ["affect.energy", affect.shown.energy],\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the character's baseline isn't checked",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (outside(baseline.pleasantness) || outside(baseline.energy)) {",
+        "if (outside(baseline.pleasantness) && !outside(baseline.pleasantness)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the character's expressiveness isn't checked",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!(expressiveness >= 0 && Number.isFinite(expressiveness))) {",
+        "if (Number.isNaN(expressiveness)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the mixer counts every proposal again for each one it combines",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "          work.count++\n          return combine(a, b)",
+        "          work.count += values.length\n          return combine(a, b)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send drops the event",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "      pending.push(Object.freeze({ ...event }))\n",
+        "",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the runtime sends each event again at every tick",
+    edits: [["packages/core/src/runtime.ts", "        pending = []\n", ""]],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the runtime never passes the skipped ticks",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "{ events: pending, skippedTicks }",
+        "{ events: pending, skippedTicks: 0 }",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "an interrupt notice doesn't end the turn",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "||\n      isInterrupt(entry)\n",
+        "||\n      false\n",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a turn can end twice",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'if (turnOpen) events.push([at, "turn.ended"])',
+        'events.push([at, "turn.ended"])',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a transcript with no turn_duration is accepted",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'if (!entries.some((entry) => entry.subtype === "turn_duration")) {',
+        "if (false) {",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a prompt with an image or a document starts no turn",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'new Set(["text", "image", "document"])',
+        'new Set(["text"])',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a compact summary is reduced like any entry",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        '"string" && !entry.isCompactSummary',
+        '"string"',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "times count from the first line's timestamp",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "origin = Math.min(origin, Date.parse(entry.timestamp))",
+        "if (origin === Infinity) origin = Date.parse(entry.timestamp)",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a user rejection counts as a failure",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "        if (rejected && block.is_error) continue\n",
+        "",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "any failure before an interrupt counts as a rejection",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'entry.toolUseResult === "User rejected tool use" &&',
+        "",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a rejection needs no interrupt after it",
+    edits: [
+      ["scripts/reduce-session.mjs", "isInterrupt(entries[index + 1])", "true"],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "the frame sums the mood and the reaction",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "  if (!sameSign) return mood + reaction\n  return size(reaction) >= size(mood) ? reaction : mood",
+        "  return mood + reaction",
+      ],
+    ],
+    projects: ["unit", "aliveness"],
+  },
+  {
+    name: "a mood and a reaction of opposite signs show the larger",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "  if (!sameSign) return mood + reaction\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the frame shows the reaction even when the mood is larger",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "  return size(reaction) >= size(mood) ? reaction : mood",
+        "  return reaction",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an impulse jumps to its peak",
+    edits: [["packages/core/src/affect.ts", "(a >= 1 ? 1 : 1 - fall(a))", "1"]],
+    projects: ["unit"],
+  },
+  {
+    name: "an impulse rises over 1 s",
+    edits: [
+      ["packages/core/src/affect.ts", "attackMs: 250,", "attackMs: 1000,"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a held impulse jumps in with no rate cap",
+    edits: [
+      ["packages/core/src/affect.ts", "(a >= 1 ? 1 : 1 - fall(a))", "1"],
+      [
+        "packages/core/src/affect.ts",
+        "return affect.shown[d] + clamp(target - affect.shown[d], shownStep)",
+        "return target",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the demo creature's success counts a little more",
+    edits: [
+      [
+        "demos/creature.ts",
+        '"tool.succeeded": {\n      pleasantness: 0.05,',
+        '"tool.succeeded": {\n      pleasantness: 0.06,',
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "the lint bans Math.random in place of every approximated function",
+    edits: [
+      [
+        "eslint.config.mjs",
+        "        property,\n",
+        '        property: "random",\n',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "the lint lets ** and **= through",
+    edits: [
+      [
+        "eslint.config.mjs",
+        "\"BinaryExpression[operator='**'], AssignmentExpression[operator='**=']\"",
+        "\"BinaryExpression[operator='***']\"",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "the lint bans Math.sqrt too",
+    edits: [
+      [
+        "eslint.config.mjs",
+        '        "hypot",\n',
+        '        "hypot",\n        "sqrt",\n',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "the lint's message doesn't point to the floating point notes",
+    edits: [
+      [
+        "eslint.config.mjs",
+        " See .agents/experts/engine-determinism/knowledge.md (Floating point).",
+        "",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "the mood moves the whole gap after the tick's events",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "moodPerTick * input.skippedTicks,",
+        "0,",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "const nextMood = moveMood(mood, reaction, moodPerTick, work)",
+        "const nextMood = moveMood(mood, reaction, moodPerTick * (1 + input.skippedTicks), work)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a step accepts any number of skipped ticks",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!(Number.isSafeInteger(skippedTicks) && skippedTicks >= 0)) {",
+        "if (skippedTicks < 0 && skippedTicks > 0) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an appraisal may move the affect by any amount",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!Number.isFinite(pleasantness) || !Number.isFinite(energy)) {",
+        "if (Number.isNaN(pleasantness) && !Number.isNaN(pleasantness)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an appraisal may recover in any time",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!(recoveryMs >= 0 && Number.isFinite(recoveryMs))) {",
+        "if (recoveryMs < 0 && recoveryMs > 0) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an appraisal may not recover at once",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!(recoveryMs >= 0 && Number.isFinite(recoveryMs))) {",
+        "if (!(recoveryMs > 0 && Number.isFinite(recoveryMs))) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send keeps the caller's event",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "pending.push(Object.freeze({ ...event }))",
+        "pending.push(event)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "appraisal entries are looked up through the prototype",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "Object.hasOwn(appraisal, event.type)\n      ? appraisal[event.type]",
+        "event.type in appraisal\n      ? appraisal[event.type]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a held impulse never falls until released, stored as Infinity",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "fallsFrom: now + msToTicks(holdMs, tickHz),",
+        "fallsFrom: hold ? Infinity : now + msToTicks(holdMs, tickHz),",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "the shown affect stops short of ±1",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "        1\n      )\n      return affect.shown[d]",
+        "        0.99\n      )\n      return affect.shown[d]",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "the lint lets an alias of Math through",
+    edits: [
+      [
+        "eslint.config.mjs",
+        "\"Identifier[name='Math']:not(MemberExpression > Identifier.object)\"",
+        "\"Identifier[name='NoSuchName']\"",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "the affect keeps its repeat memory in a Map",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "    impulses: [],\n    lastSeen: {},",
+        "    impulses: [],\n    lastSeen: new Map(),",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "      lastSeen = {}\n",
+        "      lastSeen = new Map()\n",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "const last = lastSeen[event.type]",
+        "const last = lastSeen.get(event.type)",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "lastSeen = { ...lastSeen, [event.type]: now }",
+        "lastSeen = new Map(lastSeen).set(event.type, now)",
+      ],
+    ],
+    projects: ["determinism"],
+  },
 ]
 
 /** @type {Map<string, string>} */
@@ -410,7 +1097,18 @@ function test(project) {
   })
 }
 
-for (const project of new Set(mutations.flatMap(({ projects }) => projects))) {
+const only = process.argv.slice(2)
+const selected = only.length
+  ? mutations.filter(({ name }) => only.some((part) => name.includes(part)))
+  : mutations
+for (const part of only) {
+  if (!mutations.some(({ name }) => name.includes(part))) {
+    console.error(`No mutation's name contains ${JSON.stringify(part)}.`)
+    process.exit(1)
+  }
+}
+
+for (const project of new Set(selected.flatMap(({ projects }) => projects))) {
   if ((await test(project)) !== 0) {
     console.error(
       `The ${project} tests fail without a mutation, so no mutation can be checked.`
@@ -421,7 +1119,7 @@ for (const project of new Set(mutations.flatMap(({ projects }) => projects))) {
 
 /** @type {string[]} */
 const survivors = []
-for (const { name, edits, projects } of mutations) {
+for (const { name, edits, projects } of selected) {
   for (const [file] of edits) {
     if (!originals.has(file)) {
       originals.set(file, readFileSync(join(root, file), "utf8"))

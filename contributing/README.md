@@ -22,14 +22,14 @@ Everything you need to work on openpet, for people and agents alike. Start with 
 - `packages/host-*`: host adapters. `packages/renderer-*`: renderers.
 - `packages/testing`: the recorder and the conformance tests.
 - `examples`: starter creatures.
-- `tests`: the conformance tests run against the reference parts.
-- `demos`: temporary scripts that run a creature until the manifest exists.
-- `scripts`: the dependency check, its layer table, the size check and their tests.
+- `tests`: the conformance tests run against the reference parts, and the replay fixtures in `tests/replay`.
+- `demos`: temporary scripts that run or replay the demo creature until the manifest exists.
+- `scripts`: the dependency check, its layer table, the size check, the mutation checks, the session reducer and their tests.
 - `.agents`: internal skills and experts. `.claude` loads them in Claude Code.
 
 ## Where things stand
 
-Steps 1 and 2 are under way. The contract with the face profile, the engine step and its mixer, the runtime, breathing, blink, sigh, yawn, the recorder, a terminal host, a text-face renderer, a web host and a canvas renderer exist, all experimental. `pnpm demo` shows the creature in a terminal, `pnpm demo:web` shows it on a web page, and `pnpm record` writes its timeline. Affect doesn't exist yet, and the other packages are empty typed entry points.
+Steps 1 and 2 are under way. The contract with the face profile and the shared affect, the engine step and its mixer, the affect and appraisal, a provisional list of lifecycle events, the runtime, breathing, blink, sigh, yawn, the recorder, a terminal host, a text-face renderer, a web host and a canvas renderer exist, all experimental. `pnpm demo` shows the creature in a terminal, `pnpm demo:web` shows it on a web page, `pnpm record` writes its timeline, and `pnpm replay` plots its affect over replayed agent sessions. No behavior or renderer reads the affect yet, and the other packages are empty typed entry points.
 
 The build order, each step demoable:
 

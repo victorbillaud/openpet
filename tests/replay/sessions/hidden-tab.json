@@ -1,0 +1,27 @@
+{
+  "seconds": 659,
+  "hidden": [[16200, 616200]],
+  "events": [
+    [0, "session.start"],
+    [1500, "turn.started"],
+    [4000, "tool.started", "t1"],
+    [4900, "tool.succeeded", "t1"],
+    [6300, "tool.started", "t2"],
+    [8100, "tool.failed", "t2"],
+    [13000, "tool.started", "t3"],
+    [14200, "tool.succeeded", "t3"],
+    [19200, "tool.started", "t4"],
+    [20300, "tool.succeeded", "t4"],
+    [21900, "tool.started", "t5"],
+    [22600, "tool.succeeded", "t5"],
+    [30800, "turn.ended"],
+    [571200, "turn.started"],
+    [575200, "tool.started", "t6"],
+    [577700, "tool.succeeded", "t6"],
+    [619000, "tool.started", "t7"],
+    [619900, "tool.succeeded", "t7"],
+    [621600, "tool.started", "t8"],
+    [622200, "tool.succeeded", "t8"],
+    [628600, "turn.ended"]
+  ]
+}

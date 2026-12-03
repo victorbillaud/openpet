@@ -113,6 +113,7 @@ describe("the web host", () => {
         advances++
         throw new Error("a behavior wrote NaN")
       },
+      send() {},
     }
     expect(() => createWebHost(display).run(failing)).toThrow(/NaN/)
     expect(display.pending()).toEqual([])

@@ -4,7 +4,8 @@ import tseslint from "typescript-eslint"
 
 // The engine and behaviors must give the same timeline from the same seed and
 // inputs on every host. These rules ban what breaks that: clocks, unseeded
-// randomness, timers, I/O and asynchrony. The determinism tests catch the rest.
+// randomness, timers, I/O, asynchrony and math functions that engines may
+// round differently. The determinism tests catch the rest.
 const pureFiles = [
   "packages/contract/src/**/*.ts",
   "packages/core/src/**/*.ts",
@@ -12,6 +13,9 @@ const pureFiles = [
 ]
 
 const clockOrIo = "The engine and behaviors take time and inputs as arguments."
+
+const approximated =
+  "Engines may round this differently, so timelines drift between hosts. Use + - * / and Math.sqrt. See .agents/experts/engine-determinism/knowledge.md (Floating point)."
 
 /** @type {import("eslint").Linter.Config} */
 const purity = {
@@ -50,6 +54,34 @@ const purity = {
         property: "random",
         message: "Draw randomness from the seed kept in the state.",
       },
+      ...[
+        "sin",
+        "cos",
+        "tan",
+        "asin",
+        "acos",
+        "atan",
+        "atan2",
+        "sinh",
+        "cosh",
+        "tanh",
+        "asinh",
+        "acosh",
+        "atanh",
+        "exp",
+        "expm1",
+        "log",
+        "log1p",
+        "log2",
+        "log10",
+        "pow",
+        "cbrt",
+        "hypot",
+      ].map((property) => ({
+        object: "Math",
+        property,
+        message: approximated,
+      })),
     ],
     "no-restricted-syntax": [
       "error",
@@ -64,6 +96,17 @@ const purity = {
       {
         selector: "ImportExpression",
         message: "Engine steps and behaviors are synchronous.",
+      },
+      {
+        selector:
+          "BinaryExpression[operator='**'], AssignmentExpression[operator='**=']",
+        message: approximated,
+      },
+      {
+        selector:
+          "Identifier[name='Math']:not(MemberExpression > Identifier.object)",
+        message:
+          "Write Math.name in full, so the lint sees which function is called.",
       },
       {
         selector:
