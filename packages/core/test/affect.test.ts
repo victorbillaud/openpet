@@ -328,7 +328,7 @@ describe("a skipped gap", () => {
 
   test("costs the same work however long it is", () => {
     expect(skip(at(10)).work).toBe(skip(at(12)).work)
-    expect(skip(at(10)).work).toBe(step(creature, start).work)
+    expect(skip(at(600)).work).toBe(skip(1).work)
   })
 
   test("moves the mood toward the aged reaction by its rate over the whole gap", () => {
@@ -346,6 +346,18 @@ describe("a skipped gap", () => {
     expect(after.impulses).toEqual([])
     expect(after.mood).toEqual({ pleasantness: 0, energy: 0 })
   })
+
+  test.each([1, at(10), at(600)])(
+    "of %i ticks then an event moves the mood as the event alone would",
+    (gap) => {
+      const fresh = createState(creature, { seed: 1, tickHz })
+      const after = (skippedTicks: number) =>
+        step(creature, fresh, { events: [failed("t1")], skippedTicks }).state
+          .affect.mood
+      expect(after(gap)).toEqual(after(0))
+      expect(after(0).pleasantness).toBeCloseTo(-moodPerTick, 15)
+    }
+  )
 
   test("still moves the frame by at most the rate cap", () => {
     const before = start.affect.shown

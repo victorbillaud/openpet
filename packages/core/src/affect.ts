@@ -96,6 +96,38 @@ const clamp = (value: number, limit: number) =>
 /** Falls from 1 to 0 as `u` goes from 0 to 1, flat at both ends. */
 const fall = (u: number) => 1 - u * u * (3 - 2 * u)
 
+function reactionAt(
+  impulses: readonly Impulse[],
+  now: number,
+  fallTicks: number,
+  work: { count: number }
+): { live: Impulse[]; reaction: Affect } {
+  const live: Impulse[] = []
+  const reaction = { pleasantness: 0, energy: 0 }
+  for (const impulse of impulses) {
+    work.count++
+    const u = (now - impulse.fallsFrom) / fallTicks
+    if (u >= 1) continue
+    live.push(impulse)
+    const left = u <= 0 ? 1 : fall(u)
+    reaction.pleasantness += impulse.pleasantness * left
+    reaction.energy += impulse.energy * left
+  }
+  return { live, reaction }
+}
+
+function moveMood(
+  mood: Affect,
+  reaction: Affect,
+  step: number,
+  work: { count: number }
+): Affect {
+  return both((d) => {
+    work.count++
+    return mood[d] + clamp(clamp(reaction[d], 1) - mood[d], step)
+  })
+}
+
 export function initialAffect(character: Character): AffectState {
   return {
     lived: 0,
@@ -107,9 +139,10 @@ export function initialAffect(character: Character): AffectState {
 }
 
 /**
- * Ages every clock by the ticks skipped before this one in closed form, applies
- * the events in order, and moves the shown affect toward baseline + mood +
- * reaction at a capped rate per frame.
+ * Ages every clock by the ticks skipped before this one in closed form, moving
+ * the mood toward the aged reaction by the whole gap's rate, then applies the
+ * events in order, takes one tick of mood, and moves the shown affect toward
+ * baseline + mood + reaction at a capped rate per frame.
  */
 export function stepAffect(
   affect: AffectState,
@@ -126,7 +159,12 @@ export function stepAffect(
   const fallTicks =
     msToTicks(affectDefaults.zeroAtMs, tickHz) -
     msToTicks(affectDefaults.holdMs, tickHz)
+  const moodPerTick = affectDefaults.moodPerMinute / (60 * tickHz)
   let { mood, impulses, lastSeen } = affect
+  if (input.skippedTicks > 0) {
+    const aged = reactionAt(impulses, now, fallTicks, work).reaction
+    mood = moveMood(mood, aged, moodPerTick * input.skippedTicks, work)
+  }
 
   for (const event of input.events) {
     work.count++
@@ -176,25 +214,9 @@ export function stepAffect(
     ]
   }
 
-  const live: Impulse[] = []
-  const reaction = { pleasantness: 0, energy: 0 }
-  for (const impulse of impulses) {
-    work.count++
-    const u = (now - impulse.fallsFrom) / fallTicks
-    if (u >= 1) continue
-    live.push(impulse)
-    const left = u <= 0 ? 1 : fall(u)
-    reaction.pleasantness += impulse.pleasantness * left
-    reaction.energy += impulse.energy * left
-  }
-
-  const moodStep =
-    (affectDefaults.moodPerMinute * (1 + input.skippedTicks)) / (60 * tickHz)
+  const { live, reaction } = reactionAt(impulses, now, fallTicks, work)
   const shownStep = affectDefaults.shownPerSecond / tickHz
-  const nextMood = both((d) => {
-    work.count++
-    return mood[d] + clamp(clamp(reaction[d], 1) - mood[d], moodStep)
-  })
+  const nextMood = moveMood(mood, reaction, moodPerTick, work)
   return {
     lived: now + 1,
     mood: nextMood,
