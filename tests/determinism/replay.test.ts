@@ -41,7 +41,9 @@ describe.each(fixtureNames())("resuming %s", (name) => {
     const frames: Frame[] = []
     inputs.forEach((input, tick) => {
       if (resumeAt(tick, input)) {
-        state = JSON.parse(JSON.stringify(state)) as EngineState
+        const saved = JSON.parse(JSON.stringify(state)) as EngineState
+        expect(saved).toEqual(state)
+        state = saved
       }
       const next = step(creature, state, input)
       state = next.state

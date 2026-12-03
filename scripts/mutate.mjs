@@ -398,8 +398,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "return mood[d] + clamp(clamp(reaction[d], 1) - mood[d], moodStep)",
-        "return mood[d] + Math.max(-moodStep / 4, Math.min(moodStep, clamp(reaction[d], 1) - mood[d]))",
+        "return mood[d] + clamp(clamp(reaction[d], 1) - mood[d], step)",
+        "return mood[d] + Math.max(-step / 4, Math.min(step, clamp(reaction[d], 1) - mood[d]))",
       ],
     ],
     projects: ["unit"],
@@ -513,8 +513,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "(affectDefaults.moodPerMinute * (1 + input.skippedTicks))",
-        "affectDefaults.moodPerMinute",
+        "moodPerTick * input.skippedTicks,",
+        "0,",
       ],
     ],
     projects: ["unit"],
@@ -535,8 +535,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "const entry: HeldAppraise | undefined = appraisal[event.type]",
-        "const entry: HeldAppraise | undefined = appraisal[event.type] ?? { energy: 0.1 }",
+        "      : undefined\n    if (!entry) continue",
+        "      : { energy: 0.1 }\n    if (!entry) continue",
       ],
     ],
     projects: ["unit"],
@@ -561,7 +561,7 @@ const mutations = [
         "        Infinity\n      )\n      return affect.shown[d]",
       ],
     ],
-    projects: ["unit"],
+    projects: ["unit", "aliveness"],
   },
   {
     name: "the shown affect starts at neutral, not at the baseline",
@@ -674,7 +674,11 @@ const mutations = [
   {
     name: "runtime.send drops the event",
     edits: [
-      ["packages/core/src/runtime.ts", "      pending.push(event)\n", ""],
+      [
+        "packages/core/src/runtime.ts",
+        "      pending.push(Object.freeze({ ...event }))\n",
+        "",
+      ],
     ],
     projects: ["unit", "determinism"],
   },
@@ -749,6 +753,147 @@ const mutations = [
     ],
     projects: ["scripts"],
   },
+  {
+    name: "the mood moves the whole gap after the tick's events",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "moodPerTick * input.skippedTicks,",
+        "0,",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "const nextMood = moveMood(mood, reaction, moodPerTick, work)",
+        "const nextMood = moveMood(mood, reaction, moodPerTick * (1 + input.skippedTicks), work)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a step accepts any number of skipped ticks",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!(Number.isSafeInteger(skippedTicks) && skippedTicks >= 0)) {",
+        "if (skippedTicks < 0 && skippedTicks > 0) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an appraisal may move the affect by any amount",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!Number.isFinite(pleasantness) || !Number.isFinite(energy)) {",
+        "if (Number.isNaN(pleasantness) && !Number.isNaN(pleasantness)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an appraisal may recover in any time",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!(recoveryMs >= 0 && Number.isFinite(recoveryMs))) {",
+        "if (recoveryMs < 0 && recoveryMs > 0) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an appraisal may not recover at once",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!(recoveryMs >= 0 && Number.isFinite(recoveryMs))) {",
+        "if (!(recoveryMs > 0 && Number.isFinite(recoveryMs))) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send keeps the caller's event",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "pending.push(Object.freeze({ ...event }))",
+        "pending.push(event)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "appraisal entries are looked up through the prototype",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "Object.hasOwn(appraisal, event.type)\n      ? appraisal[event.type]",
+        "event.type in appraisal\n      ? appraisal[event.type]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a held impulse never falls until released, stored as Infinity",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "fallsFrom: now + msToTicks(holdMs, tickHz),",
+        "fallsFrom: hold ? Infinity : now + msToTicks(holdMs, tickHz),",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "the shown affect stops short of ±1",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "        1\n      )\n      return affect.shown[d]",
+        "        0.99\n      )\n      return affect.shown[d]",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "the lint lets an alias of Math through",
+    edits: [
+      [
+        "eslint.config.mjs",
+        "\"Identifier[name='Math']:not(MemberExpression > Identifier.object)\"",
+        "\"Identifier[name='NoSuchName']\"",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "the affect keeps its repeat memory in a Map",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "    impulses: [],\n    lastSeen: {},",
+        "    impulses: [],\n    lastSeen: new Map(),",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "      lastSeen = {}\n",
+        "      lastSeen = new Map()\n",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "const last = lastSeen[event.type]",
+        "const last = lastSeen.get(event.type)",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "lastSeen = { ...lastSeen, [event.type]: now }",
+        "lastSeen = new Map(lastSeen).set(event.type, now)",
+      ],
+    ],
+    projects: ["determinism"],
+  },
 ]
 
 /** @type {Map<string, string>} */
@@ -800,7 +945,18 @@ function test(project) {
   })
 }
 
-for (const project of new Set(mutations.flatMap(({ projects }) => projects))) {
+const only = process.argv.slice(2)
+const selected = only.length
+  ? mutations.filter(({ name }) => only.some((part) => name.includes(part)))
+  : mutations
+for (const part of only) {
+  if (!mutations.some(({ name }) => name.includes(part))) {
+    console.error(`No mutation's name contains ${JSON.stringify(part)}.`)
+    process.exit(1)
+  }
+}
+
+for (const project of new Set(selected.flatMap(({ projects }) => projects))) {
   if ((await test(project)) !== 0) {
     console.error(
       `The ${project} tests fail without a mutation, so no mutation can be checked.`
@@ -811,7 +967,7 @@ for (const project of new Set(mutations.flatMap(({ projects }) => projects))) {
 
 /** @type {string[]} */
 const survivors = []
-for (const { name, edits, projects } of mutations) {
+for (const { name, edits, projects } of selected) {
   for (const [file] of edits) {
     if (!originals.has(file)) {
       originals.set(file, readFileSync(join(root, file), "utf8"))
