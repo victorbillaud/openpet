@@ -56,7 +56,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 `pnpm size` bundles each package's entry with esbuild, minified, and compares its gzip size with [size-budget.json](../size-budget.json). Any growth fails. When a change grows a package on purpose, run `pnpm size --update` and commit the new budget with it, so the growth shows in review.
 
-`tests/budget/` runs the demo creature for 10 minutes at seed 7 through the error-streak replay fixture, and reads the `work` each step reports: every loop iteration inside the step. It catches a behavior stepped twice, proposals read again and a mixer or affect loop that grows faster than its input. The most work in one tick may not grow past [tick-budget.json](budget/tick-budget.json). When a change grows it on purpose, raise the baseline in the same commit. The test also prints the mean time per tick, for information only.
+`tests/budget/` runs the demo creature at seed 7 through every replay fixture, and reads the `work` each step reports: every loop iteration inside the step. It catches a behavior stepped twice, proposals read again and a mixer or affect loop that grows faster than its input. The most work in one tick may not grow past [tick-budget.json](budget/tick-budget.json). When a change grows it on purpose, raise the baseline in the same commit. The test also prints the mean time per tick, for information only.
 
 ## Mutation checks
 
