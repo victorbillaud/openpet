@@ -8,8 +8,16 @@ import {
   type EngineState,
 } from "../src/index.ts"
 
-const sum: ChannelMeta = { range: [0, 10], blend: "add" }
-const lid: ChannelMeta = { range: [0, 1], blend: "min" }
+const sum: ChannelMeta = {
+  range: [0, 10],
+  blend: "add",
+  interpolation: "linear",
+}
+const lid: ChannelMeta = {
+  range: [0, 1],
+  blend: "min",
+  interpolation: "linear",
+}
 
 function counting(
   name: string,
@@ -112,14 +120,22 @@ describe("blend modes", () => {
   })
 
   test("the result is clamped to the channel's range", () => {
-    const narrow: ChannelMeta = { range: [0.2, 1], blend: "add" }
+    const narrow: ChannelMeta = {
+      range: [0.2, 1],
+      blend: "add",
+      interpolation: "linear",
+    }
     const over = {
       behaviors: [
         constant("a", "body.x", narrow, 0.75),
         constant("b", "body.x", narrow, 0.5),
       ],
     }
-    const shut: ChannelMeta = { range: [0.2, 1], blend: "min" }
+    const shut: ChannelMeta = {
+      range: [0.2, 1],
+      blend: "min",
+      interpolation: "linear",
+    }
     const under = { behaviors: [constant("a", "body.lid", shut, 0)] }
     expect(channel(over, "body.x", 1)).toEqual([1])
     expect(channel(under, "body.lid", 1)).toEqual([0.2])
@@ -149,7 +165,11 @@ describe("blend modes", () => {
     const meta = {
       "body.lid": lid,
       "body.x": sum,
-      "body.low": { range: [0, 0.8], blend: "min" } as const,
+      "body.low": {
+        range: [0, 0.8],
+        blend: "min",
+        interpolation: "linear",
+      } as const,
     }
     const writer = counting("writer", meta, () => ({
       values: { "body.lid": 1, "body.x": 0, "body.low": 0.8 },
@@ -278,7 +298,11 @@ describe("claims", () => {
   ])(
     "a request is refused while its channels read as rest only %s",
     (_, offsets) => {
-      const mouth: ChannelMeta = { range: [0, 1], blend: "add" }
+      const mouth: ChannelMeta = {
+        range: [0, 1],
+        blend: "add",
+        interpolation: "linear",
+      }
       const writers = offsets.map((offset, i) =>
         constant(`writer${i}`, "body.mouth", mouth, offset)
       )
@@ -370,8 +394,8 @@ describe("creating a creature", () => {
   })
 
   test.each([
-    ["range", { range: [0, 5], blend: "add" }],
-    ["blend mode", { range: [0, 10], blend: "min" }],
+    ["range", { range: [0, 5], blend: "add", interpolation: "linear" }],
+    ["blend mode", { range: [0, 10], blend: "min", interpolation: "linear" }],
   ] as const)(
     "rejects two writers that disagree on the %s, in either order, even with an empty name",
     (_, other) => {
@@ -395,7 +419,11 @@ describe("creating a creature", () => {
   })
 
   test("rejects a claim on a channel a base behavior writes", () => {
-    const breath: ChannelMeta = { range: [0, 2], blend: "add" }
+    const breath: ChannelMeta = {
+      range: [0, 2],
+      blend: "add",
+      interpolation: "linear",
+    }
     const base = counting(
       "breathing",
       { "body.breath": breath },
@@ -418,7 +446,11 @@ describe("creating a creature", () => {
   })
 
   test("accepts an overlay on a base channel", () => {
-    const breath: ChannelMeta = { range: [0, 2], blend: "add" }
+    const breath: ChannelMeta = {
+      range: [0, 2],
+      blend: "add",
+      interpolation: "linear",
+    }
     const base = counting(
       "breathing",
       { "body.breath": breath },

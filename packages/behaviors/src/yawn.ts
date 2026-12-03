@@ -1,5 +1,4 @@
-import { msToTicks, randomInt, type Behavior } from "@openpet/core"
-import { eyeOpennessMeta, mouthOpennessMeta } from "./channels.ts"
+import { faceProfile, msToTicks, randomInt, type Behavior } from "@openpet/core"
 import { smoothstep } from "./ease.ts"
 
 /** @experimental */
@@ -41,8 +40,8 @@ type YawnState =
   | { readonly phase: "yawning"; readonly seed: number; readonly tick: number }
 
 const face = (eyes: number, mouth: number) => ({
-  "body.eyeOpenness": eyes,
-  "body.mouthOpenness": mouth,
+  "face.eyeOpenness": eyes,
+  "face.mouthOpenness": mouth,
 })
 
 /**
@@ -89,10 +88,10 @@ export function yawn(options: Partial<YawnOptions> = {}): Behavior<YawnState> {
   return {
     name: "yawn",
     channels: {
-      "body.eyeOpenness": eyeOpennessMeta,
-      "body.mouthOpenness": mouthOpennessMeta,
+      "face.eyeOpenness": faceProfile.channels["face.eyeOpenness"],
+      "face.mouthOpenness": faceProfile.channels["face.mouthOpenness"],
     },
-    claims: ["body.eyeOpenness", "body.mouthOpenness"],
+    claims: ["face.eyeOpenness", "face.mouthOpenness"],
     init: wait,
     step(state, { tickHz, holding }) {
       if (state.phase === "waiting") {

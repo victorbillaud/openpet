@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest"
 import {
   createState,
+  faceProfile,
   nextRandom,
   randomInt,
   step,
@@ -20,7 +21,13 @@ function draws(seed: number, count: number) {
 
 const counter: Behavior<{ seed: number; count: number }> = {
   name: "counter",
-  channels: { "body.count": { range: [0, Infinity], blend: "add" } },
+  channels: {
+    "body.count": {
+      range: [0, Infinity],
+      blend: "add",
+      interpolation: "linear",
+    },
+  },
   init: (seed) => ({ seed, count: 0 }),
   step: (state) => ({
     state: { ...state, count: state.count + 1 },
@@ -31,7 +38,13 @@ const counter: Behavior<{ seed: number; count: number }> = {
 function noiseNamed(name: string): Behavior<{ seed: number }> {
   return {
     name,
-    channels: { [`body.${name}`]: { range: [0, 1], blend: "add" } },
+    channels: {
+      [`body.${name}`]: {
+        range: [0, 1],
+        blend: "add",
+        interpolation: "linear",
+      },
+    },
     init: (seed) => ({ seed }),
     step: (state) => {
       const { value, seed } = nextRandom(state.seed)
@@ -127,7 +140,9 @@ describe("the engine step", () => {
   test("a behavior writing a channel it didn't declare is rejected", () => {
     const stray: Behavior<null> = {
       name: "stray",
-      channels: { "body.stray": { range: [0, 1], blend: "add" } },
+      channels: {
+        "body.stray": { range: [0, 1], blend: "add", interpolation: "linear" },
+      },
       init: () => null,
       step: (state) => ({
         state,
@@ -144,7 +159,13 @@ describe("the engine step", () => {
     (value) => {
       const broken: Behavior<null> = {
         name: "broken",
-        channels: { "body.broken": { range: [0, 1], blend: "add" } },
+        channels: {
+          "body.broken": {
+            range: [0, 1],
+            blend: "add",
+            interpolation: "linear",
+          },
+        },
         init: () => null,
         step: (state) => ({
           state,
@@ -164,7 +185,13 @@ describe("the engine step", () => {
   test("each behavior finds its own state whatever the behavior order", () => {
     const from = (name: string, start: number): Behavior<number> => ({
       name,
-      channels: { [`body.${name}`]: { range: [0, Infinity], blend: "add" } },
+      channels: {
+        [`body.${name}`]: {
+          range: [0, Infinity],
+          blend: "add",
+          interpolation: "linear",
+        },
+      },
       init: () => start,
       step: (count) => ({
         state: count + 1,
@@ -206,4 +233,41 @@ describe("the engine step", () => {
       createState({ behaviors: [counter, other] }, { seed: 1, tickHz: 60 })
     ).toThrow(/counter/)
   })
+})
+
+describe("channels and body profiles", () => {
+  const writing = (
+    channel: string,
+    meta: Behavior["channels"][string]
+  ): Behavior<null> => ({
+    name: "writer",
+    channels: { [channel]: meta },
+    init: () => null,
+    step: (state) => ({ state, values: { [channel]: 1 } }),
+  })
+  const create = (behavior: Behavior) =>
+    createState({ behaviors: [behavior] }, { seed: 1, tickHz: 60 })
+  const lid = faceProfile.channels["face.eyeOpenness"]
+
+  test("a profile channel with its profile's metadata is accepted", () => {
+    const [frame] = run({ behaviors: [writing("face.eyeOpenness", lid)] }, 1, 1)
+    expect(frame!.channels).toEqual({ "face.eyeOpenness": 1 })
+  })
+
+  test.each([
+    ["range top", { ...lid, range: [0, 2] as const }],
+    ["range bottom", { ...lid, range: [-1, 1] as const }],
+    ["blend mode", { ...lid, blend: "add" as const }],
+  ])("a profile channel with another %s is rejected", (_, meta) => {
+    expect(() => create(writing("face.eyeOpenness", meta))).toThrow(
+      /face.eyeOpenness.*face profile/
+    )
+  })
+
+  test.each(["face.nose", "ears.left", "affect.mood", "breath"])(
+    "%s, neither a profile channel nor under body.*, is rejected",
+    (channel) => {
+      expect(() => create(writing(channel, lid))).toThrow(channel)
+    }
+  )
 })

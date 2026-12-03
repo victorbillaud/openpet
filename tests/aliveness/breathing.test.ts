@@ -33,7 +33,7 @@ describe.each([1, 2, 3])("breathing over an hour, seed %i", (seed) => {
   const breath = record(
     { behaviors: [breathing()] },
     { seed, seconds: 3600, tickHz }
-  ).frames.map((frame) => frame.channels["body.breath"]!)
+  ).frames.map((frame) => frame.channels["face.breath"]!)
   const peaks = peaksOf(breath)
   const depths = peaks.map((i) => breath[i]!)
 

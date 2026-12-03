@@ -1,5 +1,10 @@
-import { msToTicks, nextRandom, randomInt, type Behavior } from "@openpet/core"
-import { eyeOpennessMeta } from "./channels.ts"
+import {
+  faceProfile,
+  msToTicks,
+  nextRandom,
+  randomInt,
+  type Behavior,
+} from "@openpet/core"
 import { smoothstep } from "./ease.ts"
 
 /** @experimental */
@@ -52,7 +57,7 @@ function shorterOfTwo(
 }
 
 /**
- * @experimental `body.eyeOpenness` stays at 1 (open), then dips to 0 and back.
+ * @experimental `face.eyeOpenness` stays at 1 (open), then dips to 0 and back.
  * The interval from one blink's start to the next is drawn within bounds.
  * Sometimes a second blink follows after a short gap, never a third.
  */
@@ -111,7 +116,7 @@ export function blink(
 
   return {
     name: "blink",
-    channels: { "body.eyeOpenness": eyeOpennessMeta },
+    channels: { "face.eyeOpenness": faceProfile.channels["face.eyeOpenness"] },
     init: (seed, tickHz) => nextBlink(seed, tickHz, false),
     step(state, { tickHz }) {
       const close = msToTicks(closeMs, tickHz)
@@ -128,7 +133,7 @@ export function blink(
           state.tick + 1 < state.interval
             ? { ...state, tick: state.tick + 1 }
             : nextBlink(state.seed, tickHz, !state.second),
-        values: { "body.eyeOpenness": openness },
+        values: { "face.eyeOpenness": openness },
       }
     },
   }

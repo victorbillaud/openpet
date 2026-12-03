@@ -5,7 +5,9 @@ import { createTerminalHost } from "../src/index.ts"
 
 const still: Behavior<null> = {
   name: "still",
-  channels: { "body.still": { range: [0, 1], blend: "add" } },
+  channels: {
+    "body.still": { range: [0, 1], blend: "add", interpolation: "linear" },
+  },
   init: () => null,
   step: (state) => ({ state, values: { "body.still": 0 } }),
 }

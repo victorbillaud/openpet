@@ -47,13 +47,13 @@ describe("the heartbeat creature", () => {
     const alone = record({ behaviors: [breathing()] }, { seed: 7, seconds })
     const sighing = recorded.frames.map(
       (frame, tick) =>
-        frame.channels["body.breath"] !==
-        alone.frames[tick]!.channels["body.breath"]
+        frame.channels["face.breath"] !==
+        alone.frames[tick]!.channels["face.breath"]
     )
     expect(sighing.includes(true), "it holds a sigh").toBe(true)
     expect(sighing.at(-1), "the sigh ends before the timeline").toBe(false)
     const yawning = recorded.frames.map(
-      (frame) => frame.channels["body.mouthOpenness"]! > 0
+      (frame) => frame.channels["face.mouthOpenness"]! > 0
     )
     expect(yawning.includes(true), "it holds a yawn").toBe(true)
     expect(yawning.at(-1), "the yawn ends before the timeline").toBe(false)

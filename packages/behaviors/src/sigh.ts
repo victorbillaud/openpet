@@ -1,5 +1,10 @@
-import { msToTicks, nextRandom, randomInt, type Behavior } from "@openpet/core"
-import { breathMeta, eyeOpennessMeta } from "./channels.ts"
+import {
+  faceProfile,
+  msToTicks,
+  nextRandom,
+  randomInt,
+  type Behavior,
+} from "@openpet/core"
 import { smoothstep } from "./ease.ts"
 
 /** @experimental */
@@ -78,8 +83,8 @@ export function sigh(options: Partial<SighOptions> = {}): Behavior<SighState> {
   return {
     name: "sigh",
     channels: {
-      "body.breath": breathMeta,
-      "body.eyeOpenness": eyeOpennessMeta,
+      "face.breath": faceProfile.channels["face.breath"],
+      "face.eyeOpenness": faceProfile.channels["face.eyeOpenness"],
     },
     init: nextSigh,
     step(state, { tickHz }) {
@@ -98,8 +103,8 @@ export function sigh(options: Partial<SighOptions> = {}): Behavior<SighState> {
             ? { ...state, tick: state.tick + 1 }
             : nextSigh(state.seed, tickHz),
         values: {
-          "body.breath": state.depth * swell,
-          "body.eyeOpenness": 1 - droop * swell,
+          "face.breath": state.depth * swell,
+          "face.eyeOpenness": 1 - droop * swell,
         },
       }
     },

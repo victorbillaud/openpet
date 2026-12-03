@@ -2,7 +2,7 @@ import { parseArgs } from "node:util"
 import { createRuntime } from "@openpet/core"
 import { createTerminalHost } from "@openpet/host-terminal"
 import { createTextFaceRenderer } from "@openpet/renderer-text-face"
-import { creature } from "./creature.ts"
+import { creature } from "../creature.ts"
 
 const { values } = parseArgs({
   options: {

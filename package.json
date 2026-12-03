@@ -14,6 +14,7 @@
     "mutate": "node scripts/mutate.mjs",
     "changeset": "changeset",
     "demo": "node demos/terminal/live.ts",
+    "demo:web": "node demos/web/serve.ts",
     "record": "node demos/terminal/record.ts"
   },
   "devDependencies": {
@@ -22,6 +23,8 @@
     "@openpet/contract": "workspace:*",
     "@openpet/core": "workspace:*",
     "@openpet/host-terminal": "workspace:*",
+    "@openpet/host-web": "workspace:*",
+    "@openpet/renderer-canvas": "workspace:*",
     "@openpet/renderer-text-face": "workspace:*",
     "@openpet/testing": "workspace:*",
     "@types/node": "^24.19.4",

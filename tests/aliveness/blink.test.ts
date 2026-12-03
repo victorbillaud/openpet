@@ -31,7 +31,7 @@ describe.each([1, 2, 3])("blinking over an hour, seed %i", (seed) => {
   const eyes = record(
     { behaviors: [blink()] },
     { seed, seconds: 3600, tickHz }
-  ).frames.map((frame) => frame.channels["body.eyeOpenness"]!)
+  ).frames.map((frame) => frame.channels["face.eyeOpenness"]!)
   const blinks = blinksIn(eyes)
   const starts = blinks.map((b) => b.start)
   const intervals = starts.slice(1).map((start, i) => start - starts[i]!)
@@ -120,10 +120,10 @@ describe.each([1, 2, 3])("blinking while breathing, seed %i", (seed) => {
     { seed, seconds: 3600, tickHz }
   )
   const breathStarts = frames.flatMap((frame, tick) =>
-    frame.channels["body.breath"] === 0 ? [tick] : []
+    frame.channels["face.breath"] === 0 ? [tick] : []
   )
   const blinks = blinksIn(
-    frames.map((frame) => frame.channels["body.eyeOpenness"]!)
+    frames.map((frame) => frame.channels["face.eyeOpenness"]!)
   )
   const ordinaryStarts = blinks
     .filter((b, i) => i === 0 || b.start - blinks[i - 1]!.start > maxGap)

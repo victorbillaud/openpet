@@ -10,4 +10,9 @@ Defines what crosses from the engine to renderers: frames (every channel's value
 
 ## What exists
 
-Frames with an integer tick and every channel's value, channel metadata with a range and a blend mode, and the renderer interface. All of it is experimental. See [src/index.ts](src/index.ts). Events, standard body profiles, capabilities and the version come later.
+- Frames, with an integer tick and every channel's value.
+- Channel metadata: a range, a blend mode and an interpolation.
+- The face profile, the first standard body profile.
+- The renderer interface, with optional capabilities: the channels a renderer draws. A renderer that declares none says nothing about what it shows. Nothing reads capabilities yet.
+
+All of it is experimental. See [src/index.ts](src/index.ts). Events and the version come later.

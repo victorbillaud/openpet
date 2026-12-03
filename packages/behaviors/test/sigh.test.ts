@@ -17,8 +17,8 @@ function run(seed: number, ticks: number) {
   for (let i = 0; i < ticks; i++) {
     const next = behavior.step(state, { tickHz, holding: false })
     frames.push({
-      breath: next.values["body.breath"]!,
-      eyes: next.values["body.eyeOpenness"]!,
+      breath: next.values["face.breath"]!,
+      eyes: next.values["face.eyeOpenness"]!,
     })
     state = next.state
   }

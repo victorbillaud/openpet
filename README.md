@@ -14,7 +14,7 @@ openpet is not speech synthesis: its voice is non-verbal sound. It is not a game
 
 ## Status
 
-A first experimental slice runs in a terminal: a creature that breathes, blinks, sighs and yawns, the same way from the same seed every time. Try it with `pnpm demo`. The first version builds one thin slice through every layer: a web host, a reference visual renderer and sound renderer, one agent bridge (AG-UI) and one creature.
+A first experimental slice runs in a terminal and on a web page: a creature that breathes, blinks, sighs and yawns, the same way from the same seed every time. Try it with `pnpm demo` or `pnpm demo:web`. The first version builds one thin slice through every layer: a web host, a reference visual renderer and sound renderer, one agent bridge (AG-UI) and one creature.
 
 ## Packages
 
@@ -27,7 +27,7 @@ A first experimental slice runs in a terminal: a creature that breathes, blinks,
 | `@openpet/bridge-ag-ui`       | Turns an AG-UI event stream into lifecycle events             |
 | `@openpet/host-web`           | Clock, tick scheduler and inputs for web apps                 |
 | `@openpet/host-terminal`      | Clock, tick scheduler and output for terminal apps            |
-| `@openpet/renderer-canvas`    | Reference visual renderer                                     |
+| `@openpet/renderer-canvas`    | Reference visual renderer: draws a creature on a canvas       |
 | `@openpet/renderer-web-audio` | Reference sound renderer                                      |
 | `@openpet/renderer-text-face` | Draws a creature as a text face in a terminal (unpublished)   |
 | `@openpet/testing`            | The recorder and the conformance tests every part has to pass |
