@@ -73,6 +73,12 @@ const resolved = (id: string): LifecycleEvent => ({
   id,
 })
 
+const turnStarted = (id: string): LifecycleEvent => ({
+  type: "turn.started",
+  id,
+})
+const turnEnded = (id: string): LifecycleEvent => ({ type: "turn.ended", id })
+
 const failing = creatureWith({ "tool.failed": { pleasantness: -0.2 } })
 const waiting = creatureWith({
   "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
@@ -190,6 +196,40 @@ describe("holds", () => {
     )
   })
 
+  test("a turn holds until the end of that turn, then falls", () => {
+    const working = creatureWith({
+      "turn.started": { energy: 0.15, holdsUntil: ["turn.ended"] },
+    })
+    const ticks = run(working, at(80), {
+      0: [turnStarted("turn1")],
+      [at(30)]: [turnEnded("turn2")],
+      [at(60)]: [turnEnded("turn1")],
+    })
+    expect(offset(ticks[at(59)]!, "energy")).toBeCloseTo(0.15, 12)
+    expect(offset(ticks[at(60) + 1]!, "energy")).toBeLessThan(0.15)
+    expect(offset(ticks[at(74)]!, "energy")).toBeCloseTo(
+      mood(ticks[at(74)]!, "energy"),
+      12
+    )
+  })
+
+  test.each([10_000, 300_000])(
+    "a holdCapMs of %d ms replaces the 2 min cap",
+    (holdCapMs) => {
+      const capped = creatureWith({
+        "approval.requested": {
+          energy: 0.3,
+          holdsUntil: ["approval.resolved"],
+          holdCapMs,
+        },
+      })
+      const cap = at(holdCapMs / 1000)
+      const ticks = run(capped, cap + at(2), { 0: [requested("a")] })
+      expect(offset(ticks[cap]!, "energy")).toBeCloseTo(0.3, 12)
+      expect(offset(ticks[cap + 1]!, "energy")).toBeLessThan(0.3)
+    }
+  )
+
   test("an end event releases only the impulse with its id", () => {
     const ticks = run(waiting, at(80), {
       0: [requested("a"), requested("b")],
@@ -228,7 +268,7 @@ describe("events that do nothing", () => {
 
   test("an event type with no appraisal entry", () => {
     const ticks = run(waiting, at(20), {
-      0: [{ type: "turn.started" }, { type: "tool.started", id: "t1" }],
+      0: [turnStarted("turn1"), { type: "tool.started", id: "t1" }],
       [at(3)]: [{ type: "tool.failed", id: "t1" }],
     })
     expect(seen(ticks)).toEqual(quiet)
@@ -344,7 +384,7 @@ describe("the shown affect", () => {
     const jumpy = creatureWith({
       "turn.started": { energy: 1, pleasantness: -1 },
     })
-    const ticks = run(jumpy, at(20), { 0: [{ type: "turn.started" }] })
+    const ticks = run(jumpy, at(20), { 0: [turnStarted("turn1")] })
     for (const dimension of ["energy", "pleasantness"] as const) {
       const values = ticks.map((t) => shown(t, dimension))
       values.slice(1).forEach((value, i) => {
@@ -365,7 +405,7 @@ describe("the shown affect", () => {
       { "turn.started": { pleasantness: 0.5 } },
       { baseline: { pleasantness: 0.9, energy: 0 }, expressiveness: 1 }
     )
-    const ticks = run(bright, at(5), { 0: [{ type: "turn.started" }] })
+    const ticks = run(bright, at(5), { 0: [turnStarted("turn1")] })
     expect(Math.max(...ticks.map((t) => shown(t, "pleasantness")))).toBe(1)
   })
 })
@@ -491,7 +531,14 @@ describe("boundaries", () => {
     { energy: 0.1, recoveryMs: -1 },
     { energy: 0.1, recoveryMs: Number.NaN },
     { energy: 0.1, recoveryMs: Number.POSITIVE_INFINITY },
-  ])("createState rejects the appraisal entry %o", (entry) => {
+    { energy: 0.1, holdsUntil: ["tool.succeeded"], holdCapMs: -1 },
+    { energy: 0.1, holdsUntil: ["tool.succeeded"], holdCapMs: Number.NaN },
+    {
+      energy: 0.1,
+      holdsUntil: ["tool.succeeded"],
+      holdCapMs: Number.POSITIVE_INFINITY,
+    },
+  ] as const)("createState rejects the appraisal entry %o", (entry) => {
     const creature = creatureWith({ "tool.failed": entry })
     expect(() => createState(creature, { seed: 1, tickHz })).toThrow(RangeError)
   })

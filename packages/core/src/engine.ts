@@ -207,6 +207,15 @@ export function createState(
         `The appraisal of ${type} must recover in a finite time from 0, not ${recoveryMs}.`
       )
     }
+    const holdCapMs = "holdCapMs" in entry ? entry.holdCapMs : undefined
+    if (
+      holdCapMs !== undefined &&
+      !(holdCapMs >= 0 && Number.isFinite(holdCapMs))
+    ) {
+      throw new RangeError(
+        `The appraisal of ${type} must cap its hold at a finite time from 0, not ${holdCapMs}.`
+      )
+    }
   }
   const work = { count: 0 }
   const behaviors = inNameOrder(creature.behaviors, work)

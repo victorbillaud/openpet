@@ -26,6 +26,8 @@ interface Appraise {
 
 interface HeldAppraise extends Appraise {
   readonly holdsUntil?: readonly IdEventType[]
+  /** How long a hold lasts at most when no end event arrives. */
+  readonly holdCapMs?: number
 }
 
 /**
@@ -226,7 +228,9 @@ export function stepAffect(
       "id" in event && entry.holdsUntil?.length
         ? { id: event.id, until: entry.holdsUntil }
         : undefined
-    const holdMs = hold ? affectDefaults.holdCapMs : affectDefaults.holdMs
+    const holdMs = hold
+      ? (entry.holdCapMs ?? affectDefaults.holdCapMs)
+      : affectDefaults.holdMs
     impulses = [
       ...impulses,
       {
