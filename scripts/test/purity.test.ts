@@ -28,7 +28,38 @@ const impure: [string, string][] = [
   ["loads code lazily", 'export const m = import("./other.ts")\n'],
   ["keeps state in the module", "let ticks = 0\nexport { ticks }\n"],
   ["exports module state", "export let ticks = 0\n"],
+  ...[
+    "sin",
+    "cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "atan2",
+    "sinh",
+    "cosh",
+    "tanh",
+    "asinh",
+    "acosh",
+    "atanh",
+    "exp",
+    "expm1",
+    "log",
+    "log1p",
+    "log2",
+    "log10",
+    "pow",
+    "cbrt",
+    "hypot",
+  ].map((name): [string, string] => [
+    `calls Math.${name}, which engines approximate differently`,
+    `export const y = Math.${name}(0.5, 0.5)\n`,
+  ]),
+  ["raises to a power with **", "export const y = 0.5 ** 3\n"],
+  ["raises to a power with **=", "export let y = 0.5\ny **= 3\n"],
 ]
+
+const floatingPoint = ".agents/experts/engine-determinism/knowledge.md"
 
 describe.each(["contract", "core", "behaviors"])(
   "code in packages/%s stays pure",
@@ -46,6 +77,20 @@ describe.each(["contract", "core", "behaviors"])(
         "  return { seed: (state.seed * 1103515245 + 12345) % 2147483648, dt }\n" +
         "}\n"
       expect(await ruleIds(path, code)).toEqual([])
+    })
+
+    test("passes for exactly rounded arithmetic and Math.sqrt", async () => {
+      const code =
+        "export const y = (a: number, b: number) =>\n" +
+        "  Math.sqrt(a * a + b * b) / Math.max(1, Math.abs(a - b))\n"
+      expect(await ruleIds(path, code)).toEqual([])
+    })
+
+    test("points to the floating point notes when it bans a function", async () => {
+      const [result] = await eslint.lintText("export const y = Math.exp(1)\n", {
+        filePath: join(repo, path),
+      })
+      expect(result?.messages[0]?.message).toContain(floatingPoint)
     })
   }
 )
