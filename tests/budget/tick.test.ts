@@ -1,57 +1,21 @@
 import { readFileSync } from "node:fs"
 import type { Frame } from "@openpet/contract"
-import {
-  createState,
-  defaultTickHz,
-  msToTicks,
-  step,
-  type LifecycleEvent,
-  type StepInput,
-} from "@openpet/core"
+import { createState, defaultTickHz, step } from "@openpet/core"
 import { expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import {
-  eventsOf,
   fixtureNames,
-  hostStepMs,
   loadFixture,
   replay,
+  stepInputsOf,
   summarize,
-  type Fixture,
 } from "../replay/replay.ts"
 
 const seed = 7
 const tickHz = defaultTickHz
-const runtimeLongGapMs = 2000
 const budget: { maxWorkPerTick: number } = JSON.parse(
   readFileSync(new URL("tick-budget.json", import.meta.url), "utf8")
 )
-
-/** The step inputs the runtime gives the engine while `replay` drives it. */
-function* inputsOf(fixture: Fixture): Generator<StepInput> {
-  const events = eventsOf(fixture)
-  const hidden = fixture.hidden ?? []
-  const longGap = msToTicks(runtimeLongGapMs, tickHz)
-  let pending: LifecycleEvent[] = []
-  let tick = 0
-  let skipped = 0
-  let next = 0
-  for (let now = 0; now <= fixture.seconds * 1000; now += hostStepMs) {
-    for (; next < events.length && events[next]!.atMs <= now; next++) {
-      pending.push(events[next]!.event)
-    }
-    if (hidden.some(([from, to]) => from <= now && now < to)) continue
-    const elapsed = Math.floor((now * tickHz) / 1000)
-    const behind = elapsed - skipped + 1 - tick
-    let skippedTicks = behind > longGap ? behind - 1 : 0
-    skipped += skippedTicks
-    for (; tick <= elapsed - skipped; tick++) {
-      yield { events: pending, skippedTicks }
-      pending = []
-      skippedTicks = 0
-    }
-  }
-}
 
 test("no tick of the demo creature through any replay fixture does more work than its baseline", () => {
   let most = 0
@@ -62,7 +26,7 @@ test("no tick of the demo creature through any replay fixture does more work tha
     const fixture = loadFixture(name)
     let state = createState(creature, { seed, tickHz })
     const frames: Frame[] = []
-    for (const input of inputsOf(fixture)) {
+    for (const input of stepInputsOf(fixture, tickHz)) {
       const stepped = step(creature, state, input)
       state = stepped.state
       frames.push(stepped.frame)

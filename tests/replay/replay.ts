@@ -4,8 +4,10 @@ import type { Frame } from "@openpet/contract"
 import {
   createRuntime,
   defaultTickHz,
+  msToTicks,
   type Creature,
   type LifecycleEvent,
+  type StepInput,
 } from "@openpet/core"
 import { serializeTimeline, type Timeline } from "@openpet/testing"
 
@@ -33,7 +35,9 @@ export interface Replay extends Timeline {
 }
 
 const sessions = new URL("sessions/", import.meta.url)
-export const hostStepMs = 50
+const hostStepMs = 50
+/** The runtime's long-gap threshold, which it doesn't export. */
+const runtimeLongGapMs = 2000
 
 export const fixtureNames = (): string[] =>
   readdirSync(sessions)
@@ -81,6 +85,35 @@ export function replay(
     runtime.advance(now)
   }
   return { seed, tickHz, frames, sent }
+}
+
+/** The step inputs the runtime gives the engine while `replay` drives it. */
+export function* stepInputsOf(
+  fixture: Fixture,
+  tickHz = defaultTickHz
+): Generator<StepInput> {
+  const events = eventsOf(fixture)
+  const hidden = fixture.hidden ?? []
+  const longGap = msToTicks(runtimeLongGapMs, tickHz)
+  let pending: LifecycleEvent[] = []
+  let tick = 0
+  let skipped = 0
+  let next = 0
+  for (let now = 0; now <= fixture.seconds * 1000; now += hostStepMs) {
+    for (; next < events.length && events[next]!.atMs <= now; next++) {
+      pending.push(events[next]!.event)
+    }
+    if (hidden.some(([from, to]) => from <= now && now < to)) continue
+    const elapsed = Math.floor((now * tickHz) / 1000)
+    const behind = elapsed - skipped + 1 - tick
+    let skippedTicks = behind > longGap ? behind - 1 : 0
+    skipped += skippedTicks
+    for (; tick <= elapsed - skipped; tick++) {
+      yield { events: pending, skippedTicks }
+      pending = []
+      skippedTicks = 0
+    }
+  }
 }
 
 /**
