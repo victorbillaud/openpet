@@ -69,11 +69,11 @@ At every fixed tick, inputs arrive at the tick boundary and the engine turns the
 
 - **Appraisal. Exists.** The creature's appraisal maps each lifecycle event type to an impulse on the affect. An event type with no entry does nothing. A repeat of the same type within its recovery time counts for less. An event with an id may hold its impulse until the end event with the same id arrives, up to a cap. An end event with no matching start releases nothing, and its own appraisal entry still applies. Appraisal reads only observed events, so success and failure come from what happened, such as an exit code or a test result. **Planned:** a threshold turns accumulated effect into a named moment, then cools down before it can fire again.
 - **Affect. Exists.** The creature's emotional state, pleasantness and energy, kept thin, on three clocks:
-  - _Reaction:_ seconds. Each impulse holds, then eases to zero. Appraisal pushes it, and intents will.
+  - _Reaction:_ seconds. Each impulse eases in over a quarter second, holds, then eases to zero. Appraisal pushes it, and intents will.
   - _Mood:_ one session. It follows the reaction at a capped rate, so with no events it drifts back to the baseline. `session.start` clears the reaction and the mood.
   - _Character:_ fixed. The creature's baseline and its expressiveness, which scales every impulse. It never changes at run time.
 
-  The frame's affect is the baseline plus the mood plus the reaction, and it moves at a capped rate per frame, so it never jumps. **Planned:** behaviors and selection read it.
+  The frame's affect is the baseline plus an offset from the mood and the reaction, per dimension. When they share a sign, the offset is whichever is further from 0, so a lasting cause never shows past its own size. When their signs differ, they sum. The frame moves toward that at a capped rate, a guard so it never jumps. **Planned:** behaviors and selection read it.
 
 - **Lived time. Exists.** The engine's time for anything that ages, in ticks. Unlike a frame's tick, it counts the ticks the runtime skipped, so a skipped gap ages every clock and hold in one step. Later timers, such as cooldowns and fact expiry, use it.
 
