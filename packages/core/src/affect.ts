@@ -41,6 +41,8 @@ interface Impulse {
   readonly pleasantness: number
   readonly energy: number
   /** On the lived clock. */
+  readonly bornAt: number
+  /** On the lived clock. */
   readonly fallsFrom: number
   readonly hold?: {
     readonly id: string
@@ -64,6 +66,8 @@ export interface AffectState {
 }
 
 export const affectDefaults = Object.freeze({
+  /** Provisional: perception-bound; reactions must land within frames (PF.Magic, motion-and-feel knowledge). */
+  attackMs: 250,
   /** Provisional: Vector's default curve holds 10 s, ÷ 10 for agent speed (agent-integration rates). */
   holdMs: 1000,
   /** Provisional: Vector's default curve reaches zero at 150 s, ÷ 10. */
@@ -72,7 +76,7 @@ export const affectDefaults = Object.freeze({
   recoveryMs: 1000,
   /** Provisional: ALMA's mood takes about 10 min to change. This rate crosses the whole range in 5 min at worst. */
   moodPerMinute: 0.2,
-  /** Provisional: Live2D's default 1 s motion fade (motion-and-feel shipped values). */
+  /** Provisional: a guard so affect never jumps. A full swing takes 2 s. */
   shownPerSecond: 1,
   /** Provisional: the reaction clock's upper end, about 2 min, and agents pause over 2 min 3.1 times per busy hour (agent-integration rates). */
   holdCapMs: 120_000,
@@ -99,9 +103,10 @@ const fall = (u: number) => 1 - u * u * (3 - 2 * u)
 function reactionAt(
   impulses: readonly Impulse[],
   now: number,
-  fallTicks: number,
+  clocks: { attackTicks: number; fallTicks: number },
   work: { count: number }
 ): { live: Impulse[]; reaction: Affect } {
+  const { attackTicks, fallTicks } = clocks
   const live: Impulse[] = []
   const reaction = { pleasantness: 0, energy: 0 }
   for (const impulse of impulses) {
@@ -109,7 +114,8 @@ function reactionAt(
     const u = (now - impulse.fallsFrom) / fallTicks
     if (u >= 1) continue
     live.push(impulse)
-    const left = u <= 0 ? 1 : fall(u)
+    const a = (now - impulse.bornAt) / attackTicks
+    const left = (u <= 0 ? 1 : fall(u)) * (a >= 1 ? 1 : 1 - fall(a))
     reaction.pleasantness += impulse.pleasantness * left
     reaction.energy += impulse.energy * left
   }
@@ -168,13 +174,16 @@ export function stepAffect(
   work: { count: number }
 ): AffectState {
   const now = affect.lived + input.skippedTicks
-  const fallTicks =
-    msToTicks(affectDefaults.zeroAtMs, tickHz) -
-    msToTicks(affectDefaults.holdMs, tickHz)
+  const clocks = {
+    attackTicks: Math.max(1, msToTicks(affectDefaults.attackMs, tickHz)),
+    fallTicks:
+      msToTicks(affectDefaults.zeroAtMs, tickHz) -
+      msToTicks(affectDefaults.holdMs, tickHz),
+  }
   const moodPerTick = affectDefaults.moodPerMinute / (60 * tickHz)
   let { mood, impulses, lastSeen } = affect
   if (input.skippedTicks > 0) {
-    const aged = reactionAt(impulses, now, fallTicks, work).reaction
+    const aged = reactionAt(impulses, now, clocks, work).reaction
     mood = moveMood(mood, aged, moodPerTick * input.skippedTicks, work)
   }
 
@@ -195,6 +204,7 @@ export function stepAffect(
         return {
           pleasantness: impulse.pleasantness,
           energy: impulse.energy,
+          bornAt: impulse.bornAt,
           fallsFrom: Math.min(impulse.fallsFrom, now),
         }
       })
@@ -222,13 +232,14 @@ export function stepAffect(
       {
         pleasantness: (entry.pleasantness ?? 0) * strength,
         energy: (entry.energy ?? 0) * strength,
+        bornAt: now,
         fallsFrom: now + msToTicks(holdMs, tickHz),
         ...(hold ? { hold } : {}),
       },
     ]
   }
 
-  const { live, reaction } = reactionAt(impulses, now, fallTicks, work)
+  const { live, reaction } = reactionAt(impulses, now, clocks, work)
   const shownStep = affectDefaults.shownPerSecond / tickHz
   const nextMood = moveMood(mood, reaction, moodPerTick, work)
   return {

@@ -140,8 +140,8 @@ describe("the runtime", () => {
         state = next.state
         return next.frame.channels["affect.energy"]!
       })
-      expect(sent[0]).toBe(0)
-      expect(sent[1]).toBeGreaterThan(0)
+      expect(sent[1]).toBe(0)
+      expect(sent[2]).toBeGreaterThan(0)
       expect(sent).toEqual(stepped)
     })
 

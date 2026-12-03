@@ -80,9 +80,26 @@ const waiting = creatureWith({
 
 describe("the reaction", () => {
   const ticks = run(failing, at(16), { 0: [failed("t1")] })
+  const steps = (dimension: Dimension, of: Tick[]) =>
+    of
+      .slice(1)
+      .map((tick, i) => shown(tick, dimension) - shown(of[i]!, dimension))
 
-  test("holds an impulse for 1 s", () => {
-    for (const tick of ticks.slice(13, at(1) + 1)) {
+  test("eases in: a lone impulse's first frame moves less than a later one", () => {
+    const moves = steps("pleasantness", ticks.slice(0, at(0.25) + 1))
+    expect(Math.abs(moves[0]!)).toBeLessThan(Math.abs(moves[7]!))
+  })
+
+  test("a hold starts with no velocity jump of more than one rate-cap step", () => {
+    const held = run(waiting, at(2), { 0: [requested("a")] })
+    const moves = [0, ...steps("energy", held)]
+    moves.slice(1).forEach((move, i) => {
+      expect(Math.abs(move - moves[i]!)).toBeLessThanOrEqual(rateCap + slack)
+    })
+  })
+
+  test("holds an impulse for 1 s once it has risen", () => {
+    for (const tick of ticks.slice(at(0.4), at(1) + 1)) {
       expect(offset(tick, "pleasantness")).toBeCloseTo(-0.2, 12)
     }
   })
@@ -335,8 +352,11 @@ describe("the shown affect", () => {
           rateCap + slack
         )
       })
-      expect(Math.abs(values[0]!)).toBeCloseTo(rateCap, 12)
-      expect(Math.abs(values[at(1) - 1]!)).toBeCloseTo(1, 12)
+      const capped = values
+        .slice(1)
+        .filter((value, i) => Math.abs(value - values[i]!) > rateCap - slack)
+      expect(capped.length).toBeGreaterThan(at(0.5))
+      expect(Math.max(...values.map(Math.abs))).toBeGreaterThan(0.99)
     }
   })
 
@@ -431,11 +451,16 @@ describe("a skipped gap", () => {
     "of %i ticks then an event moves the mood as the event alone would",
     (gap) => {
       const fresh = createState(creature, { seed: 1, tickHz })
-      const after = (skippedTicks: number) =>
-        step(creature, fresh, { events: [failed("t1")], skippedTicks }).state
-          .affect.mood
+      const after = (skippedTicks: number) => {
+        let { state } = step(creature, fresh, {
+          events: [failed("t1")],
+          skippedTicks,
+        })
+        for (let i = 0; i < at(0.5); i++) state = step(creature, state).state
+        return state.affect.mood
+      }
       expect(after(gap)).toEqual(after(0))
-      expect(after(0).pleasantness).toBeCloseTo(-moodPerTick, 15)
+      expect(after(0).pleasantness).toBeLessThan(0)
     }
   )
 
