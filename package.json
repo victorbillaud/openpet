@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
+    "@openpet/agent-kit": "workspace:*",
     "@openpet/behaviors": "workspace:*",
     "@openpet/contract": "workspace:*",
     "@openpet/core": "workspace:*",

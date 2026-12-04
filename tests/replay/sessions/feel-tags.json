@@ -1,0 +1,37 @@
+{
+  "seconds": 90,
+  "events": [
+    [0, "session.start"],
+    [1500, "turn.started", "turn1"],
+    [5000, "tool.started", "t1"],
+    [5800, "tool.succeeded", "t1"],
+    [11000, "tool.started", "t2"],
+    [12500, "tool.failed", "t2"],
+    [15000, "tool.started", "t3"],
+    [16000, "tool.failed", "t3"],
+    [21000, "tool.started", "t4"],
+    [22000, "tool.succeeded", "t4"],
+    [34000, "turn.ended", "turn1"]
+  ],
+  "text": [
+    [
+      2000,
+      "Let me look at the failing test. <feel curious clearly/> First I'll read the parser."
+    ],
+    [
+      8000,
+      "Found it. <feel curious clearly/> The parser drops the last chunk. <feel curious clearly/> Running the tests."
+    ],
+    [12600, "<feel pleased strongly/>Almost there, one more thing to try."],
+    [
+      17000,
+      "Still failing. <feel puzzled clearly/> Odd. <feel hesitant slightly/> Let me check the fixture."
+    ],
+    [23000, "That was it. <feel pleased clearly/> All green."],
+    [
+      27000,
+      "Writing the summary now. <feel calm strongly/> <look user/> Nearly done <feel concerned"
+    ],
+    [40000, "<feel pleased clearly/>Done. The fix is in."]
+  ]
+}

@@ -43,6 +43,7 @@ function run(
   for (let tick = 0; tick < ticks; tick++) {
     const next = step(creature, state, {
       events: events[tick] ?? [],
+      intents: [],
       skippedTicks: 0,
     })
     state = next.state
@@ -463,10 +464,11 @@ describe("a skipped gap", () => {
   })
   const start = step(creature, createState(creature, { seed: 1, tickHz }), {
     events: [requested("a"), failed("t1")],
+    intents: [],
     skippedTicks: 0,
   }).state
   const skip = (skippedTicks: number) =>
-    step(creature, start, { events: [], skippedTicks })
+    step(creature, start, { events: [], intents: [], skippedTicks })
   const tickThrough = (ticks: number) => {
     let state = start
     for (let i = 0; i <= ticks; i++) state = step(creature, state).state
@@ -489,9 +491,14 @@ describe("a skipped gap", () => {
     })
     const state = step(held, createState(held, { seed: 1, tickHz }), {
       events: [requested("a")],
+      intents: [],
       skippedTicks: 0,
     }).state
-    const after = step(held, state, { events: [], skippedTicks: at(60) })
+    const after = step(held, state, {
+      events: [],
+      intents: [],
+      skippedTicks: at(60),
+    })
     expect(after.state.affect.mood.energy).toBe(0)
   })
 
@@ -501,10 +508,12 @@ describe("a skipped gap", () => {
     })
     const state = step(held, createState(held, { seed: 1, tickHz }), {
       events: [requested("a")],
+      intents: [],
       skippedTicks: 0,
     }).state
     const after = step(held, state, {
       events: [resolved("a")],
+      intents: [],
       skippedTicks: at(60),
     })
     expect(after.state.affect.mood.energy).toBeCloseTo(moodPerTick, 15)
@@ -520,7 +529,8 @@ describe("a skipped gap", () => {
     const built = run(stream, at(30), busyFor(30)).at(-1)!.state
     const mood = built.affect.mood.energy
     const skipFromBuilt = (skippedTicks: number) =>
-      step(stream, built, { events: [], skippedTicks }).state.affect
+      step(stream, built, { events: [], intents: [], skippedTicks }).state
+        .affect
 
     expect(skipFromBuilt(at(10)).mood.energy).toBeCloseTo(
       mood + (0.2 * (at(10) + 1)) / (60 * tickHz),
@@ -538,6 +548,7 @@ describe("a skipped gap", () => {
       const after = (skippedTicks: number) => {
         let { state } = step(creature, fresh, {
           events: [failed("t1")],
+          intents: [],
           skippedTicks,
         })
         for (let i = 0; i < at(0.5); i++) state = step(creature, state).state
@@ -562,9 +573,9 @@ describe("boundaries", () => {
     "a step rejects %d skipped ticks",
     (skippedTicks) => {
       const state = createState(failing, { seed: 1, tickHz })
-      expect(() => step(failing, state, { events: [], skippedTicks })).toThrow(
-        RangeError
-      )
+      expect(() =>
+        step(failing, state, { events: [], intents: [], skippedTicks })
+      ).toThrow(RangeError)
     }
   )
 

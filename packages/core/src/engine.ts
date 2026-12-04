@@ -14,6 +14,7 @@ import {
   type Character,
 } from "./affect.ts"
 import type { LifecycleEvent } from "./events.ts"
+import { emotions, type Intent, type Intents } from "./feel.ts"
 import { streamSeed } from "./random.ts"
 import { msToTicks } from "./time.ts"
 
@@ -52,12 +53,14 @@ export interface Behavior<State = unknown> {
 
 /**
  * @experimental Temporary until the creature manifest exists. With no
- * character the creature is neutral, and with no appraisal no event moves it.
+ * character the creature is neutral, with no appraisal no event moves it, and
+ * with no intents every intent is dropped.
  */
 export interface Creature {
   readonly behaviors: readonly Behavior[]
   readonly character?: Character
   readonly appraisal?: Appraisal
+  readonly intents?: Intents
 }
 
 /** @experimental */
@@ -74,11 +77,17 @@ export interface EngineState {
 /** @experimental What reaches the engine at one tick boundary. */
 export interface StepInput {
   readonly events: readonly LifecycleEvent[]
+  /** They apply after the events. */
+  readonly intents: readonly Intent[]
   /** Ticks the runtime skipped just before this one. They are never simulated. */
   readonly skippedTicks: number
 }
 
-const noInput: StepInput = Object.freeze({ events: [], skippedTicks: 0 })
+const noInput: StepInput = Object.freeze({
+  events: [],
+  intents: [],
+  skippedTicks: 0,
+})
 
 interface Work {
   count: number
@@ -224,6 +233,13 @@ export function createState(
       }
     }
   }
+  for (const emotion of creature.intents?.feel ?? []) {
+    if (!Object.hasOwn(emotions, emotion)) {
+      throw new RangeError(
+        `The creature declares the emotion ${emotion}, which isn't in the feel vocabulary.`
+      )
+    }
+  }
   const work = { count: 0 }
   const behaviors = inNameOrder(creature.behaviors, work)
   channelsOf(behaviors, work)
@@ -354,6 +370,7 @@ export function step(
     state.affect,
     characterOf(creature),
     creature.appraisal ?? {},
+    creature.intents ?? {},
     input,
     state.tickHz,
     work

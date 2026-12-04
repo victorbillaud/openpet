@@ -33,7 +33,7 @@ Each layer has one job. The "never" column keeps layers swappable. Each package'
 | Runtime           | `packages/core`                | Engine time, the tick loop, attached renderers, dispatch, isolating failures                | Changing what the creature does                                       | Exists  |
 | Behaviors         | `packages/behaviors`           | One aspect of aliveness, with its parameters and rules. Selection                           | Knowing renderers, hosts or wall-clock time                           | Partial |
 | Creature manifest | `examples/`                    | Behaviors and parameters, character, appraisal, reaction pools, clips, intents, channels    | Code or rendering details                                             | Planned |
-| Agent kit         | `packages/agent-kit`           | Lifecycle port, intent parsing and placement, contract prompt, snapshots                    | Setting channels or bypassing the engine                              | Planned |
+| Agent kit         | `packages/agent-kit`           | Lifecycle port, intent parsing and placement, contract prompt, snapshots                    | Setting channels or bypassing the engine                              | Partial |
 | Agent bridges     | `packages/bridge-*`            | Translating one agent stack into lifecycle events                                           | Creature logic                                                        | Planned |
 | Host adapter      | `packages/host-*`              | Clock, tick scheduler, inputs                                                               | Creature state or logic                                               | Partial |
 | Renderer          | `packages/renderer-*`          | One medium, on its own clock, compensating its own latency                                  | Writing engine state, talking to other renderers, smoothing away feel | Partial |
@@ -69,11 +69,11 @@ At every fixed tick, inputs arrive at the tick boundary and the engine turns the
 
 - **Appraisal. Exists.** The creature's appraisal maps each lifecycle event type to an impulse on the affect. An event type with no entry does nothing. A repeat of the same type within its recovery time counts for less. An event with an id may hold its impulse until the end event with the same id arrives, up to a cap that the entry may set for itself. An end event with no matching start releases nothing, and its own appraisal entry still applies. Appraisal reads only observed events, so success and failure come from what happened, such as an exit code or a test result. **Planned:** a threshold turns accumulated effect into a named moment, then cools down before it can fire again.
 - **Affect. Exists.** The creature's emotional state, pleasantness and energy, kept thin, on three clocks:
-  - _Reaction:_ seconds. Each impulse eases in over a quarter second, holds, then eases to zero. Appraisal pushes it, and intents will.
+  - _Reaction:_ seconds. Each impulse eases in over a quarter second, holds, then eases to zero. Appraisal and `feel` intents push it.
   - _Mood:_ one session. It follows the reaction at a capped rate, so with no events it drifts back to the baseline. A held impulse doesn't move the mood: the frame shows it while it holds, and the mood follows only its fall. `session.start` clears the reaction and the mood.
   - _Character:_ fixed. The creature's baseline and its expressiveness, which scales every impulse. It never changes at run time.
 
-  The frame's affect is the baseline plus an offset from the mood and the reaction, per dimension. When they share a sign, the offset is whichever is further from 0, so a lasting cause never shows past its own size. When their signs differ, they sum. The frame moves toward that at a capped rate, a guard so it never jumps. **Planned:** behaviors and selection read it.
+  The frame's affect is the baseline plus an offset from the mood and the reaction, per dimension. When they share a sign, the offset is whichever is further from 0, so a lasting cause never shows past its own size. When their signs differ, they sum. That offset is the facts. What `feel` asks for adds to it, bounded as in [Intents](#intents). The frame moves toward the result at a capped rate, a guard so it never jumps. **Planned:** behaviors and selection read it.
 
 - **Lived time. Exists.** The engine's time for anything that ages, in ticks. Unlike a frame's tick, it counts the ticks the runtime skipped, so a skipped gap ages every clock and hold in one step. Later timers, such as cooldowns and fact expiry, use it.
 
@@ -85,18 +85,20 @@ At every fixed tick, inputs arrive at the tick boundary and the engine turns the
 
 ## Intents
 
-**Planned.** The mind expresses itself with three verbs. The examples are in words: the tag syntax isn't settled.
+The mind expresses itself with three verbs, written inline in its streamed text.
 
-| Verb   | Takes                                                                               | Example                 |
-| ------ | ----------------------------------------------------------------------------------- | ----------------------- |
-| `feel` | An emotion from a small fixed vocabulary, at a level: slightly, clearly or strongly | "feel curious, clearly" |
-| `look` | A semantic target, never a direction or a position                                  | "look at the user"      |
-| `do`   | A clip the manifest declares                                                        | "do a stretch"          |
+| Verb   | Takes                                                                               | Example                   | Status  |
+| ------ | ----------------------------------------------------------------------------------- | ------------------------- | ------- |
+| `feel` | An emotion from a small fixed vocabulary, at a level: slightly, clearly or strongly | `<feel curious clearly/>` | Exists  |
+| `look` | A semantic target, never a direction or a position                                  | "look at the user"        | Planned |
+| `do`   | A clip the manifest declares                                                        | "do a stretch"            | Planned |
 
-- **Emotions map onto the affect.** A level is relative to the creature's character: a shy creature's "strongly" is smaller than a bold one's.
-- **No timing.** The mind never sets a duration or a time. An intent fires when the displayed text reaches its position.
-- **Undeclared intents are dropped.** An intent the manifest doesn't declare does nothing. In development, it is reported.
-- **Intents color, never override.** An intent changes how a reaction looks, never what happened. A strong joy next to a failed test is still a failure.
+- **Emotions map onto the affect. Exists.** The SDK fixes the vocabulary and each emotion's point on pleasantness and energy, in `packages/core/src/feel.ts`. A creature declares the subset it uses. A level is relative to the creature's character: its expressiveness scales the size, never the point, so a shy creature's "strongly" is smaller than a bold one's.
+- **Feel acts on the reaction only. Exists.** A `feel` lives on the reaction clock with the same envelope as appraisal's impulses, but apart from them: it adds to the facts instead of combining with them. It never moves the mood. Feels showing at once give, per dimension, the strongest pull each way, so the same emotion at the same level refreshes its hold instead of adding up. Where they pull opposite ways, the newest wins and the rate cap carries the change. Two born on the same tick sum.
+- **Intents never override what happened. Exists.** On each dimension, a `feel` adds to the facts, but the strongest fact against it, the mood, one live appraisal impulse or the net of the facts, keeps a fixed share of its own size, `factKeeps` in `packages/core/src/affect.ts`, and the feel never takes the result past what the facts show without it. A fresh failure binds even when an earlier success's residue nets the facts near zero, and failures that add up keep a share of their sum. A fact smaller than the creature's own "slightly", `feelLevels.slightly` times its expressiveness, doesn't bind. So a strong joy next to a failed test is still a failure, and "feel calm" can't make a working turn look idle.
+- **No timing.** The mind never sets a duration or a time. An intent fires when the displayed text reaches its position. `runtime.express` queues one for the next tick, after that tick's events. A `session.start` drops the intents queued before it, and so does a skipped gap.
+- **The parser. Exists.** `createIntentParser` in the agent kit takes the text in chunks split anywhere. It holds back what could still start a tag, strips every `feel`, `look` and `do` tag, anchors each intent to its offset in UTF-16 code units of the stripped text, and returns what it dropped and why. Hosts decide whether to show the dropped list.
+- **Undeclared intents are dropped. Exists.** An emotion the creature doesn't declare, an unknown level, a malformed or unclosed tag, and any `look` or `do` tag for now give no intent. The engine also ignores an undeclared intent, so it never changes the timeline.
 
 ## Lifecycle port
 
@@ -191,7 +193,7 @@ Nobody has decided these. Don't pick one in passing. Settle it in code with a ma
 - **Contract shape.** The full list of blend modes, channel metadata beyond range, interpolation and blend mode, which profiles follow the face, and how the contract version is written and compared.
 - **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. The shape of reaction pools and clips.
 - **Moments.** For slice 5: the thresholds that turn accumulated affect into named moments, and how long each cools down.
-- **Intents.** The inline tag syntax, how the contract prompt is phrased, the emotion vocabulary and how each emotion maps onto the affect, what each level means for a given character, the targets `look` accepts, how a `feel` colors a reaction, and how a dropped intent is reported in development.
+- **Intents.** How the contract prompt is phrased, the targets `look` accepts, and how a feel colors a selected reaction (slice 5).
 - **Lifecycle port.** The list of events and their payloads, which observed events count as success or failure, whether subagents drive the same creature, and whether turns may overlap.
 - **Presence.** How the engine learns that the user is present, and from which input.
 - **Babble.** Whether a babble is drawn from its text or fresh from the seed.

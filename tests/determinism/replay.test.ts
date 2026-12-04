@@ -17,6 +17,8 @@ import {
   summarize,
 } from "../replay/replay.ts"
 
+const first = (name: string) => replay(creature, loadFixture(name), 7)
+
 describe.each(fixtureNames())("replaying %s with the demo creature", (name) => {
   const fixture = loadFixture(name)
   const first = replay(creature, fixture, 7)
@@ -34,8 +36,24 @@ describe.each(fixtureNames())("replaying %s with the demo creature", (name) => {
   })
 })
 
+const withText = fixtureNames().filter((name) => loadFixture(name).text)
+
+describe.each(withText)("streaming the text of %s", (name) => {
+  const fixture = loadFixture(name)
+  const whole = Math.max(...fixture.text!.map(([, text]) => text.length))
+  const timeline = (chunk: number) =>
+    serializeTimeline(replay(creature, fixture, 7, defaultTickHz, chunk))
+
+  test.each([1, 2, 3, 5, whole])(
+    "in chunks of %i characters gives the same timeline",
+    (chunk) => {
+      expect(timeline(chunk)).toBe(serializeTimeline(first(name)))
+    }
+  )
+})
+
 describe.each(fixtureNames())("resuming %s", (name) => {
-  const inputs: StepInput[] = [...stepInputsOf(loadFixture(name))]
+  const inputs: StepInput[] = [...stepInputsOf(creature, loadFixture(name))]
   const run = (resumeAt: (tick: number, input: StepInput) => boolean) => {
     let state = createState(creature, { seed: 7, tickHz: defaultTickHz })
     const frames: Frame[] = []

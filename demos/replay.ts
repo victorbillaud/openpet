@@ -23,6 +23,7 @@ const lanes = [
   "tool.failed",
   "approval.requested",
   "approval.resolved",
+  "feel",
 ]
 
 const names = process.argv.slice(2)
@@ -35,7 +36,16 @@ for (const name of names) {
 
 mkdirSync(out, { recursive: true })
 for (const name of names.length ? names : known) {
-  const { frames, sent, tickHz } = replay(creature, loadFixture(name), 7)
+  const { frames, sent, dropped, tickHz } = replay(
+    creature,
+    loadFixture(name),
+    7
+  )
+  for (const { atMs, tag, reason } of dropped) {
+    console.error(
+      `${name}: dropped ${tag} at ${atMs.toFixed(0)} ms (${reason})`
+    )
+  }
   const x = (tick: number) =>
     left + ((width - left - 20) * tick) / Math.max(1, frames.length - 1)
   const y = (value: number) => chart.top + ((1 - value) * chart.height) / 2
@@ -72,11 +82,13 @@ for (const name of names.length ? names : known) {
   const laneRows = lanes.map((type, i) => {
     const rowY = lanesTop + i * laneHeight
     const marks = sent
-      .filter(({ event }) => event.type === type)
-      .map(
-        ({ tick }) =>
-          `<line x1="${x(tick).toFixed(1)}" x2="${x(tick).toFixed(1)}" y1="${rowY}" y2="${rowY + laneHeight - 3}" stroke="${type === "tool.failed" ? "#b3261e" : "#555"}"/>`
-      )
+      .filter(({ event, intent }) => (event?.type ?? intent?.verb) === type)
+      .map(({ tick, intent }) => {
+        const mark = `<line x1="${x(tick).toFixed(1)}" x2="${x(tick).toFixed(1)}" y1="${rowY}" y2="${rowY + laneHeight - 3}" stroke="${type === "tool.failed" ? "#b3261e" : "#555"}"/>`
+        return intent
+          ? `${mark}<text x="${(x(tick) + 2).toFixed(1)}" y="${rowY + 9}" font-size="8">${intent.emotion} ${intent.level}</text>`
+          : mark
+      })
     return `<text x="${left - 8}" y="${rowY + 10}" text-anchor="end">${type}</text>${marks.join("")}`
   })
 

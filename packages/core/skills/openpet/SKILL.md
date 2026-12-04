@@ -13,16 +13,16 @@ openpet has no released API yet. The exported types of the installed `@openpet/*
 
 ## Pick your path
 
-1. **A creature.** Most tasks. Compose existing behaviors and tune their parameters. Today a creature is the `Creature` type from `@openpet/core`: the behaviors you hand to the runtime, and optionally its character and its appraisal of lifecycle events. A manifest, data you write with no code, comes later.
+1. **A creature.** Most tasks. Compose existing behaviors and tune their parameters. Today a creature is the `Creature` type from `@openpet/core`: the behaviors you hand to the runtime, and optionally its character, its appraisal of lifecycle events, and the emotions it declares for `feel` from the SDK's vocabulary, `emotions` in `@openpet/core`. A manifest, data you write with no code, comes later.
 2. **A behavior.** One aspect of being alive, such as a blink or a breath. It reads its state from the previous tick and writes proposals for the mixer. It writes a body profile's channels, such as the face's, with the profile's metadata, or the creature's own channels under `body.*`. Write one only when no existing behavior covers the aspect.
 3. **A renderer.** One medium, such as a canvas, a terminal or a speaker. It reads frames and shows them. Events come later. It shows the channels it supports, declares them as its capabilities, ignores the rest, and imports `@openpet/contract` and nothing else.
-4. **An agent bridge.** The lifecycle port doesn't ship yet, so say so and stop. `LifecycleEvent` and `runtime.send` exist in `@openpet/core`, experimental, for testing a creature's appraisal. Their list changes in slice 8. Once it does, a bridge translates one agent stack's events into the port's standard events. Success and failure come from what the stack observed, such as exit codes and test results, never from the agent's words. It holds no creature logic.
+4. **An agent bridge.** The lifecycle port doesn't ship yet, so say so and stop. `LifecycleEvent` and `runtime.send` exist in `@openpet/core`, experimental, for testing a creature's appraisal. Their list changes in slice 8. To let the mind express itself, feed its streamed text, in chunks as they arrive, to `createIntentParser` from `@openpet/agent-kit` with the creature's declared intents. Show the stripped text it returns. Offsets count UTF-16 code units of the stripped text, as `string.length` does. Call `runtime.express` with each intent once the displayed text is at or past its offset, never when its chunk arrives. An intent can arrive for text already shown; express it at once. Call `end` however the stream stops. On a user cut-off, drop the intents whose offset the display hasn't reached. Once the port ships, a bridge translates one agent stack's events into the port's standard events. Success and failure come from what the stack observed, such as exit codes and test results, never from the agent's words. It holds no creature logic.
 
 ## Rules for every path
 
 These hold for every part, official or not. The conformance tests in `@openpet/testing` will check them. None ships yet.
 
-- **Intents, never channel values.** An agent says "feel joy, clearly", never "set mouth curve to 0.7". Nothing an agent or bridge sends writes a channel.
+- **Intents, never channel values.** An agent writes `<feel curious clearly/>`, never "set mouth curve to 0.7". Nothing an agent or bridge sends writes a channel.
 - **Determinism.** Behaviors and the engine read no clock, do no I/O, are synchronous and draw randomness only from the seed in the state. The same seed and inputs give the same timeline on every host.
 - **Behavior order never matters.** A behavior never reads another behavior's proposal from the same tick.
 - **Aliveness.** Breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent. Tune the bounds; never switch them off.

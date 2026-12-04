@@ -29,7 +29,7 @@ Everything you need to work on openpet, for people and agents alike. Start with 
 
 ## Where things stand
 
-Steps 1 and 2 are under way. The contract with the face profile and the shared affect, the engine step and its mixer, the affect and appraisal, a provisional list of lifecycle events, the runtime, breathing, blink, sigh, yawn, the recorder, a terminal host, a text-face renderer, a web host and a canvas renderer exist, all experimental. `pnpm demo` shows the creature in a terminal, `pnpm demo:web` shows it on a web page, `pnpm record` writes its timeline, and `pnpm replay` plots its affect over replayed agent sessions. No behavior or renderer reads the affect yet, and the other packages are empty typed entry points.
+Steps 1 and 2 are under way. The contract with the face profile and the shared affect, the engine step and its mixer, the affect and appraisal, a provisional list of lifecycle events, the runtime, the `feel` intent and its inline tag parser in the agent kit, breathing, blink, sigh, yawn, the recorder, a terminal host, a text-face renderer, a web host and a canvas renderer exist, all experimental. `pnpm demo` shows the creature in a terminal, `pnpm demo:web` shows it on a web page, `pnpm record` writes its timeline, and `pnpm replay` plots its affect over replayed agent sessions, with `feel` tags in their text. No behavior or renderer reads the affect yet, and the other packages are empty typed entry points.
 
 The build order, each step demoable:
 
