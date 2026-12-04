@@ -211,6 +211,27 @@ describe("the runtime", () => {
       expect(changed).toEqual(energies((runtime) => runtime.express(curious)))
     })
 
+    test("drops an intent queued across a skipped gap", () => {
+      const across = (express: (runtime: Runtime) => void) => {
+        const frames: Frame[] = []
+        const runtime = createRuntime({
+          creature,
+          seed: 1,
+          renderers: [{ render: (frame) => frames.push(frame) }],
+        })
+        runtime.advance(0)
+        express(runtime)
+        for (const now of every(100, 3_600_000, 3_603_000)) runtime.advance(now)
+        return frames.map((frame) => frame.channels["affect.energy"]!)
+      }
+      expect(across((runtime) => runtime.express(curious))).toEqual(
+        across(() => {})
+      )
+      expect(energies((runtime) => runtime.express(curious))).not.toEqual(
+        energies(() => {})
+      )
+    })
+
     test("drops an intent expressed before a session.start in the same tick", () => {
       const reset = energies((runtime) =>
         runtime.send({ type: "session.start" })

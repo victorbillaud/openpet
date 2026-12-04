@@ -48,7 +48,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 - **Undeclared intents are dropped.** An emotion the creature doesn't declare, an unknown level, or any intent to a creature declaring none gives the same timeline as the log without it.
 - **Levels stay ordered.** For every emotion, at two expressiveness values, "slightly" moves the affect less than "clearly", and "clearly" less than "strongly".
 - **Character never changes.** After a log full of intents, the creature settles exactly at its baseline, and a new event moves it as it would from a fresh state.
-- **Intents never override what happened.** Against a tool failure, a negative mood after an error streak and a working turn's energy, the strongest opposite `feel` leaves each fact at least its fixed share, `factKeeps`. A fact under the "slightly" size doesn't bind.
+- **Intents never override what happened.** Against a tool failure, a negative mood after an error streak and a working turn's energy, the strongest opposite `feel` leaves each fact at least its fixed share, `factKeeps`, also when the feel came first, once the rate cap has carried the affect. A fresh failure binds by its own size when a success's residue nets it small. A fact under the creature's "slightly" doesn't bind, at two expressiveness values.
 - **Repeats refresh.** The same emotion and level sent again and again moves the affect no further than once.
 - **Feel never moves the mood.** The mood is identical with and without feel intents.
 

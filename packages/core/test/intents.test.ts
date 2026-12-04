@@ -153,13 +153,34 @@ describe("feels combine", () => {
     expect(both.at(-1)!.channels["affect.pleasantness"]).toBeCloseTo(0.2, 12)
   })
 
-  test("feels of opposite signs sum", () => {
-    const ticks = run(feeling(), at(1), {
-      0: {
-        intents: [feel("pleased", "clearly"), feel("concerned", "slightly")],
-      },
+  test("feels of opposite signs in one tick sum, in any order", () => {
+    const shown = (intents: Intent[]) =>
+      run(feeling(), at(1), { 0: { intents } }).map((tick) => tick.frame)
+    const both = shown([
+      feel("pleased", "clearly"),
+      feel("concerned", "slightly"),
+    ])
+    expect(
+      shown([feel("concerned", "slightly"), feel("pleased", "clearly")])
+    ).toEqual(both)
+    expect(both.at(-1)!.channels["affect.pleasantness"]).toBeCloseTo(0.1, 12)
+  })
+
+  test("of opposite feels, the newest wins once the rate cap has carried it", () => {
+    const changed = run(feeling(), at(3), {
+      0: { intents: [feel("pleased", "clearly")] },
+      [at(1)]: { intents: [feel("concerned", "clearly")] },
     })
-    expect(pleasantness(ticks.at(-1)!)).toBeCloseTo(0.1, 12)
+    const alone = run(feeling(), at(3), {
+      [at(1)]: { intents: [feel("concerned", "clearly")] },
+    })
+    for (const tick of [at(2), at(2.5), at(3) - 1]) {
+      expect(pleasantness(changed[tick]!)).toBeCloseTo(
+        pleasantness(alone[tick]!),
+        12
+      )
+    }
+    expect(pleasantness(changed[at(2)]!)).toBeCloseTo(-0.2, 12)
   })
 })
 

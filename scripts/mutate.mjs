@@ -776,6 +776,17 @@ const mutations = [
     projects: ["unit", "determinism"],
   },
   {
+    name: "the runtime keeps intents queued across a skipped gap",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "      if (skippedTicks > 0) expressed = []\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "a session.start keeps the intents expressed before it",
     edits: [
       [
@@ -819,35 +830,63 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "return fact > 0 ? Math.max(fact + feel, kept) : Math.min(fact + feel, kept)",
-        "return fact + feel",
+        "if (size(opposed) < least) return facts + feel",
+        "return facts + feel",
       ],
     ],
     projects: ["intents"],
   },
   {
-    name: "a fact under feelLevels.slightly still binds",
+    name: "a fact under the creature's slightly still binds",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "if (!opposite || size(fact) < feelLevels.slightly) return fact + feel",
-        "if (!opposite) return fact + feel",
+        "if (size(opposed) < least) return facts + feel",
+        "if (size(opposed) === 0) return facts + feel",
       ],
     ],
     projects: ["intents"],
+  },
+  {
+    name: "the smallest fact that binds ignores expressiveness",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const least = feelLevels.slightly * character.expressiveness",
+        "const least = feelLevels.slightly",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "the bound weighs the net of the facts, not the strongest opposite one",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "bound(facts, feel, opposed, least)",
+        "bound(facts, feel, facts * feel < 0 ? facts : 0, least)",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "opposite feels sum instead of the newest winning",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "    if (upBorn[d] > downBorn[d]) return up[d]\n    if (downBorn[d] > upBorn[d]) return down[d]\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
   },
   {
     name: "a repeated feel stacks",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "up.pleasantness = Math.max(up.pleasantness, feeling.pleasantness * left)",
-        "up.pleasantness += Math.max(0, feeling.pleasantness * left)",
-      ],
-      [
-        "packages/core/src/affect.ts",
-        "up.energy = Math.max(up.energy, feeling.energy * left)",
-        "up.energy += Math.max(0, feeling.energy * left)",
+        "up[d] = Math.max(up[d], feeling[d] * left)",
+        "up[d] += feeling[d] * left",
       ],
     ],
     projects: ["unit", "intents"],

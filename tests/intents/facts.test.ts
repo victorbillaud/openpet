@@ -101,22 +101,50 @@ test("calm, strongly, can't flip a working turn's energy", () => {
   )
 })
 
-describe("concerned, clearly, against a success", () => {
-  const subject: Creature = declaring(["concerned"])
-  const hold = (log: Log) =>
-    offsets(run(subject, 1, log), "pleasantness").slice(at(0.4))
+describe.each([1, 0.5])(
+  "concerned, clearly, against a success, at expressiveness %d",
+  (expressiveness) => {
+    const subject: Creature = declaring(["concerned"], {
+      ...creature,
+      character: { ...creature.character!, expressiveness },
+    })
+    const hold = (log: Log) =>
+      offsets(run(subject, 1, log), "pleasantness").slice(at(0.4))
+    const clearly = 0.2 * expressiveness
 
-  test("under 0.1 shows in full: the fact plus the feel", () => {
-    const success: Log = [[0, { type: "tool.succeeded", id: "t1" }]]
-    const felt = hold([...success, [0, feel("concerned", "clearly")]])
-    for (const offset of hold(success)) expect(offset).toBeCloseTo(0.05, 12)
-    for (const offset of felt) expect(offset).toBeCloseTo(0.05 - 0.2, 12)
-  })
+    test("a fact under the creature's slightly shows in full: the fact plus the feel", () => {
+      const success: Log = [[0, { type: "tool.succeeded", id: "t1" }]]
+      const fact = 0.05 * expressiveness
+      const felt = hold([...success, [0, feel("concerned", "clearly")]])
+      for (const offset of hold(success)) expect(offset).toBeCloseTo(fact, 12)
+      for (const offset of felt) expect(offset).toBeCloseTo(fact - clearly, 12)
+    })
 
-  test("of 0.1 keeps half of it", () => {
-    const resolved: Log = [[0, { type: "approval.resolved", id: "a1" }]]
-    const felt = hold([...resolved, [0, feel("concerned", "clearly")]])
-    for (const offset of hold(resolved)) expect(offset).toBeCloseTo(0.1, 12)
-    for (const offset of felt) expect(offset).toBeCloseTo(0.05, 12)
-  })
+    test("a fact at the creature's slightly keeps half of it", () => {
+      const resolved: Log = [[0, { type: "approval.resolved", id: "a1" }]]
+      const fact = 0.1 * expressiveness
+      const felt = hold([...resolved, [0, feel("concerned", "clearly")]])
+      for (const offset of hold(resolved)) expect(offset).toBeCloseTo(fact, 12)
+      for (const offset of felt) expect(offset).toBeCloseTo(fact / 2, 12)
+    })
+  }
+)
+
+test("a fresh failure binds by its own size, even when a success nets it under the minimum", () => {
+  const subject = declaring(["pleased"])
+  const log: Log = [
+    [0, { type: "tool.succeeded", id: "t1" }],
+    [0.5, { type: "tool.failed", id: "t2" }],
+  ]
+  const facts = offsets(run(subject, 3, log), "pleasantness")
+  const felt = offsets(
+    run(subject, 3, [...log, [0.75, feel("pleased", "strongly")]]),
+    "pleasantness"
+  )
+  // Both hold at full size from 0.75 s, once the failure has risen, to 1 s,
+  // and the rate cap has caught up by 0.85 s.
+  for (let tick = at(0.85); tick < at(1); tick++) {
+    expect(facts[tick]).toBeLessThan(-0.045)
+    expect(felt[tick]).toBeCloseTo(facts[tick]!, 12)
+  }
 })

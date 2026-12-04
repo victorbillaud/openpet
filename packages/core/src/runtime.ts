@@ -25,7 +25,8 @@ export interface Runtime {
  * @experimental Owns engine time and dispatches every frame to every renderer.
  * Events sent and intents expressed between two ticks reach the engine at the
  * next tick, in the order they came, intents after events. A `session.start`
- * drops the intents expressed before it, so none outlives the session's reset.
+ * drops the intents expressed before it, so none outlives the session's reset,
+ * and so does a skipped gap, so none fires long after its text.
  * A renderer that throws is detached and reported once to `onRendererError`,
  * after the frame has reached every other renderer. The other renderers and
  * the engine keep running.
@@ -65,6 +66,7 @@ export function createRuntime(options: {
       const behind = elapsed - skipped + 1 - state.tick
       let skippedTicks = behind > longGap ? behind - 1 : 0
       skipped += skippedTicks
+      if (skippedTicks > 0) expressed = []
       while (state.tick <= elapsed - skipped) {
         const next = step(creature, state, {
           events: pending,

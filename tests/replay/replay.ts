@@ -171,6 +171,7 @@ export function* stepInputsOf(
     const behind = elapsed - skipped + 1 - tick
     let skippedTicks = behind > longGap ? behind - 1 : 0
     skipped += skippedTicks
+    if (skippedTicks > 0) intents = []
     for (; tick <= elapsed - skipped; tick++) {
       yield { events, intents, skippedTicks }
       events = []

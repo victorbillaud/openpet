@@ -103,7 +103,7 @@ export const affectDefaults = Object.freeze({
   shownPerSecond: 1,
   /** Provisional: the reaction clock's upper end, about 2 min, and agents pause over 2 min 3.1 times per busy hour (agent-integration rates). */
   holdCapMs: 120_000,
-  /** Provisional: no source. A fact of at least feelLevels.slightly keeps at least this share of its size against an opposite feel. */
+  /** Provisional: no source. The strongest fact against a feel, if at least feelLevels.slightly times expressiveness, keeps at least this share of its own size. */
   factKeeps: 0.5,
 })
 
@@ -113,6 +113,8 @@ export const neutralCharacter: Character = Object.freeze({
 })
 
 const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })
+
+const dimensions = Object.freeze(["pleasantness", "energy"] as const)
 
 const both = (value: (dimension: keyof Affect) => number): Affect => ({
   pleasantness: value("pleasantness"),
@@ -144,16 +146,25 @@ function envelope(
 /**
  * The reaction sums every live impulse. The mood follows only the impulses
  * that aren't held, so a long wait doesn't become a mood that outlasts it.
+ * `up` and `down` keep the strongest live impulse each way, for the bound.
  */
 function reactionAt(
   impulses: readonly Impulse[],
   now: number,
   clocks: Clocks,
   work: { count: number }
-): { live: Impulse[]; reaction: Affect; followed: Affect } {
+): {
+  live: Impulse[]
+  reaction: Affect
+  followed: Affect
+  up: Affect
+  down: Affect
+} {
   const live: Impulse[] = []
   const reaction = { pleasantness: 0, energy: 0 }
   const followed = { pleasantness: 0, energy: 0 }
+  const up = { pleasantness: 0, energy: 0 }
+  const down = { pleasantness: 0, energy: 0 }
   for (const impulse of impulses) {
     work.count++
     const { u, left } = envelope(impulse, now, clocks)
@@ -161,16 +172,22 @@ function reactionAt(
     live.push(impulse)
     reaction.pleasantness += impulse.pleasantness * left
     reaction.energy += impulse.energy * left
+    up.pleasantness = Math.max(up.pleasantness, impulse.pleasantness * left)
+    down.pleasantness = Math.min(down.pleasantness, impulse.pleasantness * left)
+    up.energy = Math.max(up.energy, impulse.energy * left)
+    down.energy = Math.min(down.energy, impulse.energy * left)
     if (impulse.hold && u < 0) continue
     followed.pleasantness += impulse.pleasantness * left
     followed.energy += impulse.energy * left
   }
-  return { live, reaction, followed }
+  return { live, reaction, followed, up, down }
 }
 
 /**
  * Feelings show the strongest pull each way, so a repeated feel refreshes its
- * hold instead of adding up.
+ * hold instead of adding up. Where they pull both ways on a dimension, the
+ * way the newest pulls wins. Born on the same tick, the two pulls sum, so the
+ * order of a tick's intents never matters.
  */
 function feelingsAt(
   feelings: readonly Feeling[],
@@ -181,17 +198,29 @@ function feelingsAt(
   const live: Feeling[] = []
   const up = { pleasantness: 0, energy: 0 }
   const down = { pleasantness: 0, energy: 0 }
+  const upBorn = { pleasantness: -1, energy: -1 }
+  const downBorn = { pleasantness: -1, energy: -1 }
   for (const feeling of feelings) {
     work.count++
     const { u, left } = envelope(feeling, now, clocks)
     if (u >= 1) continue
     live.push(feeling)
-    up.pleasantness = Math.max(up.pleasantness, feeling.pleasantness * left)
-    down.pleasantness = Math.min(down.pleasantness, feeling.pleasantness * left)
-    up.energy = Math.max(up.energy, feeling.energy * left)
-    down.energy = Math.min(down.energy, feeling.energy * left)
+    for (const d of dimensions) {
+      if (feeling[d] > 0) {
+        up[d] = Math.max(up[d], feeling[d] * left)
+        upBorn[d] = Math.max(upBorn[d], feeling.bornAt)
+      } else if (feeling[d] < 0) {
+        down[d] = Math.min(down[d], feeling[d] * left)
+        downBorn[d] = Math.max(downBorn[d], feeling.bornAt)
+      }
+    }
   }
-  return { live, felt: both((d) => up[d] + down[d]) }
+  const felt = both((d) => {
+    if (upBorn[d] > downBorn[d]) return up[d]
+    if (downBorn[d] > upBorn[d]) return down[d]
+    return up[d] + down[d]
+  })
+  return { live, felt }
 }
 
 function moveMood(
@@ -219,16 +248,24 @@ function combine(mood: number, reaction: number): number {
 }
 
 /**
- * A feel adds to the facts, but against a fact of at least
- * feelLevels.slightly it can only take the fact down to a share of its size.
+ * A feel adds to the facts. Against `opposed`, the strongest single fact the
+ * other way, a live impulse or the mood, of at least `least`, it can take the
+ * result no further than a share of that fact's own size, and never past
+ * what the facts show without it.
  */
-function bound(fact: number, feel: number): number {
+function bound(
+  facts: number,
+  feel: number,
+  opposed: number,
+  least: number
+): number {
   // Keeps the facts' bits, -0 included, when nothing is felt.
-  if (feel === 0) return fact
-  const opposite = fact < 0 ? feel > 0 : fact > 0 && feel < 0
-  if (!opposite || size(fact) < feelLevels.slightly) return fact + feel
-  const kept = affectDefaults.factKeeps * fact
-  return fact > 0 ? Math.max(fact + feel, kept) : Math.min(fact + feel, kept)
+  if (feel === 0) return facts
+  if (size(opposed) < least) return facts + feel
+  const kept = affectDefaults.factKeeps * opposed
+  return feel > 0
+    ? Math.min(facts + feel, Math.max(facts, kept))
+    : Math.max(facts + feel, Math.min(facts, kept))
 }
 
 export function initialAffect(character: Character): AffectState {
@@ -352,9 +389,15 @@ export function stepAffect(
   }
   if (born.length > 0) feelings = [...feelings, ...born]
 
-  const { live, reaction, followed } = reactionAt(impulses, now, clocks, work)
+  const { live, reaction, followed, up, down } = reactionAt(
+    impulses,
+    now,
+    clocks,
+    work
+  )
   const { live: stillFelt, felt } = feelingsAt(feelings, now, clocks, work)
   const shownStep = affectDefaults.shownPerSecond / tickHz
+  const least = feelLevels.slightly * character.expressiveness
   const nextMood = moveMood(mood, followed, moodPerTick, work)
   return {
     lived: now + 1,
@@ -362,8 +405,11 @@ export function stepAffect(
     shown: both((d) => {
       work.count++
       const facts = combine(nextMood[d], clamp(reaction[d], 1))
+      const feel = clamp(felt[d], 1)
+      const opposed =
+        feel > 0 ? Math.min(down[d], nextMood[d]) : Math.max(up[d], nextMood[d])
       const target = clamp(
-        character.baseline[d] + bound(facts, clamp(felt[d], 1)),
+        character.baseline[d] + bound(facts, feel, opposed, least),
         1
       )
       return affect.shown[d] + clamp(target - affect.shown[d], shownStep)
