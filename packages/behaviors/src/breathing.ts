@@ -22,8 +22,9 @@ export interface BreathingOptions {
  * @experimental Provisional values. `minPeriodMs` and `maxPeriodMs` bound the
  * period each breath draws: about 13 to 17 breaths a minute, within resting
  * breathing's 12 to 20 (motion knowledge). Energy then scales the breath's
- * rate, and `shortestPeriodMs` and `longestPeriodMs` bound the result: 25 to
- * 10 breaths a minute, a maintainer's choice with no source. The energy gain
+ * rate, bounded so the scaled period stays within `shortestPeriodMs` and
+ * `longestPeriodMs`: 25 to 10 breaths a minute, a maintainer's choice with
+ * no source. The energy gain
  * is a maintainer's choice: faster with arousal, and higher energy reads as
  * faster motion (motion knowledge), so a working turn's 0.15 breathes about
  * 30% faster. The minimum depth is a maintainer's choice with no source.
@@ -37,12 +38,6 @@ export const breathingDefaults: BreathingOptions = {
   shortestPeriodMs: 2400,
   longestPeriodMs: 6000,
 }
-
-/**
- * Keeps the rate positive at any energy, so lower energy never breathes
- * faster. Any rate this low already reaches the longest period.
- */
-const slowestRate = 0.1
 
 interface Drawn {
   readonly seed: number
@@ -112,11 +107,18 @@ export function breathing(
   }
 
   function pace(drawn: number, energy: number, tickHz: number) {
-    const rate = Math.max(slowestRate, 1 + energyGain * energy)
-    const period = Math.min(
-      msToTicks(longestPeriodMs, tickHz),
-      Math.max(msToTicks(shortestPeriodMs, tickHz), Math.round(drawn / rate))
+    // The rate is bounded, not the period, so a breath at any energy keeps
+    // its drawn spread within the bounds instead of every breath landing on
+    // one of them. The floor also keeps lower energy from breathing faster.
+    const slowestRate =
+      msToTicks(maxPeriodMs, tickHz) / msToTicks(longestPeriodMs, tickHz)
+    const fastestRate =
+      msToTicks(minPeriodMs, tickHz) / msToTicks(shortestPeriodMs, tickHz)
+    const rate = Math.min(
+      fastestRate,
+      Math.max(slowestRate, 1 + energyGain * energy)
     )
+    const period = Math.round(drawn / rate)
     const inhale = Math.max(1, Math.round(period * inhaleShare))
     return { inhale, exhale: Math.max(1, period - inhale) }
   }

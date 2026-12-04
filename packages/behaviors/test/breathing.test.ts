@@ -68,19 +68,20 @@ describe("breathing follows energy", () => {
       ticks: 3 * longest,
     })
     expect(first).toBe(calm)
-    expect(second).toBe(shortest)
+    expect(second).toBeLessThan(calm)
   })
 
-  test.each([
-    [-1, longest],
-    [1, shortest],
-  ])("every breath at energy %d stays within the bounds", (energy, bound) => {
-    for (const length of breaths(() => energy, { ticks: 600 * tickHz })) {
-      expect(length).toBeGreaterThanOrEqual(shortest)
-      expect(length).toBeLessThanOrEqual(longest)
-      expect(length).toBe(bound)
+  test.each([-1, -0.35, 0.3, 0.6, 1])(
+    "at energy %d every breath stays within the bounds and its period still varies",
+    (energy) => {
+      const lengths = breaths(() => energy, { ticks: 600 * tickHz })
+      for (const length of lengths) {
+        expect(length).toBeGreaterThanOrEqual(shortest)
+        expect(length).toBeLessThanOrEqual(longest)
+      }
+      expect(new Set(lengths).size).toBeGreaterThan(10)
     }
-  })
+  )
 
   test("at energy 0 every breath keeps its drawn period", () => {
     const lengths = breaths(() => 0, { ticks: 600 * tickHz })

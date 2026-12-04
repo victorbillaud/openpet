@@ -125,4 +125,12 @@ describe.each([-1, 1])("breathing at energy %d, seed 1", (energy) => {
     expect(lowest(breath)).toBeGreaterThanOrEqual(0)
     expect(highest(breath)).toBeLessThanOrEqual(1)
   })
+
+  test("varies its period from breath to breath, within the bounds", () => {
+    const peaks = peaksOf(breath)
+    const periods = peaks.slice(1).map((p, i) => p - peaks[i]!)
+    expect(new Set(periods).size).toBeGreaterThan(10)
+    expect(lowest(periods)).toBeGreaterThanOrEqual(shortest)
+    expect(highest(periods)).toBeLessThanOrEqual(longest)
+  })
 })
