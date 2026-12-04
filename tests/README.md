@@ -11,6 +11,7 @@ The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/
 | [Unit](#unit)                                                             | `packages/*/test/*.test.ts` | `pnpm vitest run --project unit`        |
 | [Determinism and timeline snapshots](#determinism-and-timeline-snapshots) | `tests/determinism/`        | `pnpm vitest run --project determinism` |
 | [Aliveness](#aliveness)                                                   | `tests/aliveness/`          | `pnpm vitest run --project aliveness`   |
+| [Intents](#intents)                                                       | `tests/intents/`            | `pnpm vitest run --project intents`     |
 | [Fidelity](#fidelity)                                                     | `tests/fidelity/`           | `pnpm vitest run --project fidelity`    |
 | [Repo checks](#repo-checks)                                               | `scripts/test/`             | `pnpm vitest run --project scripts`     |
 | [Dependency rules](#dependency-rules)                                     | `scripts/layers.mjs`        | `pnpm check:deps`                       |
@@ -40,6 +41,19 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 `tests/aliveness/`. Breathing never holds still and is never overridden, and blinking never stops and stays within bounds. Affect never jumps: across every replay fixture, no frame moves an `affect.*` channel by more than the rate cap, and it stays within its range. **Planned:** the creature never freezes while the agent is silent or the answer is streaming.
 
+## Intents
+
+`tests/intents/`. What `feel` may and may not do to the affect, over hand-written logs:
+
+- **Undeclared intents are dropped.** An emotion the creature doesn't declare, an unknown level, or any intent to a creature declaring none gives the same timeline as the log without it.
+- **Levels stay ordered.** For every emotion, at two expressiveness values, "slightly" moves the affect less than "clearly", and "clearly" less than "strongly".
+- **Character never changes.** After a log full of intents, the creature settles exactly at its baseline, and a new event moves it as it would from a fresh state.
+- **Intents never override what happened.** Against a tool failure, a negative mood after an error streak and a working turn's energy, the strongest opposite `feel` leaves each fact at least its fixed share, `factKeeps`. A fact under the "slightly" size doesn't bind.
+- **Repeats refresh.** The same emotion and level sent again and again moves the affect no further than once.
+- **Feel never moves the mood.** The mood is identical with and without feel intents.
+
+**Intents carry no timing** is in `tests/determinism`: the text of every fixture that has some, split into chunks of different sizes, gives the same timeline. The parser's own tests are unit tests in `packages/agent-kit/test`.
+
 ## Fidelity
 
 `tests/fidelity/`. The tests run each renderer on recorded frames and check what it draws. For the text face, they check the faces it writes, such as lost blinks. For the canvas, they read each drawn face back from a fake 2D context, including after a stall that spans a whole blink. **Planned:** each renderer reports what it actually displayed, and the test compares it with what the engine sent, which also catches lag and over-smoothing.
@@ -60,11 +74,11 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 ## Mutation checks
 
-`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect and appraisal, the runtime's events and skipped ticks, the demo creature's replay, the purity lint, the canvas renderer and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. It restores the source after each run and exits 1 if a mutation survives. It is slow, so CI doesn't run it. Run it after changing any of them or their tests. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
+`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect and appraisal, the runtime's events, intents and skipped ticks, `feel` and its fact bound, the intent parser, the demo creature's replay, the purity lint, the canvas renderer and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. It restores the source after each run and exits 1 if a mutation survives. It is slow, so CI doesn't run it. Run it after changing any of them or their tests. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
 
 ## Replays
 
-`tests/replay/sessions/` holds replay fixtures: lifecycle event types, times and ids, with no text. Some are written by hand, such as an error streak, an approval wait and a hidden tab. Others are reduced from real Claude Code sessions with the reducer, which needs a Claude Code CLI transcript and writes the fixture to stdout and a summary to stderr:
+`tests/replay/sessions/` holds replay fixtures: lifecycle event types, times and ids. A fixture may also carry `text`: messages the mind streams at a given time, with intent tags inline. The replay feeds each one through the agent kit's parser in chunks and shows it at a constant rate, so each intent fires when the text reaches it. Some are written by hand, such as an error streak, an approval wait and a hidden tab. Others are reduced from real Claude Code sessions with the reducer, which needs a Claude Code CLI transcript and writes the fixture to stdout and a summary to stderr:
 
 ```bash
 node scripts/reduce-session.mjs <transcript.jsonl> > tests/replay/sessions/<name>.json
@@ -72,7 +86,7 @@ node scripts/reduce-session.mjs <transcript.jsonl> > tests/replay/sessions/<name
 
 `tests/replay/replay.ts` drives a fixture through the runtime on a virtual host clock and stops advancing inside a hidden range. The determinism, aliveness and budget tests use it. The fixture format is provisional, like the input log.
 
-`pnpm replay` plots every fixture: `affect.pleasantness` and `affect.energy` over engine ticks, with the events underneath. `pnpm replay error-streak` plots one. The SVGs go to `plots/`, which git ignores, and the command prints their paths.
+`pnpm replay` plots every fixture: `affect.pleasantness` and `affect.energy` over engine ticks, with the events and the `feel` intents underneath. It prints each dropped tag to stderr. `pnpm replay error-streak` plots one. The SVGs go to `plots/`, which git ignores, and the command prints their paths.
 
 ## Planned conformance checks
 
@@ -80,11 +94,7 @@ None of these exists yet. Each one checks a rule in [architecture.md](../contrib
 
 ### With affect and intents
 
-- **Undeclared intents are dropped.** Replay a log with an intent the manifest doesn't declare, such as an unknown emotion or a `do` of a clip it doesn't have. The timeline equals the one without that intent, and the development report names it.
-- **Intents carry no timing.** The same text and intents, split into chunks at different points, give the same timeline. Each intent takes effect when the displayed text reaches its position.
-- **Levels stay ordered.** For every emotion and every character tested, "slightly" moves the affect less than "clearly", and "clearly" less than "strongly".
-- **Character never changes.** After any log, the character parameters in the state equal the manifest's.
-- **Intents never override what happened.** A failed test with a strong joy intent next to it gives a failure reaction. The opposite case is "celebrating a claimed success" under [planned anti-pattern checks](#planned-anti-pattern-checks).
+- **Undeclared `do` is dropped.** A log with a `do` of a clip the manifest doesn't have gives the same timeline as the log without it.
 - **Thresholds cool down.** Once a threshold fires, it doesn't fire again within its cool-down, however many events arrive.
 
 ### With selection and memory
