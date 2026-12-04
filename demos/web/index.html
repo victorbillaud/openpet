@@ -21,11 +21,20 @@
         width: min(80vmin, 480px);
         height: min(80vmin, 480px);
       }
+      #log {
+        width: min(80vmin, 480px);
+        margin: 0;
+        font:
+          13px/1.4 ui-monospace,
+          monospace;
+        white-space: pre-wrap;
+      }
     </style>
   </head>
   <body>
     <canvas></canvas>
     <p id="status"></p>
+    <pre id="log"></pre>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

@@ -1,11 +1,7 @@
 import { createHash } from "node:crypto"
 import { readdirSync, readFileSync } from "node:fs"
 import type { Frame } from "@openpet/contract"
-import {
-  createIntentParser,
-  type DroppedIntent,
-  type ParsedText,
-} from "@openpet/agent-kit"
+import type { DroppedIntent } from "@openpet/agent-kit"
 import {
   createRuntime,
   defaultTickHz,
@@ -16,27 +12,9 @@ import {
   type StepInput,
 } from "@openpet/core"
 import { serializeTimeline, type Timeline } from "@openpet/testing"
+import { defaultChunk, inputsOf, type Fixture, type Input } from "./inputs.ts"
 
-/**
- * Provisional: the input log format isn't settled. Times are host ms from the
- * start. During a hidden range the host never advances the runtime, like a
- * hidden browser tab. Each text entry is one message the mind streams, with
- * its intent tags inline.
- */
-export interface Fixture {
-  readonly seconds: number
-  readonly hidden?: readonly (readonly [fromMs: number, toMs: number])[]
-  readonly events: readonly (readonly [
-    atMs: number,
-    type: string,
-    id?: string,
-  ])[]
-  readonly text?: readonly (readonly [atMs: number, text: string])[]
-}
-
-type Input =
-  | { readonly event: LifecycleEvent; readonly intent?: never }
-  | { readonly intent: Intent; readonly event?: never }
+export { inputsOf, type Fixture } from "./inputs.ts"
 
 export interface Replay extends Timeline {
   /** Each input with the tick it reached the engine at. */
@@ -49,14 +27,6 @@ const sessions = new URL("sessions/", import.meta.url)
 const hostStepMs = 50
 /** The runtime's long-gap threshold, which it doesn't export. */
 const runtimeLongGapMs = 2000
-/**
- * Provisional: text appears at a constant rate from its entry's time, and an
- * intent fires when the text reaches it. Reigns' babble runs at 55 characters
- * a second (Disasterpeace, motion-and-feel knowledge).
- */
-const displayedPerSecond = 55
-/** Splitting the text differently never changes the timeline. */
-const defaultChunk = 7
 
 export const fixtureNames = (): string[] =>
   readdirSync(sessions)
@@ -66,49 +36,6 @@ export const fixtureNames = (): string[] =>
 
 export const loadFixture = (name: string): Fixture =>
   JSON.parse(readFileSync(new URL(`${name}.json`, sessions), "utf8"))
-
-/**
- * The fixture's events and the intents its text expresses, in host time order,
- * events first at the same time. Each text streams through its own parser in
- * chunks of `chunk` characters.
- */
-export function inputsOf(
-  creature: Creature,
-  fixture: Fixture,
-  chunk = defaultChunk
-) {
-  const timed: { atMs: number; input: Input }[] = fixture.events.map(
-    ([atMs, type, id]) => ({
-      atMs,
-      input: {
-        event: (id === undefined ? { type } : { type, id }) as LifecycleEvent,
-      },
-    })
-  )
-  const dropped: (DroppedIntent & { atMs: number })[] = []
-  const shownAt = (startMs: number, offset: number) =>
-    startMs + (offset * 1000) / displayedPerSecond
-  for (const [startMs, text] of fixture.text ?? []) {
-    const parser = createIntentParser(creature.intents)
-    const parts: ParsedText[] = []
-    for (let at = 0; at < text.length; at += chunk) {
-      parts.push(parser.push(text.slice(at, at + chunk)))
-    }
-    parts.push(parser.end())
-    for (const { intents, dropped: lost } of parts) {
-      for (const { offset, intent } of intents) {
-        timed.push({ atMs: shownAt(startMs, offset), input: { intent } })
-      }
-      for (const tag of lost) {
-        dropped.push({ ...tag, atMs: shownAt(startMs, tag.offset) })
-      }
-    }
-  }
-  return {
-    inputs: timed.sort((a, b) => a.atMs - b.atMs),
-    dropped: dropped.sort((a, b) => a.atMs - b.atMs),
-  }
-}
 
 /** Runs a fixture on a virtual host clock, the way `record` does. */
 export function replay(
