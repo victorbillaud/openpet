@@ -210,6 +210,24 @@ describe("the runtime", () => {
       })
       expect(changed).toEqual(energies((runtime) => runtime.express(curious)))
     })
+
+    test("drops an intent expressed before a session.start in the same tick", () => {
+      const reset = energies((runtime) =>
+        runtime.send({ type: "session.start" })
+      )
+      expect(
+        energies((runtime) => {
+          runtime.express(curious)
+          runtime.send({ type: "session.start" })
+        })
+      ).toEqual(reset)
+      expect(
+        energies((runtime) => {
+          runtime.send({ type: "session.start" })
+          runtime.express(curious)
+        })
+      ).not.toEqual(reset)
+    })
   })
 
   test("every renderer gets every frame", () => {

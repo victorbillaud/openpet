@@ -333,24 +333,24 @@ export function stepAffect(
   }
 
   const declared = intents.feel ?? []
+  const born: Feeling[] = []
   for (const { emotion, level } of input.intents) {
+    work.count++
     if (!declared.includes(emotion) || !Object.hasOwn(feelLevels, level)) {
       continue
     }
     const point = emotions[emotion]
-    feelings = [
-      ...feelings,
-      {
-        emotion,
-        level,
-        pleasantness:
-          point.pleasantness * feelLevels[level] * character.expressiveness,
-        energy: point.energy * feelLevels[level] * character.expressiveness,
-        bornAt: now,
-        fallsFrom: now + msToTicks(affectDefaults.holdMs, tickHz),
-      },
-    ]
+    born.push({
+      emotion,
+      level,
+      pleasantness:
+        point.pleasantness * feelLevels[level] * character.expressiveness,
+      energy: point.energy * feelLevels[level] * character.expressiveness,
+      bornAt: now,
+      fallsFrom: now + msToTicks(affectDefaults.holdMs, tickHz),
+    })
   }
+  if (born.length > 0) feelings = [...feelings, ...born]
 
   const { live, reaction, followed } = reactionAt(impulses, now, clocks, work)
   const { live: stillFelt, felt } = feelingsAt(feelings, now, clocks, work)

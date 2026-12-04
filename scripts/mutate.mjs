@@ -776,6 +776,28 @@ const mutations = [
     projects: ["unit", "determinism"],
   },
   {
+    name: "a session.start keeps the intents expressed before it",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        '      if (event.type === "session.start") expressed = []\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an intent costs no work",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "of input.intents) {\n    work.count++\n",
+        "of input.intents) {\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "the step ignores intents",
     edits: [["packages/core/src/affect.ts", "of input.intents) {", "of []) {"]],
     projects: ["unit", "intents", "determinism"],

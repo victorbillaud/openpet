@@ -215,3 +215,13 @@ describe("a skipped gap", () => {
     expect(skip(at(600)).work).toBe(skip(1).work)
   })
 })
+
+test("each intent costs work, declared or not", () => {
+  const workOf = (intents: readonly Intent[]) =>
+    run(feeling(), 1, { 0: { intents } })[0]!.work
+  const none = workOf([])
+  expect(workOf([feel("curious", "clearly")])).toBeGreaterThan(none)
+  expect(workOf([feel("pleased", "clearly")])).toBeGreaterThan(
+    workOf([feel("curious", "clearly")])
+  )
+})

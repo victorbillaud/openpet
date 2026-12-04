@@ -24,7 +24,8 @@ export interface Runtime {
 /**
  * @experimental Owns engine time and dispatches every frame to every renderer.
  * Events sent and intents expressed between two ticks reach the engine at the
- * next tick, in the order they came, intents after events.
+ * next tick, in the order they came, intents after events. A `session.start`
+ * drops the intents expressed before it, so none outlives the session's reset.
  * A renderer that throws is detached and reported once to `onRendererError`,
  * after the frame has reached every other renderer. The other renderers and
  * the engine keep running.
@@ -51,6 +52,7 @@ export function createRuntime(options: {
   return {
     tickHz,
     send(event) {
+      if (event.type === "session.start") expressed = []
       pending.push(Object.freeze({ ...event }))
     },
     express(intent) {

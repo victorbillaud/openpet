@@ -13,13 +13,16 @@ const offsets = ({ frames }: Run, dimension: Dimension) =>
 
 /**
  * On every frame where the fact alone moves the affect at least 0.1 from the
- * baseline, the feel keeps it on the fact's side and at least half as far.
+ * baseline, the feel keeps it on the fact's side and at least half as far,
+ * except for the first `settle` ticks, while the rate cap carries the affect
+ * there.
  */
-function expectKept(fact: Run, felt: Run, dimension: Dimension) {
+function expectKept(fact: Run, felt: Run, dimension: Dimension, settle = 0) {
   const alone = offsets(fact, dimension)
   const withFeel = offsets(felt, dimension)
+  const first = alone.findIndex((offset) => Math.abs(offset) >= 0.1)
   const binding = alone.flatMap((offset, tick) =>
-    Math.abs(offset) >= 0.1 ? [tick] : []
+    Math.abs(offset) >= 0.1 && tick >= first + settle ? [tick] : []
   )
   const broken = binding.filter(
     (tick) =>
@@ -59,6 +62,16 @@ describe.each(against)("on %s, %o", (dimension, intent) => {
       )
     }
   )
+
+  test("gives way to a tool failure within half a second when felt first", () => {
+    const failure: Log = [[1.5, { type: "tool.failed", id: "t1" }]]
+    expectKept(
+      run(opposing, 20, failure),
+      run(opposing, 20, [[1, intent], ...failure]),
+      dimension,
+      at(0.5)
+    )
+  })
 
   test("can't flip the mood an error streak left", () => {
     const streak: Log = Array.from({ length: 60 }, (_, i) => [

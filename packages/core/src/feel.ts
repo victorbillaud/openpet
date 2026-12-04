@@ -13,9 +13,9 @@ export const emotions = Object.freeze({
   pleased: Object.freeze({ pleasantness: 1, energy: 0 }),
   /** 60°. Warriner: 45°. */
   curious: Object.freeze({ pleasantness: 0.5, energy: 0.87 }),
-  /** 120°. Warriner: 157°, from a norm too near neutral to fix an angle. */
+  /** 120°. Warriner: 155°, from a norm too near neutral to fix an angle. */
   puzzled: Object.freeze({ pleasantness: -0.5, energy: 0.87 }),
-  /** 180°. Warriner: 212°, from a norm too near neutral to fix an angle. */
+  /** 180°. Warriner: 210°, from a norm too near neutral to fix an angle. */
   concerned: Object.freeze({ pleasantness: -1, energy: 0 }),
   /** 240°. Warriner: 221°. */
   hesitant: Object.freeze({ pleasantness: -0.5, energy: -0.87 }),
