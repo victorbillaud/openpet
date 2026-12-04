@@ -188,13 +188,16 @@ describe("a tag that gives no intent is dropped with its reason", () => {
     })
   }
 
-  test("any feel tag when the creature declares nothing", () => {
-    const result = run(["a<feel curious clearly/>"], undefined)
-    expect(result.stripped).toBe("a")
-    expect(result.dropped).toEqual([
-      { offset: 1, tag: "<feel curious clearly/>", reason: "undeclared" },
-    ])
-  })
+  test.each([undefined, {}, { feel: [] }])(
+    "any feel tag when the creature declares nothing: %o",
+    (nothing) => {
+      const result = run(["a<feel curious clearly/>"], nothing)
+      expect(result.stripped).toBe("a")
+      expect(result.dropped).toEqual([
+        { offset: 1, tag: "<feel curious clearly/>", reason: "undeclared" },
+      ])
+    }
+  )
 })
 
 describe("the 64 code unit cap", () => {
