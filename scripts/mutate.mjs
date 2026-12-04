@@ -758,11 +758,121 @@ const mutations = [
     edits: [
       [
         "packages/core/src/runtime.ts",
-        "{ events: pending, skippedTicks }",
-        "{ events: pending, skippedTicks: 0 }",
+        "          skippedTicks,\n        })",
+        "          skippedTicks: 0,\n        })",
       ],
     ],
     projects: ["unit", "determinism"],
+  },
+  {
+    name: "runtime.express drops the intent",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "      expressed.push(Object.freeze({ ...intent }))\n",
+        "",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the step ignores intents",
+    edits: [["packages/core/src/affect.ts", "of input.intents) {", "of []) {"]],
+    projects: ["unit", "intents", "determinism"],
+  },
+  {
+    name: "the step keeps a feel for an emotion the creature doesn't declare",
+    edits: [
+      ["packages/core/src/affect.ts", "!declared.includes(emotion) || ", ""],
+    ],
+    projects: ["unit", "intents"],
+  },
+  {
+    name: "strongly moves the affect less than clearly",
+    edits: [["packages/core/src/feel.ts", "strongly: 0.4,", "strongly: 0.15,"]],
+    projects: ["unit", "intents"],
+  },
+  {
+    name: "a feel overrides a fact of any size",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "return fact > 0 ? Math.max(fact + feel, kept) : Math.min(fact + feel, kept)",
+        "return fact + feel",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a fact under feelLevels.slightly still binds",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "if (!opposite || size(fact) < feelLevels.slightly) return fact + feel",
+        "if (!opposite) return fact + feel",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a repeated feel stacks",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "up.pleasantness = Math.max(up.pleasantness, feeling.pleasantness * left)",
+        "up.pleasantness += Math.max(0, feeling.pleasantness * left)",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "up.energy = Math.max(up.energy, feeling.energy * left)",
+        "up.energy += Math.max(0, feeling.energy * left)",
+      ],
+    ],
+    projects: ["unit", "intents"],
+  },
+  {
+    name: "a feel moves the mood",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const nextMood = moveMood(mood, followed, moodPerTick, work)",
+        "const nextMood = moveMood(mood, both((d) => followed[d] + felt[d]), moodPerTick, work)",
+      ],
+    ],
+    projects: ["unit", "intents"],
+  },
+  {
+    name: "the parser releases a possible tag start before it can tell",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        'if (!final && tags.some(({ name }) => name.startsWith(after))) return "hold"',
+        'if (final && tags.some(({ name }) => name.startsWith(after))) return "hold"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the parser anchors each tag one code unit late",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "const offset = start + text.length",
+        "const offset = start + text.length + 1",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the parser keeps an intent for an undeclared emotion",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "const emotion = intents?.feel?.find((declared) => declared === word)",
+        "const emotion = word as never",
+      ],
+    ],
+    projects: ["unit"],
   },
   {
     name: "an interrupt notice doesn't end the turn",
