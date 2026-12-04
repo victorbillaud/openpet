@@ -14,6 +14,7 @@ import {
   type Character,
 } from "./affect.ts"
 import type { LifecycleEvent } from "./events.ts"
+import { emotions, type Intents } from "./feel.ts"
 import { streamSeed } from "./random.ts"
 import { msToTicks } from "./time.ts"
 
@@ -52,12 +53,14 @@ export interface Behavior<State = unknown> {
 
 /**
  * @experimental Temporary until the creature manifest exists. With no
- * character the creature is neutral, and with no appraisal no event moves it.
+ * character the creature is neutral, with no appraisal no event moves it, and
+ * with no intents every intent is dropped.
  */
 export interface Creature {
   readonly behaviors: readonly Behavior[]
   readonly character?: Character
   readonly appraisal?: Appraisal
+  readonly intents?: Intents
 }
 
 /** @experimental */
@@ -222,6 +225,13 @@ export function createState(
           `The appraisal of ${type} must cap its hold at a finite time from 0, not ${holdCapMs}.`
         )
       }
+    }
+  }
+  for (const emotion of creature.intents?.feel ?? []) {
+    if (!Object.hasOwn(emotions, emotion)) {
+      throw new RangeError(
+        `The creature declares the emotion ${emotion}, which isn't in the feel vocabulary.`
+      )
     }
   }
   const work = { count: 0 }

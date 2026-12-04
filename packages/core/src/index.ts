@@ -9,6 +9,15 @@ export {
   type StepInput,
 } from "./engine.ts"
 export type { LifecycleEvent } from "./events.ts"
+export {
+  emotions,
+  feelLevels,
+  type Emotion,
+  type FeelIntent,
+  type FeelLevel,
+  type Intent,
+  type Intents,
+} from "./feel.ts"
 export { nextRandom, randomInt } from "./random.ts"
 export { createRuntime, type Runtime } from "./runtime.ts"
 export { defaultTickHz, msToTicks } from "./time.ts"
