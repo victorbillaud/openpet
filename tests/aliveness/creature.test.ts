@@ -43,14 +43,24 @@ function longestStill(values: readonly number[]) {
   return longest
 }
 
-describe.each([1, 2, 3])("the whole creature over an hour, seed %i", (seed) => {
-  const hour = (behaviors: typeof creature.behaviors) =>
-    record({ behaviors }, { seed, seconds: 3600, tickHz }).frames
-  const frames = hour(creature.behaviors)
+describe.each([
+  ["at rest, seed 1", 1, 0, 3600],
+  ["at rest, seed 2", 2, 0, 3600],
+  ["at rest, seed 3", 3, 0, 3600],
+  ["at energy -1, seed 1", 1, -1, 1200],
+  ["at energy 1, seed 1", 1, 1, 1200],
+])("the whole creature %s", (_, seed, energy, seconds) => {
+  const character = {
+    baseline: { pleasantness: 0, energy },
+    expressiveness: 1,
+  }
+  const run = (behaviors: typeof creature.behaviors) =>
+    record({ behaviors, character }, { seed, seconds, tickHz }).frames
+  const frames = run(creature.behaviors)
   const channel = (name: string) => frames.map((frame) => frame.channels[name]!)
   const breath = channel("face.breath")
   const eyes = channel("face.eyeOpenness")
-  const breathAlone = hour([breathing()]).map(
+  const breathAlone = run([breathing()]).map(
     (frame) => frame.channels["face.breath"]!
   )
   const added = breath.map((value, tick) => value - breathAlone[tick]!)

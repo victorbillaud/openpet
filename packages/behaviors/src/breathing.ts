@@ -13,41 +13,78 @@ export interface BreathingOptions {
   readonly maxPeriodMs: number
   readonly inhaleShare: number
   readonly minDepth: number
+  readonly energyGain: number
+  readonly shortestPeriodMs: number
+  readonly longestPeriodMs: number
 }
 
 /**
- * @experimental Provisional values: about 13 to 17 breaths a minute. The
- * minimum depth is a maintainer's choice with no source.
+ * @experimental Provisional values. `minPeriodMs` and `maxPeriodMs` bound the
+ * period each breath draws: about 13 to 17 breaths a minute, within resting
+ * breathing's 12 to 20 (motion knowledge). Energy then scales the breath's
+ * rate, and `shortestPeriodMs` and `longestPeriodMs` bound the result: 25 to
+ * 10 breaths a minute, a maintainer's choice with no source. The energy gain
+ * is a maintainer's choice: faster with arousal, and higher energy reads as
+ * faster motion (motion knowledge), so a working turn's 0.15 breathes about
+ * 30% faster. The minimum depth is a maintainer's choice with no source.
  */
 export const breathingDefaults: BreathingOptions = {
   minPeriodMs: 3500,
   maxPeriodMs: 4500,
   inhaleShare: 0.4,
   minDepth: 0.5,
+  energyGain: 2,
+  shortestPeriodMs: 2400,
+  longestPeriodMs: 6000,
 }
 
-interface BreathState {
+/**
+ * Keeps the rate positive at any energy, so lower energy never breathes
+ * faster. Any rate this low already reaches the longest period.
+ */
+const slowestRate = 0.1
+
+interface Drawn {
   readonly seed: number
+  readonly depth: number
+  /** The period drawn for this breath, in ticks, before energy scales it. */
+  readonly drawn: number
   readonly tick: number
+}
+
+/** A breath that has started: its pace is set for the whole breath. */
+interface Paced extends Drawn {
   readonly inhale: number
   readonly exhale: number
-  readonly depth: number
 }
+
+type BreathState = Drawn | Paced
 
 /**
  * @experimental Always on, on the base layer: `face.breath` rises from 0
  * (exhaled) to its depth and back. Each breath draws its own period, and a
- * depth from `minDepth` to 1.
+ * depth from `minDepth` to 1. When it starts, it reads the shown energy once
+ * and breathes faster when it is higher, never changing speed partway.
  */
 export function breathing(
   options: Partial<BreathingOptions> = {}
 ): Behavior<BreathState> {
-  const { minPeriodMs, maxPeriodMs, inhaleShare, minDepth } = {
-    ...breathingDefaults,
-    ...options,
-  }
+  const {
+    minPeriodMs,
+    maxPeriodMs,
+    inhaleShare,
+    minDepth,
+    energyGain,
+    shortestPeriodMs,
+    longestPeriodMs,
+  } = { ...breathingDefaults, ...options }
   if (!(minPeriodMs > 0 && minPeriodMs <= maxPeriodMs)) {
     throw new RangeError("Breathing needs 0 < minPeriodMs <= maxPeriodMs.")
+  }
+  if (!(shortestPeriodMs <= minPeriodMs && maxPeriodMs <= longestPeriodMs)) {
+    throw new RangeError(
+      "Breathing needs shortestPeriodMs <= minPeriodMs and maxPeriodMs <= longestPeriodMs."
+    )
   }
   if (!(inhaleShare > 0 && inhaleShare < 1)) {
     throw new RangeError("Breathing needs 0 < inhaleShare < 1.")
@@ -55,32 +92,44 @@ export function breathing(
   if (!(minDepth > 0 && minDepth < 1)) {
     throw new RangeError("Breathing needs 0 < minDepth < 1.")
   }
+  if (!(energyGain > 0 && Number.isFinite(energyGain))) {
+    throw new RangeError("Breathing needs a finite energyGain > 0.")
+  }
 
-  function nextBreath(seed: number, tickHz: number): BreathState {
+  function draw(seed: number, tickHz: number): Drawn {
     const period = randomInt(
       seed,
       msToTicks(minPeriodMs, tickHz),
       msToTicks(maxPeriodMs, tickHz)
     )
-    const inhale = Math.max(1, Math.round(period.value * inhaleShare))
-    const exhale = Math.max(1, period.value - inhale)
     const depth = nextRandom(period.seed)
     return {
       seed: depth.seed,
-      tick: 0,
-      inhale,
-      exhale,
       depth: minDepth + (1 - minDepth) * depth.value,
+      drawn: period.value,
+      tick: 0,
     }
+  }
+
+  function pace(drawn: number, energy: number, tickHz: number) {
+    const rate = Math.max(slowestRate, 1 + energyGain * energy)
+    const period = Math.min(
+      msToTicks(longestPeriodMs, tickHz),
+      Math.max(msToTicks(shortestPeriodMs, tickHz), Math.round(drawn / rate))
+    )
+    const inhale = Math.max(1, Math.round(period * inhaleShare))
+    return { inhale, exhale: Math.max(1, period - inhale) }
   }
 
   return {
     name: "breathing",
     channels: { "face.breath": faceProfile.channels["face.breath"] },
     base: true,
-    init: nextBreath,
-    step(state, { tickHz }) {
-      const { tick, inhale, exhale, depth } = state
+    init: draw,
+    step(state, { tickHz, affect }) {
+      const { inhale, exhale } =
+        "inhale" in state ? state : pace(state.drawn, affect.energy, tickHz)
+      const { tick, depth } = state
       const breath =
         depth *
         (tick < inhale
@@ -89,8 +138,8 @@ export function breathing(
       return {
         state:
           tick + 1 < inhale + exhale
-            ? { ...state, tick: tick + 1 }
-            : nextBreath(state.seed, tickHz),
+            ? { ...state, inhale, exhale, tick: tick + 1 }
+            : draw(state.seed, tickHz),
         values: { "face.breath": breath },
       }
     },
