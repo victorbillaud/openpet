@@ -6,6 +6,7 @@ import {
   nextRandom,
   randomInt,
   step,
+  type Affect,
   type Behavior,
   type Creature,
 } from "../src/index.ts"
@@ -306,6 +307,75 @@ describe("channels and body profiles", () => {
       "affect.energy": 0,
       "affect.pleasantness": 0,
     })
+  })
+})
+
+describe("what behaviors read", () => {
+  const creature = (probes: Behavior[]): Creature => ({
+    behaviors: probes,
+    character: {
+      baseline: { pleasantness: 0.3, energy: -0.2 },
+      expressiveness: 1,
+    },
+    appraisal: { "tool.failed": { pleasantness: -0.5, energy: 0.5 } },
+  })
+  function probe(name: string, seen: Affect[][]): Behavior<null> {
+    return {
+      name,
+      channels: {},
+      init: () => null,
+      step: (state, { affect }) => {
+        seen.at(-1)!.push(affect)
+        return { state, values: {} }
+      },
+    }
+  }
+  function watch() {
+    const seen: Affect[][] = []
+    const subject = creature([probe("a", seen), probe("b", seen)])
+    let state = createState(subject, { seed: 1, tickHz: 60 })
+    const frames = []
+    for (let tick = 0; tick < 120; tick++) {
+      seen.push([])
+      const events =
+        tick === 10 ? [{ type: "tool.failed" as const, id: "t1" }] : []
+      const next = step(subject, state, {
+        events,
+        intents: [],
+        skippedTicks: 0,
+      })
+      frames.push(next.frame)
+      state = next.state
+    }
+    return { seen, frames }
+  }
+
+  test("the first tick reads the initial shown affect: the baseline", () => {
+    const { seen } = watch()
+    expect(seen[0]![0]).toEqual({ pleasantness: 0.3, energy: -0.2 })
+  })
+
+  test("every later tick reads what the previous frame showed", () => {
+    const { seen, frames } = watch()
+    const moved = frames.some(
+      (frame) => frame.channels["affect.pleasantness"] !== 0.3
+    )
+    expect(moved).toBe(true)
+    for (let tick = 1; tick < frames.length; tick++) {
+      const shown = frames[tick - 1]!.channels
+      expect(seen[tick]![0]).toEqual({
+        pleasantness: shown["affect.pleasantness"],
+        energy: shown["affect.energy"],
+      })
+    }
+  })
+
+  test("every behavior reads the same frozen object", () => {
+    for (const [a, b] of watch().seen) {
+      expect(a).toBeDefined()
+      expect(a).toBe(b)
+      expect(Object.isFrozen(a)).toBe(true)
+    }
   })
 })
 

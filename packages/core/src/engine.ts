@@ -9,6 +9,7 @@ import {
   initialAffect,
   neutralCharacter,
   stepAffect,
+  type Affect,
   type AffectState,
   type Appraisal,
   type Character,
@@ -36,6 +37,8 @@ export interface Behavior<State = unknown> {
     input: {
       readonly tickHz: number
       readonly holding: boolean
+      /** What the previous frame showed, the same for every behavior. */
+      readonly affect: Affect
     }
   ): {
     readonly state: State
@@ -306,6 +309,7 @@ export function step(
     }
   }
 
+  const shown: Affect = Object.freeze({ ...state.affect.shown })
   const proposals = new Map<string, number[]>()
   const resting = new Set<string>()
   const requests: [Behavior, number][] = []
@@ -327,6 +331,7 @@ export function step(
     const next = behavior.step(state.behaviors[name], {
       tickHz: state.tickHz,
       holding,
+      affect: shown,
     })
     for (const channel of Object.keys(next.values)) {
       work.count++
