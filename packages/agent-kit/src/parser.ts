@@ -58,7 +58,8 @@ const tags: readonly Tag[] = [
 
 const nameWindow = Math.max(...tags.map((tag) => tag.name.length)) + 1
 const afterName = /[\s/>]/
-// Bounds how long text can be held back waiting for a `>`.
+// Bounds how long text can be held back waiting for a `>`. Provisional: no
+// source. The longest valid tag, `<feel concerned strongly/>`, is 26.
 const maxTagLength = 64
 
 /** @experimental */
