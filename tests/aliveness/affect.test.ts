@@ -1,3 +1,4 @@
+import { smileDefaults } from "@openpet/behaviors"
 import { affectChannels } from "@openpet/contract"
 import type { Creature } from "@openpet/core"
 import { describe, expect, test } from "vitest"
@@ -24,13 +25,28 @@ const valuesOf = (subject: Creature, name: string) => {
       (channel) =>
         [channel, frames.map((frame) => frame.channels[channel]!)] as const
     ),
+    mouthCurve: frames.map((frame) => frame.channels["face.mouthCurve"]!),
   }
 }
 
+const largestStepOf = (values: readonly number[]) =>
+  values.reduce(
+    (largest, value, i) =>
+      i > 0 ? Math.max(largest, Math.abs(value - values[i - 1]!)) : largest,
+    0
+  )
+
 describe.each(creatures)("%s", (_, subject) => {
   describe.each(fixtureNames())("replaying %s", (name) => {
-    const { tickHz, channels } = valuesOf(subject, name)
+    const { tickHz, channels, mouthCurve } = valuesOf(subject, name)
     const rateCap = 1 / tickHz
+
+    test("the smile never jumps: no frame moves it more than its gain times the rate cap", () => {
+      expect(mouthCurve.every((value) => Math.abs(value) <= 1)).toBe(true)
+      expect(largestStepOf(mouthCurve)).toBeLessThanOrEqual(
+        smileDefaults.pleasantnessGain * rateCap * roundingSlack
+      )
+    })
 
     test.each(channels)(
       "%s never jumps: no frame moves it more than the rate cap",
