@@ -1,4 +1,4 @@
-{"seed":7,"tickHz":60,"frames":5401,"sha256":"2d488056a4b2ab36410ad37af10b546e04db92f3c5719c8c17d5e3e746dc58c9"}
+{"seed":7,"tickHz":60,"frames":5401,"sha256":"d0775b15d352f9319a9551f83e0a2610ac50597670d09938ae7834438688bec7"}
 {"tick":0,"affect.energy":0,"affect.pleasantness":0.1}
 {"tick":60,"affect.energy":0,"affect.pleasantness":0.1}
 {"tick":120,"affect.energy":0.15,"affect.pleasantness":0.1}
@@ -16,7 +16,7 @@
 {"tick":840,"affect.energy":0.4332583506640752,"affect.pleasantness":0.4404932877119101}
 {"tick":900,"affect.energy":0.4076711791923118,"affect.pleasantness":0.4241885015117157}
 {"tick":960,"affect.energy":0.40118843650793656,"affect.pleasantness":0.39594719657704347}
-{"tick":1020,"affect.energy":0.46338453952057024,"affect.pleasantness":0.08333333333333333}
+{"tick":1020,"affect.energy":0.46338453952057024,"affect.pleasantness":0.016125147797214107}
 {"tick":1080,"affect.energy":0.5374078555231616,"affect.pleasantness":-0.164583402170392}
 {"tick":1140,"affect.energy":0.5155518645934565,"affect.pleasantness":-0.15600901225569594}
 {"tick":1200,"affect.energy":0.48728156683943424,"affect.pleasantness":-0.138291041734154}
@@ -27,12 +27,12 @@
 {"tick":1500,"affect.energy":0.3217570535579311,"affect.pleasantness":0.28574717700572294}
 {"tick":1560,"affect.energy":0.28313981756829715,"affect.pleasantness":0.2940659290303423}
 {"tick":1620,"affect.energy":0.24867506052262173,"affect.pleasantness":0.293731380925386}
-{"tick":1680,"affect.energy":0.075,"affect.pleasantness":0.32124598585465924}
-{"tick":1740,"affect.energy":0.075,"affect.pleasantness":0.32393136945254297}
-{"tick":1800,"affect.energy":0.075,"affect.pleasantness":0.31678523242630385}
-{"tick":1860,"affect.energy":0.075,"affect.pleasantness":0.30222826233668076}
-{"tick":1920,"affect.energy":0.075,"affect.pleasantness":0.2826261000431919}
-{"tick":1980,"affect.energy":0.075,"affect.pleasantness":0.2611131195335277}
+{"tick":1680,"affect.energy":0.09036427559118886,"affect.pleasantness":0.32124598585465924}
+{"tick":1740,"affect.energy":0.08526569687398769,"affect.pleasantness":0.32393136945254297}
+{"tick":1800,"affect.energy":0.08153356589461182,"affect.pleasantness":0.31678523242630385}
+{"tick":1860,"affect.energy":0.07932405288305798,"affect.pleasantness":0.30222826233668076}
+{"tick":1920,"affect.energy":0.07793013888888889,"affect.pleasantness":0.2826261000431919}
+{"tick":1980,"affect.energy":0.07673520448655652,"affect.pleasantness":0.2611131195335277}
 {"tick":2040,"affect.energy":0.07499872651441529,"affect.pleasantness":0.23807910592808557}
 {"tick":2100,"affect.energy":0.04808012849584278,"affect.pleasantness":0.21376229348882414}
 {"tick":2160,"affect.energy":0.0438812887377172,"affect.pleasantness":0.1892757599071375}

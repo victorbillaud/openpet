@@ -148,3 +148,22 @@ test("a fresh failure binds by its own size, even when a success nets it under t
     expect(felt[tick]).toBeCloseTo(facts[tick]!, 12)
   }
 })
+
+test("two failures that net past one alone keep half of the net", () => {
+  const subject = declaring(["pleased"])
+  const log: Log = [
+    [0, { type: "tool.failed", id: "t1" }],
+    [0.5, { type: "tool.failed", id: "t2" }],
+  ]
+  const facts = offsets(run(subject, 3, log), "pleasantness")
+  const felt = offsets(
+    run(subject, 3, [...log, [0.75, feel("pleased", "strongly")]]),
+    "pleasantness"
+  )
+  // The second, a repeat, adds half of the first. Both have risen by 0.75 s,
+  // and the rate cap has caught up by 0.85 s.
+  for (let tick = at(0.85); tick < at(2); tick++) {
+    expect(facts[tick]).toBeLessThan(-0.14)
+    expect(felt[tick]).toBeCloseTo(facts[tick]! / 2, 12)
+  }
+})

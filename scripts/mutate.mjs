@@ -859,12 +859,23 @@ const mutations = [
     projects: ["intents"],
   },
   {
-    name: "the bound weighs the net of the facts, not the strongest opposite one",
+    name: "the bound weighs only the net of the facts, not the strongest single one",
     edits: [
       [
         "packages/core/src/affect.ts",
         "bound(facts, feel, opposed, least)",
         "bound(facts, feel, facts * feel < 0 ? facts : 0, least)",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "the bound ignores the net of the facts",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "Math.min(down[d], nextMood[d], facts)",
+        "Math.min(down[d], nextMood[d])",
       ],
     ],
     projects: ["intents"],

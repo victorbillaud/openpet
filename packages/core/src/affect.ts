@@ -248,10 +248,10 @@ function combine(mood: number, reaction: number): number {
 }
 
 /**
- * A feel adds to the facts. Against `opposed`, the strongest single fact the
- * other way, a live impulse or the mood, of at least `least`, it can take the
- * result no further than a share of that fact's own size, and never past
- * what the facts show without it.
+ * A feel adds to the facts. Against `opposed`, the strongest fact the other
+ * way, a live impulse, the mood or the net of them all, of at least `least`,
+ * it can take the result no further than a share of that fact's own size, and
+ * never past what the facts show without it.
  */
 function bound(
   facts: number,
@@ -407,7 +407,9 @@ export function stepAffect(
       const facts = combine(nextMood[d], clamp(reaction[d], 1))
       const feel = clamp(felt[d], 1)
       const opposed =
-        feel > 0 ? Math.min(down[d], nextMood[d]) : Math.max(up[d], nextMood[d])
+        feel > 0
+          ? Math.min(down[d], nextMood[d], facts)
+          : Math.max(up[d], nextMood[d], facts)
       const target = clamp(
         character.baseline[d] + bound(facts, feel, opposed, least),
         1
