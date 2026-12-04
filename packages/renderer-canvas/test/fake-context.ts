@@ -44,7 +44,10 @@ export function drawings(calls: readonly Call[]): Call[][] {
   return faces
 }
 
-/** The shapes of one drawn face: the head, the two eyes and the mouth. */
+/**
+ * The shapes of one drawn face: the head, the two eyes and the mouth. The
+ * mouth's curve is how far its corners sit above the middle of its upper lip.
+ */
 export function shapesOf(face: readonly Call[]) {
   const ellipses = face.filter((call) => call.name === "ellipse")
   const [head, left, right] = ellipses.map(({ args: [x, y, rx, ry] }) => ({
@@ -53,12 +56,19 @@ export function shapesOf(face: readonly Call[]) {
     rx: rx!,
     ry: ry!,
   }))
-  const lip = face.find((call) => call.name === "moveTo")!.args[1]!
-  const curve = face.find((call) => call.name === "quadraticCurveTo")!.args[1]!
+  const corner = face.find((call) => call.name === "moveTo")!.args[1]!
+  const [upper, lower] = face
+    .filter((call) => call.name === "quadraticCurveTo")
+    .map((call) => call.args[1]!)
   return {
     head: head!,
     eyes: [left!, right!] as const,
-    mouth: { y: lip, depth: (curve - lip) / 2 },
+    // A quadratic curve's middle sits half way to its control point.
+    mouth: {
+      y: (corner + upper!) / 2,
+      curve: (upper! - corner) / 2,
+      depth: (lower! - upper!) / 2,
+    },
   }
 }
 
@@ -71,11 +81,13 @@ function shapesFor(values: FaceValues) {
 const none = {
   "face.breath": 0,
   "face.eyeOpenness": 0,
+  "face.mouthCurve": 0,
   "face.mouthOpenness": 0,
 }
 const full = {
   "face.breath": 1,
   "face.eyeOpenness": 1,
+  "face.mouthCurve": 1,
   "face.mouthOpenness": 1,
 }
 
@@ -97,6 +109,11 @@ export function valuesOf(face: readonly Call[]): FaceValues {
       drawn.eyes[0].ry,
       low.eyes[0].ry,
       high.eyes[0].ry
+    ),
+    "face.mouthCurve": scale(
+      drawn.mouth.curve,
+      low.mouth.curve,
+      high.mouth.curve
     ),
     "face.mouthOpenness": scale(
       drawn.mouth.depth,

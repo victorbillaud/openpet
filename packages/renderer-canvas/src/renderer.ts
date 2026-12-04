@@ -23,6 +23,7 @@ const maxLagMs = 2000
 const rest: FaceValues = {
   "face.breath": 0,
   "face.eyeOpenness": 1,
+  "face.mouthCurve": 0,
   "face.mouthOpenness": 0,
 }
 

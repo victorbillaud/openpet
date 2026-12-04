@@ -271,6 +271,33 @@ describe("channels and body profiles", () => {
     )
   })
 
+  test.each([
+    [1.5, 1],
+    [-0.4, -0.4],
+    [-3, -1],
+  ])(
+    "a mouth curve of %d shows as %d, clamped to the profile's range",
+    (value, shown) => {
+      const smile: Behavior<null> = {
+        name: "smile",
+        channels: {
+          "face.mouthCurve": faceProfile.channels["face.mouthCurve"],
+        },
+        init: () => null,
+        step: (state) => ({ state, values: { "face.mouthCurve": value } }),
+      }
+      const [frame] = run({ behaviors: [smile] }, 1, 1)
+      expect(frame!.channels["face.mouthCurve"]).toBe(shown)
+    }
+  )
+
+  test("a mouth curve that can't go below 0 is rejected", () => {
+    const curve = faceProfile.channels["face.mouthCurve"]
+    expect(() =>
+      create(writing("face.mouthCurve", { ...curve, range: [0, 1] }))
+    ).toThrow(/face.mouthCurve.*face profile/)
+  })
+
   test.each(["face.nose", "ears.left", "breath"])(
     "%s, neither a profile channel nor under body.*, is rejected",
     (channel) => {

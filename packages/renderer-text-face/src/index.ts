@@ -8,11 +8,21 @@ const eyes = [
 ] as const
 
 /** @experimental Provisional glyphs and thresholds, most open first. */
-const mouths = [
+const openMouths = [
   { from: 0.7, glyph: "O" },
   { from: 0.3, glyph: "o" },
-  { from: -Infinity, glyph: "‿" },
 ] as const
+
+/**
+ * @experimental Provisional glyphs and threshold, no source, all one column
+ * wide. A closed mouth smiles or frowns once its curve is `beyond` from 0.
+ */
+const closedMouths = {
+  smile: "‿",
+  neutral: "_",
+  frown: "⁀",
+  beyond: 0.25,
+} as const
 
 /**
  * @experimental Provisional band edges, no source. Eased breath spends most of
@@ -31,17 +41,25 @@ const maxSwell = 3
 
 /**
  * @experimental Draws `face.eyeOpenness` as the eyes, `face.mouthOpenness` as
- * the mouth and `face.breath` as the face swelling by up to three spaces, always
- * in the same width.
+ * the mouth, `face.mouthCurve` as a closed mouth's smile or frown, and
+ * `face.breath` as the face swelling by up to three spaces, always in the
+ * same width. An open mouth shows whatever its curve.
  */
 export function textFace(frame: Frame): string {
   const read = (channel: keyof typeof faceProfile.channels, rest: number) =>
     frame.channels[channel] ?? rest
   const openness = read("face.eyeOpenness", 1)
   const mouthOpenness = read("face.mouthOpenness", 0)
+  const curve = read("face.mouthCurve", 0)
   const breath = read("face.breath", 0)
   const eye = eyes.find(({ from }) => openness >= from)?.glyph ?? "-"
-  const mouth = mouths.find(({ from }) => mouthOpenness >= from)?.glyph ?? "‿"
+  const mouth =
+    openMouths.find(({ from }) => mouthOpenness >= from)?.glyph ??
+    (curve >= closedMouths.beyond
+      ? closedMouths.smile
+      : curve <= -closedMouths.beyond
+        ? closedMouths.frown
+        : closedMouths.neutral)
   const swell = swells.find(({ from }) => breath >= from)?.inner ?? 0
   const inner = " ".repeat(swell)
   const outer = " ".repeat(maxSwell - swell)

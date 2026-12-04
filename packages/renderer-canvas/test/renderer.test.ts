@@ -44,7 +44,12 @@ const positionOf = (values: { "face.breath": number }) =>
 describe("the canvas renderer", () => {
   test("declares the face profile's channels as its capabilities", () => {
     expect(setup().renderer.capabilities).toEqual({
-      channels: ["face.breath", "face.eyeOpenness", "face.mouthOpenness"],
+      channels: [
+        "face.breath",
+        "face.eyeOpenness",
+        "face.mouthCurve",
+        "face.mouthOpenness",
+      ],
     })
   })
 
@@ -57,6 +62,7 @@ describe("the canvas renderer", () => {
     expect(rest).toEqual([])
     expect(values!["face.breath"]).toBeCloseTo(0, 9)
     expect(values!["face.eyeOpenness"]).toBeCloseTo(0.4, 9)
+    expect(values!["face.mouthCurve"]).toBeCloseTo(0, 9)
     expect(values!["face.mouthOpenness"]).toBeCloseTo(0, 9)
   })
 
