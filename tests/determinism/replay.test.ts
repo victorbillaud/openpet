@@ -70,9 +70,13 @@ describe.each(fixtureNames())("resuming %s", (name) => {
     return serializeTimeline({ seed: 7, tickHz: defaultTickHz, frames })
   }
 
-  test("from a state saved as JSON every 1000 ticks and before each skipped gap gives the same timeline", () => {
+  // Breathing paces a drawn breath on its first step, so one short fixture
+  // saves at every tick to land between the draw and the pacing.
+  const everyTick = name === "failure-fades-under-feel"
+
+  test("from a state saved as JSON every 1000 ticks, before each skipped gap, or at every tick of one fixture gives the same timeline", () => {
     const resumed = run(
-      (tick, input) => tick % 1000 === 0 || input.skippedTicks > 0
+      (tick, input) => everyTick || tick % 1000 === 0 || input.skippedTicks > 0
     )
     expect(resumed).toBe(run(() => false))
   })

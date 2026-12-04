@@ -1393,6 +1393,17 @@ const mutations = [
     ],
     projects: ["unit", "determinism"],
   },
+  {
+    name: "behaviors share the live shown affect instead of a frozen copy",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "const shown: Affect = Object.freeze({ ...state.affect.shown })",
+        "const shown: Affect = state.affect.shown",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 /** @type {Map<string, string>} */

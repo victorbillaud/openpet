@@ -21,7 +21,8 @@ const fixture: Fixture | undefined =
         () => undefined
       )
 const requested = params.get("seed")
-// A replay defaults to the seed its snapshot and plot use.
+// A replay defaults to the seed its snapshot and plot use. Inputs still land
+// on display frames, not the replay's 50 ms steps, so a tick can differ.
 const seed =
   requested !== null
     ? Number(requested)
@@ -32,7 +33,7 @@ status.textContent =
   replay !== null && !fixture
     ? `No replay fixture named ${replay}. Seed ${seed}.`
     : fixture
-      ? `Replaying ${replay} at seed ${seed}, in real time.`
+      ? `Replaying ${replay} at seed ${seed}, in real time. Inputs land on display frames, so ticks can differ from the snapshot.`
       : `Seed ${seed}. Replay it with ?seed=${seed}, or in a terminal with pnpm demo --seed ${seed}.`
 
 const runtime = createRuntime({
