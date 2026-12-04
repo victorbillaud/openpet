@@ -17,6 +17,9 @@ importers:
       '@changesets/cli':
         specifier: ^3.1.0
         version: 3.1.0
+      '@openpet/agent-kit':
+        specifier: workspace:*
+        version: link:packages/agent-kit
       '@openpet/behaviors':
         specifier: workspace:*
         version: link:packages/behaviors

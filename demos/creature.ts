@@ -51,4 +51,6 @@ export const creature: Creature = {
     /** Provisional: half of Vector's median event. */
     "approval.resolved": { pleasantness: 0.1 },
   },
+  /** Every emotion but hesitant, so a replay shows an undeclared one dropped. */
+  intents: { feel: ["pleased", "curious", "puzzled", "concerned", "calm"] },
 }

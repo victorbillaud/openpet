@@ -26,7 +26,7 @@ test("no tick of the demo creature through any replay fixture does more work tha
     const fixture = loadFixture(name)
     let state = createState(creature, { seed, tickHz })
     const frames: Frame[] = []
-    for (const input of stepInputsOf(fixture, tickHz)) {
+    for (const input of stepInputsOf(creature, fixture, tickHz)) {
       const stepped = step(creature, state, input)
       state = stepped.state
       frames.push(stepped.frame)

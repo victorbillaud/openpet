@@ -38,7 +38,11 @@ test.each([
     declaring([]),
     feel("curious", "strongly"),
   ],
-  ["to a creature declaring no intents", creature, feel("curious", "strongly")],
+  [
+    "to a creature declaring no intents",
+    { ...creature, intents: undefined },
+    feel("curious", "strongly"),
+  ],
 ])(
   "an intent %s is dropped: the timeline equals the one without it",
   (_, subject, intent) => {
