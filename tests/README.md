@@ -33,13 +33,13 @@ pnpm vitest run -t "min keeps the smallest proposal"
 
 ## Determinism and timeline snapshots
 
-`tests/determinism/`. Same seed and inputs, same timeline. A test records the creature from a seed and compares the resulting timeline (every frame) with a stored snapshot. Running it twice must give identical timelines, and so must every host: the web host, at jittered display frames, gives the recorder's timeline. Every [replay fixture](#replays) runs twice through the demo creature at seed 7. Its snapshot holds the sha256 of the full timeline, then the affect once a second. **Planned:** events in the timeline. Purity can't be proven, so this is where it is checked.
+`tests/determinism/`. Same seed and inputs, same timeline. A test records the creature from a seed and compares the resulting timeline (every frame) with a stored snapshot. Running it twice must give identical timelines, and so must every host: the web host, at jittered display frames, gives the recorder's timeline, and the web demo playing a fixture gives the replay's timeline. Every [replay fixture](#replays) runs twice through the demo creature at seed 7. Its snapshot holds the sha256 of the full timeline, then the affect once a second. **Planned:** events in the timeline. Purity can't be proven, so this is where it is checked.
 
 A snapshot changes only when behavior changes on purpose. Update it with `pnpm vitest run --project determinism -u`, and say why in the pull request.
 
 ## Aliveness
 
-`tests/aliveness/`. Breathing never holds still and is never overridden, and blinking never stops and stays within bounds. Affect never jumps: across every replay fixture, no frame moves an `affect.*` channel by more than the rate cap, and it stays within its range. **Planned:** the creature never freezes while the agent is silent or the answer is streaming.
+`tests/aliveness/`. Breathing never holds still and is never overridden, also at baseline energy −1 and 1, and blinking never stops and stays within bounds. Affect never jumps: across every replay fixture, no frame moves an `affect.*` channel by more than the rate cap, or `face.mouthCurve` by more than smile's gain times the rate cap, and each stays within its range. A failure no bigger than the mood it lands in shows nothing new. **Planned:** the creature never freezes while the agent is silent or the answer is streaming.
 
 ## Intents
 
@@ -56,7 +56,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 ## Fidelity
 
-`tests/fidelity/`. The tests run each renderer on recorded frames and check what it draws. For the text face, they check the faces it writes, such as lost blinks. For the canvas, they read each drawn face back from a fake 2D context, including after a stall that spans a whole blink. **Planned:** each renderer reports what it actually displayed, and the test compares it with what the engine sent, which also catches lag and over-smoothing.
+`tests/fidelity/`. The tests run each renderer on recorded frames and check what it draws. For the text face, they check the faces it writes, such as lost blinks. For the canvas, they read each drawn face back from a fake 2D context, including after a stall that spans a whole blink and a smile, a neutral mouth and a frown. **Planned:** each renderer reports what it actually displayed, and the test compares it with what the engine sent, which also catches lag and over-smoothing.
 
 ## Repo checks
 
@@ -74,7 +74,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 ## Mutation checks
 
-`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect and appraisal, the runtime's events, intents and skipped ticks, `feel` and its fact bound, the intent parser, the demo creature's replay, the purity lint, the canvas renderer and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. It restores the source after each run and exits 1 if a mutation survives. It is slow, so CI doesn't run it. Run it after changing any of them or their tests. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
+`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, `feel` and its fact bound, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. It restores the source after each run and exits 1 if a mutation survives. It is slow, so CI doesn't run it. Run it after changing any of them or their tests. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
 
 ## Replays
 
@@ -86,7 +86,7 @@ node scripts/reduce-session.mjs <transcript.jsonl> > tests/replay/sessions/<name
 
 `tests/replay/replay.ts` drives a fixture through the runtime on a virtual host clock and stops advancing inside a hidden range. The determinism, aliveness and budget tests use it. The fixture format is provisional, like the input log.
 
-`pnpm replay` plots every fixture: `affect.pleasantness` and `affect.energy` over engine ticks, with the events and the `feel` intents underneath. It prints each dropped tag to stderr. `pnpm replay error-streak` plots one. The SVGs go to `plots/`, which git ignores, and the command prints their paths.
+`pnpm demo:web` with `?replay=<fixture>` plays one on the live creature in real time. `pnpm replay` plots every fixture: `affect.pleasantness` and `affect.energy` over engine ticks, with the events and the `feel` intents underneath. It prints each dropped tag to stderr. `pnpm replay error-streak` plots one. The SVGs go to `plots/`, which git ignores, and the command prints their paths.
 
 ## Planned conformance checks
 
