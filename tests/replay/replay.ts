@@ -109,7 +109,7 @@ export function* stepInputsOf(
     let skippedTicks = behind > longGap ? behind - 1 : 0
     skipped += skippedTicks
     for (; tick <= elapsed - skipped; tick++) {
-      yield { events: pending, skippedTicks }
+      yield { events: pending, intents: [], skippedTicks }
       pending = []
       skippedTicks = 0
     }

@@ -14,7 +14,7 @@ import {
   type Character,
 } from "./affect.ts"
 import type { LifecycleEvent } from "./events.ts"
-import { emotions, type Intents } from "./feel.ts"
+import { emotions, type Intent, type Intents } from "./feel.ts"
 import { streamSeed } from "./random.ts"
 import { msToTicks } from "./time.ts"
 
@@ -77,11 +77,17 @@ export interface EngineState {
 /** @experimental What reaches the engine at one tick boundary. */
 export interface StepInput {
   readonly events: readonly LifecycleEvent[]
+  /** They apply after the events. */
+  readonly intents: readonly Intent[]
   /** Ticks the runtime skipped just before this one. They are never simulated. */
   readonly skippedTicks: number
 }
 
-const noInput: StepInput = Object.freeze({ events: [], skippedTicks: 0 })
+const noInput: StepInput = Object.freeze({
+  events: [],
+  intents: [],
+  skippedTicks: 0,
+})
 
 interface Work {
   count: number
@@ -364,6 +370,7 @@ export function step(
     state.affect,
     characterOf(creature),
     creature.appraisal ?? {},
+    creature.intents ?? {},
     input,
     state.tickHz,
     work

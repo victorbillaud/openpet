@@ -17,6 +17,7 @@ export default defineConfig({
       },
       { test: { name: "fidelity", include: ["tests/fidelity/**/*.test.ts"] } },
       { test: { name: "budget", include: ["tests/budget/**/*.test.ts"] } },
+      { test: { name: "intents", include: ["tests/intents/**/*.test.ts"] } },
     ],
   },
 })

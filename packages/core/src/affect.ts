@@ -1,4 +1,12 @@
 import type { LifecycleEvent } from "./events.ts"
+import {
+  emotions,
+  feelLevels,
+  type Emotion,
+  type FeelLevel,
+  type Intent,
+  type Intents,
+} from "./feel.ts"
 import { msToTicks } from "./time.ts"
 
 /** @experimental A point in the affect's two dimensions. 0 is neutral. */
@@ -52,6 +60,17 @@ interface Impulse {
   }
 }
 
+interface Feeling {
+  readonly emotion: Emotion
+  readonly level: FeelLevel
+  readonly pleasantness: number
+  readonly energy: number
+  /** On the lived clock. */
+  readonly bornAt: number
+  /** On the lived clock. */
+  readonly fallsFrom: number
+}
+
 /** @experimental */
 export interface AffectState {
   /**
@@ -63,6 +82,8 @@ export interface AffectState {
   /** What the last frame showed, which the rate cap moves from. */
   readonly shown: Affect
   readonly impulses: readonly Impulse[]
+  /** What feel intents asked for. Unlike impulses, they never feed the mood. */
+  readonly feelings: readonly Feeling[]
   /** When each appraised event type last arrived, on the lived clock. */
   readonly lastSeen: Readonly<Partial<Record<EventType, number>>>
 }
@@ -82,6 +103,8 @@ export const affectDefaults = Object.freeze({
   shownPerSecond: 1,
   /** Provisional: the reaction clock's upper end, about 2 min, and agents pause over 2 min 3.1 times per busy hour (agent-integration rates). */
   holdCapMs: 120_000,
+  /** Provisional: no source. A fact of at least feelLevels.slightly keeps at least this share of its size against an opposite feel. */
+  factKeeps: 0.5,
 })
 
 export const neutralCharacter: Character = Object.freeze({
@@ -102,6 +125,22 @@ const clamp = (value: number, limit: number) =>
 /** Falls from 1 to 0 as `u` goes from 0 to 1, flat at both ends. */
 const fall = (u: number) => 1 - u * u * (3 - 2 * u)
 
+interface Clocks {
+  readonly attackTicks: number
+  readonly fallTicks: number
+}
+
+/** How much of an impulse is left at `now`. It is gone once `u` reaches 1. */
+function envelope(
+  timed: { readonly bornAt: number; readonly fallsFrom: number },
+  now: number,
+  { attackTicks, fallTicks }: Clocks
+): { u: number; left: number } {
+  const u = (now - timed.fallsFrom) / fallTicks
+  const a = (now - timed.bornAt) / attackTicks
+  return { u, left: (u <= 0 ? 1 : fall(u)) * (a >= 1 ? 1 : 1 - fall(a)) }
+}
+
 /**
  * The reaction sums every live impulse. The mood follows only the impulses
  * that aren't held, so a long wait doesn't become a mood that outlasts it.
@@ -109,20 +148,17 @@ const fall = (u: number) => 1 - u * u * (3 - 2 * u)
 function reactionAt(
   impulses: readonly Impulse[],
   now: number,
-  clocks: { attackTicks: number; fallTicks: number },
+  clocks: Clocks,
   work: { count: number }
 ): { live: Impulse[]; reaction: Affect; followed: Affect } {
-  const { attackTicks, fallTicks } = clocks
   const live: Impulse[] = []
   const reaction = { pleasantness: 0, energy: 0 }
   const followed = { pleasantness: 0, energy: 0 }
   for (const impulse of impulses) {
     work.count++
-    const u = (now - impulse.fallsFrom) / fallTicks
+    const { u, left } = envelope(impulse, now, clocks)
     if (u >= 1) continue
     live.push(impulse)
-    const a = (now - impulse.bornAt) / attackTicks
-    const left = (u <= 0 ? 1 : fall(u)) * (a >= 1 ? 1 : 1 - fall(a))
     reaction.pleasantness += impulse.pleasantness * left
     reaction.energy += impulse.energy * left
     if (impulse.hold && u < 0) continue
@@ -130,6 +166,32 @@ function reactionAt(
     followed.energy += impulse.energy * left
   }
   return { live, reaction, followed }
+}
+
+/**
+ * Feelings show the strongest pull each way, so a repeated feel refreshes its
+ * hold instead of adding up.
+ */
+function feelingsAt(
+  feelings: readonly Feeling[],
+  now: number,
+  clocks: Clocks,
+  work: { count: number }
+): { live: Feeling[]; felt: Affect } {
+  const live: Feeling[] = []
+  const up = { pleasantness: 0, energy: 0 }
+  const down = { pleasantness: 0, energy: 0 }
+  for (const feeling of feelings) {
+    work.count++
+    const { u, left } = envelope(feeling, now, clocks)
+    if (u >= 1) continue
+    live.push(feeling)
+    up.pleasantness = Math.max(up.pleasantness, feeling.pleasantness * left)
+    down.pleasantness = Math.min(down.pleasantness, feeling.pleasantness * left)
+    up.energy = Math.max(up.energy, feeling.energy * left)
+    down.energy = Math.min(down.energy, feeling.energy * left)
+  }
+  return { live, felt: both((d) => up[d] + down[d]) }
 }
 
 function moveMood(
@@ -156,6 +218,19 @@ function combine(mood: number, reaction: number): number {
   return size(reaction) >= size(mood) ? reaction : mood
 }
 
+/**
+ * A feel adds to the facts, but against a fact of at least
+ * feelLevels.slightly it can only take the fact down to a share of its size.
+ */
+function bound(fact: number, feel: number): number {
+  // Keeps the facts' bits, -0 included, when nothing is felt.
+  if (feel === 0) return fact
+  const opposite = fact < 0 ? feel > 0 : fact > 0 && feel < 0
+  if (!opposite || size(fact) < feelLevels.slightly) return fact + feel
+  const kept = affectDefaults.factKeeps * fact
+  return fact > 0 ? Math.max(fact + feel, kept) : Math.min(fact + feel, kept)
+}
+
 export function initialAffect(character: Character): AffectState {
   return {
     lived: 0,
@@ -163,6 +238,7 @@ export function initialAffect(character: Character): AffectState {
     shown: both((d) => clamp(character.baseline[d], 1)),
     impulses: [],
     lastSeen: {},
+    feelings: [],
   }
 }
 
@@ -171,13 +247,17 @@ export function initialAffect(character: Character): AffectState {
  * the mood toward the aged reaction by the whole gap's rate, then applies the
  * events in order, takes one tick of mood, and moves the shown affect toward
  * the baseline plus the combined mood and reaction at a capped rate per frame.
+ * The declared intents apply after the events. What they ask for moves the
+ * shown affect too, bounded by the facts.
  */
 export function stepAffect(
   affect: AffectState,
   character: Character,
   appraisal: Appraisal,
+  intents: Intents,
   input: {
     readonly events: readonly LifecycleEvent[]
+    readonly intents: readonly Intent[]
     readonly skippedTicks: number
   },
   tickHz: number,
@@ -191,7 +271,7 @@ export function stepAffect(
       msToTicks(affectDefaults.holdMs, tickHz),
   }
   const moodPerTick = affectDefaults.moodPerMinute / (60 * tickHz)
-  let { mood, impulses, lastSeen } = affect
+  let { mood, impulses, lastSeen, feelings } = affect
   if (input.skippedTicks > 0) {
     const aged = reactionAt(impulses, now, clocks, work).followed
     mood = moveMood(mood, aged, moodPerTick * input.skippedTicks, work)
@@ -203,6 +283,7 @@ export function stepAffect(
       mood = neutral
       impulses = []
       lastSeen = {}
+      feelings = []
     }
     if ("id" in event) {
       impulses = impulses.map((impulse) => {
@@ -251,7 +332,28 @@ export function stepAffect(
     ]
   }
 
+  const declared = intents.feel ?? []
+  for (const { emotion, level } of input.intents) {
+    if (!declared.includes(emotion) || !Object.hasOwn(feelLevels, level)) {
+      continue
+    }
+    const point = emotions[emotion]
+    feelings = [
+      ...feelings,
+      {
+        emotion,
+        level,
+        pleasantness:
+          point.pleasantness * feelLevels[level] * character.expressiveness,
+        energy: point.energy * feelLevels[level] * character.expressiveness,
+        bornAt: now,
+        fallsFrom: now + msToTicks(affectDefaults.holdMs, tickHz),
+      },
+    ]
+  }
+
   const { live, reaction, followed } = reactionAt(impulses, now, clocks, work)
+  const { live: stillFelt, felt } = feelingsAt(feelings, now, clocks, work)
   const shownStep = affectDefaults.shownPerSecond / tickHz
   const nextMood = moveMood(mood, followed, moodPerTick, work)
   return {
@@ -259,13 +361,15 @@ export function stepAffect(
     mood: nextMood,
     shown: both((d) => {
       work.count++
+      const facts = combine(nextMood[d], clamp(reaction[d], 1))
       const target = clamp(
-        character.baseline[d] + combine(nextMood[d], clamp(reaction[d], 1)),
+        character.baseline[d] + bound(facts, clamp(felt[d], 1)),
         1
       )
       return affect.shown[d] + clamp(target - affect.shown[d], shownStep)
     }),
     impulses: live,
     lastSeen,
+    feelings: stillFelt,
   }
 }

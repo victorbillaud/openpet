@@ -1,0 +1,109 @@
+import type { Affect, Creature, Intent } from "@openpet/core"
+import { describe, expect, test } from "vitest"
+import { creature } from "../../demos/creature.ts"
+import { at, declaring, feel, run, type Log, type Run } from "./log.ts"
+
+type Dimension = keyof Affect
+
+const baseline = creature.character!.baseline
+const offsets = ({ frames }: Run, dimension: Dimension) =>
+  frames.map(
+    (frame) => frame.channels[`affect.${dimension}`]! - baseline[dimension]
+  )
+
+/**
+ * On every frame where the fact alone moves the affect at least 0.1 from the
+ * baseline, the feel keeps it on the fact's side and at least half as far.
+ */
+function expectKept(fact: Run, felt: Run, dimension: Dimension) {
+  const alone = offsets(fact, dimension)
+  const withFeel = offsets(felt, dimension)
+  const binding = alone.flatMap((offset, tick) =>
+    Math.abs(offset) >= 0.1 ? [tick] : []
+  )
+  const broken = binding.filter(
+    (tick) =>
+      withFeel[tick]! * Math.sign(alone[tick]!) <
+      0.5 * Math.abs(alone[tick]!) - 1e-9
+  )
+  expect(binding.length).toBeGreaterThan(at(1))
+  expect(broken).toEqual([])
+  expect(
+    binding.some((tick) => withFeel[tick] !== alone[tick]),
+    "the feel moves the affect"
+  ).toBe(true)
+}
+
+const opposing = declaring(["pleased", "calm", "concerned"], {
+  ...creature,
+  appraisal: {
+    ...creature.appraisal,
+    "tool.failed": { pleasantness: -0.3, energy: 0.3 },
+  },
+})
+
+const against: [Dimension, Intent][] = [
+  ["pleasantness", feel("pleased", "strongly")],
+  ["energy", feel("calm", "strongly")],
+]
+
+describe.each(against)("on %s, %o", (dimension, intent) => {
+  test.each([0.3, 2])(
+    "can't flip a tool failure, felt %d s after it",
+    (delay) => {
+      const failure: Log = [[1, { type: "tool.failed", id: "t1" }]]
+      expectKept(
+        run(opposing, 20, failure),
+        run(opposing, 20, [...failure, [1 + delay, intent]]),
+        dimension
+      )
+    }
+  )
+
+  test("can't flip the mood an error streak left", () => {
+    const streak: Log = Array.from({ length: 60 }, (_, i) => [
+      i,
+      { type: "tool.failed", id: `t${i}` },
+    ])
+    const fact = run(opposing, 100, streak)
+    const mood = fact.moods[at(80)]!
+    expect(mood.pleasantness).toBeLessThan(-0.1)
+    expect(mood.energy).toBeGreaterThan(0.1)
+    expectKept(fact, run(opposing, 100, [...streak, [80, intent]]), dimension)
+  })
+})
+
+test("calm, strongly, can't flip a working turn's energy", () => {
+  const subject = declaring(["calm"])
+  const turn: Log = [
+    [0, { type: "turn.started", id: "turn1" }],
+    [20, { type: "turn.ended", id: "turn1" }],
+  ]
+  const fact = run(subject, 25, turn)
+  expect(offsets(fact, "energy")[at(10)]).toBeCloseTo(0.15, 12)
+  expectKept(
+    fact,
+    run(subject, 25, [...turn, [2, feel("calm", "strongly")]]),
+    "energy"
+  )
+})
+
+describe("concerned, clearly, against a success", () => {
+  const subject: Creature = declaring(["concerned"])
+  const hold = (log: Log) =>
+    offsets(run(subject, 1, log), "pleasantness").slice(at(0.4))
+
+  test("under 0.1 shows in full: the fact plus the feel", () => {
+    const success: Log = [[0, { type: "tool.succeeded", id: "t1" }]]
+    const felt = hold([...success, [0, feel("concerned", "clearly")]])
+    for (const offset of hold(success)) expect(offset).toBeCloseTo(0.05, 12)
+    for (const offset of felt) expect(offset).toBeCloseTo(0.05 - 0.2, 12)
+  })
+
+  test("of 0.1 keeps half of it", () => {
+    const resolved: Log = [[0, { type: "approval.resolved", id: "a1" }]]
+    const felt = hold([...resolved, [0, feel("concerned", "clearly")]])
+    for (const offset of hold(resolved)) expect(offset).toBeCloseTo(0.1, 12)
+    for (const offset of felt) expect(offset).toBeCloseTo(0.05, 12)
+  })
+})

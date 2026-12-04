@@ -1,6 +1,7 @@
 import type { Renderer } from "@openpet/contract"
 import { createState, step, type Creature } from "./engine.ts"
 import type { LifecycleEvent } from "./events.ts"
+import type { Intent } from "./feel.ts"
 import { defaultTickHz, msToTicks } from "./time.ts"
 
 /**
@@ -16,12 +17,14 @@ export interface Runtime {
   advance(now: number): void
   /** Queues an event for the next tick. */
   send(event: LifecycleEvent): void
+  /** Queues an intent for the next tick. It carries no timing. */
+  express(intent: Intent): void
 }
 
 /**
  * @experimental Owns engine time and dispatches every frame to every renderer.
- * Events sent between two ticks reach the engine at the next tick, in the
- * order they were sent.
+ * Events sent and intents expressed between two ticks reach the engine at the
+ * next tick, in the order they came, intents after events.
  * A renderer that throws is detached and reported once to `onRendererError`,
  * after the frame has reached every other renderer. The other renderers and
  * the engine keep running.
@@ -43,11 +46,15 @@ export function createRuntime(options: {
   let origin: number | undefined
   let skipped = 0
   let pending: LifecycleEvent[] = []
+  let expressed: Intent[] = []
 
   return {
     tickHz,
     send(event) {
       pending.push(Object.freeze({ ...event }))
+    },
+    express(intent) {
+      expressed.push(Object.freeze({ ...intent }))
     },
     advance(now) {
       if (!Number.isFinite(now)) return
@@ -57,8 +64,13 @@ export function createRuntime(options: {
       let skippedTicks = behind > longGap ? behind - 1 : 0
       skipped += skippedTicks
       while (state.tick <= elapsed - skipped) {
-        const next = step(creature, state, { events: pending, skippedTicks })
+        const next = step(creature, state, {
+          events: pending,
+          intents: expressed,
+          skippedTicks,
+        })
         pending = []
+        expressed = []
         skippedTicks = 0
         state = next.state
         const failures: [Renderer, unknown][] = []

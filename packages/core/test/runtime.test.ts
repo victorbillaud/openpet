@@ -7,6 +7,7 @@ import {
   step,
   type Behavior,
   type Creature,
+  type Intent,
   type LifecycleEvent,
   type Runtime,
 } from "../src/index.ts"
@@ -135,6 +136,7 @@ describe("the runtime", () => {
       const stepped = sent.map((_, tick) => {
         const next = step(creature, state, {
           events: tick === 1 ? [{ type: "turn.started", id: "turn1" }] : [],
+          intents: [],
           skippedTicks: 0,
         })
         state = next.state
@@ -156,6 +158,57 @@ describe("the runtime", () => {
       afterGap.forEach((value, i) => {
         expect(value).toBeLessThan(i === 0 ? lastBefore : afterGap[i - 1]!)
       })
+    })
+  })
+
+  describe("with intents", () => {
+    const creature: Creature = {
+      behaviors: [noise],
+      intents: { feel: ["curious"] },
+    }
+    const curious: Intent = {
+      verb: "feel",
+      emotion: "curious",
+      level: "clearly",
+    }
+    const energies = (express: (runtime: Runtime) => void) => {
+      const frames: Frame[] = []
+      const runtime = createRuntime({
+        creature,
+        seed: 1,
+        renderers: [{ render: (frame) => frames.push(frame) }],
+      })
+      const [first, ...rest] = every(100, 0, 3000)
+      runtime.advance(first!)
+      express(runtime)
+      for (const now of rest) runtime.advance(now)
+      return frames.map((frame) => frame.channels["affect.energy"]!)
+    }
+
+    test("applies an expressed intent at the next tick, once", () => {
+      const expressed = energies((runtime) => runtime.express(curious))
+      let state = createState(creature, { seed: 1, tickHz: 60 })
+      const stepped = expressed.map((_, tick) => {
+        const next = step(creature, state, {
+          events: [],
+          intents: tick === 1 ? [curious] : [],
+          skippedTicks: 0,
+        })
+        state = next.state
+        return next.frame.channels["affect.energy"]!
+      })
+      expect(expressed[1]).toBe(0)
+      expect(expressed[2]).toBeGreaterThan(0)
+      expect(expressed).toEqual(stepped)
+    })
+
+    test("keeps an expressed intent as it was when expressed", () => {
+      const intent = { ...curious } as { level: string }
+      const changed = energies((runtime) => {
+        runtime.express(intent as Intent)
+        intent.level = "strongly"
+      })
+      expect(changed).toEqual(energies((runtime) => runtime.express(curious)))
     })
   })
 
