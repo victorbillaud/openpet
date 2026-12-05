@@ -1,4 +1,4 @@
-{"seed":7,"tickHz":60,"frames":6301,"sha256":"4b35eb35af1b30b92e52aa4456d9373dd10462bb1118ec8fa9b0ee4756079602"}
+{"seed":7,"tickHz":60,"frames":6301,"sha256":"fc5136c9189cf31fdd4443f28c92b788935871b7b9f100d06f705da7ec0f4f4c"}
 {"tick":0,"affect.energy":0,"affect.pleasantness":0.1}
 {"tick":60,"affect.energy":0,"affect.pleasantness":0.1}
 {"tick":120,"affect.energy":0.14808888888888888,"affect.pleasantness":0.1}
@@ -59,12 +59,12 @@
 {"tick":3420,"affect.energy":0.33423385505075043,"affect.pleasantness":-0.042368210776374066}
 {"tick":3480,"affect.energy":0.29533074132113163,"affect.pleasantness":-0.007247338300399503}
 {"tick":3540,"affect.energy":0.26098168492873336,"affect.pleasantness":0.02311612136918259}
-{"tick":3600,"affect.energy":0.23223435351203972,"affect.pleasantness":0.05017488392182272}
-{"tick":3660,"affect.energy":0.208497347654141,"affect.pleasantness":0.08878013856832433}
-{"tick":3720,"affect.energy":0.218837285430839,"affect.pleasantness":0.10550390220076142}
-{"tick":3780,"affect.energy":0.2050607875094482,"affect.pleasantness":0.128632060606981}
-{"tick":3840,"affect.energy":0.19516548719090812,"affect.pleasantness":0.1342095427363407}
-{"tick":3900,"affect.energy":0.2026254103903466,"affect.pleasantness":0.135864941181433}
+{"tick":3600,"affect.energy":0.23206404174825132,"affect.pleasantness":0.05034519568561113}
+{"tick":3660,"affect.energy":0.1759102404302991,"affect.pleasantness":0.12136724579216625}
+{"tick":3720,"affect.energy":0.20041672609599395,"affect.pleasantness":0.12392446153560646}
+{"tick":3780,"affect.energy":0.1965158355604146,"affect.pleasantness":0.1371770125560146}
+{"tick":3840,"affect.energy":0.19210292375283447,"affect.pleasantness":0.13727210617441432}
+{"tick":3900,"affect.energy":0.2022994844644207,"affect.pleasantness":0.13619086710735892}
 {"tick":3960,"affect.energy":0.19710606407245437,"affect.pleasantness":0.14767930734059503}
 {"tick":4020,"affect.energy":0.19140537286740092,"affect.pleasantness":0.1448365639003618}
 {"tick":4080,"affect.energy":0.18546991489849907,"affect.pleasantness":0.14124853183039093}

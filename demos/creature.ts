@@ -51,6 +51,24 @@ export const creature: Creature = {
     /** Provisional: half of Vector's median event. */
     "approval.resolved": { pleasantness: 0.1 },
   },
+  moments: {
+    /** Provisional: streaks of 3 or more are 1% of error streaks in main sessions and 5% in subagents (agent-integration rates). Hades' barks cool down a median 40 s (motion-and-feel knowledge). */
+    failingRepeatedly: {
+      on: "tool.failed",
+      counts: "tool.failed",
+      atLeast: 3,
+      cooldownMs: 40_000,
+    },
+    /** A success while a failure is remembered ends it, related or not. */
+    recovered: {
+      on: "tool.succeeded",
+      counts: "tool.failed",
+      atLeast: 1,
+      /** Provisional: no source. A release already forgets the failures it counted, so no cooldown is needed for a failure to end once. 0 lasts one tick. */
+      cooldownMs: 0,
+      releases: true,
+    },
+  },
   /** Every emotion but hesitant, so a replay shows an undeclared one dropped. */
   intents: { feel: ["pleased", "curious", "puzzled", "concerned", "calm"] },
 }
