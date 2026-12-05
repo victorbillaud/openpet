@@ -60,6 +60,7 @@ for (const file of files) {
   const from = join(root, file)
   const stat = lstatSync(from, { throwIfNoEntry: false })
   if (!stat) continue // deleted in the working tree
+  if (stat.isDirectory()) continue // a nested repository, which git lists as one entry
   const to = join(copy, file)
   mkdirSync(dirname(to), { recursive: true })
   if (stat.isSymbolicLink()) symlinkSync(readlinkSync(from), to)
