@@ -247,3 +247,32 @@ test("a failing canvas renderer is detached and everything else keeps running", 
     record(creature, { seed: 1, seconds: 1, tickHz }).frames
   )
 })
+
+test("draws a smile, a neutral mouth and a frown as the frames send them", () => {
+  let time = 0
+  let pending: (() => void)[] = []
+  const { context, calls } = fakeContext()
+  const renderer = createCanvasRenderer({
+    context,
+    tickHz,
+    now: () => time,
+    requestFrame: (draw) => pending.push(draw),
+  })
+  const sent = [1, 0.4, 0, -0.4, -1].flatMap((curve) =>
+    Array<number>(30).fill(curve)
+  )
+  sent.forEach((curve, tick) => {
+    time = tick * tickMs
+    renderer.render({ tick, channels: { "face.mouthCurve": curve } })
+    const due = pending
+    pending = []
+    for (const draw of due) draw()
+  })
+  const drawn = drawings(calls).map((face) => valuesOf(face)["face.mouthCurve"])
+  const held = (curve: number) =>
+    drawn.filter((value) => Math.abs(value - curve) < 1e-9).length
+  for (const curve of [1, 0.4, 0, -0.4, -1]) {
+    expect(held(curve)).toBeGreaterThan(20)
+  }
+  expect(drawn).toEqual([...drawn].sort((a, b) => b - a))
+})

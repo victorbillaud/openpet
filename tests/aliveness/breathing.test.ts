@@ -4,7 +4,14 @@ import { record } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 
 const tickHz = 60
-const { minPeriodMs, maxPeriodMs, inhaleShare, minDepth } = breathingDefaults
+const {
+  minPeriodMs,
+  maxPeriodMs,
+  inhaleShare,
+  minDepth,
+  shortestPeriodMs,
+  longestPeriodMs,
+} = breathingDefaults
 const maxPeriod = msToTicks(maxPeriodMs, tickHz)
 const shortestInhale = Math.round(msToTicks(minPeriodMs, tickHz) * inhaleShare)
 
@@ -81,5 +88,49 @@ describe.each([1, 2, 3])("breathing over an hour, seed %i", (seed) => {
   test("varies its period from breath to breath", () => {
     const periods = new Set(peaks.slice(1).map((p, i) => p - peaks[i]!))
     expect(periods.size).toBeGreaterThan(10)
+  })
+})
+
+describe.each([-1, 1])("breathing at energy %d, seed 1", (energy) => {
+  const breath = record(
+    {
+      behaviors: [breathing()],
+      character: { baseline: { pleasantness: 0, energy }, expressiveness: 1 },
+    },
+    { seed: 1, seconds: 600, tickHz }
+  ).frames.map((frame) => frame.channels["face.breath"]!)
+  const longest = msToTicks(longestPeriodMs, tickHz)
+  const shortest = msToTicks(shortestPeriodMs, tickHz)
+
+  test("never goes flat: every breath fills at least to its minimum depth and empties", () => {
+    expect(longestStretchWithout(breath, (v) => v >= minDepth)).toBeLessThan(
+      longest
+    )
+    expect(longestStretchWithout(breath, (v) => v <= 0.05)).toBeLessThan(
+      longest
+    )
+  })
+
+  test("moves smoothly, without jumps", () => {
+    const steepestSmoothstep = 1.5
+    const largestStep = highest(
+      breath.slice(1).map((v, i) => Math.abs(v - breath[i]!))
+    )
+    expect(largestStep).toBeLessThanOrEqual(
+      steepestSmoothstep / Math.round(shortest * inhaleShare)
+    )
+  })
+
+  test("stays within the channel's range", () => {
+    expect(lowest(breath)).toBeGreaterThanOrEqual(0)
+    expect(highest(breath)).toBeLessThanOrEqual(1)
+  })
+
+  test("varies its period from breath to breath, within the bounds", () => {
+    const peaks = peaksOf(breath)
+    const periods = peaks.slice(1).map((p, i) => p - peaks[i]!)
+    expect(new Set(periods).size).toBeGreaterThan(10)
+    expect(lowest(periods)).toBeGreaterThanOrEqual(shortest)
+    expect(highest(periods)).toBeLessThanOrEqual(longest)
   })
 })

@@ -7,6 +7,7 @@ const sighLength =
   msToTicks(sighDefaults.riseMs, tickHz) +
   msToTicks(sighDefaults.fallMs, tickHz)
 
+const neutral = { pleasantness: 0, energy: 0 }
 const lowest = (values: number[]) => values.reduce((a, b) => Math.min(a, b))
 const highest = (values: number[]) => values.reduce((a, b) => Math.max(a, b))
 
@@ -15,7 +16,11 @@ function run(seed: number, ticks: number) {
   let state = behavior.init(seed, tickHz)
   const frames: { breath: number; eyes: number }[] = []
   for (let i = 0; i < ticks; i++) {
-    const next = behavior.step(state, { tickHz, holding: false })
+    const next = behavior.step(state, {
+      tickHz,
+      holding: false,
+      affect: neutral,
+    })
     frames.push({
       breath: next.values["face.breath"]!,
       eyes: next.values["face.eyeOpenness"]!,

@@ -19,3 +19,11 @@ describe("the face profile", () => {
     }).toThrow(TypeError)
   })
 })
+
+test("the mouth curve runs from a frown at −1 to a smile at 1, adds and rests at 0", () => {
+  expect(faceProfile.channels["face.mouthCurve"]).toEqual({
+    range: [-1, 1],
+    blend: "add",
+    interpolation: "linear",
+  })
+})

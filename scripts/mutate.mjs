@@ -1316,6 +1316,94 @@ const mutations = [
     ],
     projects: ["determinism"],
   },
+  {
+    name: "smile ignores the affect",
+    edits: [
+      [
+        "packages/behaviors/src/smile.ts",
+        "pleasantnessGain * affect.pleasantness",
+        "pleasantnessGain * 0.1",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "breathing ignores energy",
+    edits: [
+      [
+        "packages/behaviors/src/breathing.ts",
+        "Math.max(slowestRate, 1 + energyGain * energy)",
+        "Math.max(slowestRate, 1)",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "breathing changes speed mid-breath",
+    edits: [
+      [
+        "packages/behaviors/src/breathing.ts",
+        '"inhale" in state ? state : pace(state.drawn, affect.energy, tickHz)',
+        "pace(state.drawn, affect.energy, tickHz)",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "breathing's rate has no floor, so low energy breathes fastest",
+    edits: [
+      [
+        "packages/behaviors/src/breathing.ts",
+        "Math.max(slowestRate, 1 + energyGain * energy)",
+        "1 + energyGain * energy",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas ignores face.mouthCurve",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        'size * bend * values["face.mouthCurve"]',
+        "size * bend * 0",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the text face ignores face.mouthCurve",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        'const curve = read("face.mouthCurve", 0)',
+        "const curve = 0",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the step passes the current tick's affect instead of the previous one",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "const shown: Affect = Object.freeze({ ...state.affect.shown })",
+        "const shown: Affect = Object.freeze({ ...stepAffect(state.affect, characterOf(creature), creature.appraisal ?? {}, creature.intents ?? {}, input, state.tickHz, { count: 0 }).shown })",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "behaviors share the live shown affect instead of a frozen copy",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "const shown: Affect = Object.freeze({ ...state.affect.shown })",
+        "const shown: Affect = state.affect.shown",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 /** @type {Map<string, string>} */

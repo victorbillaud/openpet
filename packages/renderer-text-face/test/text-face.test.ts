@@ -6,10 +6,10 @@ const face = (channels: Record<string, number>) =>
 
 describe("the text face", () => {
   test.each([
-    [1, "   (◕‿◕)   "],
-    [0.8, "   (◒‿◒)   "],
-    [0.3, "   (◒‿◒)   "],
-    [0.2, "   (-‿-)   "],
+    [1, "   (◕_◕)   "],
+    [0.8, "   (◒_◒)   "],
+    [0.3, "   (◒_◒)   "],
+    [0.2, "   (-_-)   "],
   ])("shows eye openness %d", (eyeOpenness, expected) => {
     expect(face({ "face.eyeOpenness": eyeOpenness, "face.breath": 0 })).toBe(
       expected
@@ -17,12 +17,12 @@ describe("the text face", () => {
   })
 
   test.each([
-    [0.1, "   (◕‿◕)   "],
-    [0.2, "  ( ◕‿◕ )  "],
-    [0.5, "  ( ◕‿◕ )  "],
-    [0.8, " (  ◕‿◕  ) "],
-    [1, " (  ◕‿◕  ) "],
-    [1.2, "(   ◕‿◕   )"],
+    [0.1, "   (◕_◕)   "],
+    [0.2, "  ( ◕_◕ )  "],
+    [0.5, "  ( ◕_◕ )  "],
+    [0.8, " (  ◕_◕  ) "],
+    [1, " (  ◕_◕  ) "],
+    [1.2, "(   ◕_◕   )"],
   ])("swells with breath %d", (breath, expected) => {
     expect(face({ "face.eyeOpenness": 1, "face.breath": breath })).toBe(
       expected
@@ -30,8 +30,8 @@ describe("the text face", () => {
   })
 
   test.each([
-    [0, "   (◕‿◕)   "],
-    [0.29, "   (◕‿◕)   "],
+    [0, "   (◕_◕)   "],
+    [0.29, "   (◕_◕)   "],
     [0.3, "   (◕o◕)   "],
     [0.69, "   (◕o◕)   "],
     [0.7, "   (◕O◕)   "],
@@ -39,6 +39,27 @@ describe("the text face", () => {
   ])("shows mouth openness %d", (mouthOpenness, expected) => {
     expect(face({ "face.mouthOpenness": mouthOpenness })).toBe(expected)
   })
+
+  test.each([
+    [-1, "   (◕⁀◕)   "],
+    [-0.25, "   (◕⁀◕)   "],
+    [-0.24, "   (◕_◕)   "],
+    [0, "   (◕_◕)   "],
+    [0.24, "   (◕_◕)   "],
+    [0.25, "   (◕‿◕)   "],
+    [1, "   (◕‿◕)   "],
+  ])("shows mouth curve %d on a closed mouth", (mouthCurve, expected) => {
+    expect(face({ "face.mouthCurve": mouthCurve })).toBe(expected)
+  })
+
+  test.each([-1, 1])(
+    "shows an open mouth whatever its curve, here %d",
+    (mouthCurve) => {
+      expect(
+        face({ "face.mouthCurve": mouthCurve, "face.mouthOpenness": 0.3 })
+      ).toBe("   (◕o◕)   ")
+    }
+  )
 
   test("shows a yawn as shut eyes and a wide mouth", () => {
     expect(face({ "face.eyeOpenness": 0.1, "face.mouthOpenness": 1 })).toBe(
@@ -54,6 +75,7 @@ describe("the text face", () => {
             face({
               "face.breath": breath,
               "face.eyeOpenness": open,
+              "face.mouthCurve": open * 2 - 1,
               "face.mouthOpenness": open,
             }).length
         )
@@ -63,14 +85,19 @@ describe("the text face", () => {
   })
 
   test("shows an open, resting face when it gets none of its channels", () => {
-    expect(face({ "affect.mood": 0.3 })).toBe("   (◕‿◕)   ")
+    expect(face({ "affect.mood": 0.3 })).toBe("   (◕_◕)   ")
   })
 })
 
 describe("the text-face renderer", () => {
   test("declares the face profile's channels as its capabilities", () => {
     expect(createTextFaceRenderer(() => {}).capabilities).toEqual({
-      channels: ["face.breath", "face.eyeOpenness", "face.mouthOpenness"],
+      channels: [
+        "face.breath",
+        "face.eyeOpenness",
+        "face.mouthCurve",
+        "face.mouthOpenness",
+      ],
     })
   })
 
@@ -80,6 +107,6 @@ describe("the text-face renderer", () => {
     for (const [tick, breath] of [0, 0.1, 0.2, 0.4, 0.5].entries()) {
       renderer.render({ tick, channels: { "face.breath": breath } })
     }
-    expect(written).toEqual(["   (◕‿◕)   ", "  ( ◕‿◕ )  "])
+    expect(written).toEqual(["   (◕_◕)   ", "  ( ◕_◕ )  "])
   })
 })

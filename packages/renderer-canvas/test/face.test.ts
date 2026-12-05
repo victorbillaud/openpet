@@ -5,6 +5,7 @@ import { fakeContext, shapesOf, valuesOf } from "./fake-context.ts"
 const rest: FaceValues = {
   "face.breath": 0,
   "face.eyeOpenness": 1,
+  "face.mouthCurve": 0,
   "face.mouthOpenness": 0,
 }
 
@@ -40,13 +41,38 @@ describe("the canvas face", () => {
     }
   })
 
-  test("deepens the mouth as it opens, from a small smile at rest", () => {
+  test("deepens the mouth as it opens, from closed at rest", () => {
     const depths = [0, 0.3, 0.85, 1].map(
       (openness) => shapes({ "face.mouthOpenness": openness }).mouth.depth
     )
-    expect(depths[0]).toBeGreaterThan(0)
+    expect(depths[0]).toBe(0)
     expect(depths).toEqual([...depths].sort((a, b) => a - b))
     expect(new Set(depths).size).toBe(depths.length)
+  })
+
+  test("draws a neutral closed mouth as a straight line", () => {
+    const { mouth } = shapes({})
+    expect(mouth.curve).toBe(0)
+    expect(mouth.depth).toBe(0)
+  })
+
+  test("lifts the corners for a smile and lowers them for a frown, the lip's middle fixed", () => {
+    const curves = [-1, -0.4, 0, 0.4, 1].map(
+      (curve) => shapes({ "face.mouthCurve": curve }).mouth
+    )
+    for (const mouth of curves) expect(mouth.y).toBeCloseTo(curves[2]!.y, 12)
+    const lifts = curves.map((mouth) => mouth.curve)
+    expect(lifts).toEqual([...lifts].sort((a, b) => a - b))
+    expect(lifts[0]).toBeLessThan(0)
+    expect(lifts[4]).toBeGreaterThan(0)
+    expect(lifts[4]).toBeCloseTo(-lifts[0]!, 12)
+  })
+
+  test("keeps the curve while the mouth opens", () => {
+    const open = shapes({ "face.mouthCurve": 0.6, "face.mouthOpenness": 1 })
+    const closed = shapes({ "face.mouthCurve": 0.6 })
+    expect(open.mouth.curve).toBeCloseTo(closed.mouth.curve, 12)
+    expect(open.mouth.depth).toBeGreaterThan(0)
   })
 
   test.each([0.5, 1, 2])(
@@ -71,6 +97,7 @@ describe("the canvas face", () => {
     const values = {
       "face.breath": 1.4,
       "face.eyeOpenness": 0.26,
+      "face.mouthCurve": -0.35,
       "face.mouthOpenness": 0.85,
     }
     const read = valuesOf(draw(values))

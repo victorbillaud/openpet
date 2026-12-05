@@ -1,4 +1,4 @@
-import { blink, breathing, sigh, yawn } from "@openpet/behaviors"
+import { blink, breathing, sigh, smile, yawn } from "@openpet/behaviors"
 import type { Creature } from "@openpet/core"
 
 /**
@@ -9,7 +9,7 @@ import type { Creature } from "@openpet/core"
  * between any two agent events.
  */
 export const creature: Creature = {
-  behaviors: [breathing(), blink(), sigh(), yawn()],
+  behaviors: [breathing(), blink(), sigh(), smile(), yawn()],
   character: {
     /** Provisional: content at rest, since being left alone is normal. */
     baseline: { pleasantness: 0.1, energy: 0 },

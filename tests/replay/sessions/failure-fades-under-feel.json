@@ -1,0 +1,11 @@
+{
+  "seconds": 25,
+  "events": [
+    [0, "session.start"],
+    [1000, "turn.started", "turn1"],
+    [3000, "tool.started", "t1"],
+    [4000, "tool.failed", "t1"],
+    [20000, "turn.ended", "turn1"]
+  ],
+  "text": [[4050, "<feel pleased strongly/>Fixed it, I think."]]
+}

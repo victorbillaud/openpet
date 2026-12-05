@@ -18,7 +18,6 @@ export type FaceContext = Pick<
   | "beginPath"
   | "ellipse"
   | "moveTo"
-  | "lineTo"
   | "quadraticCurveTo"
   | "fill"
   | "stroke"
@@ -33,7 +32,7 @@ const look = {
   head: { rx: 0.38, ry: 0.32 },
   growth: { x: 0.02, y: 0.06 },
   eye: { dx: 0.13, y: 0.5, rx: 0.045, ry: 0.06, line: 0.012 },
-  mouth: { y: 0.66, halfWidth: 0.05, restDepth: 0.02, openDepth: 0.07 },
+  mouth: { y: 0.66, halfWidth: 0.05, bend: 0.03, openDepth: 0.07 },
   skin: "#f4d9b0",
   ink: "#3b2f2a",
 } as const
@@ -42,7 +41,9 @@ const look = {
  * @experimental Draws a face filling the canvas's shorter side. Breath makes
  * the head taller and a little wider with its bottom fixed, and the features
  * ride up with it. Eye openness sets the eyes' height, down to a lid line.
- * Mouth openness deepens the mouth from a small smile.
+ * Mouth curve lifts the mouth's corners into a smile or lowers them into a
+ * frown, its middle fixed. Mouth openness lowers the lower lip from a closed
+ * line.
  */
 export function drawFace(context: FaceContext, values: FaceValues): void {
   const { width, height } = context.canvas
@@ -88,18 +89,24 @@ export function drawFace(context: FaceContext, values: FaceValues): void {
     context.stroke()
   }
 
-  const { halfWidth, restDepth, openDepth } = look.mouth
-  const depth = size * (restDepth + openDepth * values["face.mouthOpenness"])
+  const { halfWidth, bend, openDepth } = look.mouth
+  const lift = size * bend * values["face.mouthCurve"]
+  const depth = size * openDepth * values["face.mouthOpenness"]
   const mouthY = y(look.mouth.y)
   context.beginPath()
-  context.moveTo(x(0.5 - halfWidth), mouthY)
-  context.lineTo(x(0.5 + halfWidth), mouthY)
-  // A quadratic curve reaches half way to its control point.
+  context.moveTo(x(0.5 - halfWidth), mouthY - lift)
+  // A quadratic curve's middle sits half way to its control point.
   context.quadraticCurveTo(
     x(0.5),
-    mouthY + 2 * depth,
+    mouthY + lift,
+    x(0.5 + halfWidth),
+    mouthY - lift
+  )
+  context.quadraticCurveTo(
+    x(0.5),
+    mouthY + lift + 2 * depth,
     x(0.5 - halfWidth),
-    mouthY
+    mouthY - lift
   )
   context.fill()
   context.stroke()

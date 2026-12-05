@@ -22,6 +22,9 @@ const blinkLength =
   msToTicks(blinkDefaults.closeMs, tickHz) +
   msToTicks(blinkDefaults.openMs, tickHz)
 
+/** Shut eyes over a closed mouth, whatever its curve: a yawn's mouth is open. */
+const blinking = (face: string) => /-[‿_⁀]-/.test(face)
+
 function runsWhere<T>(items: readonly T[], hit: (item: T) => boolean) {
   const runs: number[][] = []
   items.forEach((item, i) => {
@@ -54,12 +57,12 @@ describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
   )
   const duringSigh = (tick: number) =>
     runAround(tick, engineRuns).length >= blinkLength
-  const shownBlinks = runsWhere(faces, (face) => face.includes("-‿-"))
+  const shownBlinks = runsWhere(faces, blinking)
 
   test("shows every blink the engine sends, including during a sigh", () => {
     expect(blinks.some(duringSigh)).toBe(true)
     expect(shownBlinks).toHaveLength(blinks.length)
-    for (const tick of blinks) expect(faces[tick]).toContain("-‿-")
+    for (const tick of blinks) expect(blinking(faces[tick]!)).toBe(true)
   })
 
   test("shows both blinks of every double blink apart", () => {
@@ -154,3 +157,25 @@ describe.each([1, 2, 3])(
     })
   }
 )
+
+test("shows the mouth curve the frames send on every closed mouth", () => {
+  for (let curve = -1; curve <= 1; curve += 0.01) {
+    for (const openness of [0, 0.29, 0.3, 1]) {
+      const mouth = textFace({
+        tick: 0,
+        channels: { "face.mouthCurve": curve, "face.mouthOpenness": openness },
+      })[5]
+      const expected =
+        openness >= 0.3
+          ? openness >= 0.7
+            ? "O"
+            : "o"
+          : curve >= 0.25
+            ? "‿"
+            : curve <= -0.25
+              ? "⁀"
+              : "_"
+      expect(mouth, `curve ${curve}, openness ${openness}`).toBe(expected)
+    }
+  }
+})
