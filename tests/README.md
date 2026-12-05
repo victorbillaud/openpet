@@ -15,6 +15,7 @@ The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/
 | [Moments](#moments)                                                       | `tests/moments/`            | `pnpm vitest run --project moments`     |
 | [Selection](#selection)                                                   | `tests/selection/`          | `pnpm vitest run --project selection`   |
 | [Fidelity](#fidelity)                                                     | `tests/fidelity/`           | `pnpm vitest run --project fidelity`    |
+| [Demo](#demo)                                                             | `tests/demo/`               | `pnpm vitest run --project demo`        |
 | [Repo checks](#repo-checks)                                               | `scripts/test/`             | `pnpm vitest run --project scripts`     |
 | [Dependency rules](#dependency-rules)                                     | `scripts/layers.mjs`        | `pnpm check:deps`                       |
 | [Budgets](#budgets)                                                       | `size-budget.json`          | `pnpm size`                             |
@@ -82,6 +83,10 @@ Each selection rule has a unit test in `packages/core/test/selection.test.ts`: t
 
 `tests/fidelity/`. The tests run each renderer on recorded frames and check what it draws. For the text face, they check the faces it writes, such as lost blinks. For the canvas, they read each drawn face back from a fake 2D context, including after a stall that spans a whole blink and a smile, a neutral mouth and a frown. **Planned:** each renderer reports what it actually displayed, and the test compares it with what the engine sent, which also catches lag and over-smoothing.
 
+## Demo
+
+`tests/demo/`. The web demo's own logic, in Node, with no browser. Its playback counts time from the first advance, shows each dropped tag with its reason from its time on, after the event and the text of that time, and keeps every line after the fixture ends. It calls `show` only when the lines change, with the same lines whether or not it is watched, and gives `watch` the same stream until what it shows changes. Its timeline marks every event and `feel` intent on its row in time order, and no dropped tag. A mark is passed from its own time on, which is when `play` has sent its input, and the playhead and its clock stop at the fixture's end. Its URL reads back every session it writes, defaults the seed as the page does, and goes live on an unknown replay.
+
 ## Repo checks
 
 `scripts/test/`. Tests for the repo's own tooling: that a forbidden import fails the dependency check, and that clocks, randomness, timers, I/O and asynchrony fail the purity lint.
@@ -98,7 +103,7 @@ Each selection rule has a unit test in `packages/core/test/selection.test.ts`: t
 
 ## Mutation checks
 
-`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, memory and moments, selection and its pools, `feel` and its bound by the observed affect, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. A mutation is caught when every project it lists fails. Run it after changing any of them or their tests. CI doesn't run it. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
+`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, memory and moments, selection and its pools, `feel` and its bound by the observed affect, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers, the web host, and the web demo's playback, timeline marks, playhead and URL in ways a careless change would, one at a time, and checks that the tests catch each one. A mutation is caught when every project it lists fails. Run it after changing any of them or their tests. CI doesn't run it. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
 
 It prints each mutation as caught or survived, and exits 1 if one survives. It also exits 1 when a mutation can't be checked: a test run reports an error, or gives no verdict in time. Neither ever counts as caught.
 
@@ -116,7 +121,7 @@ node scripts/reduce-session.mjs <transcript.jsonl> > tests/replay/sessions/<name
 
 `tests/replay/replay.ts` drives a fixture through the runtime on a virtual host clock and stops advancing inside a hidden range. The determinism, aliveness and budget tests use it. The fixture format is provisional, like the input log.
 
-`pnpm demo:web` with `?replay=<fixture>` plays one on the live creature in real time. `pnpm replay` plots every fixture: `affect.pleasantness` and `affect.energy` over engine ticks, with the events and the `feel` intents underneath, then a row for each moment the demo creature declares, marked where it fires. It prints each dropped tag to stderr. `pnpm replay error-streak` plots one. The SVGs go to `plots/`, which git ignores, and the command prints their paths.
+`pnpm demo:web` with `?replay=<fixture>` plays one on the live creature in real time, with its stream and its inputs on a timeline. `pnpm replay` plots every fixture: `affect.pleasantness` and `affect.energy` over engine ticks, with the events and the `feel` intents underneath, then a row for each moment the demo creature declares, marked where it fires. It prints each dropped tag to stderr. `pnpm replay error-streak` plots one. The SVGs go to `plots/`, which git ignores, and the command prints their paths.
 
 ## Planned conformance checks
 

@@ -4,37 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>openpet</title>
-    <style>
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-content: center;
-        justify-items: center;
-        background: #faf6ef;
-        color: #5a4d44;
-        font:
-          14px system-ui,
-          sans-serif;
-      }
-      canvas {
-        width: min(80vmin, 480px);
-        height: min(80vmin, 480px);
-      }
-      #log {
-        width: min(80vmin, 480px);
-        margin: 0;
-        font:
-          13px/1.4 ui-monospace,
-          monospace;
-        white-space: pre-wrap;
-      }
-    </style>
+    <link rel="stylesheet" href="./main.css" />
   </head>
   <body>
-    <canvas></canvas>
-    <p id="status"></p>
-    <pre id="log"></pre>
+    <div id="root"></div>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

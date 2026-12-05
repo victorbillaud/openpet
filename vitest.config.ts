@@ -32,6 +32,7 @@ export default defineConfig({
         },
       },
       { test: { name: "intents", include: ["tests/intents/**/*.test.ts"] } },
+      { test: { name: "demo", include: ["tests/demo/**/*.test.ts"] } },
       {
         test: {
           name: "selection",
