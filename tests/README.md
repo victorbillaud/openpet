@@ -81,7 +81,7 @@ Each selection rule has a unit test in `packages/core/test/selection.test.ts`: t
 
 ## Fidelity
 
-`tests/fidelity/`. The tests run each renderer on recorded frames and check what it draws. For the text face, they check the faces it writes, such as lost blinks. A yawn already shows the eyes shut, so a blink inside one shows as the yawn. For the canvas, they read each drawn face back from a fake 2D context, including after a stall that spans a whole blink and a smile, a neutral mouth and a frown. **Planned:** each renderer reports what it actually displayed, and the test compares it with what the engine sent, which also catches lag and over-smoothing.
+`tests/fidelity/`. The tests run each renderer on recorded frames and check what it draws. For the text face, they check the faces it writes, such as lost blinks. A yawn already shows the eyes shut, so a blink inside one shows as the yawn. A dart around any place attention looks at never moves the text face to another column. For the canvas, they read each drawn face back from a fake 2D context, gaze included, including after a stall that spans a whole blink and a smile, a neutral mouth and a frown. **Planned:** each renderer reports what it actually displayed, and the test compares it with what the engine sent, which also catches lag and over-smoothing.
 
 ## Demo
 

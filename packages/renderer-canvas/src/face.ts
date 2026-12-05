@@ -5,6 +5,8 @@ export const faceChannels = [
   "face.eyeOpenness",
   "face.mouthCurve",
   "face.mouthOpenness",
+  "face.gazeX",
+  "face.gazeY",
 ] as const satisfies readonly (keyof typeof faceProfile.channels)[]
 
 /** @experimental */
@@ -38,7 +40,18 @@ const look = {
   bottom: 0.9,
   head: { rx: 0.38, ry: 0.32 },
   growth: { x: 0.02, y: 0.06 },
-  eye: { dx: 0.13, y: 0.5, rx: 0.045, ry: 0.06, line: 0.012 },
+  eye: {
+    dx: 0.13,
+    y: 0.5,
+    rx: 0.045,
+    ry: 0.06,
+    line: 0.012,
+    /**
+     * Provisional, no source: how far full gaze moves the eyes, small enough
+     * to keep them inside the head at every breath.
+     */
+    travel: { x: 0.06, y: 0.04 },
+  },
   mouth: { y: 0.66, halfWidth: 0.05, bend: 0.03, openDepth: 0.07 },
   skin: "#f4d9b0",
   ink: "#3b2f2a",
@@ -50,7 +63,7 @@ const look = {
  * ride up with it. Eye openness sets the eyes' height, down to a lid line.
  * Mouth curve lifts the mouth's corners into a smile or lowers them into a
  * frown, its middle fixed. Mouth openness lowers the lower lip from a closed
- * line.
+ * line. Gaze moves both eyes together: +x to the viewer's right, +y up.
  */
 export function drawFace(context: FaceContext, values: FaceValues): void {
   const { width, height } = context.canvas
@@ -81,11 +94,13 @@ export function drawFace(context: FaceContext, values: FaceValues): void {
   context.strokeStyle = look.ink
   context.lineWidth = size * look.eye.line
   context.lineCap = "round"
+  const gazeX = size * look.eye.travel.x * values["face.gazeX"]
+  const gazeY = size * look.eye.travel.y * values["face.gazeY"]
   for (const side of [-1, 1]) {
     context.beginPath()
     context.ellipse(
-      x(0.5 + side * look.eye.dx),
-      y(look.eye.y),
+      x(0.5 + side * look.eye.dx) + gazeX,
+      y(look.eye.y) - gazeY,
       size * look.eye.rx,
       size * look.eye.ry * values["face.eyeOpenness"],
       0,

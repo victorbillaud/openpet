@@ -581,17 +581,6 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the canvas declares face.gazeX, which it doesn't draw",
-    edits: [
-      [
-        "packages/renderer-canvas/src/face.ts",
-        '  "face.eyeOpenness",\n',
-        '  "face.eyeOpenness",\n  "face.gazeX",\n',
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
     name: "the text face declares face.gazeY, which it doesn't draw",
     edits: [
       [
@@ -2722,6 +2711,105 @@ const mutations = [
         "packages/behaviors/src/blink.ts",
         "if (!(gazeShiftThreshold > 0)) {",
         "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas eyes look left for a gaze to the right",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        "x(0.5 + side * look.eye.dx) + gazeX,",
+        "x(0.5 + side * look.eye.dx) - gazeX,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas eyes look down for a gaze up",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        "y(look.eye.y) - gazeY,",
+        "y(look.eye.y) + gazeY,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas eyes never travel with gaze",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        "travel: { x: 0.06, y: 0.04 },",
+        "travel: { x: 0, y: 0 },",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "only the right canvas eye follows gaze",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        "x(0.5 + side * look.eye.dx) + gazeX,",
+        "x(0.5 + side * look.eye.dx) + (side > 0 ? gazeX : 0),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas eyes travel past the head",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        "travel: { x: 0.06, y: 0.04 },",
+        "travel: { x: 0.3, y: 0.3 },",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the text face glances only past half a gaze",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "const glances = { beyond: 0.33 } as const",
+        "const glances = { beyond: 0.5 } as const",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the text face glances the other way",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "const shift = gaze < -glances.beyond ? 0 : gaze > glances.beyond ? 2 : 1",
+        "const shift = gaze < -glances.beyond ? 2 : gaze > glances.beyond ? 0 : 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the text face narrows as it glances",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        'const after = " ".repeat(2 - shift)',
+        'const after = " ".repeat(1)',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the text face glances by gaze y",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        'const gaze = read("face.gazeX", 0)',
+        'const gaze = frame.channels["face.gazeY"] ?? 0',
       ],
     ],
     projects: ["unit"],

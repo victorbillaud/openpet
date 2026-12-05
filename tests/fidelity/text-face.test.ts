@@ -3,17 +3,19 @@ import {
   blinkDefaults,
   breathing,
   breathingDefaults,
+  gaze,
+  gazeDefaults,
   sigh,
   yawn,
 } from "@openpet/behaviors"
-import { msToTicks } from "@openpet/core"
+import { attentionDefaults, msToTicks } from "@openpet/core"
 import { textFace } from "@openpet/renderer-text-face"
 import { record } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 
 const tickHz = 60
 const shortestReadable = msToTicks(100, tickHz)
-const creature = { behaviors: [breathing(), blink(), sigh(), yawn()] }
+const creature = { behaviors: [breathing(), blink(), gaze(), sigh(), yawn()] }
 
 const faceAt = (breath: number) =>
   textFace({ tick: 0, channels: { "face.breath": breath } })
@@ -175,7 +177,7 @@ test("shows the mouth curve the frames send on every closed mouth", () => {
       const mouth = textFace({
         tick: 0,
         channels: { "face.mouthCurve": curve, "face.mouthOpenness": openness },
-      })[5]
+      })[6]
       const expected =
         openness >= 0.3
           ? openness >= 0.7
@@ -188,5 +190,16 @@ test("shows the mouth curve the frames send on every closed mouth", () => {
               : "_"
       expect(mouth, `curve ${curve}, openness ${openness}`).toBe(expected)
     }
+  }
+})
+
+test("never flickers while a look is held: around every place attention uses, a dart keeps the face in one position", () => {
+  const { user, work, away } = attentionDefaults
+  const places = [user.x, work.x, -work.x, ...away.x, ...away.x.map((x) => -x)]
+  for (const x of places) {
+    const at = (dx: number) =>
+      textFace({ tick: 0, channels: { "face.gazeX": x + dx } })
+    expect(at(-gazeDefaults.dartRadius)).toBe(at(0))
+    expect(at(gazeDefaults.dartRadius)).toBe(at(0))
   }
 })

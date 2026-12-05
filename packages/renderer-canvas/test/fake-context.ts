@@ -83,12 +83,16 @@ const none = {
   "face.eyeOpenness": 0,
   "face.mouthCurve": 0,
   "face.mouthOpenness": 0,
+  "face.gazeX": 0,
+  "face.gazeY": 0,
 }
 const full = {
   "face.breath": 1,
   "face.eyeOpenness": 1,
   "face.mouthCurve": 1,
   "face.mouthOpenness": 1,
+  "face.gazeX": 1,
+  "face.gazeY": 1,
 }
 
 const low = shapesFor(none)
@@ -120,5 +124,18 @@ export function valuesOf(face: readonly Call[]): FaceValues {
       low.mouth.depth,
       high.mouth.depth
     ),
+    "face.gazeX": scale(middleOf(drawn), middleOf(low), middleOf(high)),
+    "face.gazeY": liftOf(drawn) / liftOf(high),
   }
+}
+
+/** Between the eyes, which breath leaves in place. */
+function middleOf({ eyes }: ReturnType<typeof shapesOf>) {
+  return (eyes[0].x + eyes[1].x) / 2
+}
+
+/** How far gaze lifts the eyes: their height above the mouth, less breath's share. */
+function liftOf({ eyes, mouth, head }: ReturnType<typeof shapesOf>) {
+  const grow = head.ry / low.head.ry
+  return mouth.y - eyes[0].y - (low.mouth.y - low.eyes[0].y) * grow
 }

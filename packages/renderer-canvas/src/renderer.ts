@@ -25,6 +25,8 @@ const rest: FaceValues = {
   "face.eyeOpenness": 1,
   "face.mouthCurve": 0,
   "face.mouthOpenness": 0,
+  "face.gazeX": 0,
+  "face.gazeY": 0,
 }
 
 /**
