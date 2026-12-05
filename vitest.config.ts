@@ -1,5 +1,8 @@
 import { defineConfig } from "vitest/config"
 
+// These projects replay whole fixtures: session-c's resume test takes ~4 s against the 5 s default.
+const replayTimeout = 30_000
+
 export default defineConfig({
   test: {
     passWithNoTests: true,
@@ -10,13 +13,24 @@ export default defineConfig({
         test: {
           name: "determinism",
           include: ["tests/determinism/**/*.test.ts"],
+          testTimeout: replayTimeout,
         },
       },
       {
-        test: { name: "aliveness", include: ["tests/aliveness/**/*.test.ts"] },
+        test: {
+          name: "aliveness",
+          include: ["tests/aliveness/**/*.test.ts"],
+          testTimeout: replayTimeout,
+        },
       },
       { test: { name: "fidelity", include: ["tests/fidelity/**/*.test.ts"] } },
-      { test: { name: "budget", include: ["tests/budget/**/*.test.ts"] } },
+      {
+        test: {
+          name: "budget",
+          include: ["tests/budget/**/*.test.ts"],
+          testTimeout: replayTimeout,
+        },
+      },
       { test: { name: "intents", include: ["tests/intents/**/*.test.ts"] } },
     ],
   },
