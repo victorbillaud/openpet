@@ -4,8 +4,10 @@ import type { Frame } from "@openpet/contract"
 import type { DroppedIntent } from "@openpet/agent-kit"
 import {
   createRuntime,
+  createState,
   defaultTickHz,
   msToTicks,
+  step,
   type Creature,
   type Intent,
   type LifecycleEvent,
@@ -106,6 +108,34 @@ export function* stepInputsOf(
       skippedTicks = 0
     }
   }
+}
+
+/**
+ * Each moment the creature fires over a fixture, with the tick of its frame
+ * and its lived tick, read from the moment facts that appear in its memory.
+ */
+export function momentsOf(
+  creature: Creature,
+  fixture: Fixture,
+  tickHz = defaultTickHz
+): { readonly tick: number; readonly lived: number; readonly name: string }[] {
+  const fired: { tick: number; lived: number; name: string }[] = []
+  let state = createState(creature, { seed: 7, tickHz })
+  for (const input of stepInputsOf(creature, fixture, tickHz)) {
+    const before = state.memory
+    const next = step(creature, state, input)
+    for (const fact of next.state.memory) {
+      if (fact.key.kind === "moment" && !before.includes(fact)) {
+        fired.push({
+          tick: next.frame.tick,
+          lived: next.state.lived - 1,
+          name: fact.key.name,
+        })
+      }
+    }
+    state = next.state
+  }
+  return fired
 }
 
 /**

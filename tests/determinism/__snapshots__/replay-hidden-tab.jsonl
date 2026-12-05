@@ -1,4 +1,4 @@
-{"seed":7,"tickHz":60,"frames":3539,"sha256":"7dd6a04b1b795b48439d5fb9a685021bf41871819bf5fc31ee46b5e0cd17c496"}
+{"seed":7,"tickHz":60,"frames":3539,"sha256":"7dd9a48eed0a6b652941ecad9237d0b0b4c3deb439e0568f302486ed01596ea3"}
 {"tick":0,"affect.energy":0,"affect.pleasantness":0.1}
 {"tick":60,"affect.energy":0,"affect.pleasantness":0.1}
 {"tick":120,"affect.energy":0.15,"affect.pleasantness":0.1}
@@ -14,8 +14,8 @@
 {"tick":720,"affect.energy":0.27193623480185725,"affect.pleasantness":0.04094957348018572}
 {"tick":780,"affect.energy":0.25918110803368966,"affect.pleasantness":0.04353072022459778}
 {"tick":840,"affect.energy":0.2754908457644963,"affect.pleasantness":0.04748212935968038}
-{"tick":900,"affect.energy":0.258936410633301,"affect.pleasantness":0.09255555555555559}
-{"tick":960,"affect.energy":0.24174152360706186,"affect.pleasantness":0.10053534141831338}
+{"tick":900,"affect.energy":0.20214000835692889,"affect.pleasantness":0.14854821093634402}
+{"tick":960,"affect.energy":0.19102725948871613,"affect.pleasantness":0.15136071664777023}
 {"tick":1020,"affect.energy":0.24846888160025915,"affect.pleasantness":0.15000000000000002}
 {"tick":1080,"affect.energy":0.24346722816110572,"affect.pleasantness":0.1494896272000864}
 {"tick":1140,"affect.energy":0.23882980030954182,"affect.pleasantness":0.14765228512039738}

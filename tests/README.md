@@ -12,6 +12,7 @@ The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/
 | [Determinism and timeline snapshots](#determinism-and-timeline-snapshots) | `tests/determinism/`        | `pnpm vitest run --project determinism` |
 | [Aliveness](#aliveness)                                                   | `tests/aliveness/`          | `pnpm vitest run --project aliveness`   |
 | [Intents](#intents)                                                       | `tests/intents/`            | `pnpm vitest run --project intents`     |
+| [Moments](#moments)                                                       | `tests/moments/`            | `pnpm vitest run --project moments`     |
 | [Fidelity](#fidelity)                                                     | `tests/fidelity/`           | `pnpm vitest run --project fidelity`    |
 | [Repo checks](#repo-checks)                                               | `scripts/test/`             | `pnpm vitest run --project scripts`     |
 | [Dependency rules](#dependency-rules)                                     | `scripts/layers.mjs`        | `pnpm check:deps`                       |
@@ -51,8 +52,19 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 - **Intents never override what happened.** Against a tool failure, a negative mood after an error streak and a working turn's energy, the strongest opposite `feel` leaves each fact at least its fixed share, `factKeeps`, also when the feel came first, once the rate cap has carried the affect. A fresh failure binds by its own size when a success's residue nets it small, and two failures keep half of their net. A fact under the creature's "slightly" doesn't bind, at two expressiveness values.
 - **Repeats refresh.** The same emotion and level sent again and again moves the affect no further than once.
 - **Feel never moves the mood.** The mood is identical with and without feel intents.
+- **Feel never fires or blocks a moment.** Every fixture with text fires the same moments with and without its intents, and intents alone fire none.
 
 **Intents carry no timing** is in `tests/determinism`: the text of every fixture that has some, split into chunks of different sizes, gives the same timeline. The parser's own tests are unit tests in `packages/agent-kit/test`.
+
+## Moments
+
+`tests/moments/`. What moments do over every replay fixture, with the demo creature:
+
+- **Thresholds cool down.** No moment fires again within its cooldown on lived time, however many events arrive. The error streak fires both of the demo's moments.
+- **Recovered ends a failure.** On `one-failure-recovers`, the failure stays on the face for less time after the success than it does without moments.
+- **Only a recovery changes the timeline.** Every frame before the first `recovered` is the same as without moments, a fixture's timeline differs from one without moments exactly when `recovered` fires in it, and failures with no later success give the same timeline.
+
+**Facts expire** is in core's unit tests, `packages/core/test/moments.test.ts`. A fact stops counting toward a moment at its expiry tick, also when that tick is inside a skipped gap. The same file checks each threshold just below, at and above its count, that a cooldown ends on its exact tick, that a success resets the streak, and that a release falls over its whole duration.
 
 ## Fidelity
 
@@ -74,7 +86,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 ## Mutation checks
 
-`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, `feel` and its fact bound, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. A mutation is caught when every project it lists fails. Run it after changing any of them or their tests. CI doesn't run it. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
+`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, memory and moments, `feel` and its fact bound, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. A mutation is caught when every project it lists fails. Run it after changing any of them or their tests. CI doesn't run it. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
 
 It prints each mutation as caught or survived, and exits 1 if one survives. It also exits 1 when a mutation can't be checked: a test run reports an error, or gives no verdict in time. Neither ever counts as caught.
 
@@ -92,7 +104,7 @@ node scripts/reduce-session.mjs <transcript.jsonl> > tests/replay/sessions/<name
 
 `tests/replay/replay.ts` drives a fixture through the runtime on a virtual host clock and stops advancing inside a hidden range. The determinism, aliveness and budget tests use it. The fixture format is provisional, like the input log.
 
-`pnpm demo:web` with `?replay=<fixture>` plays one on the live creature in real time. `pnpm replay` plots every fixture: `affect.pleasantness` and `affect.energy` over engine ticks, with the events and the `feel` intents underneath. It prints each dropped tag to stderr. `pnpm replay error-streak` plots one. The SVGs go to `plots/`, which git ignores, and the command prints their paths.
+`pnpm demo:web` with `?replay=<fixture>` plays one on the live creature in real time. `pnpm replay` plots every fixture: `affect.pleasantness` and `affect.energy` over engine ticks, with the events and the `feel` intents underneath, then a row for each moment the demo creature declares, marked where it fires. It prints each dropped tag to stderr. `pnpm replay error-streak` plots one. The SVGs go to `plots/`, which git ignores, and the command prints their paths.
 
 ## Planned conformance checks
 
@@ -101,12 +113,10 @@ None of these exists yet. Each one checks a rule in [architecture.md](../contrib
 ### With affect and intents
 
 - **Undeclared `do` is dropped.** A log with a `do` of a clip the manifest doesn't have gives the same timeline as the log without it.
-- **Thresholds cool down.** Once a threshold fires, it doesn't fire again within its cool-down, however many events arrive.
 
 ### With selection and memory
 
 - **Silence within bounds.** Over a recorded session, the share of appraised events that start no visible reaction stays between `minSilenceShare` and `maxSilenceShare`.
-- **Facts expire.** A fact stops affecting selection at its expiry tick, the same tick on every replay.
 
 ### With a real agent
 

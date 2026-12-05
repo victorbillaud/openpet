@@ -16,6 +16,7 @@ import {
 } from "./affect.ts"
 import type { LifecycleEvent } from "./events.ts"
 import { emotions, type Intent, type Intents } from "./feel.ts"
+import { stepMemory, type Fact, type Moments } from "./moments.ts"
 import { streamSeed } from "./random.ts"
 import { msToTicks } from "./time.ts"
 
@@ -56,25 +57,33 @@ export interface Behavior<State = unknown> {
 
 /**
  * @experimental Temporary until the creature manifest exists. With no
- * character the creature is neutral, with no appraisal no event moves it, and
- * with no intents every intent is dropped.
+ * character the creature is neutral, with no appraisal no event moves it,
+ * with no intents every intent is dropped, and with no moments it remembers
+ * nothing.
  */
 export interface Creature {
   readonly behaviors: readonly Behavior[]
   readonly character?: Character
   readonly appraisal?: Appraisal
   readonly intents?: Intents
+  readonly moments?: Moments
 }
 
 /** @experimental */
 export interface EngineState {
   readonly tick: number
+  /**
+   * The engine's time for anything that ages, in ticks. Unlike the frame's
+   * tick, it counts the ticks the runtime skipped.
+   */
+  readonly lived: number
   readonly tickHz: number
   /** Each behavior's state, keyed by its name like its random stream. */
   readonly behaviors: Readonly<Record<string, unknown>>
   /** Ticks left on each claim, keyed by the name of the behavior holding it. */
   readonly claims: Readonly<Record<string, number>>
   readonly affect: AffectState
+  readonly memory: readonly Fact[]
 }
 
 /** @experimental What reaches the engine at one tick boundary. */
@@ -236,6 +245,18 @@ export function createState(
       }
     }
   }
+  for (const [name, moment] of Object.entries(creature.moments ?? {})) {
+    if (!(Number.isInteger(moment.atLeast) && moment.atLeast >= 1)) {
+      throw new RangeError(
+        `The moment ${name} must count to a whole number from 1, not ${moment.atLeast}.`
+      )
+    }
+    if (!(moment.cooldownMs >= 0 && Number.isFinite(moment.cooldownMs))) {
+      throw new RangeError(
+        `The moment ${name} must cool down for a finite time from 0, not ${moment.cooldownMs}.`
+      )
+    }
+  }
   for (const emotion of creature.intents?.feel ?? []) {
     if (!Object.hasOwn(emotions, emotion)) {
       throw new RangeError(
@@ -265,6 +286,7 @@ export function createState(
   }
   return {
     tick: 0,
+    lived: 0,
     tickHz: options.tickHz,
     behaviors: Object.fromEntries(
       behaviors.map((behavior) => [
@@ -274,6 +296,7 @@ export function createState(
     ),
     claims: {},
     affect: initialAffect(characterOf(creature)),
+    memory: [],
   }
 }
 
@@ -295,6 +318,7 @@ export function step(
       `Skipped ticks must be a whole number from 0, not ${skippedTicks}.`
     )
   }
+  const now = state.lived + skippedTicks
   const work = { count: 0 }
   const behaviors = inNameOrder(creature.behaviors, work)
   const metas = channelsOf(behaviors, work)
@@ -371,12 +395,22 @@ export function step(
     return [name, next.state] as const
   })
 
+  const { memory, released } = stepMemory(
+    state.memory,
+    creature.moments ?? {},
+    input.events,
+    now,
+    state.tickHz,
+    work
+  )
   const affect = stepAffect(
     state.affect,
     characterOf(creature),
     creature.appraisal ?? {},
     creature.intents ?? {},
+    released,
     input,
+    now,
     state.tickHz,
     work
   )
@@ -446,9 +480,11 @@ export function step(
     state: {
       ...state,
       tick: state.tick + 1,
+      lived: now + 1,
       behaviors: Object.fromEntries(states),
       claims: Object.fromEntries(claims),
       affect,
+      memory,
     },
     frame: Object.freeze({
       tick: state.tick,

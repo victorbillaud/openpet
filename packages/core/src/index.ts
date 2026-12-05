@@ -18,6 +18,7 @@ export {
   type Intent,
   type Intents,
 } from "./feel.ts"
+export type { Fact, FactKey, Moment, Moments } from "./moments.ts"
 export { nextRandom, randomInt } from "./random.ts"
 export { createRuntime, type Runtime } from "./runtime.ts"
 export { defaultTickHz, msToTicks } from "./time.ts"

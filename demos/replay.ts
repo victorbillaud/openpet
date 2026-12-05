@@ -1,6 +1,11 @@
 import { mkdirSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
-import { fixtureNames, loadFixture, replay } from "../tests/replay/replay.ts"
+import {
+  fixtureNames,
+  loadFixture,
+  momentsOf,
+  replay,
+} from "../tests/replay/replay.ts"
 import { creature } from "./creature.ts"
 
 const out = new URL("../plots/", import.meta.url)
@@ -25,6 +30,7 @@ const lanes = [
   "approval.resolved",
   "feel",
 ]
+const momentLanes = Object.keys(creature.moments ?? {}).sort()
 
 const names = process.argv.slice(2)
 const known = fixtureNames()
@@ -36,11 +42,9 @@ for (const name of names) {
 
 mkdirSync(out, { recursive: true })
 for (const name of names.length ? names : known) {
-  const { frames, sent, dropped, tickHz } = replay(
-    creature,
-    loadFixture(name),
-    7
-  )
+  const fixture = loadFixture(name)
+  const { frames, sent, dropped, tickHz } = replay(creature, fixture, 7)
+  const moments = momentsOf(creature, fixture, tickHz)
   for (const { atMs, tag, reason } of dropped) {
     console.error(
       `${name}: dropped ${tag} at ${atMs.toFixed(0)} ms (${reason})`
@@ -51,7 +55,8 @@ for (const name of names.length ? names : known) {
   const y = (value: number) => chart.top + ((1 - value) * chart.height) / 2
   const every = Math.ceil(frames.length / maxPoints)
   const lanesTop = chart.top + chart.height + 30
-  const height = lanesTop + lanes.length * laneHeight + 30
+  const momentsTop = lanesTop + lanes.length * laneHeight + 10
+  const height = momentsTop + momentLanes.length * laneHeight + 30
 
   const polylines = lines.map(({ channel, color }) => {
     const points = frames
@@ -91,6 +96,16 @@ for (const name of names.length ? names : known) {
       })
     return `<text x="${left - 8}" y="${rowY + 10}" text-anchor="end">${type}</text>${marks.join("")}`
   })
+  const momentRows = momentLanes.map((moment, i) => {
+    const rowY = momentsTop + i * laneHeight
+    const marks = moments
+      .filter((fired) => fired.name === moment)
+      .map(
+        ({ tick }) =>
+          `<rect x="${(x(tick) - 2).toFixed(1)}" y="${rowY}" width="4" height="${laneHeight - 3}" fill="#6a3fb5"/>`
+      )
+    return `<text x="${left - 8}" y="${rowY + 10}" text-anchor="end" fill="#6a3fb5">${moment}</text>${marks.join("")}`
+  })
 
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" font-family="sans-serif" font-size="11">`,
@@ -101,6 +116,7 @@ for (const name of names.length ? names : known) {
     ...polylines,
     ...legend,
     ...laneRows,
+    ...momentRows,
     `</svg>`,
   ].join("\n")
   const path = fileURLToPath(new URL(`${name}.svg`, out))

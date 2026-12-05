@@ -1,0 +1,10 @@
+{
+  "seconds": 30,
+  "events": [
+    [0, "session.start"],
+    [1000, "tool.started", "t1"],
+    [2000, "tool.failed", "t1"],
+    [6300, "tool.started", "t2"],
+    [7300, "tool.succeeded", "t2"]
+  ]
+}

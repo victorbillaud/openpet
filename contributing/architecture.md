@@ -67,7 +67,8 @@ What the creature shows comes from four layers.
 
 At every fixed tick, inputs arrive at the tick boundary and the engine turns them, with the previous state, into the next state and a frame.
 
-- **Appraisal. Exists.** The creature's appraisal maps each lifecycle event type to an impulse on the affect. An event type with no entry does nothing. A repeat of the same type within its recovery time counts for less. An event with an id may hold its impulse until the end event with the same id arrives, up to a cap that the entry may set for itself. An end event with no matching start releases nothing, and its own appraisal entry still applies. Appraisal reads only observed events, so success and failure come from what happened, such as an exit code or a test result. **Planned:** a threshold turns accumulated effect into a named moment, then cools down before it can fire again.
+- **Appraisal. Exists.** The creature's appraisal maps each lifecycle event type to an impulse on the affect. An event type with no entry does nothing. A repeat of the same type within its recovery time counts for less. An event with an id may hold its impulse until the end event with the same id arrives, up to a cap that the entry may set for itself. An end event with no matching start releases nothing, and its own appraisal entry still applies. Appraisal reads only observed events, so success and failure come from what happened, such as an exit code or a test result.
+- **Moments. Exists.** The creature declares named moments. A moment fires when an event of its type arrives and the remembered events it counts, that one included, reach its threshold. It then cools down on lived time before it can fire again. Moments that one event fires apply in name order. Only observed lifecycle events fire a moment, never `feel`. A moment may release what it counted: the affect of those events falls to zero over a short release, and the creature forgets them. This is how a success ends a recent failure. Events carry no payload yet, so any success ends every remembered failure, even an unrelated one.
 - **Affect. Exists.** The creature's emotional state, pleasantness and energy, kept thin, on three clocks:
   - _Reaction:_ seconds. Each impulse eases in over a quarter second, holds, then eases to zero. Appraisal and `feel` intents push it.
   - _Mood:_ one session. It follows the reaction at a capped rate, so with no events it drifts back to the baseline. A held impulse doesn't move the mood: the frame shows it while it holds, and the mood follows only its fall. `session.start` clears the reaction and the mood.
@@ -75,9 +76,9 @@ At every fixed tick, inputs arrive at the tick boundary and the engine turns the
 
   The frame's affect is the baseline plus an offset from the mood and the reaction, per dimension. When they share a sign, the offset is whichever is further from 0, so a lasting cause never shows past its own size. When their signs differ, they sum. That offset is the facts. What `feel` asks for adds to it, bounded as in [Intents](#intents). The frame moves toward the result at a capped rate, a guard so it never jumps. Behaviors read it. **Exists.** **Planned:** selection reads it.
 
-- **Lived time. Exists.** The engine's time for anything that ages, in ticks. Unlike a frame's tick, it counts the ticks the runtime skipped, so a skipped gap ages every clock and hold in one step. Later timers, such as cooldowns and fact expiry, use it.
+- **Lived time. Exists.** The engine's time for anything that ages, in ticks. Unlike a frame's tick, it counts the ticks the runtime skipped, so a skipped gap ages every clock, hold, fact and cooldown in one step.
 
-- **Memory. Planned.** Facts with an expiry, such as "greeted the user" or "just reacted to this error", kept in the engine state. Selection reads them. A fact past its expiry is gone.
+- **Memory. Exists.** Facts with an expiry on lived time, kept in the engine state. A fact remembers an observed event that a moment counts, or a moment that fired, which means it fired recently, not that it is true now. A fact counts until the tick before its expiry and is gone at its expiry tick. `session.start` clears them. Moments are the only part that writes or reads facts. **Planned:** selection reads them, and facts such as "just reacted to this error".
 - **Selection. Planned.** Pools of authored reactions. The state filters a pool and weights what is left. Chance, cooldowns, shuffle bags and habituation pick one. Silence is the default outcome: most moments pick nothing. Selection is made of official behaviors, so it runs inside the step and draws from the seed.
 - **Behaviors. Exists.** Each reads its own state from the previous tick and the affect the previous frame showed, the same for every behavior, and writes proposals, so their order never matters. Today the affect reaches the screen through them: smile curves the mouth by pleasantness and breathing paces each breath by energy, so every renderer shows the same feeling. A behavior that reads the affect names its option for each dimension `<dimension>Gain`, such as `energyGain`.
 - **The mixer. Exists.** A claimed channel takes only its holder's proposal. Every other channel combines its proposals by the channel's blend mode. Claims work as in [Motion layers](#motion-layers).
@@ -171,6 +172,7 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 | Clip              | An authored motion, data only, that a manifest declares                                                                                                  |
 | Event             | Something at a precise moment, such as a syllable. Ordered, never dropped, cancellable while planned                                                     |
 | Fact              | Something the creature remembers, with an expiry, kept in the engine state                                                                               |
+| Moment            | A named situation the creature recognizes from observed events, such as failing repeatedly. It fires at a threshold, then cools down                     |
 | Frame             | Every channel's value at one tick. Each renderer decides on its own clock which frames to draw                                                           |
 | Interpolation     | How a renderer draws a channel between two consecutive frames: linear so far                                                                             |
 | Intent            | What the mind wants expressed, with `feel`, `look` or `do`, such as "feel curious, clearly"                                                              |
@@ -188,11 +190,10 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 
 Nobody has decided these. Don't pick one in passing. Settle it in code with a maintainer's sign-off, then delete the line.
 
-- **Numbers.** The tick rate, the planning horizon, the blink bounds, the bounds on how often selection stays silent, and how long a fact lasts by default.
+- **Numbers.** The tick rate, the planning horizon, the blink bounds, and the bounds on how often selection stays silent.
 - **Randomness.** The seeded generator's algorithm, and how behaviors draw from it.
 - **Contract shape.** The full list of blend modes, channel metadata beyond range, interpolation and blend mode, which profiles follow the face, and how the contract version is written and compared.
 - **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. The shape of reaction pools and clips.
-- **Moments.** For slice 5: the thresholds that turn accumulated affect into named moments, and how long each cools down.
 - **Intents.** How the contract prompt is phrased, the targets `look` accepts, and how a feel colors a selected reaction (slice 5).
 - **Lifecycle port.** The list of events and their payloads, which observed events count as success or failure, whether subagents drive the same creature, and whether turns may overlap.
 - **Presence.** How the engine learns that the user is present, and from which input.

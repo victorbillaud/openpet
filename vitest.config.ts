@@ -32,6 +32,13 @@ export default defineConfig({
         },
       },
       { test: { name: "intents", include: ["tests/intents/**/*.test.ts"] } },
+      {
+        test: {
+          name: "moments",
+          include: ["tests/moments/**/*.test.ts"],
+          testTimeout: replayTimeout,
+        },
+      },
     ],
   },
 })
