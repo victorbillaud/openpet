@@ -39,9 +39,9 @@ import { msToTicks } from "./time.ts"
 export const claimDefaults = Object.freeze({
   /**
    * Provisional: Half-Life 2 allies keep 2.8 to 3.2 s of silence after a line
-   * (game data, motion-and-feel knowledge), an analogy only. Blink is a reflex,
-   * so the gap no longer protects blinking. It lets the base expressions a
-   * takeover froze, such as the smile, show between two takeovers.
+   * (game data, motion-and-feel knowledge), an analogy only. It lets the base
+   * expressions a takeover froze, such as the smile, show between two
+   * takeovers.
    */
   gapMs: 3000,
 })

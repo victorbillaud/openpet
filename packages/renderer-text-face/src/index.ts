@@ -48,10 +48,9 @@ const swells = [
 const maxSwell = 3
 
 /**
- * @experimental Provisional threshold, no source. The eyes and mouth sit one
- * column left once gaze x is below `-beyond`, one right above `beyond`, and in
- * the middle otherwise. Every place attention looks at is at least 0.17 from
- * it, more than a dart, so a held look never flickers.
+ * @experimental Provisional threshold, no source. Every place attention looks
+ * at is at least 0.17 from it, more than a dart, so a held look never
+ * flickers.
  */
 const glances = { beyond: 0.33 } as const
 

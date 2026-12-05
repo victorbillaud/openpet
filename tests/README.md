@@ -43,11 +43,11 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 ## Aliveness
 
-`tests/aliveness/`. Breathing never holds still and is never overridden, also at baseline energy −1 and 1, and blinking never stops, also under a yawn, and stays within bounds. The same holds for the demo creature over every replay fixture with every reaction at its largest size: each behavior that adds to the breath is read apart, adds only, and never for longer than it lasts alone, no reaction counts as a blink, and a wince never pushes the mouth into its clamp. Every official reaction that writes the breath, none today, and a test-only one that does, cued at size 1.5 on any tick of a deep sigh, still leave the breath moving, and a louder test-only one fails that check. Each reaction, picked once, returns to rest on its own. Affect never jumps: across every replay fixture, no frame moves an `affect.*` channel by more than the rate cap, or `face.mouthCurve` by more than smile's gain times the rate cap with no reaction playing, and each stays within its range. A failure no bigger than the mood it lands in shows nothing new. **Planned:** the creature never freezes while the agent is silent or the answer is streaming.
+`tests/aliveness/`. Breathing never holds still and is never overridden, also at baseline energy −1 and 1, and blinking never stops, also under a yawn, and stays within bounds. The same holds for the demo creature over every replay fixture with every reaction at its largest size: each behavior that adds to the breath is read apart, adds only, and never for longer than it lasts alone, no reaction counts as a blink, and a wince never pushes the mouth into its clamp. Every official reaction that writes the breath, none today, and a test-only one that does, cued at size 1.5 on any tick of a deep sigh, still leave the breath moving, and a louder test-only one fails that check. The gaze never holds still longer than the longest dart interval and a shift. Each reaction, picked once, returns to rest on its own. Affect never jumps: across every replay fixture, no frame moves an `affect.*` channel by more than the rate cap, or `face.mouthCurve` by more than smile's gain times the rate cap with no reaction playing, and each stays within its range. A failure no bigger than the mood it lands in shows nothing new. **Planned:** the creature never freezes while the agent is silent or the answer is streaming.
 
 ## Intents
 
-`tests/intents/`. What `feel` may and may not do to the affect, over hand-written logs:
+`tests/intents/`. What `feel` may and may not do to the affect, and what `look` does to the gaze, over hand-written logs:
 
 - **Undeclared intents are dropped.** An emotion the creature doesn't declare, an unknown level, or any intent to a creature declaring none gives the same timeline as the log without it.
 - **Levels stay ordered.** For every emotion, at two expressiveness values, "slightly" moves the affect less than "clearly", and "clearly" less than "strongly".
@@ -56,10 +56,9 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 - **Repeats refresh.** The same emotion and level sent again and again moves the affect no further than once.
 - **Feel never moves the mood.** The mood is identical with and without feel intents.
 - **Feel never fires or blocks a moment.** Every fixture with text fires the same moments with and without its intents, and intents alone fire none.
-
-**Intents carry no timing** is in `tests/determinism`: the text of every fixture that has some, split into chunks of different sizes, gives the same timeline. The parser's own tests are unit tests in `packages/agent-kit/test`. Attention's rules are unit tests in `packages/core/test`, read through a probe behavior.
-
 - **A look shows on the gaze.** A declared `<look user/>` in streamed text brings the demo creature's gaze to the user within the minimum hold and one shift. `<look away/>`, which it doesn't declare, and `<do wave/>` are dropped as undeclared, and an undeclared target handed to the engine anyway changes nothing.
+
+**Intents carry no timing** is in `tests/determinism`: the text of every fixture that has some, split into chunks of different sizes, gives the same timeline. The parser's own tests are unit tests in `packages/agent-kit/test`.
 
 ## Moments
 
@@ -84,7 +83,7 @@ Each selection rule has a unit test in `packages/core/test/selection.test.ts`: t
 
 ## Attention
 
-`tests/attention/`. Where the demo creature looks over every replay fixture. `looksOf` in `tests/replay/replay.ts` reads each look attention starts from the engine state.
+`tests/attention/`. Where the demo creature looks over every replay fixture. `looksOf` in `tests/replay/replay.ts` reads each look attention starts from the engine state. Attention's rules are unit tests in `packages/core/test/attention.test.ts`, read through a probe behavior.
 
 - **The rules hold over real sessions.** A look at the user starts only under a pending approval, a `look` at the user, or the end of the last open turn. A look at the work starts only while a turn is open or a `look` asked for it, and never while an approval is pending.
 - **The approval wait alternates.** On `approval-wait`, looks at the user alternate with breaks away while the approval counts as pending. The demo creature leaves the approval at the default 2 min cap, so after it the eyes go back to the open turn's work.

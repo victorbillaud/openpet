@@ -39,11 +39,8 @@ export const blinkDefaults: BlinkOptions = {
    * lid activity with 97% of gaze shifts larger than 33°. The gaze channels
    * have no degree scale, so this is a maintainer's choice in their units,
    * the straight-line distance between the last spot and the new one, set
-   * just above the user to work distance, 0.71. User to work and back never
-   * blinks. Crossing from one side to the other always does, at 1.0 or more.
-   * A shift between straight ahead or the work and a spot away on the same
-   * side does only when the spot is far enough. Two spots away on the same
-   * side are never far enough, at 0.64 at most.
+   * just above the user to work distance, 0.71, so user to work and back
+   * never blinks.
    */
   gazeShiftThreshold: 0.73,
 }

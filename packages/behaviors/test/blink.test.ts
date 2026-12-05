@@ -21,7 +21,6 @@ function drive(
   const behavior = blink(options)
   let state = behavior.init(seed, tickHz)
   const eyes: number[] = []
-  const seeds: number[] = []
   for (let tick = 0; tick < total; tick++) {
     const next = behavior.step(state, {
       tickHz,
@@ -31,9 +30,8 @@ function drive(
     })
     eyes.push(next.values["face.eyeOpenness"]!)
     state = next.state
-    seeds.push(state.seed)
   }
-  return { eyes, seeds }
+  return { eyes }
 }
 
 const blinkStarts = (eyes: readonly number[]) =>

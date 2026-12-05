@@ -267,10 +267,6 @@ function bound(
     : Math.max(observed + feel, Math.min(observed, kept))
 }
 
-/**
- * How long an event of `type` may hold at most: its appraisal entry's
- * `holdCapMs`, or the default when it has none or the creature has no entry.
- */
 export function holdCapMsOf(appraisal: Appraisal, type: EventType): number {
   const entry: HeldAppraise | undefined = Object.hasOwn(appraisal, type)
     ? appraisal[type]
