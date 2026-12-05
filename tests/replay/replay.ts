@@ -138,6 +138,67 @@ export function momentsOf(
   return fired
 }
 
+/** A reaction selection played, read from the engine state. */
+export interface Played {
+  readonly tick: number
+  readonly lived: number
+  /** The moment whose pool it came from. */
+  readonly moment: string
+  readonly reaction: string
+  readonly size: number
+  /** The id of the event that fired the moment, when it has one. */
+  readonly cause?: string
+  /** The pool's reactions no claim held on the cue tick, itself included. */
+  readonly eligible: readonly string[]
+}
+
+/** Each reaction the creature plays over a fixture, in order. */
+export function reactionsOf(
+  creature: Creature,
+  fixture: Fixture,
+  seed = 7,
+  tickHz = defaultTickHz
+): Played[] {
+  const played: Played[] = []
+  const pools = creature.pools ?? {}
+  let state = createState(creature, { seed, tickHz })
+  for (const input of stepInputsOf(creature, fixture, tickHz)) {
+    const next = step(creature, state, input)
+    const { cue } = next.state.selection
+    if (cue) {
+      const fresh = next.state.memory.filter(
+        (fact) => !state.memory.includes(fact)
+      )
+      const moment = fresh
+        .flatMap(({ key }) => (key.kind === "moment" ? [key.name] : []))
+        .sort()
+        .find((name) => pools[name]?.reactions.includes(cue.reaction))!
+      const pause = fresh.find(({ key }) => key.kind === "reaction")!
+      const held = new Set(
+        creature.behaviors.flatMap(({ name, claims = [] }) =>
+          Object.hasOwn(next.state.claims, name) ? claims : []
+        )
+      )
+      const eligible = pools[moment]!.reactions.filter((reaction) =>
+        Object.keys(
+          creature.behaviors.find(({ name }) => name === reaction)!.channels
+        ).every((channel) => !held.has(channel))
+      )
+      played.push({
+        tick: next.frame.tick,
+        lived: next.state.lived - 1,
+        moment,
+        reaction: cue.reaction,
+        size: cue.size,
+        ...(pause.cause === undefined ? {} : { cause: pause.cause }),
+        eligible,
+      })
+    }
+    state = next.state
+  }
+  return played
+}
+
 /**
  * The stored form of a replay: the sha256 of the full timeline, then the
  * affect channels once a second.

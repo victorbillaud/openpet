@@ -399,7 +399,7 @@ export function step(
   }
 
   const shown: Affect = Object.freeze({ ...state.affect.shown })
-  const { cue } = state.selection
+  const cue = skippedTicks > 0 ? undefined : state.selection.cue
   const proposals = new Map<string, number[]>()
   const resting = new Set<string>()
   const requests: [Behavior, number][] = []

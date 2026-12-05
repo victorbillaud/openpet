@@ -29,9 +29,9 @@ Each layer has one job. The "never" column keeps layers swappable. Each package'
 | Layer             | Where                          | Owns                                                                                        | Never                                                                 | Status  |
 | ----------------- | ------------------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------- |
 | Frame contract    | `packages/contract`            | Channel shapes and metadata, body profiles, events, capabilities, version                   | Logic or dependencies                                                 | Partial |
-| Engine            | `packages/core`                | One fixed tick: appraisal, affect, memory, behaviors, mixer, timed events                   | I/O, reading a clock, knowing renderers                               | Partial |
+| Engine            | `packages/core`                | One fixed tick: appraisal, affect, memory, selection, behaviors, mixer, timed events        | I/O, reading a clock, knowing renderers                               | Partial |
 | Runtime           | `packages/core`                | Engine time, the tick loop, attached renderers, dispatch, isolating failures                | Changing what the creature does                                       | Exists  |
-| Behaviors         | `packages/behaviors`           | One aspect of aliveness, with its parameters and rules. Selection                           | Knowing renderers, hosts or wall-clock time                           | Partial |
+| Behaviors         | `packages/behaviors`           | One aspect of aliveness, with its parameters and rules. Reactions selection plays           | Knowing renderers, hosts or wall-clock time                           | Partial |
 | Creature manifest | `examples/`                    | Behaviors and parameters, character, appraisal, reaction pools, clips, intents, channels    | Code or rendering details                                             | Planned |
 | Agent kit         | `packages/agent-kit`           | Lifecycle port, intent parsing and placement, contract prompt, snapshots                    | Setting channels or bypassing the engine                              | Partial |
 | Agent bridges     | `packages/bridge-*`            | Translating one agent stack into lifecycle events                                           | Creature logic                                                        | Planned |
@@ -46,14 +46,15 @@ Each layer has one job. The "never" column keeps layers swappable. Each package'
 
 What the creature shows comes from four layers.
 
-| Layer      | What it is                                                                          | Status             |
-| ---------- | ----------------------------------------------------------------------------------- | ------------------ |
-| Reflexes   | Always on. They sit on the base layer, which no claim can take                      | Exists: breathing  |
-| Attention  | Where the creature looks. Gaze is its own layer, separate from affect               | Planned            |
-| Activities | Behaviors that come and go on their own timing, such as a sigh or a yawn            | Exists: sigh, yawn |
-| Clips      | Authored motions, data only, that a manifest declares. Selection or `do` plays them | Planned            |
+| Layer      | What it is                                                                          | Status                          |
+| ---------- | ----------------------------------------------------------------------------------- | ------------------------------- |
+| Reflexes   | Always on. They sit on the base layer, which no claim can take                      | Exists: breathing               |
+| Attention  | Where the creature looks. Gaze is its own layer, separate from affect               | Planned                         |
+| Activities | Behaviors that come and go on their own timing, such as a sigh or a yawn            | Exists: sigh, yawn              |
+| Reactions  | Behaviors that rest until selection picks them when a moment fires                  | Exists: wince, relief, brighten |
+| Clips      | Authored motions, data only, that a manifest declares. Selection or `do` plays them | Planned                         |
 
-- **Overlay or takeover.** A reaction either adds on top of what is running, like the sigh, or takes over a body group with a claim, like the yawn. A claim is granted only when every writer of its channels is at rest. It freezes those writers and ends on its own, so the base comes back without the reaction knowing what it paused. **Exists.**
+- **Overlay or takeover.** A behavior either adds on top of what is running, like the sigh, or takes over a body group with a claim, like the yawn. A claim is granted only when every writer of its channels is at rest. It freezes those writers and ends on its own, so the base comes back without the behavior knowing what it paused. **Exists.**
 - **Blink is not a reflex yet.** It isn't on the base layer, so a yawn's claim pauses it. The aliveness test allows for that pause.
 
 ## Channels and body profiles
@@ -74,13 +75,13 @@ At every fixed tick, inputs arrive at the tick boundary and the engine turns the
   - _Mood:_ one session. It follows the reaction at a capped rate, so with no events it drifts back to the baseline. A held impulse doesn't move the mood: the frame shows it while it holds, and the mood follows only its fall. `session.start` clears the reaction and the mood.
   - _Character:_ fixed. The creature's baseline and its expressiveness, which scales every impulse. It never changes at run time.
 
-  The frame's affect is the baseline plus an offset from the mood and the reaction, per dimension. When they share a sign, the offset is whichever is further from 0, so a lasting cause never shows past its own size. When their signs differ, they sum. That offset is the observed affect. What `feel` asks for adds to it, bounded as in [Intents](#intents). The frame moves toward the result at a capped rate, a guard so it never jumps. Behaviors read it. **Exists.** **Planned:** selection reads it.
+  The frame's affect is the baseline plus an offset from the mood and the reaction, per dimension. When they share a sign, the offset is whichever is further from 0, so a lasting cause never shows past its own size. When their signs differ, they sum. That offset is the observed affect. What `feel` asks for adds to it, bounded as in [Intents](#intents). The frame moves toward the result at a capped rate, a guard so it never jumps. Behaviors read it. **Exists.** Selection reads what the feel added, to size a reaction. **Exists.**
 
 - **Lived time. Exists.** The engine's time for anything that ages, in ticks. Unlike a frame's tick, it counts the ticks the runtime skipped, so a skipped gap ages every clock, hold, fact and cooldown in one step.
 
-- **Memory. Exists.** Facts with an expiry on lived time, kept in the engine state. A fact remembers an observed event that a moment counts, a moment that fired, which means it fired recently, not that it is true now, or a moment's cooldown. A moment's fact that it fired lasts as long as an event's, whatever its cooldown, and a new firing replaces it. A fact counts until the tick before its expiry and is gone at its expiry tick. `session.start` clears them. Moments are the only part that writes or reads facts. **Planned:** selection reads them, and facts such as "just reacted to this error".
-- **Selection. Planned.** Pools of authored reactions. The state filters a pool and weights what is left. Chance, cooldowns, shuffle bags and habituation pick one. Silence is the default outcome: most moments pick nothing. Selection is made of official behaviors, so it runs inside the step and draws from the seed.
-- **Behaviors. Exists.** Each reads its own state from the previous tick and the affect the previous frame showed, the same for every behavior, and writes proposals, so their order never matters. Today the affect reaches the screen through them: smile curves the mouth by pleasantness and breathing paces each breath by energy, so every renderer shows the same feeling. A behavior that reads the affect names its option for each dimension `<dimension>Gain`, such as `energyGain`.
+- **Memory. Exists.** Facts with an expiry on lived time, kept in the engine state. A fact remembers an observed event that a moment counts, a moment that fired, which means it fired recently, not that it is true now, or a moment's cooldown. A moment's fact that it fired lasts as long as an event's, whatever its cooldown, and a new firing replaces it. A fact counts until the tick before its expiry and is gone at its expiry tick. `session.start` clears them. Moments write and read facts, and so does selection: a reaction it plays is a fact, "just reacted", with the id of the event that fired the moment. **Exists.**
+- **Selection. Exists.** The engine picks, and reactions are behaviors. A creature keys a pool of reactions by a moment's name. When moments fire, selection runs in the step after memory, the affect and the claims, in moment name order, and plays one reaction or none. A pool's first firing in a session plays unless the pause holds or none of its reactions is eligible. Later firings stay silent at its chance. It plays every reaction before repeating one, and a new bag never starts with the last one played. A play writes the "just reacted" fact, which pauses selection for every pool, so at most one reaction plays per tick. A reaction is eligible only if no claim holds any channel it writes on the next tick, its cue tick. When no reaction it could draw is eligible, nothing plays and nothing advances. `session.start` starts every pool over. Selection draws from its own stream, seeded from the creature's seed. **Planned:** the state filters or weights a pool, habituation and cooldown jitter.
+- **Behaviors. Exists.** Each reads its own state from the previous tick and the affect the previous frame showed, the same for every behavior, and writes proposals, so their order never matters. A reaction declares the direction on the affect it expresses. On the tick after selection picks it, it gets a cue with a size, which follows how far the live feel pulls along that direction and scales how large it plays, never its timing. A wake tick, the one after a skipped gap, drops the cue: the reaction counts as played unseen, so its pause and its bag stay spent. Observed events never scale it. Today the affect reaches the screen through them: smile curves the mouth by pleasantness and breathing paces each breath by energy, so every renderer shows the same feeling. A behavior that reads the affect names its option for each dimension `<dimension>Gain`, such as `energyGain`.
 - **The mixer. Exists.** A claimed channel takes only its holder's proposal. Every other channel combines its proposals by the channel's blend mode. Claims work as in [Motion layers](#motion-layers).
 - **Babble. Planned.** Babble punctuates moments, such as the start of an answer or "done!". It stays short and stops when the text stops.
 
@@ -181,7 +182,9 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 | Mind              | Agent driving a creature at run time                                                                                                                     |
 | Playhead          | The point in engine time a renderer draws, between two consecutive frames. It trails the newest frame                                                    |
 | Planning horizon  | The constant time by which synced events are planned ahead                                                                                               |
+| Pool              | The reactions selection may play when one moment fires, and how often it stays silent                                                                    |
 | Presentation time | Engine time at which an event must be perceived                                                                                                          |
+| Reaction          | A behavior that rests until selection picks it, then plays once on top of the face                                                                       |
 | Reflex            | Always-on motion on the base layer, such as breathing                                                                                                    |
 | Selection         | Picking one reaction from a pool, or none                                                                                                                |
 | Stability label   | Experimental, beta or stable, carried by every export                                                                                                    |
@@ -190,11 +193,11 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 
 Nobody has decided these. Don't pick one in passing. Settle it in code with a maintainer's sign-off, then delete the line.
 
-- **Numbers.** The tick rate, the planning horizon, the blink bounds, and the bounds on how often selection stays silent.
+- **Numbers.** The tick rate, the planning horizon and the blink bounds.
 - **Randomness.** The seeded generator's algorithm, and how behaviors draw from it.
 - **Contract shape.** The full list of blend modes, channel metadata beyond range, interpolation and blend mode, which profiles follow the face, and how the contract version is written and compared.
-- **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. The shape of reaction pools and clips.
-- **Intents.** How the contract prompt is phrased, the targets `look` accepts, and how a feel colors a selected reaction (slice 5).
+- **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. The shape of clips.
+- **Intents.** How the contract prompt is phrased and the targets `look` accepts.
 - **Lifecycle port.** The list of events and their payloads, which observed events count as success or failure, whether subagents drive the same creature, and whether turns may overlap.
 - **Presence.** How the engine learns that the user is present, and from which input.
 - **Babble.** Whether a babble is drawn from its text or fresh from the seed.

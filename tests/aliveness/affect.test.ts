@@ -13,9 +13,10 @@ const expressive: Creature = {
   character: { ...creature.character!, expressiveness: 4 },
 }
 
+/** Reactions move the mouth faster than the smile, so these leave them out. */
 const creatures: [string, Creature][] = [
-  ["the demo creature", creature],
-  ["the demo creature at expressiveness 4", expressive],
+  ["the demo creature", { ...creature, pools: {} }],
+  ["the demo creature at expressiveness 4", { ...expressive, pools: {} }],
 ]
 
 const valuesOf = (subject: Creature, name: string) => {

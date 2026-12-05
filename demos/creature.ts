@@ -1,4 +1,13 @@
-import { blink, breathing, sigh, smile, yawn } from "@openpet/behaviors"
+import {
+  blink,
+  breathing,
+  brighten,
+  relief,
+  sigh,
+  smile,
+  wince,
+  yawn,
+} from "@openpet/behaviors"
 import type { Creature } from "@openpet/core"
 
 /**
@@ -9,7 +18,16 @@ import type { Creature } from "@openpet/core"
  * between any two agent events.
  */
 export const creature: Creature = {
-  behaviors: [breathing(), blink(), sigh(), smile(), yawn()],
+  behaviors: [
+    breathing(),
+    blink(),
+    sigh(),
+    smile(),
+    yawn(),
+    wince(),
+    relief(),
+    brighten(),
+  ],
   character: {
     /** Provisional: content at rest, since being left alone is normal. */
     baseline: { pleasantness: 0.1, energy: 0 },
@@ -68,6 +86,10 @@ export const creature: Creature = {
       cooldownMs: 0,
       releases: true,
     },
+  },
+  pools: {
+    failingRepeatedly: { reactions: ["wince"] },
+    recovered: { reactions: ["relief", "brighten"] },
   },
   /** Every emotion but hesitant, so a replay shows an undeclared one dropped. */
   intents: { feel: ["pleased", "curious", "puzzled", "concerned", "calm"] },

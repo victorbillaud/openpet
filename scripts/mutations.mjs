@@ -1836,6 +1836,61 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "a reaction picked before a skipped gap plays on the wake tick",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "const cue = skippedTicks > 0 ? undefined : state.selection.cue",
+        "const { cue } = state.selection",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a reaction takes the eyes below 0.25",
+    edits: [
+      [
+        "packages/behaviors/src/reaction.ts",
+        "const scale = Math.min(size, (1 - eyeFloor) / eyePeak)",
+        "const scale = size",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a reaction clips its eyes flat at the floor",
+    edits: [
+      [
+        "packages/behaviors/src/reaction.ts",
+        "return [channelOf.eyes, 1 - scale * at(tracks.eyes!, tick, tickHz)]",
+        "return [channelOf.eyes, Math.max(eyeFloor, 1 - size * at(tracks.eyes!, tick, tickHz))]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a reaction ignores its cue's size",
+    edits: [
+      [
+        "packages/behaviors/src/reaction.ts",
+        "return [channelOf[part], size * at(tracks[part]!, tick, tickHz)]",
+        "return [channelOf[part], at(tracks[part]!, tick, tickHz)]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a reaction restarts on a cue while it plays",
+    edits: [
+      [
+        "packages/behaviors/src/reaction.ts",
+        "const playing = state ?? (cue ? { tick: 0, size: cue.size } : null)",
+        "const playing = cue ? { tick: 0, size: cue.size } : state",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }

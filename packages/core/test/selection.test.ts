@@ -253,6 +253,29 @@ describe("the cue", () => {
       0, 0, 0, 1, 0, 0,
     ])
   })
+
+  test("is dropped on a wake tick, while the pause and the bag stay spent", () => {
+    const creature = creatureWith({ oops: { reactions: ["a", "b"] } })
+    let state = createState(creature, { seed: 1, tickHz })
+    const steps: Required<Tick>[] = [
+      { events: [failed("t1")], intents: [], skippedTicks: 0 },
+      { events: [], intents: [], skippedTicks: 10 * tickHz },
+      { events: [failed("t2")], intents: [], skippedTicks: 0 },
+    ]
+    const [pickedFirst, woken, later] = steps.map((input) => {
+      const next = step(creature, state, input)
+      state = next.state
+      return next
+    })
+    const pick = picked(pickedFirst!.state)!
+    expect(pick).toBeDefined()
+    expect(woken!.frame.channels["body.a"]).toBe(0)
+    expect(woken!.frame.channels["body.b"]).toBe(0)
+    expect(picked(later!.state)).toBeUndefined()
+    expect(later!.state.selection.pools).toEqual({
+      oops: { left: ["a", "b"].filter((name) => name !== pick), last: pick },
+    })
+  })
 })
 
 describe("the size", () => {
