@@ -2266,17 +2266,6 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "an away spot may land next to the last one",
-    edits: [
-      [
-        "packages/core/src/attention.ts",
-        "x: dx * dx + dy * dy < minShift * minShift ? -x : x,",
-        "x,",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
     name: "a turn starting keeps the look owed at the user",
     edits: [
       [
@@ -3037,6 +3026,50 @@ const mutations = [
         "packages/core/src/engine.ts",
         "attention: { ...attention, given: looking },",
         "attention,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an away spot may land next to the last one",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (dx * dx + dy * dy >= minShift * minShift) return",
+        "if (true) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a too-close away spot mirrors to the other side",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "return { seed: up.seed, x: sign * (out ? outward : inward), y }",
+        "return { seed: up.seed, x: -x, y }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a too-close away spot moves the way that doesn't fit",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "x: sign * (out ? outward : inward)",
+        "x: sign * (out ? inward : outward)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a too-close away spot may leave the away region",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "? outward <= farthest : inward < nearest",
+        "? true : false",
       ],
     ],
     projects: ["unit"],

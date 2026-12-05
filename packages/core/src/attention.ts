@@ -105,11 +105,14 @@ function awaySpot(
   const dx = x - from.x
   const dy = y - from.y
   const { minShift } = attentionDefaults
-  return {
-    seed: up.seed,
-    x: dx * dx + dy * dy < minShift * minShift ? -x : x,
-    y,
-  }
+  if (dx * dx + dy * dy >= minShift * minShift) return { seed: up.seed, x, y }
+  // Too close: only a spot away on the same side gets here. Move minShift
+  // from it along x, the way the draw lay, or the other way at a bound.
+  const sign = from.x < 0 ? -1 : 1
+  const outward = sign * from.x + minShift
+  const inward = sign * from.x - minShift
+  const out = sign * x > sign * from.x ? outward <= farthest : inward < nearest
+  return { seed: up.seed, x: sign * (out ? outward : inward), y }
 }
 
 /** Draws one value for the length, and three more for a spot away. */

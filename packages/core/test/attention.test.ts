@@ -9,6 +9,7 @@ import {
   step,
   type Appraisal,
   type Attention,
+  type AttentionState,
   type AttentionTarget,
   type Behavior,
   type Creature,
@@ -668,5 +669,83 @@ describe("a wake tick", () => {
     expect(received.slice(0, last + 1)).toEqual(
       plain.received.slice(0, last + 1)
     )
+  })
+})
+
+describe("idle looks away, over 20 seeds and 30 lived minutes each", () => {
+  const { away, minShift } = attentionDefaults
+  /** Each look an idle run started after its first, with the state it started from. */
+  const started = [...Array(20).keys()].flatMap((i) => {
+    const creature = creatureWith()
+    let state = createState(creature, { seed: i + 1, tickHz })
+    const found: { from: AttentionState; to: AttentionState }[] = []
+    for (let tick = 0; tick < 30 * 60 * tickHz; tick++) {
+      const next = step(creature, state).state
+      if (next.attention.look !== state.attention.look) {
+        found.push({ from: state.attention, to: next.attention })
+      }
+      state = next
+    }
+    return found
+  })
+  const drawn = (seed: number) => {
+    const side = nextRandom(nextRandom(seed).seed)
+    const across = nextRandom(side.seed)
+    const up = nextRandom(across.seed)
+    return {
+      x:
+        (side.value < 0.5 ? -1 : 1) *
+        (away.x[0] + (away.x[1] - away.x[0]) * across.value),
+      y: away.y[0] + (away.y[1] - away.y[0]) * up.value,
+      seed: up.seed,
+    }
+  }
+  const apart = (a: Attention, b: { x: number; y: number }) =>
+    Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2)
+
+  test("each lands inside the away region, at least minShift from the last, after four draws", () => {
+    expect(started.length).toBeGreaterThan(10_000)
+    for (const { from, to } of started) {
+      const { look } = to
+      expect(look.target).toBe("away")
+      expect(Math.abs(look.x)).toBeGreaterThanOrEqual(away.x[0])
+      expect(Math.abs(look.x)).toBeLessThanOrEqual(away.x[1])
+      expect(look.y).toBeGreaterThanOrEqual(away.y[0])
+      expect(look.y).toBeLessThanOrEqual(away.y[1])
+      expect(apart(look, from.look)).toBeGreaterThanOrEqual(minShift - 1e-12)
+      expect(to.seed).toBe(drawn(from.seed).seed)
+    }
+  })
+
+  test("a draw too close to the last spot stays on its side and keeps its height, moving the way it lay unless that leaves the region", () => {
+    const close = started.filter(
+      ({ from }) => apart(from.look, drawn(from.seed)) < minShift
+    )
+    expect(close.length).toBeGreaterThan(100)
+    for (const { from, to } of close) {
+      expect(Math.sign(to.look.x)).toBe(Math.sign(from.look.x))
+      expect(to.look.y).toBe(drawn(from.seed).y)
+      expect(Math.abs(Math.abs(to.look.x) - Math.abs(from.look.x))).toBeCloseTo(
+        minShift,
+        12
+      )
+      const last = Math.abs(from.look.x)
+      const outward = Math.abs(drawn(from.seed).x) > last
+      const fits = outward
+        ? last + minShift <= away.x[1]
+        : last - minShift >= away.x[0]
+      expect(Math.abs(to.look.x) > last).toBe(fits ? outward : !outward)
+    }
+  })
+
+  // With n looks a fair side draw changes side with a share whose standard
+  // deviation is 0.5 / sqrt(n), under 0.005 here, so 0.45 to 0.55 is ten of
+  // them either way.
+  test("about half of them change side", () => {
+    const changes = started.filter(
+      ({ from, to }) => Math.sign(from.look.x) !== Math.sign(to.look.x)
+    ).length
+    expect(changes / started.length).toBeGreaterThan(0.45)
+    expect(changes / started.length).toBeLessThan(0.55)
   })
 })
