@@ -1,4 +1,11 @@
-import { faceProfile, type Frame, type Renderer } from "@openpet/contract"
+import type { faceProfile, Frame, Renderer } from "@openpet/contract"
+
+const drawn = [
+  "face.breath",
+  "face.eyeOpenness",
+  "face.mouthCurve",
+  "face.mouthOpenness",
+] as const satisfies readonly (keyof typeof faceProfile.channels)[]
 
 /** @experimental Provisional glyphs and thresholds, most open first. */
 const eyes = [
@@ -46,7 +53,7 @@ const maxSwell = 3
  * same width. An open mouth shows whatever its curve.
  */
 export function textFace(frame: Frame): string {
-  const read = (channel: keyof typeof faceProfile.channels, rest: number) =>
+  const read = (channel: (typeof drawn)[number], rest: number) =>
     frame.channels[channel] ?? rest
   const openness = read("face.eyeOpenness", 1)
   const mouthOpenness = read("face.mouthOpenness", 0)
@@ -75,7 +82,7 @@ export function createTextFaceRenderer(
 ): Renderer {
   let shown: string | undefined
   return {
-    capabilities: { channels: Object.keys(faceProfile.channels) },
+    capabilities: { channels: drawn },
     render(frame) {
       const face = textFace(frame)
       if (face === shown) return

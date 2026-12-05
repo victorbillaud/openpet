@@ -90,7 +90,7 @@ describe("the text face", () => {
 })
 
 describe("the text-face renderer", () => {
-  test("declares the face profile's channels as its capabilities", () => {
+  test("declares the face channels it draws, and no gaze yet", () => {
     expect(createTextFaceRenderer(() => {}).capabilities).toEqual({
       channels: [
         "face.breath",

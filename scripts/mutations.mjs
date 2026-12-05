@@ -489,6 +489,50 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "face.gazeX keeps the smallest proposal",
+    edits: [
+      [
+        "packages/contract/src/index.ts",
+        '"face.gazeX": Object.freeze({\n      range: Object.freeze([-1, 1] as const),\n      blend: "add",',
+        '"face.gazeX": Object.freeze({\n      range: Object.freeze([-1, 1] as const),\n      blend: "min",',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "face.gazeY can't look down",
+    edits: [
+      [
+        "packages/contract/src/index.ts",
+        '"face.gazeY": Object.freeze({\n      range: Object.freeze([-1, 1] as const),',
+        '"face.gazeY": Object.freeze({\n      range: Object.freeze([0, 1] as const),',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas declares face.gazeX, which it doesn't draw",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        '  "face.eyeOpenness",\n',
+        '  "face.eyeOpenness",\n  "face.gazeX",\n',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the text face declares face.gazeY, which it doesn't draw",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        '  "face.eyeOpenness",\n',
+        '  "face.eyeOpenness",\n  "face.gazeY",\n',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "channel metadata may differ in where its range starts",
     edits: [
       [

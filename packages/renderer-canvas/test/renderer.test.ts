@@ -42,7 +42,7 @@ const positionOf = (values: { "face.breath": number }) =>
   Math.round(values["face.breath"] * 1000 * 1e6) / 1e6
 
 describe("the canvas renderer", () => {
-  test("declares the face profile's channels as its capabilities", () => {
+  test("declares the face channels it draws, and no gaze yet", () => {
     expect(setup().renderer.capabilities).toEqual({
       channels: [
         "face.breath",

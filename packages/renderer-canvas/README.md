@@ -8,7 +8,7 @@ It imports `@openpet/contract` and nothing else.
 
 ## What exists
 
-- `createCanvasRenderer({ context, tickHz })` draws the face profile on a 2D canvas context, on its own clock, and declares the face's channels as its capabilities. It ignores every other channel. It keeps the frames it receives and draws them with a playhead, interpolating between two consecutive frames by each channel's interpolation. After a stall it plays the backlog faster than real time until it catches up, so a blink inside the stall is still drawn. A draw that throws is thrown again from the next `render`, so the runtime detaches the renderer. `stop()` ends its drawing.
+- `createCanvasRenderer({ context, tickHz })` draws the face profile on a 2D canvas context, on its own clock, and declares the face channels it draws as its capabilities. It doesn't draw gaze yet and ignores every other channel. It keeps the frames it receives and draws them with a playhead, interpolating between two consecutive frames by each channel's interpolation. After a stall it plays the backlog faster than real time until it catches up, so a blink inside the stall is still drawn. A draw that throws is thrown again from the next `render`, so the runtime detaches the renderer. `stop()` ends its drawing.
 - `drawFace(context, values)` draws one face: breath makes the head taller, eye openness sets the eyes' height, mouth curve lifts or lowers the mouth's corners and mouth openness deepens the mouth.
 - `interpolate(kind, from, to, t)` gives a channel's value between two frames.
 

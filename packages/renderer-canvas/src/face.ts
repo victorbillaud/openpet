@@ -1,7 +1,14 @@
 import type { faceProfile } from "@openpet/contract"
 
+export const faceChannels = [
+  "face.breath",
+  "face.eyeOpenness",
+  "face.mouthCurve",
+  "face.mouthOpenness",
+] as const satisfies readonly (keyof typeof faceProfile.channels)[]
+
 /** @experimental */
-export type FaceChannel = keyof typeof faceProfile.channels
+export type FaceChannel = (typeof faceChannels)[number]
 
 /** @experimental One value for each face channel. */
 export type FaceValues = Readonly<Record<FaceChannel, number>>
