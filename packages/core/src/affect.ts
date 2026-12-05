@@ -73,11 +73,6 @@ interface Feeling {
 
 /** @experimental */
 export interface AffectState {
-  /**
-   * The engine's time for anything that ages, in ticks. Unlike the frame's
-   * tick, it counts the ticks the runtime skipped.
-   */
-  readonly lived: number
   readonly mood: Affect
   /** What the last frame showed, which the rate cap moves from. */
   readonly shown: Affect
@@ -270,7 +265,6 @@ function bound(
 
 export function initialAffect(character: Character): AffectState {
   return {
-    lived: 0,
     mood: neutral,
     shown: both((d) => clamp(character.baseline[d], 1)),
     impulses: [],
@@ -280,7 +274,7 @@ export function initialAffect(character: Character): AffectState {
 }
 
 /**
- * Ages every clock by the ticks skipped before this one in closed form, moving
+ * Ages every clock to `now`, the lived tick, in closed form, moving
  * the mood toward the aged reaction by the whole gap's rate, then applies the
  * events in order, takes one tick of mood, and moves the shown affect toward
  * the baseline plus the combined mood and reaction at a capped rate per frame.
@@ -297,10 +291,10 @@ export function stepAffect(
     readonly intents: readonly Intent[]
     readonly skippedTicks: number
   },
+  now: number,
   tickHz: number,
   work: { count: number }
 ): AffectState {
-  const now = affect.lived + input.skippedTicks
   const clocks = {
     attackTicks: Math.max(1, msToTicks(affectDefaults.attackMs, tickHz)),
     fallTicks:
@@ -400,7 +394,6 @@ export function stepAffect(
   const least = feelLevels.slightly * character.expressiveness
   const nextMood = moveMood(mood, followed, moodPerTick, work)
   return {
-    lived: now + 1,
     mood: nextMood,
     shown: both((d) => {
       work.count++

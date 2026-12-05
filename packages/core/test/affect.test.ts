@@ -478,10 +478,10 @@ describe("a skipped gap", () => {
   test.each([at(0.5), at(10), at(60), at(130), at(600)])(
     "of %i ticks ages impulses and holds as ticking through would",
     (gap) => {
-      const aged = skip(gap).state.affect
-      const ticked = tickThrough(gap).affect
+      const aged = skip(gap).state
+      const ticked = tickThrough(gap)
       expect(aged.lived).toBe(ticked.lived)
-      expect(aged.impulses).toEqual(ticked.impulses)
+      expect(aged.affect.impulses).toEqual(ticked.affect.impulses)
     }
   )
 

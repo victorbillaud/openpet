@@ -549,9 +549,9 @@ const mutations = [
     name: "a skipped gap ages nothing",
     edits: [
       [
-        "packages/core/src/affect.ts",
-        "const now = affect.lived + input.skippedTicks",
-        "const now = affect.lived",
+        "packages/core/src/engine.ts",
+        "const now = state.lived + skippedTicks",
+        "const now = state.lived",
       ],
     ],
     projects: ["unit"],
@@ -560,9 +560,9 @@ const mutations = [
     name: "a skipped gap is simulated tick by tick",
     edits: [
       [
-        "packages/core/src/affect.ts",
-        "const now = affect.lived + input.skippedTicks",
-        "let now = affect.lived\n  for (let i = 0; i < input.skippedTicks; i++) {\n    work.count++\n    now++\n  }",
+        "packages/core/src/engine.ts",
+        "const now = state.lived + skippedTicks",
+        "let now = state.lived\n  for (let i = 0; i < skippedTicks; i++) {\n    work.count++\n    now++\n  }",
       ],
     ],
     projects: ["unit"],

@@ -69,6 +69,11 @@ export interface Creature {
 /** @experimental */
 export interface EngineState {
   readonly tick: number
+  /**
+   * The engine's time for anything that ages, in ticks. Unlike the frame's
+   * tick, it counts the ticks the runtime skipped.
+   */
+  readonly lived: number
   readonly tickHz: number
   /** Each behavior's state, keyed by its name like its random stream. */
   readonly behaviors: Readonly<Record<string, unknown>>
@@ -265,6 +270,7 @@ export function createState(
   }
   return {
     tick: 0,
+    lived: 0,
     tickHz: options.tickHz,
     behaviors: Object.fromEntries(
       behaviors.map((behavior) => [
@@ -295,6 +301,7 @@ export function step(
       `Skipped ticks must be a whole number from 0, not ${skippedTicks}.`
     )
   }
+  const now = state.lived + skippedTicks
   const work = { count: 0 }
   const behaviors = inNameOrder(creature.behaviors, work)
   const metas = channelsOf(behaviors, work)
@@ -377,6 +384,7 @@ export function step(
     creature.appraisal ?? {},
     creature.intents ?? {},
     input,
+    now,
     state.tickHz,
     work
   )
@@ -446,6 +454,7 @@ export function step(
     state: {
       ...state,
       tick: state.tick + 1,
+      lived: now + 1,
       behaviors: Object.fromEntries(states),
       claims: Object.fromEntries(claims),
       affect,
