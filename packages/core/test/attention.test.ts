@@ -627,3 +627,46 @@ describe("the look intent", () => {
     ).toThrow(/sky/)
   })
 })
+
+describe("a wake tick", () => {
+  const creature = creatureWith()
+  const plain = run(creature, 1200)
+  const starts = plain.states.flatMap((state, tick) =>
+    tick > 0 && state.attention.look !== plain.states[tick - 1]!.attention.look
+      ? [tick]
+      : []
+  )
+  const gap = ticks(600_000)
+
+  test("hands behaviors the look they were last handed when a look started on the last tick before the gap", () => {
+    const last = starts[1]!
+    const { received, states } = run(creature, last + 3, {
+      [last + 1]: { skippedTicks: gap },
+    })
+    const unseen = states[last]!.attention.look
+    expect(received[last]).not.toEqual({
+      target: unseen.target,
+      x: unseen.x,
+      y: unseen.y,
+    })
+    expect(received[last + 1]).toEqual(received[last])
+    const { look } = states[last + 1]!.attention
+    expect(received[last + 2]).toEqual({
+      target: look.target,
+      x: look.x,
+      y: look.y,
+    })
+  })
+
+  test("hands behaviors the current look when none started on the last tick before the gap", () => {
+    const last = starts[1]! + 5
+    expect(starts).not.toContain(last)
+    const { received } = run(creature, last + 2, {
+      [last + 1]: { skippedTicks: gap },
+    })
+    expect(received[last + 1]).toEqual(received[last])
+    expect(received.slice(0, last + 1)).toEqual(
+      plain.received.slice(0, last + 1)
+    )
+  })
+})

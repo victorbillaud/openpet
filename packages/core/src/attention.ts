@@ -76,6 +76,12 @@ export interface AttentionState {
   readonly turns: readonly Open[]
   readonly approvals: readonly Open[]
   readonly look: Look
+  /**
+   * The look behaviors were handed on the last step. A wake tick hands them
+   * this one again, since no frame showed a look that started just before the
+   * gap.
+   */
+  readonly given: Attention
   /** A declared look intent whose look hasn't started. */
   readonly asked?: AttentionTarget
   /** The last open turn ended, and its look at the user hasn't started. */
@@ -174,6 +180,7 @@ export function initialAttention(seed: number, tickHz: number): AttentionState {
     turns: [],
     approvals: [],
     look: first.look,
+    given: { target: first.look.target, x: first.look.x, y: first.look.y },
   }
 }
 
@@ -272,6 +279,7 @@ export function stepAttention(
     workSide: attention.workSide,
     turns,
     approvals,
+    given: attention.given,
   }
   const pending = () => ({
     ...(asked ? { asked } : {}),

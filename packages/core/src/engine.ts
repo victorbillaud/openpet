@@ -438,7 +438,9 @@ export function step(
 
   const shown: Affect = Object.freeze({ ...state.affect.shown })
   const { target, x, y } = state.attention.look
-  const looking: Attention = Object.freeze({ target, x, y })
+  const looking: Attention = Object.freeze(
+    skippedTicks > 0 ? state.attention.given : { target, x, y }
+  )
   const cue = skippedTicks > 0 ? undefined : state.selection.cue
   const proposals = new Map<string, number[]>()
   const resting = new Set<string>()
@@ -656,7 +658,7 @@ export function step(
       affect,
       memory: selected.memory,
       selection: selected.selection,
-      attention,
+      attention: { ...attention, given: looking },
     },
     frame: Object.freeze({
       tick: state.tick,

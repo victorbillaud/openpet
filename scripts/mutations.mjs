@@ -3019,6 +3019,28 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "a wake tick hands behaviors the look no frame showed",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "skippedTicks > 0 ? state.attention.given : { target, x, y }",
+        "{ target, x, y }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the look handed to behaviors is never kept",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "attention: { ...attention, given: looking },",
+        "attention,",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }

@@ -8,7 +8,13 @@ import {
   type LifecycleEvent,
 } from "@openpet/core"
 import { describe, expect, test } from "vitest"
-import { gaze, gazeDefaults, yawn, type GazeOptions } from "../src/index.ts"
+import {
+  blink,
+  gaze,
+  gazeDefaults,
+  yawn,
+  type GazeOptions,
+} from "../src/index.ts"
 
 const tickHz = 60
 const ticks = (ms: number) => msToTicks(ms, tickHz)
@@ -226,6 +232,33 @@ describe("in the engine", () => {
     ).toBe(true)
     expect(withYawn.eyes).toEqual(
       run({ behaviors: [gaze()] }, 3600 * tickHz).eyes
+    )
+  })
+
+  test("on a wake tick after a look started unseen, neither gaze nor blink follows the unseen look", () => {
+    const creature = { behaviors: [blink(), gaze()] }
+    let state = createState(creature, { seed: 1, tickHz })
+    let started = false
+    for (let tick = 0; !started; tick++) {
+      const next = step(creature, state)
+      started = tick > 0 && next.state.attention.look !== state.attention.look
+      state = next.state
+    }
+    type Followed = { readonly to?: Eyes; readonly spot?: Eyes }
+    const before = {
+      gaze: state.behaviors["gaze"] as Followed,
+      blink: state.behaviors["blink"] as Followed,
+    }
+    const unseen = state.attention.look
+    expect(distance(before.gaze.to!, unseen)).toBeGreaterThan(0.1)
+    const woke = step(creature, state, {
+      events: [],
+      intents: [],
+      skippedTicks: ticks(600_000),
+    }).state
+    expect((woke.behaviors["gaze"] as Followed).to).toEqual(before.gaze.to)
+    expect((woke.behaviors["blink"] as Followed).spot).toEqual(
+      before.blink.spot
     )
   })
 })
