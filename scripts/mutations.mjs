@@ -29,11 +29,70 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "if (left === undefined || left <= 1) continue",
-        "if (left === undefined) continue",
+        "if (left <= 1) {",
+        "if (left <= 1 && false) {",
       ],
     ],
     projects: ["unit", "determinism"],
+  },
+  {
+    name: "no gap after a release",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "gaps.set(channel, now + gap)",
+        "gaps.set(channel, now)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the gap binds only the behavior that released",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "gaps.set(channel, now + gap)",
+        "gaps.set(`${name} ${channel}`, now + gap)",
+      ],
+      [
+        "packages/core/src/engine.ts",
+        "(gaps.get(channel) ?? now) <= now",
+        "(gaps.get(`${name} ${channel}`) ?? now) <= now",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the gap counts frame ticks instead of lived time",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (from > now) gaps.set(channel, from)",
+        "if (from > state.tick) gaps.set(channel, from)",
+      ],
+      [
+        "packages/core/src/engine.ts",
+        "gaps.set(channel, now + gap)",
+        "gaps.set(channel, state.tick + gap)",
+      ],
+      [
+        "packages/core/src/engine.ts",
+        "(gaps.get(channel) ?? now) <= now",
+        "(gaps.get(channel) ?? state.tick) <= state.tick",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a request on the claim's last held tick is granted",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "(gaps.get(channel) ?? now) <= now",
+        "(state.released[channel] ?? now) <= now",
+      ],
+    ],
+    projects: ["unit"],
   },
   {
     name: "a claim freezes a reflex",

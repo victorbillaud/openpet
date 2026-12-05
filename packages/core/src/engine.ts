@@ -26,6 +26,17 @@ import {
 } from "./selection.ts"
 import { msToTicks } from "./time.ts"
 
+/** @experimental */
+export const claimDefaults = Object.freeze({
+  /**
+   * Provisional: Half-Life 2 allies keep 2.8 to 3.2 s of silence after a line
+   * (game data, motion-and-feel knowledge), an analogy only. Blink is a reflex,
+   * so the gap no longer protects blinking. It lets the base expressions a
+   * takeover froze, such as the smile, show between two takeovers.
+   */
+  gapMs: 3000,
+})
+
 /**
  * @experimental One aspect of aliveness. `step` turns the behavior's state at
  * one tick into its state at the next tick and its channel values. The seed it
@@ -62,7 +73,8 @@ export interface Behavior<State = unknown> {
     readonly values: Readonly<Record<string, number>>
     /**
      * Asks to hold its claimed channels for this many whole ticks, from the
-     * next tick. Granted only if nobody holds them and every behavior that
+     * next tick. Granted only if nobody holds them, no claim released one of
+     * them within `claimDefaults.gapMs` of lived time, and every behavior that
      * writes one of them and isn't a reflex, this one included, proposed the
      * rest value on every channel it writes this tick. It freezes every other
      * writer of them but reflexes. A refused request is dropped: ask again
@@ -100,6 +112,11 @@ export interface EngineState {
   readonly behaviors: Readonly<Record<string, unknown>>
   /** Ticks left on each claim, keyed by the name of the behavior holding it. */
   readonly claims: Readonly<Record<string, number>>
+  /**
+   * For each channel a claim released, the lived tick from which it may be
+   * claimed again.
+   */
+  readonly released: Readonly<Record<string, number>>
   readonly affect: AffectState
   readonly memory: readonly Fact[]
   readonly selection: SelectionState
@@ -353,6 +370,7 @@ export function createState(
       ])
     ),
     claims: {},
+    released: {},
     affect: initialAffect(characterOf(creature)),
     memory: [],
     selection: { seed: streamSeed(options.seed, "selection"), pools: {} },
@@ -501,6 +519,12 @@ export function step(
     channels[channel] = mixed.get(channel)!
   }
 
+  const gap = msToTicks(claimDefaults.gapMs, state.tickHz)
+  const gaps = new Map<string, number>()
+  for (const [channel, from] of Object.entries(state.released)) {
+    work.count++
+    if (from > now) gaps.set(channel, from)
+  }
   const claims: [string, number][] = []
   const taken = new Set<string>()
   for (const { name, claims: group = [] } of behaviors) {
@@ -508,7 +532,14 @@ export function step(
     const left = Object.hasOwn(state.claims, name)
       ? state.claims[name]
       : undefined
-    if (left === undefined || left <= 1) continue
+    if (left === undefined) continue
+    if (left <= 1) {
+      for (const channel of group) {
+        work.count++
+        gaps.set(channel, now + gap)
+      }
+      continue
+    }
     claims.push([name, left - 1])
     for (const channel of group) {
       work.count++
@@ -520,7 +551,7 @@ export function step(
     const free =
       group.every((channel) => {
         work.count++
-        return !taken.has(channel)
+        return !taken.has(channel) && (gaps.get(channel) ?? now) <= now
       }) &&
       behaviors.every((writer) => {
         work.count++
@@ -574,6 +605,7 @@ export function step(
       lived: now + 1,
       behaviors: Object.fromEntries(states),
       claims: Object.fromEntries(claims),
+      released: Object.fromEntries(gaps),
       affect,
       memory: selected.memory,
       selection: selected.selection,
