@@ -1,1503 +1,278 @@
-import { spawn } from "node:child_process"
-import { readFileSync, writeFileSync } from "node:fs"
-import { dirname, join } from "node:path"
+import { execFileSync } from "node:child_process"
+import {
+  copyFileSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
+import { constants, tmpdir } from "node:os"
+import { dirname, join, sep } from "node:path"
 import { fileURLToPath } from "node:url"
+import { createVitest } from "vitest/node"
+import { applyEdits, testsReaching, verdictOf } from "./check-mutation.mjs"
+import { mutations } from "./mutations.mjs"
 
+/** @typedef {import("./check-mutation.mjs").Outcome} Outcome */
+/** @typedef {import("./check-mutation.mjs").Run} Run */
+/** @typedef {import("./check-mutation.mjs").Verdict} Verdict */
+/** @typedef {import("./mutations.mjs").Edit} Edit */
+/** @typedef {import("vitest/node").TestSpecification} TestSpecification */
+
+const started = performance.now()
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
-
-/** @typedef {[file: string, from: string, to: string]} Edit */
-
-/** @type {{ name: string, edits: Edit[], projects: string[] }[]} */
-const mutations = [
-  {
-    name: "the mixer ignores blend modes: the last proposal wins",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "          return combine(a, b)",
-        "          return b",
-      ],
-    ],
-    projects: ["unit", "aliveness"],
-  },
-  {
-    name: "the mixer is quadratic per channel",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "for (const [channel, meta] of metas) {",
-        "for (const [channel, meta] of metas) for (const _ of metas.keys()) {",
-      ],
-    ],
-    projects: ["budget"],
-  },
-  {
-    name: "a claim never releases",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "if (left === undefined || left <= 1) continue",
-        "if (left === undefined) continue",
-      ],
-    ],
-    projects: ["unit", "aliveness"],
-  },
-  {
-    name: "the yawn claims face.breath and the base layer check is bypassed",
-    edits: [
-      [
-        "packages/behaviors/src/yawn.ts",
-        '"face.mouthOpenness": mouth,',
-        '"face.mouthOpenness": mouth,\n  "face.breath": 0,',
-      ],
-      [
-        "packages/behaviors/src/yawn.ts",
-        '"face.mouthOpenness": faceProfile.channels["face.mouthOpenness"],',
-        '"face.mouthOpenness": faceProfile.channels["face.mouthOpenness"],\n      "face.breath": faceProfile.channels["face.breath"],',
-      ],
-      [
-        "packages/behaviors/src/yawn.ts",
-        'claims: ["face.eyeOpenness", "face.mouthOpenness"]',
-        'claims: ["face.eyeOpenness", "face.mouthOpenness", "face.breath"]',
-      ],
-      [
-        "packages/core/src/engine.ts",
-        "if (keeper !== undefined) {",
-        "if (keeper === undefined && keeper !== undefined) {",
-      ],
-    ],
-    projects: ["aliveness"],
-  },
-  {
-    name: "a profile channel may carry other metadata than its profile's",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "if (standard && !sameMeta(standard.meta, meta)) {",
-        "if (standard && !sameMeta(standard.meta, standard.meta)) {",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a channel may sit outside body.* and every profile",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        '!channel.startsWith("body.")',
-        '!channel.includes(".")',
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "linear interpolation ignores where it is between the frames",
-    edits: [
-      [
-        "packages/renderer-canvas/src/interpolate.ts",
-        "linear: (from, to, t) => from * (1 - t) + to * t,",
-        "linear: (from) => from,",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the canvas eyes ignore their openness",
-    edits: [
-      [
-        "packages/renderer-canvas/src/face.ts",
-        'size * look.eye.ry * values["face.eyeOpenness"],',
-        "size * look.eye.ry,",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the canvas face ignores the breath",
-    edits: [
-      [
-        "packages/renderer-canvas/src/face.ts",
-        'const breath = values["face.breath"]',
-        "const breath = 0",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the canvas mouth ignores its openness",
-    edits: [
-      [
-        "packages/renderer-canvas/src/face.ts",
-        'openDepth * values["face.mouthOpenness"]',
-        "openDepth",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the canvas jumps to the newest frame, as if only the latest mattered",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "position + step * (catchingUp ? catchUpSpeed : 1),",
-        "newest,",
-      ],
-    ],
-    projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the canvas never plays a backlog faster than real time",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "step * (catchingUp ? catchUpSpeed : 1)",
-        "step",
-      ],
-    ],
-    projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the canvas moves as far as its clock says after a stall",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "const step = stalled ? interval : elapsed",
-        "const step = elapsed",
-      ],
-    ],
-    projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the canvas counts every draw of a slower display as a stall",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "interval = stalled ? 2 * interval : elapsed",
-        "interval = stalled ? interval : elapsed",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the canvas playhead starts on the newest frame",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "if (drawnAt === undefined) position = newest - 1",
-        "if (drawnAt === undefined) position = newest",
-      ],
-    ],
-    projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the canvas catches up as soon as it trails by more than a tick",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "newest - position - step > catchUpFrom",
-        "newest - position > 1",
-      ],
-    ],
-    projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the canvas never stops catching up",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "if (newest - position <= 1) catchingUp = false",
-        "",
-      ],
-    ],
-    projects: ["fidelity"],
-  },
-  {
-    name: "the canvas eases the breath toward each new value",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "let catchingUp = false",
-        "let catchingUp = false\n  let eased = 0",
-      ],
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "drawFace(context, values)",
-        'drawFace(context, { ...values, "face.breath": (eased += (values["face.breath"] - eased) * 0.15) })',
-      ],
-    ],
-    projects: ["fidelity"],
-  },
-  {
-    name: "a canvas that failed to draw is never detached",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "if (failure) throw failure.error",
-        "if (failure) return",
-      ],
-    ],
-    projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the canvas trails without bound",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "if (frames.length === 0 || frame.tick - position > maxLag) {",
-        "if (frames.length === 0) {",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the canvas keeps drawing after stop",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "if (stopped) return",
-        "if (stopped && !stopped) return",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the web host waits for a display frame before tick zero",
-    edits: [
-      [
-        "packages/host-web/src/index.ts",
-        "frame()\n      return",
-        "pending = requestFrame(frame)\n      return",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the web host reads the real clock, not its own",
-    edits: [
-      [
-        "packages/host-web/src/index.ts",
-        "runtime.advance(now())",
-        "runtime.advance(performance.now())",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the web host's stop cancels nothing",
-    edits: [
-      [
-        "packages/host-web/src/index.ts",
-        "stop: () => cancelFrame(pending)",
-        "stop: () => {}",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the web host's stop cancels a stale frame id",
-    edits: [
-      [
-        "packages/host-web/src/index.ts",
-        "pending = requestFrame(frame)",
-        "requestFrame(frame)",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the web host advances before requesting the next frame",
-    edits: [
-      [
-        "packages/host-web/src/index.ts",
-        "pending = requestFrame(frame)\n        try {\n          runtime.advance(now())",
-        "try {\n          runtime.advance(now())\n          pending = requestFrame(frame)",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the web host passes its clock in microseconds",
-    edits: [
-      [
-        "packages/host-web/src/index.ts",
-        "runtime.advance(now())",
-        "runtime.advance(now() * 1000)",
-      ],
-    ],
-    projects: ["determinism"],
-  },
-  {
-    name: "a renderer can widen the breath's range",
-    edits: [
-      [
-        "packages/contract/src/index.ts",
-        "range: Object.freeze([0, 2] as const),",
-        "range: [0, 2] as const,",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "channel metadata may differ in where its range starts",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "a.range[0] === b.range[0] &&",
-        "true &&",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the web host keeps ticking a runtime that throws",
-    edits: [
-      [
-        "packages/host-web/src/index.ts",
-        "cancelFrame(pending)\n          throw error",
-        "throw error",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the web host's clock runs twice as fast",
-    edits: [
-      [
-        "packages/host-web/src/index.ts",
-        "runtime.advance(now())",
-        "runtime.advance(now() * 2)",
-      ],
-    ],
-    projects: ["determinism"],
-  },
-  {
-    name: "the reaction holds half as long",
-    edits: [["packages/core/src/affect.ts", "holdMs: 1000,", "holdMs: 500,"]],
-    projects: ["unit"],
-  },
-  {
-    name: "the reaction reaches zero at 20 s",
-    edits: [
-      ["packages/core/src/affect.ts", "zeroAtMs: 15_000,", "zeroAtMs: 20_000,"],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the mood moves twice as fast",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "moodPerMinute: 0.2,",
-        "moodPerMinute: 0.4,",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the mood decays slower than it rises",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "return mood[d] + clamp(clamp(reaction[d], 1) - mood[d], step)",
-        "return mood[d] + Math.max(-step / 4, Math.min(step, clamp(reaction[d], 1) - mood[d]))",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a repeat counts in full however soon it comes",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "const scale = last === undefined ? 1 : Math.min(1, (now - last) / recovery)",
-        "const scale = 1",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "an appraisal's own recovery time is ignored",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "entry.recoveryMs ?? affectDefaults.recoveryMs,",
-        "affectDefaults.recoveryMs,",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "expressiveness doesn't scale impulses",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "const strength = scale * character.expressiveness",
-        "const strength = scale",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the reaction keeps only the newest impulse",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "reaction.pleasantness += impulse.pleasantness * left",
-        "reaction.pleasantness = impulse.pleasantness * left",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "an end event never releases its hold",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "fallsFrom: Math.min(impulse.fallsFrom, now),",
-        "fallsFrom: impulse.fallsFrom,",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "an end event releases holds of any id",
-    edits: [["packages/core/src/affect.ts", "hold.id !== event.id || ", ""]],
-    projects: ["unit"],
-  },
-  {
-    name: "held impulses feed the mood",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "    if (impulse.hold && u < 0) continue\n",
-        "",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a turn.ended releases no hold",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "!hold.until.includes(event.type)",
-        '!hold.until.includes(event.type) || event.type === "turn.ended"',
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a hold ignores its entry's cap",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "(entry.holdCapMs ?? affectDefaults.holdCapMs)",
-        "affectDefaults.holdCapMs",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a hold with no cap of its own lasts 1 s",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "(entry.holdCapMs ?? affectDefaults.holdCapMs)",
-        "(entry.holdCapMs ?? affectDefaults.holdMs)",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "createState accepts any hold cap",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "holdCapMs >= 0 && Number.isFinite(msToTicks(holdCapMs, options.tickHz))",
-        "true",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a hold cap needs nothing to hold until",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "if (!holdsUntil?.length) {",
-        "if (false) {",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a hold lasts up to 4 min",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "holdCapMs: 120_000,",
-        "holdCapMs: 240_000,",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "session.start keeps the reaction and the mood",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "      mood = neutral\n      impulses = []\n",
-        "",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a skipped gap ages nothing",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "const now = affect.lived + input.skippedTicks",
-        "const now = affect.lived",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a skipped gap is simulated tick by tick",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "const now = affect.lived + input.skippedTicks",
-        "let now = affect.lived\n  for (let i = 0; i < input.skippedTicks; i++) {\n    work.count++\n    now++\n  }",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the mood moves one tick's worth over a skipped gap",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "moodPerTick * input.skippedTicks,",
-        "0,",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the rate cap widens over a skipped gap",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "const shownStep = affectDefaults.shownPerSecond / tickHz",
-        "const shownStep = (affectDefaults.shownPerSecond * (1 + input.skippedTicks)) / tickHz",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "an event with no appraisal entry gets a default impulse",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "      : undefined\n    if (!entry) continue",
-        "      : { energy: 0.1 }\n    if (!entry) continue",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the affect moves at twice the rate cap",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "shownPerSecond: 1,",
-        "shownPerSecond: 2,",
-      ],
-    ],
-    projects: ["unit", "aliveness"],
-  },
-  {
-    name: "the shown affect isn't clamped to ±1",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "        1\n      )\n      return affect.shown[d]",
-        "        Infinity\n      )\n      return affect.shown[d]",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the shown affect starts at neutral, not at the baseline",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "shown: both((d) => clamp(character.baseline[d], 1)),",
-        "shown: neutral,",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the affect keeps its repeat memory in a module object shared across runs",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })",
-        "const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })\nconst sharedSeen: Partial<Record<EventType, number>> = {}",
-      ],
-      [
-        "packages/core/src/affect.ts",
-        "    impulses: [],\n    lastSeen: {},",
-        "    impulses: [],\n    lastSeen: sharedSeen,",
-      ],
-      [
-        "packages/core/src/affect.ts",
-        "      lastSeen = {}\n",
-        "      lastSeen = sharedSeen\n",
-      ],
-      [
-        "packages/core/src/affect.ts",
-        "lastSeen = { ...lastSeen, [event.type]: now }",
-        "lastSeen = Object.assign(lastSeen, { [event.type]: now })",
-      ],
-    ],
-    projects: ["determinism"],
-  },
-  {
-    name: "the affect drifts with a counter shared across runs",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })",
-        "const neutral: Affect = Object.freeze({ pleasantness: 0, energy: 0 })\nconst drift = { ticks: 0 }",
-      ],
-      [
-        "packages/core/src/affect.ts",
-        "return affect.shown[d] + clamp(target - affect.shown[d], shownStep)",
-        "return affect.shown[d] + clamp(target - affect.shown[d], shownStep) + drift.ticks++ * 1e-15",
-      ],
-    ],
-    projects: ["determinism"],
-  },
-  {
-    name: "a behavior may declare an affect.* channel",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        'if (channel.startsWith("affect.")) {',
-        'if (channel.startsWith("affect.") && channel.length < 0) {',
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a frame leaves out affect.energy",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        '    ["affect.energy", affect.shown.energy],\n',
-        "",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the character's baseline isn't checked",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "if (outside(baseline.pleasantness) || outside(baseline.energy)) {",
-        "if (outside(baseline.pleasantness) && !outside(baseline.pleasantness)) {",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the character's expressiveness isn't checked",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "if (!(expressiveness >= 0 && Number.isFinite(expressiveness))) {",
-        "if (Number.isNaN(expressiveness)) {",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the mixer counts every proposal again for each one it combines",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "          work.count++\n          return combine(a, b)",
-        "          work.count += values.length\n          return combine(a, b)",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "runtime.send drops the event",
-    edits: [
-      [
-        "packages/core/src/runtime.ts",
-        "      pending.push(Object.freeze({ ...event }))\n",
-        "",
-      ],
-    ],
-    projects: ["unit", "determinism"],
-  },
-  {
-    name: "the runtime sends each event again at every tick",
-    edits: [["packages/core/src/runtime.ts", "        pending = []\n", ""]],
-    projects: ["unit", "determinism"],
-  },
-  {
-    name: "the runtime never passes the skipped ticks",
-    edits: [
-      [
-        "packages/core/src/runtime.ts",
-        "          skippedTicks,\n        })",
-        "          skippedTicks: 0,\n        })",
-      ],
-    ],
-    projects: ["unit", "determinism"],
-  },
-  {
-    name: "runtime.express drops the intent",
-    edits: [
-      [
-        "packages/core/src/runtime.ts",
-        "      expressed.push(Object.freeze({ ...intent }))\n",
-        "",
-      ],
-    ],
-    projects: ["unit", "determinism"],
-  },
-  {
-    name: "the runtime keeps intents queued across a skipped gap",
-    edits: [
-      [
-        "packages/core/src/runtime.ts",
-        "      if (skippedTicks > 0) expressed = []\n",
-        "",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a session.start keeps the intents expressed before it",
-    edits: [
-      [
-        "packages/core/src/runtime.ts",
-        '      if (event.type === "session.start") expressed = []\n',
-        "",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "an intent costs no work",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "of input.intents) {\n    work.count++\n",
-        "of input.intents) {\n",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the step ignores intents",
-    edits: [["packages/core/src/affect.ts", "of input.intents) {", "of []) {"]],
-    projects: ["unit", "intents", "determinism"],
-  },
-  {
-    name: "the step keeps a feel for an emotion the creature doesn't declare",
-    edits: [
-      ["packages/core/src/affect.ts", "!declared.includes(emotion) || ", ""],
-    ],
-    projects: ["unit", "intents"],
-  },
-  {
-    name: "strongly moves the affect less than clearly",
-    edits: [["packages/core/src/feel.ts", "strongly: 0.4,", "strongly: 0.15,"]],
-    projects: ["unit", "intents"],
-  },
-  {
-    name: "a feel overrides a fact of any size",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "if (size(opposed) < least) return facts + feel",
-        "return facts + feel",
-      ],
-    ],
-    projects: ["intents"],
-  },
-  {
-    name: "a fact under the creature's slightly still binds",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "if (size(opposed) < least) return facts + feel",
-        "if (size(opposed) === 0) return facts + feel",
-      ],
-    ],
-    projects: ["intents"],
-  },
-  {
-    name: "the smallest fact that binds ignores expressiveness",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "const least = feelLevels.slightly * character.expressiveness",
-        "const least = feelLevels.slightly",
-      ],
-    ],
-    projects: ["intents"],
-  },
-  {
-    name: "the bound weighs only the net of the facts, not the strongest single one",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "bound(facts, feel, opposed, least)",
-        "bound(facts, feel, facts * feel < 0 ? facts : 0, least)",
-      ],
-    ],
-    projects: ["intents"],
-  },
-  {
-    name: "the bound ignores the net of the facts",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "Math.min(down[d], nextMood[d], facts)",
-        "Math.min(down[d], nextMood[d])",
-      ],
-    ],
-    projects: ["intents"],
-  },
-  {
-    name: "opposite feels sum instead of the newest winning",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "    if (upBorn[d] > downBorn[d]) return up[d]\n    if (downBorn[d] > upBorn[d]) return down[d]\n",
-        "",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a repeated feel stacks",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "up[d] = Math.max(up[d], feeling[d] * left)",
-        "up[d] += feeling[d] * left",
-      ],
-    ],
-    projects: ["unit", "intents"],
-  },
-  {
-    name: "a feel moves the mood",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "const nextMood = moveMood(mood, followed, moodPerTick, work)",
-        "const nextMood = moveMood(mood, both((d) => followed[d] + felt[d]), moodPerTick, work)",
-      ],
-    ],
-    projects: ["unit", "intents"],
-  },
-  {
-    name: "the parser releases a possible tag start before it can tell",
-    edits: [
-      [
-        "packages/agent-kit/src/parser.ts",
-        'if (!final && tags.some(({ name }) => name.startsWith(after))) return "hold"',
-        'if (final && tags.some(({ name }) => name.startsWith(after))) return "hold"',
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the parser anchors each tag one code unit late",
-    edits: [
-      [
-        "packages/agent-kit/src/parser.ts",
-        "const offset = start + text.length",
-        "const offset = start + text.length + 1",
-      ],
-    ],
-    projects: ["unit", "determinism"],
-  },
-  {
-    name: "the parser keeps an intent for an undeclared emotion",
-    edits: [
-      [
-        "packages/agent-kit/src/parser.ts",
-        "const emotion = intents?.feel?.find((declared) => declared === word)",
-        "const emotion = word as never",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "an interrupt notice doesn't end the turn",
-    edits: [
-      [
-        "scripts/reduce-session.mjs",
-        "||\n      isInterrupt(entry)\n",
-        "||\n      false\n",
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "a turn can end twice",
-    edits: [
-      [
-        "scripts/reduce-session.mjs",
-        'if (openTurn) events.push([at, "turn.ended", openTurn])\n      openTurn = undefined',
-        'events.push([at, "turn.ended", openTurn])\n      openTurn = undefined',
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "a prompt after a dead turn doesn't end it",
-    edits: [
-      [
-        "scripts/reduce-session.mjs",
-        'from overlapping.\n      if (openTurn) events.push([at, "turn.ended", openTurn])',
-        "from overlapping.",
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "every turn gets the same id",
-    edits: [
-      [
-        "scripts/reduce-session.mjs",
-        "openTurn = `turn${++turns}`",
-        'openTurn = "turn1"',
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "a transcript with no turn_duration is accepted",
-    edits: [
-      [
-        "scripts/reduce-session.mjs",
-        'if (!entries.some((entry) => entry.subtype === "turn_duration")) {',
-        "if (false) {",
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "a prompt with an image or a document starts no turn",
-    edits: [
-      [
-        "scripts/reduce-session.mjs",
-        'new Set(["text", "image", "document"])',
-        'new Set(["text"])',
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "a compact summary is reduced like any entry",
-    edits: [
-      [
-        "scripts/reduce-session.mjs",
-        '"string" && !entry.isCompactSummary',
-        '"string"',
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "times count from the first line's timestamp",
-    edits: [
-      [
-        "scripts/reduce-session.mjs",
-        "origin = Math.min(origin, Date.parse(entry.timestamp))",
-        "if (origin === Infinity) origin = Date.parse(entry.timestamp)",
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "a user rejection counts as a failure",
-    edits: [
-      [
-        "scripts/reduce-session.mjs",
-        "        if (rejected && block.is_error) continue\n",
-        "",
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "any failure before an interrupt counts as a rejection",
-    edits: [
-      [
-        "scripts/reduce-session.mjs",
-        'entry.toolUseResult === "User rejected tool use" &&',
-        "",
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "a rejection needs no interrupt after it",
-    edits: [
-      ["scripts/reduce-session.mjs", "isInterrupt(entries[index + 1])", "true"],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "the frame sums the mood and the reaction",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "  if (!sameSign) return mood + reaction\n  return size(reaction) >= size(mood) ? reaction : mood",
-        "  return mood + reaction",
-      ],
-    ],
-    projects: ["unit", "aliveness"],
-  },
-  {
-    name: "a mood and a reaction of opposite signs show the larger",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "  if (!sameSign) return mood + reaction\n",
-        "",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the frame shows the reaction even when the mood is larger",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "  return size(reaction) >= size(mood) ? reaction : mood",
-        "  return reaction",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "an impulse jumps to its peak",
-    edits: [["packages/core/src/affect.ts", "(a >= 1 ? 1 : 1 - fall(a))", "1"]],
-    projects: ["unit"],
-  },
-  {
-    name: "an impulse rises over 1 s",
-    edits: [
-      ["packages/core/src/affect.ts", "attackMs: 250,", "attackMs: 1000,"],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a held impulse jumps in with no rate cap",
-    edits: [
-      ["packages/core/src/affect.ts", "(a >= 1 ? 1 : 1 - fall(a))", "1"],
-      [
-        "packages/core/src/affect.ts",
-        "return affect.shown[d] + clamp(target - affect.shown[d], shownStep)",
-        "return target",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the demo creature's success counts a little more",
-    edits: [
-      [
-        "demos/creature.ts",
-        '"tool.succeeded": {\n      pleasantness: 0.05,',
-        '"tool.succeeded": {\n      pleasantness: 0.06,',
-      ],
-    ],
-    projects: ["determinism"],
-  },
-  {
-    name: "the lint bans Math.random in place of every approximated function",
-    edits: [
-      [
-        "eslint.config.mjs",
-        "        property,\n",
-        '        property: "random",\n',
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "the lint lets ** and **= through",
-    edits: [
-      [
-        "eslint.config.mjs",
-        "\"BinaryExpression[operator='**'], AssignmentExpression[operator='**=']\"",
-        "\"BinaryExpression[operator='***']\"",
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "the lint bans Math.sqrt too",
-    edits: [
-      [
-        "eslint.config.mjs",
-        '        "hypot",\n',
-        '        "hypot",\n        "sqrt",\n',
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "the lint's message doesn't point to the floating point notes",
-    edits: [
-      [
-        "eslint.config.mjs",
-        " See .agents/experts/engine-determinism/knowledge.md (Floating point).",
-        "",
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "the mood moves the whole gap after the tick's events",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "moodPerTick * input.skippedTicks,",
-        "0,",
-      ],
-      [
-        "packages/core/src/affect.ts",
-        "const nextMood = moveMood(mood, followed, moodPerTick, work)",
-        "const nextMood = moveMood(mood, followed, moodPerTick * (1 + input.skippedTicks), work)",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a step accepts any number of skipped ticks",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "if (!(Number.isSafeInteger(skippedTicks) && skippedTicks >= 0)) {",
-        "if (skippedTicks < 0 && skippedTicks > 0) {",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "an appraisal may move the affect by any amount",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "if (!Number.isFinite(pleasantness) || !Number.isFinite(energy)) {",
-        "if (Number.isNaN(pleasantness) && !Number.isNaN(pleasantness)) {",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "an appraisal may recover in any time",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "if (!(recoveryMs >= 0 && Number.isFinite(recoveryMs))) {",
-        "if (recoveryMs < 0 && recoveryMs > 0) {",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "an appraisal may not recover at once",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "if (!(recoveryMs >= 0 && Number.isFinite(recoveryMs))) {",
-        "if (!(recoveryMs > 0 && Number.isFinite(recoveryMs))) {",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "runtime.send keeps the caller's event",
-    edits: [
-      [
-        "packages/core/src/runtime.ts",
-        "pending.push(Object.freeze({ ...event }))",
-        "pending.push(event)",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "appraisal entries are looked up through the prototype",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "Object.hasOwn(appraisal, event.type)\n      ? appraisal[event.type]",
-        "event.type in appraisal\n      ? appraisal[event.type]",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a held impulse never falls until released, stored as Infinity",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "fallsFrom: now + msToTicks(holdMs, tickHz),",
-        "fallsFrom: hold ? Infinity : now + msToTicks(holdMs, tickHz),",
-      ],
-    ],
-    projects: ["determinism"],
-  },
-  {
-    name: "the shown affect stops short of ±1",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "        1\n      )\n      return affect.shown[d]",
-        "        0.99\n      )\n      return affect.shown[d]",
-      ],
-    ],
-    projects: ["aliveness"],
-  },
-  {
-    name: "the lint lets an alias of Math through",
-    edits: [
-      [
-        "eslint.config.mjs",
-        "\"Identifier[name='Math']:not(MemberExpression > Identifier.object)\"",
-        "\"Identifier[name='NoSuchName']\"",
-      ],
-    ],
-    projects: ["scripts"],
-  },
-  {
-    name: "the affect keeps its repeat memory in a Map",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "    impulses: [],\n    lastSeen: {},",
-        "    impulses: [],\n    lastSeen: new Map(),",
-      ],
-      [
-        "packages/core/src/affect.ts",
-        "      lastSeen = {}\n",
-        "      lastSeen = new Map()\n",
-      ],
-      [
-        "packages/core/src/affect.ts",
-        "const last = lastSeen[event.type]",
-        "const last = lastSeen.get(event.type)",
-      ],
-      [
-        "packages/core/src/affect.ts",
-        "lastSeen = { ...lastSeen, [event.type]: now }",
-        "lastSeen = new Map(lastSeen).set(event.type, now)",
-      ],
-    ],
-    projects: ["determinism"],
-  },
-  {
-    name: "smile ignores the affect",
-    edits: [
-      [
-        "packages/behaviors/src/smile.ts",
-        "pleasantnessGain * affect.pleasantness",
-        "pleasantnessGain * 0.1",
-      ],
-    ],
-    projects: ["unit", "determinism"],
-  },
-  {
-    name: "breathing ignores energy",
-    edits: [
-      [
-        "packages/behaviors/src/breathing.ts",
-        "Math.max(slowestRate, 1 + energyGain * energy)",
-        "Math.max(slowestRate, 1)",
-      ],
-    ],
-    projects: ["unit", "determinism"],
-  },
-  {
-    name: "breathing changes speed mid-breath",
-    edits: [
-      [
-        "packages/behaviors/src/breathing.ts",
-        '"inhale" in state ? state : pace(state.drawn, affect.energy, tickHz)',
-        "pace(state.drawn, affect.energy, tickHz)",
-      ],
-    ],
-    projects: ["unit", "determinism"],
-  },
-  {
-    name: "breathing's rate has no floor, so low energy breathes fastest",
-    edits: [
-      [
-        "packages/behaviors/src/breathing.ts",
-        "Math.max(slowestRate, 1 + energyGain * energy)",
-        "1 + energyGain * energy",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the canvas ignores face.mouthCurve",
-    edits: [
-      [
-        "packages/renderer-canvas/src/face.ts",
-        'size * bend * values["face.mouthCurve"]',
-        "size * bend * 0",
-      ],
-    ],
-    projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the text face ignores face.mouthCurve",
-    edits: [
-      [
-        "packages/renderer-text-face/src/index.ts",
-        'const curve = read("face.mouthCurve", 0)',
-        "const curve = 0",
-      ],
-    ],
-    projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the step passes the current tick's affect instead of the previous one",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "const shown: Affect = Object.freeze({ ...state.affect.shown })",
-        "const shown: Affect = Object.freeze({ ...stepAffect(state.affect, characterOf(creature), creature.appraisal ?? {}, creature.intents ?? {}, input, state.tickHz, { count: 0 }).shown })",
-      ],
-    ],
-    projects: ["unit", "determinism"],
-  },
-  {
-    name: "behaviors share the live shown affect instead of a frozen copy",
-    edits: [
-      [
-        "packages/core/src/engine.ts",
-        "const shown: Affect = Object.freeze({ ...state.affect.shown })",
-        "const shown: Affect = state.affect.shown",
-      ],
-    ],
-    projects: ["unit"],
-  },
-]
-
-/** @type {Map<string, string>} */
-const originals = new Map()
-/** @type {import("node:child_process").ChildProcess | undefined} */
-let running
-
-function restore() {
-  for (const [file, source] of originals) {
-    writeFileSync(join(root, file), source)
-  }
-  originals.clear()
-}
-
-for (const signal of /** @type {const} */ (["SIGINT", "SIGTERM"])) {
-  process.on(signal, () => {
-    running?.kill(signal)
-    restore()
-    process.exit(1)
-  })
-}
-
-/** @param {Edit[]} edits */
-function apply(edits) {
-  for (const [file, from, to] of edits) {
-    const path = join(root, file)
-    const source = readFileSync(path, "utf8")
-    if (source.split(from).length !== 2) {
-      throw new Error(
-        `${file} must contain exactly one ${JSON.stringify(from)}.`
-      )
-    }
-    writeFileSync(path, source.replace(from, to))
-  }
-}
-
-/**
- * @param {string} project
- * @returns {Promise<number | null>}
- */
-function test(project) {
-  return new Promise((resolve, reject) => {
-    running = spawn("pnpm", ["vitest", "run", "--project", project], {
-      cwd: root,
-      stdio: "ignore",
-    })
-    running.on("error", reject)
-    running.on("close", resolve)
-  })
-}
+const timeoutMs = 120_000
+// Written by Vite and Vitest during a run, so the copy keeps its own.
+const runCaches = new Set([".vite", ".vite-temp", ".vitest-cache"])
 
 const only = process.argv.slice(2)
-const selected = only.length
-  ? mutations.filter(({ name }) => only.some((part) => name.includes(part)))
-  : mutations
 for (const part of only) {
   if (!mutations.some(({ name }) => name.includes(part))) {
     console.error(`No mutation's name contains ${JSON.stringify(part)}.`)
     process.exit(1)
   }
 }
+const selected = only.length
+  ? mutations.filter(({ name }) => only.some((part) => name.includes(part)))
+  : mutations
 
-for (const project of new Set(selected.flatMap(({ projects }) => projects))) {
-  if ((await test(project)) !== 0) {
+// On exit, Vitest's watchdog kills its workers, even a hung one.
+for (const signal of /** @type {const} */ (["SIGINT", "SIGTERM"])) {
+  process.on(signal, () => process.exit(128 + constants.signals[signal]))
+}
+const copy = realpathSync(mkdtempSync(join(tmpdir(), "openpet-mutate-")))
+process.on("exit", () => rmSync(copy, { recursive: true, force: true }))
+
+const files = execFileSync(
+  "git",
+  ["ls-files", "-z", "-co", "--exclude-standard"],
+  { cwd: root, encoding: "utf8" }
+)
+  .split("\0")
+  .filter(Boolean)
+for (const file of files) {
+  const from = join(root, file)
+  const stat = lstatSync(from, { throwIfNoEntry: false })
+  if (!stat) continue // deleted in the working tree
+  const to = join(copy, file)
+  mkdirSync(dirname(to), { recursive: true })
+  if (stat.isSymbolicLink()) symlinkSync(readlinkSync(from), to)
+  else copyFileSync(from, to)
+}
+
+// pnpm's workspace links are relative, so a link copied as is leads to the
+// copy's packages, which are the ones mutated.
+/**
+ * @param {string} from
+ * @param {string} to
+ */
+function mirrorModules(from, to) {
+  mkdirSync(to)
+  for (const name of readdirSync(from)) {
+    if (runCaches.has(name)) continue
+    const source = join(from, name)
+    const target = join(to, name)
+    const stat = lstatSync(source)
+    if (stat.isSymbolicLink()) symlinkSync(readlinkSync(source), target)
+    else if (name.startsWith("@") && stat.isDirectory()) {
+      mirrorModules(source, target)
+    } else symlinkSync(source, target)
+  }
+}
+for (const dir of new Set(files.map(dirname))) {
+  const modules = join(root, dir, "node_modules")
+  if (lstatSync(modules, { throwIfNoEntry: false })?.isDirectory()) {
+    mirrorModules(modules, join(copy, dir, "node_modules"))
+  }
+}
+if (
+  !realpathSync(join(copy, "node_modules/@openpet/core")).startsWith(copy + sep)
+) {
+  console.error(
+    `${copy}/node_modules/@openpet/core leads out of the copy, so mutations would not be tested.`
+  )
+  process.exit(1)
+}
+// Tests and tools resolve some paths from the working directory.
+process.chdir(copy)
+
+/** @type {{ projects: readonly string[], failed: Set<string>, cancelled: boolean }} */
+let running = { projects: [], failed: new Set(), cancelled: false }
+
+/** @param {string} project */
+function fail(project) {
+  running.failed.add(project)
+  const decided = running.projects.every((p) => running.failed.has(p))
+  if (decided && !running.cancelled) {
+    running.cancelled = true
+    void vitest.cancelCurrentRun("test-failure")
+  }
+}
+
+const vitest = await createVitest({
+  root: copy,
+  watch: false,
+  reporters: [
+    {
+      onTestCaseResult(test) {
+        if (test.result().state === "failed") fail(test.project.name)
+      },
+      onTestModuleEnd(module) {
+        if (module.state() === "failed") {
+          fail(module.project.name)
+        }
+      },
+    },
+  ],
+})
+
+const allListed = [...new Set(selected.flatMap(({ projects }) => projects))]
+const vitestProjects = new Map(
+  vitest.projects.map((project) => [project.name, project])
+)
+const unknown = allListed.filter((name) => !vitestProjects.has(name))
+if (unknown.length) {
+  console.error(`The Vitest config has no project ${unknown.join(", ")}.`)
+  process.exit(1)
+}
+
+/** @type {Map<string, TestSpecification[]>} */
+const projectSpecs = new Map(allListed.map((name) => [name, []]))
+for (const spec of await vitest.globTestSpecifications()) {
+  projectSpecs.get(spec.project.name)?.push(spec)
+}
+/** @param {string} project */
+const specsOf = (project) => projectSpecs.get(project) ?? []
+
+/** @param {unknown} error */
+const messageOf = (error) =>
+  error instanceof Object && "message" in error
+    ? String(error.message)
+    : String(error)
+
+/**
+ * @param {TestSpecification[]} specs
+ * @param {readonly string[]} projects
+ * @returns {Promise<Run>}
+ */
+async function test(specs, projects) {
+  running = { projects, failed: new Set(), cancelled: false }
+  try {
+    const { unhandledErrors } = await vitest.runTestSpecifications(specs)
+    return { failed: running.failed, errors: unhandledErrors.map(messageOf) }
+  } catch (error) {
+    return { failed: running.failed, errors: [messageOf(error)] }
+  }
+}
+
+const warm = await test(allListed.flatMap(specsOf), allListed)
+if (warm.failed.size || warm.errors.length) {
+  for (const project of allListed.filter((name) => warm.failed.has(name))) {
     console.error(
       `The ${project} tests fail without a mutation, so no mutation can be checked.`
+    )
+  }
+  if (warm.errors.length) {
+    console.error(
+      `The tests report an error without a mutation, so no mutation can be checked: ${warm.errors[0]}`
+    )
+  }
+  process.exit(1)
+}
+
+/** @param {Map<string, string>} sources */
+function write(sources) {
+  for (const [file, source] of sources) {
+    const path = join(copy, file)
+    writeFileSync(path, source)
+    if (readFileSync(path, "utf8") !== source) {
+      throw new Error(`${file} could not be written.`)
+    }
+    vitest.invalidateFile(path)
+  }
+}
+
+/**
+ * A test file failing among a few fails among all of its project's, since
+ * Vitest isolates each file, so only "survived" needs the whole projects.
+ * @param {{ edits: Edit[], projects: string[] }} mutation
+ * @returns {Promise<Outcome>}
+ */
+async function check({ edits, projects }) {
+  const originals = new Map(
+    edits.map(([file]) => [file, readFileSync(join(copy, file), "utf8")])
+  )
+  const paths = [...originals.keys()].map((file) => join(copy, file))
+  write(applyEdits(edits, originals))
+  try {
+    const whole = projects.flatMap(specsOf)
+    const reached = projects.flatMap((name) => {
+      const environments = vitestProjects.get(name)?.vite.environments ?? {}
+      const graphs = Object.values(environments).map((e) => e.moduleGraph)
+      return testsReaching(graphs, paths, specsOf(name))
+    })
+    const outcome = await test(reached, projects)
+    return verdictOf(projects, outcome) === "survived" &&
+      reached.length < whole.length
+      ? await test(whole, projects)
+      : outcome
+  } finally {
+    write(originals)
+  }
+}
+
+/** @param {Promise<Outcome>} checking */
+async function withTimeout(checking) {
+  /** @type {NodeJS.Timeout | undefined} */
+  let timer
+  /** @type {Promise<Outcome>} */
+  const timedOut = new Promise((resolve) => {
+    timer = setTimeout(resolve, timeoutMs, "timed out")
+  })
+  try {
+    return await Promise.race([checking, timedOut])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** @type {Verdict[]} */
+const verdicts = []
+for (const [index, mutation] of selected.entries()) {
+  const { name, projects } = mutation
+  const outcome = await withTimeout(check(mutation))
+  const verdict = verdictOf(projects, outcome)
+  verdicts.push(verdict)
+  const failed = projects.filter((project) => running.failed.has(project))
+  const reason =
+    outcome === "timed out"
+      ? ` No verdict after ${timeoutMs / 1000} s.`
+      : verdict === "error"
+        ? ` ${outcome.errors[0]}`
+        : ""
+  console.log(
+    `${verdict}: ${name}. Failed: ${failed.join(", ") || "none"} of ${projects.join(", ")}.${reason}`
+  )
+  if (verdict === "timed out") {
+    console.error(
+      `Stopped, since a hung test may leave Vitest unusable. Mutations not checked: ${selected.length - index - 1}.`
     )
     process.exit(1)
   }
 }
 
-/** @type {string[]} */
-const survivors = []
-for (const { name, edits, projects } of selected) {
-  for (const [file] of edits) {
-    if (!originals.has(file)) {
-      originals.set(file, readFileSync(join(root, file), "utf8"))
-    }
-  }
-  try {
-    apply(edits)
-    /** @type {string[]} */
-    const failed = []
-    for (const project of projects) {
-      const status = await test(project)
-      if (status !== null && status !== 0) failed.push(project)
-    }
-    const caught = failed.length === projects.length
-    if (!caught) survivors.push(name)
-    console.log(
-      `${caught ? "caught" : "survived"}: ${name}. Failed: ${failed.join(", ") || "none"} of ${projects.join(", ")}.`
-    )
-  } finally {
-    restore()
-  }
-}
-process.exit(survivors.length ? 1 : 0)
+const counts = ["caught", "survived", "error"].map(
+  (verdict) => `${verdicts.filter((v) => v === verdict).length} ${verdict}`
+)
+const seconds = Math.round((performance.now() - started) / 1000)
+console.log(
+  `${verdicts.length} mutations in ${seconds} s: ${counts.join(", ")}.`
+)
+await vitest.close()
+process.exit(verdicts.every((verdict) => verdict === "caught") ? 0 : 1)
