@@ -117,7 +117,7 @@ test("a failure no bigger than the mood it lands in shows nothing new: the frame
   ])
   const failure = creature.appraisal!["tool.failed"]!
   const mood = alone.moods[at(80)]!
-  // The streak's reaction is gone by 75 s, and its mood is still worse than one failure.
+  // The streak's impulses are gone by 75 s, and its mood is still worse than one failure.
   expect(mood.pleasantness).toBeLessThan(failure.pleasantness!)
   expect(mood.energy).toBeGreaterThan(failure.energy!)
   expect(late.frames).toEqual(alone.frames)

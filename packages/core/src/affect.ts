@@ -79,7 +79,7 @@ export interface AffectState {
 }
 
 export const affectDefaults = Object.freeze({
-  /** Provisional: perception-bound; reactions must land within frames (PF.Magic, motion-and-feel knowledge). */
+  /** Provisional: perception-bound; an impulse must land within frames (PF.Magic, motion-and-feel knowledge). */
   attackMs: 250,
   /** Provisional: Vector's default curve holds 10 s, ÷ 10 for agent speed (agent-integration rates). */
   holdMs: 1000,
@@ -91,7 +91,7 @@ export const affectDefaults = Object.freeze({
   moodPerMinute: 0.2,
   /** Provisional: a guard so affect never jumps. A full swing takes 2 s. */
   shownPerSecond: 1,
-  /** Provisional: the reaction clock's upper end, about 2 min, and agents pause over 2 min 3.1 times per busy hour (agent-integration rates). */
+  /** Provisional: the upper end of the impulses' clock, about 2 min, and agents pause over 2 min 3.1 times per busy hour (agent-integration rates). */
   holdCapMs: 120_000,
   /** Provisional: Live2D's default fade is 1 s for any size of change, perception-bound (motion-and-feel knowledge). */
   releaseMs: 1000,
@@ -137,24 +137,24 @@ function envelope(
 }
 
 /**
- * The reaction sums every live impulse. The mood follows only the impulses
- * that aren't held, so a long wait doesn't become a mood that outlasts it.
+ * `net` sums every live impulse. The mood follows only the impulses that
+ * aren't held, so a long wait doesn't become a mood that outlasts it.
  * `up` and `down` keep the strongest live impulse each way, for the bound.
  */
-function reactionAt(
+function impulsesAt(
   impulses: readonly Impulse[],
   now: number,
   clocks: Clocks,
   work: { count: number }
 ): {
   live: Impulse[]
-  reaction: Affect
+  net: Affect
   followed: Affect
   up: Affect
   down: Affect
 } {
   const live: Impulse[] = []
-  const reaction = { pleasantness: 0, energy: 0 }
+  const net = { pleasantness: 0, energy: 0 }
   const followed = { pleasantness: 0, energy: 0 }
   const up = { pleasantness: 0, energy: 0 }
   const down = { pleasantness: 0, energy: 0 }
@@ -169,8 +169,8 @@ function reactionAt(
       left *= fall(r)
     }
     live.push(impulse)
-    reaction.pleasantness += impulse.pleasantness * left
-    reaction.energy += impulse.energy * left
+    net.pleasantness += impulse.pleasantness * left
+    net.energy += impulse.energy * left
     up.pleasantness = Math.max(up.pleasantness, impulse.pleasantness * left)
     down.pleasantness = Math.min(down.pleasantness, impulse.pleasantness * left)
     up.energy = Math.max(up.energy, impulse.energy * left)
@@ -179,7 +179,7 @@ function reactionAt(
     followed.pleasantness += impulse.pleasantness * left
     followed.energy += impulse.energy * left
   }
-  return { live, reaction, followed, up, down }
+  return { live, net, followed, up, down }
 }
 
 /**
@@ -224,26 +224,26 @@ function feelingsAt(
 
 function moveMood(
   mood: Affect,
-  reaction: Affect,
+  net: Affect,
   step: number,
   work: { count: number }
 ): Affect {
   return both((d) => {
     work.count++
-    return mood[d] + clamp(clamp(reaction[d], 1) - mood[d], step)
+    return mood[d] + clamp(clamp(net[d], 1) - mood[d], step)
   })
 }
 
 const size = (value: number) => (value < 0 ? -value : value)
 
 /**
- * A mood and a reaction of the same sign show whichever is further from 0, so
- * a lasting cause never grows past its own size. Opposite signs sum.
+ * A mood and a `net` of the same sign show whichever is further from 0, so a
+ * lasting cause never grows past its own size. Opposite signs sum.
  */
-function combine(mood: number, reaction: number): number {
-  const sameSign = (mood >= 0 && reaction >= 0) || (mood <= 0 && reaction <= 0)
-  if (!sameSign) return mood + reaction
-  return size(reaction) >= size(mood) ? reaction : mood
+function combine(mood: number, net: number): number {
+  const sameSign = (mood >= 0 && net >= 0) || (mood <= 0 && net <= 0)
+  if (!sameSign) return mood + net
+  return size(net) >= size(mood) ? net : mood
 }
 
 /**
@@ -279,10 +279,10 @@ export function initialAffect(character: Character): AffectState {
 
 /**
  * Ages every clock to `now`, the lived tick, in closed form, moving
- * the mood toward the aged reaction by the whole gap's rate, then applies the
+ * the mood toward the aged impulses by the whole gap's rate, then applies the
  * events in order, releases the impulses of the events in `released`,
  * takes one tick of mood, and moves the shown affect toward
- * the baseline plus the combined mood and reaction at a capped rate per frame.
+ * the baseline plus the combined mood and impulses at a capped rate per frame.
  * The declared intents apply after the events. What they ask for moves the
  * shown affect too, bounded by the observed affect. `felt` is what they added
  * to this tick's target, before the rate cap.
@@ -312,7 +312,7 @@ export function stepAffect(
   const moodPerTick = affectDefaults.moodPerMinute / (60 * tickHz)
   let { mood, impulses, lastSeen, feelings } = affect
   if (input.skippedTicks > 0) {
-    const aged = reactionAt(impulses, now, clocks, work).followed
+    const aged = impulsesAt(impulses, now, clocks, work).followed
     mood = moveMood(mood, aged, moodPerTick * input.skippedTicks, work)
   }
 
@@ -417,7 +417,7 @@ export function stepAffect(
   }
   if (born.length > 0) feelings = [...feelings, ...born]
 
-  const { live, reaction, followed, up, down } = reactionAt(
+  const { live, net, followed, up, down } = impulsesAt(
     impulses,
     now,
     clocks,
@@ -430,7 +430,7 @@ export function stepAffect(
   const added = { pleasantness: 0, energy: 0 }
   const shown = both((d) => {
     work.count++
-    const observed = combine(nextMood[d], clamp(reaction[d], 1))
+    const observed = combine(nextMood[d], clamp(net[d], 1))
     const feel = clamp(felt[d], 1)
     const opposed =
       feel > 0

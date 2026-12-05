@@ -522,12 +522,12 @@ const mutations = [
     projects: ["determinism"],
   },
   {
-    name: "the reaction holds half as long",
+    name: "the impulses hold half as long",
     edits: [["packages/core/src/affect.ts", "holdMs: 1000,", "holdMs: 500,"]],
     projects: ["unit"],
   },
   {
-    name: "the reaction reaches zero at 20 s",
+    name: "the impulses reach zero at 20 s",
     edits: [
       ["packages/core/src/affect.ts", "zeroAtMs: 15_000,", "zeroAtMs: 20_000,"],
     ],
@@ -549,8 +549,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "return mood[d] + clamp(clamp(reaction[d], 1) - mood[d], step)",
-        "return mood[d] + Math.max(-step / 4, Math.min(step, clamp(reaction[d], 1) - mood[d]))",
+        "return mood[d] + clamp(clamp(net[d], 1) - mood[d], step)",
+        "return mood[d] + Math.max(-step / 4, Math.min(step, clamp(net[d], 1) - mood[d]))",
       ],
     ],
     projects: ["unit"],
@@ -589,12 +589,12 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the reaction keeps only the newest impulse",
+    name: "the impulses keep only the newest one",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "reaction.pleasantness += impulse.pleasantness * left",
-        "reaction.pleasantness = impulse.pleasantness * left",
+        "net.pleasantness += impulse.pleasantness * left",
+        "net.pleasantness = impulse.pleasantness * left",
       ],
     ],
     projects: ["unit"],
@@ -693,7 +693,7 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "session.start keeps the reaction and the mood",
+    name: "session.start keeps the impulses and the mood",
     edits: [
       [
         "packages/core/src/affect.ts",
@@ -1215,34 +1215,34 @@ const mutations = [
     projects: ["scripts"],
   },
   {
-    name: "the frame sums the mood and the reaction",
+    name: "the frame sums the mood and the impulses",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "  if (!sameSign) return mood + reaction\n  return size(reaction) >= size(mood) ? reaction : mood",
-        "  return mood + reaction",
+        "  if (!sameSign) return mood + net\n  return size(net) >= size(mood) ? net : mood",
+        "  return mood + net",
       ],
     ],
     projects: ["unit", "aliveness"],
   },
   {
-    name: "a mood and a reaction of opposite signs show the larger",
+    name: "a mood and impulses of opposite signs show the larger",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "  if (!sameSign) return mood + reaction\n",
+        "  if (!sameSign) return mood + net\n",
         "",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the frame shows the reaction even when the mood is larger",
+    name: "the frame shows the impulses even when the mood is larger",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "  return size(reaction) >= size(mood) ? reaction : mood",
-        "  return reaction",
+        "  return size(net) >= size(mood) ? net : mood",
+        "  return net",
       ],
     ],
     projects: ["unit"],
