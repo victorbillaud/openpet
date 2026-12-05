@@ -12,6 +12,9 @@ import {
   type AttentionTarget,
   type Behavior,
   type Creature,
+  type EngineState,
+  type Intent,
+  type Intents,
   type LifecycleEvent,
 } from "../src/index.ts"
 
@@ -44,28 +47,30 @@ const probe: Behavior<null> = {
   }),
 }
 
-const creatureWith = (appraisal: Appraisal = {}): Creature => ({
-  behaviors: [probe],
-  appraisal,
-})
+const creatureWith = (
+  appraisal: Appraisal = {},
+  intents: Intents = {}
+): Creature => ({ behaviors: [probe], appraisal, intents })
 
 interface Tick {
   readonly events?: readonly LifecycleEvent[]
+  readonly intents?: readonly Intent[]
   readonly skippedTicks?: number
 }
 
-/** What the probe received on each tick. */
-function seen(
+/** What the probe received on each tick, and the state after it. */
+function run(
   creature: Creature,
   total: number,
   log: Readonly<Record<number, Tick>> = {},
   seed = 1
-): Attention[] {
+) {
   let state = createState(creature, { seed, tickHz })
   const received: Attention[] = []
+  const states: EngineState[] = []
   for (let tick = 0; tick < total; tick++) {
-    const { events = [], skippedTicks = 0 } = log[tick] ?? {}
-    const next = step(creature, state, { events, intents: [], skippedTicks })
+    const { events = [], intents = [], skippedTicks = 0 } = log[tick] ?? {}
+    const next = step(creature, state, { events, intents, skippedTicks })
     const { channels } = next.frame
     received.push({
       target: targets[channels["body.target"]!]!,
@@ -73,9 +78,12 @@ function seen(
       y: channels["body.y"]!,
     })
     state = next.state
+    states.push(state)
   }
-  return received
+  return { received, states }
 }
+
+const seen = (...args: Parameters<typeof run>) => run(...args).received
 
 interface Look extends Attention {
   readonly start: number
@@ -390,4 +398,232 @@ test("createState rejects a behavior named attention", () => {
       { seed: 1, tickHz }
     )
   ).toThrow(/attention/)
+})
+
+describe("the look intent", () => {
+  const looking = creatureWith({}, { look: ["user", "work", "away"] })
+  const asks = (target: AttentionTarget): Tick => ({
+    intents: [{ verb: "look", target }],
+  })
+  const count = (received: readonly Attention[], target: AttentionTarget) =>
+    looks(received).filter((look) => look.target === target)
+
+  test("a look at the work while idle gives exactly one look at it, then idle again", () => {
+    const received = seen(looking, 1800, { 300: asks("work") })
+    const work = count(received, "work")
+    expect(work).toHaveLength(1)
+    expect(within(work[0]!, minHold, maxHold)).toBe(true)
+    expect(work[0]!.start).toBeLessThanOrEqual(300 + minHold)
+    const after = received.slice(work[0]!.start + work[0]!.length)
+    expect(after.every(({ target }) => target === "away")).toBe(true)
+  })
+
+  test("a look away during a turn gives one look of a look's length, then the work again", () => {
+    const lengths = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
+      const received = seen(
+        looking,
+        1800,
+        { 0: { events: [at("turn.started")] }, 600: asks("away") },
+        seed
+      )
+      const all = looks(received)
+      const index = all.findIndex(({ start }) => start >= 600)
+      const asked = all[index]!
+      expect(asked.target).toBe("away")
+      expect(within(asked, minHold, maxHold)).toBe(true)
+      expect(all[index + 1]!.target).toBe("work")
+      return asked.length
+    })
+    expect(lengths.some((length) => length > maxBreak)).toBe(true)
+  })
+
+  test("changes nothing while an approval is pending", () => {
+    const log: Record<number, Tick> = {
+      0: { events: [at("approval.requested")] },
+    }
+    const asking: Record<number, Tick> = { ...log }
+    for (let tick = 1; tick < 1200; tick += 50) {
+      asking[tick] = asks(targets[tick % 3]!)
+    }
+    asking[0] = { ...log[0], ...asks("work") }
+    expect(run(looking, 1200, asking).states).toEqual(
+      run(looking, 1200, log).states
+    )
+  })
+
+  test("is dropped when an approval arrives before it starts", () => {
+    const received = seen(looking, 1800, {
+      1: asks("work"),
+      2: { events: [at("approval.requested")] },
+      600: { events: [at("approval.resolved")] },
+    })
+    expect(received.some(({ target }) => target === "work")).toBe(false)
+  })
+
+  test.each([
+    ["user", "work"],
+    ["work", "user"],
+  ] as const)(
+    "the newest of two on one tick wins: %s then %s",
+    (first, last) => {
+      const received = seen(looking, 1200, {
+        300: { intents: [asks(first).intents![0]!, asks(last).intents![0]!] },
+      })
+      expect(count(received, last)).toHaveLength(1)
+      expect(count(received, first)).toHaveLength(0)
+    }
+  )
+
+  test("a later look replaces one that hasn't started", () => {
+    const received = seen(looking, 1200, { 1: asks("user"), 2: asks("work") })
+    expect(count(received, "work")).toHaveLength(1)
+    expect(count(received, "user")).toHaveLength(0)
+  })
+
+  test("at a target the creature doesn't declare, or to a creature declaring none, changes nothing", () => {
+    const log = { 0: { events: [at("turn.started")] } }
+    const asking = { ...log, 100: asks("work"), 400: asks("user") }
+    const some = creatureWith({}, { look: ["away"] })
+    expect(run(some, 1200, asking).states).toEqual(run(some, 1200, log).states)
+    const none = creatureWith()
+    expect(run(none, 1200, asking).states).toEqual(run(none, 1200, log).states)
+  })
+
+  test("at the user while already looking at the user starts no second look", () => {
+    const { states } = run(looking, 1200, {
+      100: asks("user"),
+      110: asks("user"),
+    })
+    const starts = new Set(
+      states
+        .filter(({ attention }) => attention.look.target === "user")
+        .map(({ attention }) => attention.look.since)
+    )
+    expect(starts.size).toBe(1)
+  })
+
+  /** The first tick whose state looks at `target`, so a look sent on the next tick arrives during it. */
+  const lookingAt = (
+    states: readonly EngineState[],
+    target: AttentionTarget,
+    rule: number
+  ) =>
+    states.findIndex(
+      ({ attention }) =>
+        attention.look.target === target && attention.look.rule === rule
+    )
+
+  test("at the work during a look at the work is dropped: the look keeps its length and no break starts", () => {
+    const log = { 0: { events: [at("turn.started")] } }
+    const without = run(looking, 1200, log).states
+    const tick = lookingAt(without, "work", 3) + 1
+    expect(tick).toBeGreaterThan(0)
+    expect(run(looking, 1200, { ...log, [tick]: asks("work") }).states).toEqual(
+      without
+    )
+  })
+
+  test("at the user during the owed look at the user is dropped", () => {
+    const log = {
+      0: { events: [at("turn.started")] },
+      300: { events: [at("turn.ended")] },
+    }
+    const without = run(looking, 1200, log).states
+    const tick = lookingAt(without, "user", 4) + 1
+    expect(tick).toBeGreaterThan(300)
+    expect(run(looking, 1200, { ...log, [tick]: asks("user") }).states).toEqual(
+      without
+    )
+  })
+
+  test("the newest of two on one tick wins even when it is the place already looked at", () => {
+    const log = { 0: { events: [at("turn.started")] } }
+    const without = run(looking, 1200, log).states
+    const tick = lookingAt(without, "work", 3) + 1
+    const both: Tick = {
+      intents: [...asks("user").intents!, ...asks("work").intents!],
+    }
+    expect(run(looking, 1200, { ...log, [tick]: both }).states).toEqual(without)
+  })
+
+  test("away while looking away gives a new spot", () => {
+    const { states } = run(looking, 600, { 300: asks("away") })
+    const asked = states
+      .slice(300)
+      .find(({ attention }) => attention.look.rule === 2)
+    expect(asked?.attention.look.target).toBe("away")
+  })
+
+  test.each([90, 30])(
+    "a newer look replaces a running one from an earlier intent once it has held its minimum: %i ticks apart",
+    (apart) => {
+      const { states } = run(looking, 900, {
+        300: asks("work"),
+        [300 + apart]: asks("user"),
+      })
+      expect(states[300]!.attention.look).toMatchObject({
+        target: "work",
+        since: 300,
+      })
+      const moved = Math.max(300 + apart, 300 + minHold)
+      expect(states[moved - 1]!.attention.look.target).toBe("work")
+      expect(states[moved]!.attention.look).toMatchObject({
+        target: "user",
+        since: moved,
+      })
+    }
+  )
+
+  test("the look owed at the user starts no second look when the eyes are already on the user", () => {
+    const { states } = run(looking, 1200, {
+      100: asks("user"),
+      101: { events: [at("turn.started")] },
+      102: { events: [at("turn.ended")] },
+    })
+    expect(states[102]!.attention).toMatchObject({
+      look: { target: "user", since: 100 },
+      owed: true,
+    })
+    const starts = new Set(
+      states
+        .filter(({ attention }) => attention.look.target === "user")
+        .map(({ attention }) => attention.look.since)
+    )
+    expect(starts).toEqual(new Set([100]))
+  })
+
+  test("waiting is dropped by session.start", () => {
+    const received = seen(looking, 1200, {
+      1: asks("work"),
+      2: { events: [at("session.start")] },
+    })
+    expect(received.some(({ target }) => target === "work")).toBe(false)
+  })
+
+  test("waiting before a skipped gap is dropped on the wake tick", () => {
+    const received = seen(looking, 1200, {
+      1: asks("work"),
+      2: { skippedTicks: 10 },
+    })
+    expect(received.some(({ target }) => target === "work")).toBe(false)
+  })
+
+  test("leaves feel as it was", () => {
+    const feeling = creatureWith({}, { feel: ["curious"], look: ["work"] })
+    const feel: Intent = { verb: "feel", emotion: "curious", level: "clearly" }
+    const affect = (log: Record<number, Tick>) =>
+      run(feeling, 600, log).states.map((state) => state.affect)
+    expect(
+      affect({ 100: { intents: [feel, ...asks("work").intents!] } })
+    ).toEqual(affect({ 100: { intents: [feel] } }))
+  })
+
+  test("createState rejects a target outside user, work and away", () => {
+    expect(() =>
+      createState(
+        { behaviors: [probe], intents: { look: ["sky" as AttentionTarget] } },
+        { seed: 1, tickHz }
+      )
+    ).toThrow(/sky/)
+  })
 })

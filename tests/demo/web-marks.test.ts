@@ -41,6 +41,23 @@ describe("the web demo's timeline marks", () => {
     expect(marksOf(creature, loadFixture("session-c"))).toHaveLength(269)
   })
 
+  test("mark a look intent on its own row", () => {
+    const looking = { ...creature, intents: { look: ["user" as const] } }
+    expect(
+      marksOf(looking, {
+        seconds: 10,
+        events: [],
+        text: [[0, "a<look user/>"]],
+      })
+    ).toEqual([
+      {
+        atMs: expect.closeTo(1000 / 55, 6),
+        row: row("look"),
+        label: "look user",
+      },
+    ])
+  })
+
   test("leave out inputs that have no row", () => {
     const marks = marksOf(creature, {
       seconds: 10,

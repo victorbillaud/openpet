@@ -3,8 +3,20 @@ import type { LifecycleEvent } from "./events.ts"
 import { nextRandom, randomInt } from "./random.ts"
 import { msToTicks } from "./time.ts"
 
+const targets = { user: true, work: true, away: true } as const
+
 /** @experimental What the creature can look at. */
-export type AttentionTarget = "user" | "work" | "away"
+export type AttentionTarget = keyof typeof targets
+
+export function isAttentionTarget(word: string): word is AttentionTarget {
+  return Object.hasOwn(targets, word)
+}
+
+/** @experimental The mind asks for one look at a target. It carries no timing. */
+export interface LookIntent {
+  readonly verb: "look"
+  readonly target: AttentionTarget
+}
 
 /**
  * @experimental Where the creature looks, in the units of `face.gazeX` and
@@ -39,8 +51,8 @@ export const attentionDefaults = Object.freeze({
   minShift: 0.2,
 })
 
-/** Lower numbers win. 1: an approval, 3: a turn, 4: a turn just ended, 5: idle. */
-type Rule = 1 | 3 | 4 | 5
+/** Lower numbers win. 1: an approval, 2: a look intent, 3: a turn, 4: a turn just ended, 5: idle. */
+type Rule = 1 | 2 | 3 | 4 | 5
 
 interface Look extends Attention {
   /** On the lived clock. */
@@ -64,6 +76,8 @@ export interface AttentionState {
   readonly turns: readonly Open[]
   readonly approvals: readonly Open[]
   readonly look: Look
+  /** A declared look intent whose look hasn't started. */
+  readonly asked?: AttentionTarget
   /** The last open turn ended, and its look at the user hasn't started. */
   readonly owed?: true
 }
@@ -163,13 +177,13 @@ export function initialAttention(seed: number, tickHz: number): AttentionState {
   }
 }
 
-const targetOf = { 1: "user", 3: "work", 4: "user" } as const
-
 /** `wake`: a skipped gap came before this tick. */
 export function stepAttention(
   attention: AttentionState,
   appraisal: Appraisal,
   events: readonly LifecycleEvent[],
+  looks: readonly LookIntent[],
+  declared: readonly AttentionTarget[],
   wake: boolean,
   now: number,
   tickHz: number,
@@ -199,6 +213,7 @@ export function stepAttention(
   let turns = live(attention.turns)
   let approvals = live(attention.approvals)
   let owed = wake ? undefined : attention.owed
+  let asked = wake ? undefined : attention.asked
   for (const event of events) {
     work.count++
     switch (event.type) {
@@ -206,6 +221,7 @@ export function stepAttention(
         turns = []
         approvals = []
         owed = undefined
+        asked = undefined
         break
       case "turn.started":
         turns = opened(turns, event.id, event.type)
@@ -217,6 +233,7 @@ export function stepAttention(
         break
       case "approval.requested":
         approvals = opened(approvals, event.id, event.type)
+        asked = undefined
         break
       case "approval.resolved":
         approvals = closed(approvals, event.id)
@@ -224,22 +241,31 @@ export function stepAttention(
     }
   }
 
+  const { look } = attention
+  for (const { target } of looks) {
+    work.count++
+    if (approvals.length > 0 || !declared.includes(target)) continue
+    asked = target !== "away" && target === look.target ? undefined : target
+  }
+
   const applies = (rule: Rule) =>
     rule === 1
       ? approvals.length > 0
-      : rule === 3
-        ? turns.length > 0
-        : rule === 4
-          ? owed === true
-          : true
-  const picked = ([1, 3, 4, 5] as const).find(applies)!
-  const { look } = attention
+      : rule === 2
+        ? asked !== undefined
+        : rule === 3
+          ? turns.length > 0
+          : rule === 4
+            ? owed === true
+            : true
+  const rules = ([1, 2, 3, 4, 5] as const).filter(applies)
   const held =
     now - look.since >= msToTicks(attentionDefaults.minGazeHoldMs, tickHz)
   const ends =
     now >= look.until ||
     (held &&
-      (picked < look.rule ||
+      (asked !== undefined ||
+        rules[0]! < look.rule ||
         ((look.rule === 1 || look.rule === 3) && !applies(look.rule))))
   const kept = {
     seed: attention.seed,
@@ -247,29 +273,45 @@ export function stepAttention(
     turns,
     approvals,
   }
-  if (!ends) return { ...kept, look, ...(owed ? { owed } : {}) }
+  const pending = () => ({
+    ...(asked ? { asked } : {}),
+    ...(owed ? { owed } : {}),
+  })
+  if (!ends) return { ...kept, look, ...pending() }
 
-  let rule: Rule = picked
-  if (rule === 4) {
-    owed = undefined
-    if (look.target === "user") rule = 5
+  let next: [Rule, AttentionTarget, readonly [number, number]] = [
+    5,
+    "away",
+    holdMs,
+  ]
+  for (const rule of rules) {
+    if (rule === 2) {
+      next = [rule, asked!, holdMs]
+      asked = undefined
+      break
+    }
+    if (rule === 4) {
+      owed = undefined
+      if (look.target !== "user") {
+        next = [rule, "user", holdMs]
+        break
+      }
+    } else if (rule !== 5) {
+      const target = rule === 1 ? "user" : "work"
+      next =
+        look.target === target
+          ? [rule, "away", breakMs]
+          : [rule, target, holdMs]
+      break
+    }
   }
-  const target = rule === 5 ? "away" : targetOf[rule]
-  const pause = rule !== 4 && rule !== 5 && look.target === target
-  const next = startLook(
+  const started = startLook(
     attention.seed,
-    rule,
-    pause ? "away" : target,
-    pause ? breakMs : holdMs,
+    ...next,
     look,
     attention.workSide,
     now,
     tickHz
   )
-  return {
-    ...kept,
-    seed: next.seed,
-    look: next.look,
-    ...(owed ? { owed } : {}),
-  }
+  return { ...kept, seed: started.seed, look: started.look, ...pending() }
 }

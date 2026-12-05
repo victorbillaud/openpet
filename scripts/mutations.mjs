@@ -407,12 +407,17 @@ const mutations = [
     projects: ["demo"],
   },
   {
+    name: "the web demo's look marks leave out the target",
+    edits: [["demos/web/marks.ts", "`look ${input.intent.target}`", '"look"']],
+    projects: ["demo"],
+  },
+  {
     name: "the web demo's feel marks leave out the level",
     edits: [
       [
         "demos/web/marks.ts",
-        "`${input.intent.verb} ${input.intent.emotion} ${input.intent.level}`",
-        "`${input.intent.verb} ${input.intent.emotion}`",
+        "`feel ${input.intent.emotion} ${input.intent.level}`",
+        "`feel ${input.intent.emotion}`",
       ],
     ],
     projects: ["demo"],
@@ -1065,6 +1070,11 @@ const mutations = [
         "of input.intents) {\n    work.count++\n",
         "of input.intents) {\n",
       ],
+      [
+        "packages/core/src/engine.ts",
+        "for (const intent of input.intents) {\n    work.count++\n",
+        "for (const intent of input.intents) {\n",
+      ],
     ],
     projects: ["unit"],
   },
@@ -1680,8 +1690,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "    input.events,\n    skippedTicks > 0,\n    now,\n    state.tickHz,\n    work\n  )\n  const { state: affect",
-        "    input.events,\n    skippedTicks > 0,\n    state.lived,\n    state.tickHz,\n    work\n  )\n  const { state: affect",
+        "    input.events,\n    skippedTicks > 0,\n    now,\n    state.tickHz,\n    work\n  )\n  const feels",
+        "    input.events,\n    skippedTicks > 0,\n    state.lived,\n    state.tickHz,\n    work\n  )\n  const feels",
       ],
     ],
     projects: ["unit"],
@@ -2167,7 +2177,13 @@ const mutations = [
   },
   {
     name: "a working turn looks at the user instead of the work",
-    edits: [["packages/core/src/attention.ts", '3: "work"', '3: "user"']],
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'const target = rule === 1 ? "user" : "work"',
+        'const target = "user"',
+      ],
+    ],
     projects: ["unit"],
   },
   {
@@ -2175,8 +2191,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "const pause = rule !== 4 && rule !== 5 && look.target === target",
-        "const pause = false",
+        'look.target === target\n          ? [rule, "away", breakMs]',
+        'false\n          ? [rule, "away", breakMs]',
       ],
     ],
     projects: ["unit"],
@@ -2186,8 +2202,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        '    owed = undefined\n    if (look.target === "user") rule = 5',
-        '    if (look.target === "user") rule = 5',
+        '      owed = undefined\n      if (look.target !== "user") {',
+        '      if (look.target !== "user") {',
       ],
     ],
     projects: ["unit"],
@@ -2197,8 +2213,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'const target = rule === 5 ? "away" : targetOf[rule]',
-        'const target = rule === 5 ? "user" : targetOf[rule]',
+        '"away",\n    holdMs,\n  ]',
+        '"user",\n    holdMs,\n  ]',
       ],
     ],
     projects: ["unit"],
@@ -2300,6 +2316,198 @@ const mutations = [
         "packages/core/src/engine.ts",
         'for (const key of ["selection", "attention"]) {',
         'for (const key of ["selection"]) {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the parser keeps an undeclared look target",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "intents?.look?.find((declared) => declared === words[0])",
+        "words[0]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: 'the parser reads <look at="user"/>',
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        'if (words.length !== 1 || body.includes("=")) return "malformed"',
+        'if (words.length !== 1) return "malformed"',
+      ],
+      [
+        "packages/agent-kit/src/parser.ts",
+        "intents?.look?.find((declared) => declared === words[0])",
+        'intents?.look?.find((declared) => declared === words[0]?.replace(/^at="|"$/g, ""))',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the parser reads </look> as undeclared",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        '{ name: "/look", read: () => "malformed" }',
+        '{ name: "/look", read: () => "undeclared" }',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "do is kept in the text",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        '  { name: "do", read: () => "undeclared" },\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a look overrides a pending approval",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (approvals.length > 0 || !declared.includes(target)) continue",
+        "if (!declared.includes(target)) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a look's ask never clears",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "      next = [rule, asked!, holdMs]\n      asked = undefined\n",
+        "      next = [rule, asked!, holdMs]\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the oldest of two looks wins",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'asked = target !== "away" && target === look.target ? undefined : target',
+        'asked ??= target !== "away" && target === look.target ? undefined : target',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the engine applies an undeclared look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (approvals.length > 0 || !declared.includes(target)) continue",
+        "if (approvals.length > 0) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the owed look at the user starts while already looking at the user",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'if (look.target !== "user") {',
+        "if (true) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an approval arriving keeps a waiting look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "approvals = opened(approvals, event.id, event.type)\n        asked = undefined\n",
+        "approvals = opened(approvals, event.id, event.type)\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "session.start keeps a waiting look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "        owed = undefined\n        asked = undefined\n",
+        "        owed = undefined\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a wake tick keeps a waiting look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "let asked = wake ? undefined : attention.asked",
+        "let asked = attention.asked",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts any look target",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!isAttentionTarget(target)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a look at the place already looked at starts a new look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'asked = target !== "away" && target === look.target ? undefined : target',
+        "asked = target",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a look away while looking away is dropped",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'asked = target !== "away" && target === look.target ? undefined : target',
+        "asked = target === look.target ? undefined : target",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a look at the place already looked at keeps an older waiting look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'asked = target !== "away" && target === look.target ? undefined : target',
+        'if (target === "away" || target !== look.target) asked = target',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a waiting look waits for the running look to end",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "(asked !== undefined ||\n",
+        "(false ||\n",
       ],
     ],
     projects: ["unit"],

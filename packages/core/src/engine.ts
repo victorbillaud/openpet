@@ -16,12 +16,15 @@ import {
 } from "./affect.ts"
 import {
   initialAttention,
+  isAttentionTarget,
   stepAttention,
   type Attention,
   type AttentionState,
+  type LookIntent,
 } from "./attention.ts"
 import type { LifecycleEvent } from "./events.ts"
-import { emotions, type Intent, type Intents } from "./feel.ts"
+import { emotions, type FeelIntent } from "./feel.ts"
+import type { Intent, Intents } from "./intents.ts"
 import { stepMemory, type Fact, type Moments } from "./moments.ts"
 import { streamSeed } from "./random.ts"
 import {
@@ -309,6 +312,13 @@ export function createState(
       )
     }
   }
+  for (const target of creature.intents?.look ?? []) {
+    if (!isAttentionTarget(target)) {
+      throw new RangeError(
+        `The creature declares the look target ${target}, which isn't user, work or away.`
+      )
+    }
+  }
   const work = { count: 0 }
   const behaviors = inNameOrder(creature.behaviors, work)
   channelsOf(behaviors, work)
@@ -503,13 +513,20 @@ export function step(
     state.tickHz,
     work
   )
+  const feels: FeelIntent[] = []
+  const looks: LookIntent[] = []
+  for (const intent of input.intents) {
+    work.count++
+    if (intent.verb === "feel") feels.push(intent)
+    else looks.push(intent)
+  }
   const { state: affect, felt } = stepAffect(
     state.affect,
     characterOf(creature),
     creature.appraisal ?? {},
-    creature.intents ?? {},
+    creature.intents?.feel ?? [],
     released,
-    input,
+    { ...input, intents: feels },
     now,
     state.tickHz,
     work
@@ -620,6 +637,8 @@ export function step(
     state.attention,
     creature.appraisal ?? {},
     input.events,
+    looks,
+    creature.intents?.look ?? [],
     skippedTicks > 0,
     now,
     state.tickHz,

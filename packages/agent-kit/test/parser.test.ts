@@ -6,7 +6,10 @@ import {
   type DroppedIntent,
 } from "../src/index.ts"
 
-const declared: Intents = { feel: ["curious", "pleased", "calm"] }
+const declared: Intents = {
+  feel: ["curious", "pleased", "calm"],
+  look: ["user", "work"],
+}
 
 type Part =
   | string
@@ -18,6 +21,8 @@ function feel(
 ): Intent {
   return { verb: "feel", emotion, level }
 }
+
+const look = (target: "user" | "work"): Intent => ({ verb: "look", target })
 
 function expectFrom(parts: readonly Part[]) {
   let stripped = ""
@@ -57,8 +62,13 @@ const sample = expectFrom([
   { tag: "<feel calm wildly>", gives: "unknown level" },
   { tag: '<feel emotion="pleased" level="slightly"/>', gives: "malformed" },
   " Array<T>, a < b, <feeling> and <document>. ",
-  { tag: '<look at="user"/>', gives: "undeclared" },
+  { tag: '<look at="user"/>', gives: "malformed" },
   "🎉",
+  { tag: "<look user/>", gives: look("user") },
+  "then ",
+  { tag: "<look away />", gives: "undeclared" },
+  { tag: "<look  work >", gives: look("work") },
+  { tag: "<look sky/>", gives: "undeclared" },
   { tag: "<do wave/>", gives: "undeclared" },
   { tag: "</feel>", gives: "malformed" },
   "Done",
@@ -152,17 +162,32 @@ describe("a tag that gives no intent is dropped with its reason", () => {
       parts: ["a ", { tag: "<feel curious", gives: "unclosed" }, "\nclearly>"],
     },
     {
-      name: "look",
-      parts: ["a", { tag: "<look/>", gives: "undeclared" }, "b"],
+      name: "a look with no target",
+      parts: ["a", { tag: "<look/>", gives: "malformed" }, "b"],
+    },
+    {
+      name: "a look with two targets",
+      parts: ["a", { tag: "<look user work/>", gives: "malformed" }],
+    },
+    {
+      name: "a look with an attribute",
+      parts: ["a", { tag: "<look target=user/>", gives: "malformed" }],
+    },
+    {
+      name: "a closing look",
+      parts: ["a", { tag: "</look>", gives: "malformed" }, "b"],
+    },
+    {
+      name: "a look at a target the creature doesn't declare",
+      parts: ["a", { tag: "<look away/>", gives: "undeclared" }],
+    },
+    {
+      name: "any look tag when the creature declares no targets",
+      parts: ["a", { tag: "<look user/>", gives: "undeclared" }],
+      intents: { feel: ["curious"] },
     },
     { name: "do", parts: ["a", { tag: "<do/>", gives: "undeclared" }, "b"] },
-    {
-      name: "closing look and do",
-      parts: [
-        { tag: "</look>", gives: "undeclared" },
-        { tag: "</do>", gives: "undeclared" },
-      ],
-    },
+    { name: "a closing do", parts: [{ tag: "</do>", gives: "undeclared" }] },
     {
       name: "an unclosed look",
       parts: ["a", { tag: "<look at user", gives: "unclosed" }],

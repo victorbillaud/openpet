@@ -1,5 +1,5 @@
 import type { LifecycleEvent } from "./events.ts"
-import { emotions, feelLevels, type Intent, type Intents } from "./feel.ts"
+import { emotions, feelLevels, type Emotion, type FeelIntent } from "./feel.ts"
 import type { Fact } from "./moments.ts"
 import { msToTicks } from "./time.ts"
 
@@ -302,11 +302,11 @@ export function stepAffect(
   affect: AffectState,
   character: Character,
   appraisal: Appraisal,
-  intents: Intents,
+  declared: readonly Emotion[],
   released: readonly Fact[],
   input: {
     readonly events: readonly LifecycleEvent[]
-    readonly intents: readonly Intent[]
+    readonly intents: readonly FeelIntent[]
     readonly skippedTicks: number
   },
   now: number,
@@ -410,7 +410,6 @@ export function stepAffect(
     })
   }
 
-  const declared = intents.feel ?? []
   const born: Feeling[] = []
   for (const { emotion, level } of input.intents) {
     work.count++

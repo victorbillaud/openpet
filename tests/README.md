@@ -56,7 +56,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 - **Feel never moves the mood.** The mood is identical with and without feel intents.
 - **Feel never fires or blocks a moment.** Every fixture with text fires the same moments with and without its intents, and intents alone fire none.
 
-**Intents carry no timing** is in `tests/determinism`: the text of every fixture that has some, split into chunks of different sizes, gives the same timeline. The parser's own tests are unit tests in `packages/agent-kit/test`.
+**Intents carry no timing** is in `tests/determinism`: the text of every fixture that has some, split into chunks of different sizes, gives the same timeline. The parser's own tests are unit tests in `packages/agent-kit/test`. A `look` shows on no channel yet, so its tests are unit tests in `packages/core/test`, read through a probe behavior.
 
 ## Moments
 
