@@ -3,6 +3,7 @@ import { blink, breathing, sigh, yawn } from "@openpet/behaviors"
 import { createRuntime } from "@openpet/core"
 import { record, serializeTimeline } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
+import { firstDifference } from "../first-difference.ts"
 
 const creature = { behaviors: [breathing(), blink(), sigh(), yawn()] }
 const seconds = 140
@@ -13,7 +14,7 @@ function timeline(seed: number, behaviors = creature.behaviors) {
 
 describe("the heartbeat creature", () => {
   test("gives a byte-identical timeline for the same seed", () => {
-    expect(timeline(7)).toBe(timeline(7))
+    expect(firstDifference(timeline(7), timeline(7))).toBeUndefined()
   })
 
   test("gives a different timeline for a different seed", () => {
@@ -21,7 +22,12 @@ describe("the heartbeat creature", () => {
   })
 
   test("gives the same timeline whatever the behavior order", () => {
-    expect(timeline(7, [...creature.behaviors].reverse())).toBe(timeline(7))
+    expect(
+      firstDifference(
+        timeline(7, [...creature.behaviors].reverse()),
+        timeline(7)
+      )
+    ).toBeUndefined()
   })
 
   test("keeps no state outside a run: two runs interleaved match each alone", () => {

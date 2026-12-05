@@ -9,6 +9,7 @@ import {
 import { serializeTimeline } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
+import { firstDifference } from "../first-difference.ts"
 import {
   fixtureNames,
   loadFixture,
@@ -24,9 +25,12 @@ describe.each(fixtureNames())("replaying %s with the demo creature", (name) => {
   const first = replay(creature, fixture, 7)
 
   test("gives a byte-identical timeline twice", () => {
-    expect(serializeTimeline(replay(creature, fixture, 7))).toBe(
-      serializeTimeline(first)
-    )
+    expect(
+      firstDifference(
+        serializeTimeline(replay(creature, fixture, 7)),
+        serializeTimeline(first)
+      )
+    ).toBeUndefined()
   })
 
   test("matches the stored timeline", async () => {
@@ -47,7 +51,9 @@ describe.each(withText)("streaming the text of %s", (name) => {
   test.each([1, 2, 3, 5, whole])(
     "in chunks of %i characters gives the same timeline",
     (chunk) => {
-      expect(timeline(chunk)).toBe(serializeTimeline(first(name)))
+      expect(
+        firstDifference(timeline(chunk), serializeTimeline(first(name)))
+      ).toBeUndefined()
     }
   )
 })
@@ -78,6 +84,11 @@ describe.each(fixtureNames())("resuming %s", (name) => {
     const resumed = run(
       (tick, input) => everyTick || tick % 1000 === 0 || input.skippedTicks > 0
     )
-    expect(resumed).toBe(run(() => false))
+    expect(
+      firstDifference(
+        resumed,
+        run(() => false)
+      )
+    ).toBeUndefined()
   })
 })

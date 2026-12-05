@@ -4,6 +4,7 @@ import { serializeTimeline } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { play } from "../../demos/web/play.ts"
+import { firstDifference } from "../first-difference.ts"
 import { inputsOf } from "../replay/inputs.ts"
 import { fixtureNames, loadFixture, replay } from "../replay/replay.ts"
 
@@ -26,11 +27,14 @@ describe.each(unhidden)("the web demo playing %s", (name) => {
 
   test("gives the replay's timeline on the replay's host clock", () => {
     expect(
-      serializeTimeline({
-        ...replayed,
-        frames: frames.slice(0, replayed.frames.length),
-      })
-    ).toBe(serializeTimeline(replayed))
+      firstDifference(
+        serializeTimeline({
+          ...replayed,
+          frames: frames.slice(0, replayed.frames.length),
+        }),
+        serializeTimeline(replayed)
+      )
+    ).toBeUndefined()
   })
 
   test("shows only event names and the stripped text, never an affect value", () => {
