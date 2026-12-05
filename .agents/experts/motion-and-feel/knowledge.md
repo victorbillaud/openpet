@@ -180,7 +180,8 @@ The last column is _interpretation_. Its scaling factor reads one user's agent s
 - **Aliveness invariants:** breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent. Bounds can be tuned, not switched off.
 - **Renderers** run on their own clock, aim at the presentation time and subtract their own latency, aiming late when unsure. Each reports what it actually displayed, for the fidelity tests.
 - **V1 behaviors:** breathing, blink, gaze, startle, babble and wake-up.
-- **Not settled:** the blink bounds, the thresholds and cooldowns of named moments, and the full list of blend modes. See [Not settled yet](../../../contributing/architecture.md#not-settled-yet). Use part 1 to argue a value, but don't pick one in a review.
+- **Moments** exist in core. The demo creature fires `failingRepeatedly` at the third failure within its memory and `recovered` at a success after a remembered failure. `recovered` releases the remembered failures: their impulses fall to zero over 1 s and the streak resets. A release crosses the point where `combine` switches from the reaction to a same-sign mood fast enough to show that switch as a brief stall. The mood keeps its own clock. Every value is provisional and carries its source in the code.
+- **Not settled:** the blink bounds and the full list of blend modes. See [Not settled yet](../../../contributing/architecture.md#not-settled-yet). Use part 1 to argue a value, but don't pick one in a review.
 
 ## 3. Review checklist
 
