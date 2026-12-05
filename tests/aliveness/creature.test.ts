@@ -3,6 +3,8 @@ import {
   blink,
   blinkDefaults,
   breathing,
+  gaze,
+  gazeDefaults,
   sigh,
   sighDefaults,
   yawn,
@@ -39,7 +41,7 @@ function runsWhere(values: readonly number[], hit: (value: number) => boolean) {
   return runs
 }
 
-function longestStill(values: readonly number[]) {
+function longestStill(values: readonly (number | string)[]) {
   let longest = 0
   let current = 0
   values.forEach((value, i) => {
@@ -153,7 +155,7 @@ function expectBlinking(eyes: readonly number[]) {
 }
 
 const creature = {
-  behaviors: [breathing(), blink(), sigh(), yawn()].map(traced),
+  behaviors: [breathing(), blink(), gaze(), sigh(), yawn()].map(traced),
 }
 
 describe.each([
@@ -199,6 +201,16 @@ describe.each([
 
   test("blinking never stops: the eyes shut fully within every longest interval", () => {
     expectBlinking(channel("face.eyeOpenness"))
+  })
+
+  test("the gaze never holds still longer than the longest dart interval and a shift", () => {
+    const x = channel("face.gazeX")
+    const y = channel("face.gazeY")
+    expect(
+      longestStill(x.map((value, tick) => `${value},${y[tick]}`))
+    ).toBeLessThanOrEqual(
+      ticks(gazeDefaults.maxDartIntervalMs) + ticks(gazeDefaults.shiftMs)
+    )
   })
 
   test.runIf(seconds === 3600)("blinking goes on under a yawn", () => {

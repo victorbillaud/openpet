@@ -2512,6 +2512,143 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "a gaze shift lasts twice its length",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "const length = msToTicks(shiftMs, tickHz)",
+        "const length = msToTicks(2 * shiftMs, tickHz)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift is linear",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "const eased = smoothstep(shifted / length)",
+        "const eased = shifted / length",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift starts a tick after the new spot",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "              shifted: 0,\n",
+        "              shifted: -1,\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift mid-shift restarts from the spot it was heading to",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "from: previous.eyes,",
+        "from: previous.to,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a dart lands twice as far",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "const scale = dartRadius /",
+        "const scale = (2 * dartRadius) /",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "darts come at half the shortest interval",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "msToTicks(minDartIntervalMs, tickHz),",
+        "msToTicks(minDartIntervalMs / 2, tickHz),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "darts may wait twice the longest interval",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "msToTicks(maxDartIntervalMs, tickHz)\n",
+        "msToTicks(2 * maxDartIntervalMs, tickHz)\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the eyes dart during a shift",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "if (state.shifted < length) {",
+        "if (state.shifted < length && state.sinceDart + 1 < state.dartInterval) {",
+      ],
+      [
+        "packages/behaviors/src/gaze.ts",
+        "          shifted,\n",
+        "          shifted,\n          sinceDart: state.sinceDart + 1,\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a dart adds to the last dart",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "eyes: { x: state.to.x + u * scale, y: state.to.y + v * scale },",
+        "eyes: { x: state.eyes.x + u * scale, y: state.eyes.y + v * scale },",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "gaze mirrors attention's spot",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "to: { x: attention.x, y: attention.y },",
+        "to: { x: -attention.x, y: attention.y },",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "gaze accepts any dart radius",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "if (!(dartRadius >= 0 && farthest + dartRadius <= edge)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "gaze accepts an instant shift",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "if (!(shiftMs > 0)) throw",
+        "if (false) throw",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }
