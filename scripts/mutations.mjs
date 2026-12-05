@@ -1397,6 +1397,144 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "a fact still counts on its expiry tick",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "return fact.until > now",
+        "return fact.until >= now",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a skipped gap doesn't age facts",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "    input.events,\n    now,\n",
+        "    input.events,\n    state.lived,\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "every event type writes a fact",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "if (counted.has(event.type)) {",
+        "if (counted.has(event.type) || event.type) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "memory survives session.start",
+    edits: [["packages/core/src/moments.ts", "      facts = []\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "a moment ignores its cooldown",
+    edits: [["packages/core/src/moments.ts", "if (cooling) continue", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "a threshold's comparison is flipped",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "if (remembered.length < moment.atLeast) continue",
+        "if (remembered.length > moment.atLeast) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a threshold fires only past its count",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "if (remembered.length < moment.atLeast) continue",
+        "if (remembered.length <= moment.atLeast) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "moments fired by one event apply in declaration order",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "const names = Object.keys(moments).sort()",
+        "const names = Object.keys(moments)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a releasing moment keeps the facts it counted",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "        facts = facts.filter((fact) => !remembered.includes(fact))\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "recovered releases nothing",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "if (released.length > 0) {",
+        "if (released.length < 0) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a release falls in one tick",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "releaseTicks: msToTicks(affectDefaults.releaseMs, tickHz),",
+        "releaseTicks: 1,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts a moment that counts to 0",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "moment.atLeast >= 1)",
+        "moment.atLeast >= 0)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "session.start keeps the releases before it",
+    edits: [
+      ["packages/core/src/moments.ts", "      released.length = 0\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a release ignores the event type",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "fact.key.name === impulse.cause.type &&",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }

@@ -7,6 +7,7 @@ import {
   type Intent,
   type Intents,
 } from "./feel.ts"
+import type { Fact } from "./moments.ts"
 import { msToTicks } from "./time.ts"
 
 /** @experimental A point in the affect's two dimensions. 0 is neutral. */
@@ -50,10 +51,13 @@ export type Appraisal = {
 interface Impulse {
   readonly pleasantness: number
   readonly energy: number
+  readonly cause: { readonly type: EventType; readonly id?: string }
   /** On the lived clock. */
   readonly bornAt: number
   /** On the lived clock. */
   readonly fallsFrom: number
+  /** On the lived clock. From here it falls to zero over `releaseMs`. */
+  readonly releasedAt?: number
   readonly hold?: {
     readonly id: string
     readonly until: readonly IdEventType[]
@@ -98,6 +102,8 @@ export const affectDefaults = Object.freeze({
   shownPerSecond: 1,
   /** Provisional: the reaction clock's upper end, about 2 min, and agents pause over 2 min 3.1 times per busy hour (agent-integration rates). */
   holdCapMs: 120_000,
+  /** Provisional: Live2D's default fade is 1 s for any size of change, perception-bound (motion-and-feel knowledge). */
+  releaseMs: 1000,
   /** Provisional: no source. The strongest fact against a feel, if at least feelLevels.slightly times expressiveness, keeps at least this share of its own size. */
   factKeeps: 0.5,
 })
@@ -125,6 +131,7 @@ const fall = (u: number) => 1 - u * u * (3 - 2 * u)
 interface Clocks {
   readonly attackTicks: number
   readonly fallTicks: number
+  readonly releaseTicks: number
 }
 
 /** How much of an impulse is left at `now`. It is gone once `u` reaches 1. */
@@ -162,8 +169,14 @@ function reactionAt(
   const down = { pleasantness: 0, energy: 0 }
   for (const impulse of impulses) {
     work.count++
-    const { u, left } = envelope(impulse, now, clocks)
+    const { u, left: unreleased } = envelope(impulse, now, clocks)
     if (u >= 1) continue
+    let left = unreleased
+    if (impulse.releasedAt !== undefined) {
+      const r = (now - impulse.releasedAt) / clocks.releaseTicks
+      if (r >= 1) continue
+      left *= fall(r)
+    }
     live.push(impulse)
     reaction.pleasantness += impulse.pleasantness * left
     reaction.energy += impulse.energy * left
@@ -276,7 +289,8 @@ export function initialAffect(character: Character): AffectState {
 /**
  * Ages every clock to `now`, the lived tick, in closed form, moving
  * the mood toward the aged reaction by the whole gap's rate, then applies the
- * events in order, takes one tick of mood, and moves the shown affect toward
+ * events in order, releases the impulses of the events in `released`,
+ * takes one tick of mood, and moves the shown affect toward
  * the baseline plus the combined mood and reaction at a capped rate per frame.
  * The declared intents apply after the events. What they ask for moves the
  * shown affect too, bounded by the facts.
@@ -286,6 +300,7 @@ export function stepAffect(
   character: Character,
   appraisal: Appraisal,
   intents: Intents,
+  released: readonly Fact[],
   input: {
     readonly events: readonly LifecycleEvent[]
     readonly intents: readonly Intent[]
@@ -300,6 +315,7 @@ export function stepAffect(
     fallTicks:
       msToTicks(affectDefaults.zeroAtMs, tickHz) -
       msToTicks(affectDefaults.holdMs, tickHz),
+    releaseTicks: msToTicks(affectDefaults.releaseMs, tickHz),
   }
   const moodPerTick = affectDefaults.moodPerMinute / (60 * tickHz)
   let { mood, impulses, lastSeen, feelings } = affect
@@ -326,6 +342,7 @@ export function stepAffect(
         return {
           pleasantness: impulse.pleasantness,
           energy: impulse.energy,
+          cause: impulse.cause,
           bornAt: impulse.bornAt,
           fallsFrom: Math.min(impulse.fallsFrom, now),
         }
@@ -356,11 +373,38 @@ export function stepAffect(
       {
         pleasantness: (entry.pleasantness ?? 0) * strength,
         energy: (entry.energy ?? 0) * strength,
+        cause:
+          "id" in event
+            ? { type: event.type, id: event.id }
+            : { type: event.type },
         bornAt: now,
         fallsFrom: now + msToTicks(holdMs, tickHz),
         ...(hold ? { hold } : {}),
       },
     ]
+  }
+
+  if (released.length > 0) {
+    impulses = impulses.map((impulse) => {
+      if (impulse.releasedAt !== undefined) return impulse
+      const ends = released.some((fact) => {
+        work.count++
+        return (
+          fact.key.kind === "event" &&
+          fact.key.name === impulse.cause.type &&
+          fact.cause === impulse.cause.id
+        )
+      })
+      if (!ends) return impulse
+      return {
+        pleasantness: impulse.pleasantness,
+        energy: impulse.energy,
+        cause: impulse.cause,
+        bornAt: impulse.bornAt,
+        fallsFrom: impulse.fallsFrom,
+        releasedAt: now,
+      }
+    })
   }
 
   const declared = intents.feel ?? []
