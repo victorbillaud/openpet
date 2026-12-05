@@ -7,6 +7,7 @@ import {
   replay,
 } from "../tests/replay/replay.ts"
 import { creature } from "./creature.ts"
+import { lanes } from "./lanes.ts"
 
 const out = new URL("../plots/", import.meta.url)
 const width = 1200
@@ -18,17 +19,6 @@ const maxPoints = 2400
 const lines = [
   { channel: "affect.pleasantness", color: "#2f7d4f" },
   { channel: "affect.energy", color: "#c2551c" },
-]
-const lanes = [
-  "session.start",
-  "turn.started",
-  "turn.ended",
-  "tool.started",
-  "tool.succeeded",
-  "tool.failed",
-  "approval.requested",
-  "approval.resolved",
-  "feel",
 ]
 const momentLanes = Object.keys(creature.moments ?? {}).sort()
 
