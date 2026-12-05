@@ -320,6 +320,164 @@ const mutations = [
     projects: ["determinism"],
   },
   {
+    name: "the web demo's playback counts time from zero, not its first advance",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "const elapsed = now - start",
+        "const elapsed = now",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo marks inputs that have no row",
+    edits: [
+      [
+        "demos/web/marks.ts",
+        "return row === -1 ? [] : [{ atMs, row, label }]",
+        "return [{ atMs, row, label }]",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's feel marks leave out the level",
+    edits: [
+      [
+        "demos/web/marks.ts",
+        "`${input.intent.verb} ${input.intent.emotion} ${input.intent.level}`",
+        "`${input.intent.verb} ${input.intent.emotion}`",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo passes a mark only after its time",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "elapsedMs: number) => atMs <= elapsedMs",
+        "elapsedMs: number) => atMs < elapsedMs",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo sends an input a frame after its mark passes",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "isDue(inputs[next]!.atMs, elapsed);",
+        "inputs[next]!.atMs < elapsed;",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's dropped tags lose their reason",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "`Dropped ${entry.tag} (${entry.reason})`",
+        "`Dropped ${entry.tag}`",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's playback orders the lines of one time backwards",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "].sort((a, b) => a.atMs - b.atMs)",
+        "].reverse().sort((a, b) => a.atMs - b.atMs)",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's playback gives watch a new stream on every advance",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "if (text !== shown || visible.length !== stream.length) stream = visible",
+        "stream = visible",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's playback calls show on every advance",
+    edits: [["demos/web/play.ts", "      if (text === shown) return\n", ""]],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's playhead runs past the end",
+    edits: [
+      [
+        "demos/web/marks.ts",
+        "const atMs = Math.min(elapsedMs, durationMs)",
+        "const atMs = elapsedMs",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's clock never tells hours",
+    edits: [
+      [
+        "demos/web/marks.ts",
+        "const hours = durationMs >= 3_600_000",
+        "const hours = durationMs > 3_600_000 * 24",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's URL takes any number as a seed",
+    edits: [
+      [
+        "demos/web/url.ts",
+        "requested !== null && /^-?\\d+$/.test(requested) && isSeed(Number(requested))",
+        "requested !== null && isSeed(Number(requested))",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's URL takes a seed past 32 bits",
+    edits: [["demos/web/url.ts", "value < 2 ** 31", "value <= 2 ** 31"]],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's URL plays an unknown replay",
+    edits: [
+      [
+        "demos/web/url.ts",
+        "replay !== null && fixtures.includes(replay) ? replay : undefined",
+        "replay !== null ? replay : undefined",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's URL plays a replay at a random seed by default",
+    edits: [["demos/web/url.ts", ": replaySeed", ": randomSeed()"]],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's URL forgets the replay",
+    edits: [
+      [
+        "demos/web/url.ts",
+        'if (scenario !== undefined) params.set("replay", scenario)',
+        'if (scenario === "") params.set("replay", scenario)',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
     name: "a renderer can widen the breath's range",
     edits: [
       [
