@@ -17,7 +17,7 @@ The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/
 | [Dependency rules](#dependency-rules)                                     | `scripts/layers.mjs`        | `pnpm check:deps`                       |
 | [Budgets](#budgets)                                                       | `size-budget.json`          | `pnpm size`                             |
 | [Budgets](#budgets)                                                       | `tests/budget/`             | `pnpm vitest run --project budget`      |
-| [Mutation checks](#mutation-checks)                                       | `scripts/mutate.mjs`        | `pnpm mutate`                           |
+| [Mutation checks](#mutation-checks)                                       | `scripts/mutations.mjs`     | `pnpm mutate`                           |
 | [Replay plots](#replays)                                                  | `tests/replay/`             | `pnpm replay`                           |
 
 Check the exit code, not the output: `echo $?` after the command.
@@ -74,7 +74,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 ## Mutation checks
 
-`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, `feel` and its fact bound, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. It restores the source after each run and exits 1 if a mutation survives. It is slow, so CI doesn't run it. Run it after changing any of them or their tests. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
+`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, `feel` and its fact bound, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. It works in a scratch copy of the checkout, uncommitted changes included, so it never writes to your files. It exits 1 if a mutation survives or can't be checked. It is slow, so CI doesn't run it. Run it after changing any of them or their tests. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
 
 ## Replays
 
