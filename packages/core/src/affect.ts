@@ -284,7 +284,8 @@ export function initialAffect(character: Character): AffectState {
  * takes one tick of mood, and moves the shown affect toward
  * the baseline plus the combined mood and reaction at a capped rate per frame.
  * The declared intents apply after the events. What they ask for moves the
- * shown affect too, bounded by the observed affect.
+ * shown affect too, bounded by the observed affect. `felt` is what they added
+ * to this tick's target, before the rate cap.
  */
 export function stepAffect(
   affect: AffectState,
@@ -300,7 +301,7 @@ export function stepAffect(
   now: number,
   tickHz: number,
   work: { count: number }
-): AffectState {
+): { state: AffectState; felt: Affect } {
   const clocks = {
     attackTicks: Math.max(1, msToTicks(affectDefaults.attackMs, tickHz)),
     fallTicks:
@@ -426,24 +427,28 @@ export function stepAffect(
   const shownStep = affectDefaults.shownPerSecond / tickHz
   const least = feelLevels.slightly * character.expressiveness
   const nextMood = moveMood(mood, followed, moodPerTick, work)
+  const added = { pleasantness: 0, energy: 0 }
+  const shown = both((d) => {
+    work.count++
+    const observed = combine(nextMood[d], clamp(reaction[d], 1))
+    const feel = clamp(felt[d], 1)
+    const opposed =
+      feel > 0
+        ? Math.min(down[d], nextMood[d], observed)
+        : Math.max(up[d], nextMood[d], observed)
+    const bounded = bound(observed, feel, opposed, least)
+    added[d] = bounded - observed
+    const target = clamp(character.baseline[d] + bounded, 1)
+    return affect.shown[d] + clamp(target - affect.shown[d], shownStep)
+  })
   return {
-    mood: nextMood,
-    shown: both((d) => {
-      work.count++
-      const observed = combine(nextMood[d], clamp(reaction[d], 1))
-      const feel = clamp(felt[d], 1)
-      const opposed =
-        feel > 0
-          ? Math.min(down[d], nextMood[d], observed)
-          : Math.max(up[d], nextMood[d], observed)
-      const target = clamp(
-        character.baseline[d] + bound(observed, feel, opposed, least),
-        1
-      )
-      return affect.shown[d] + clamp(target - affect.shown[d], shownStep)
-    }),
-    impulses: live,
-    lastSeen,
-    feelings: stillFelt,
+    state: {
+      mood: nextMood,
+      shown,
+      impulses: live,
+      lastSeen,
+      feelings: stillFelt,
+    },
+    felt: added,
   }
 }

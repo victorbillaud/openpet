@@ -5,13 +5,15 @@ type EventType = LifecycleEvent["type"]
 
 /**
  * @experimental What a fact is about: an observed event a moment counts, a
- * moment that fired, or a moment cooling down. A moment's fact means it fired
- * recently, not that it is true now.
+ * moment that fired, a moment cooling down, or a reaction selection played,
+ * which pauses selection. A moment's fact means it fired recently, not that
+ * it is true now.
  */
 export type FactKey =
   | { readonly kind: "event"; readonly name: EventType }
   | { readonly kind: "moment"; readonly name: string }
   | { readonly kind: "cooldown"; readonly name: string }
+  | { readonly kind: "reaction"; readonly name: string }
 
 /** @experimental Something the creature remembers, kept in the engine state. */
 export interface Fact {
