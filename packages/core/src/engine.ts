@@ -399,6 +399,7 @@ export function step(
     state.memory,
     creature.moments ?? {},
     input.events,
+    skippedTicks > 0,
     now,
     state.tickHz,
     work

@@ -64,7 +64,7 @@ export const creature: Creature = {
       on: "tool.succeeded",
       counts: "tool.failed",
       atLeast: 1,
-      /** Provisional: no source. A release already forgets the failures it counted, so no cooldown is needed for a failure to end once. 0 lasts one tick. */
+      /** Provisional: no source. A release already forgets the failures it counted, so no cooldown is needed for a failure to end once. 0 cools down for one tick. */
       cooldownMs: 0,
       releases: true,
     },

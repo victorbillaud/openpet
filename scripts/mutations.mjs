@@ -1413,8 +1413,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "    input.events,\n    now,\n",
-        "    input.events,\n    state.lived,\n",
+        "    skippedTicks > 0,\n    now,\n",
+        "    skippedTicks > 0,\n    state.lived,\n",
       ],
     ],
     projects: ["unit"],
@@ -1531,6 +1531,60 @@ const mutations = [
         "packages/core/src/affect.ts",
         "fact.key.name === impulse.cause.type &&",
         "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a wake tick's events write facts and fire moments",
+    edits: [["packages/core/src/moments.ts", "    if (waking) continue\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "a moment's cooldown is its fact that it fired recently",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        '({ key }) => key.kind === "cooldown" && key.name === name',
+        '({ key }) => key.kind === "moment" && key.name === name',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a moment's fact that it fired recently lasts only its cooldown",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        '{ key: { kind: "moment", name }, ...cause, until: now + factTicks },',
+        '{\n          key: { kind: "moment", name },\n          ...cause,\n          until: now + msToTicks(moment.cooldownMs, tickHz),\n        },',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a moment that fires again keeps its older fact",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        '        ...facts.filter(\n          ({ key }) => !(key.kind === "moment" && key.name === name)\n        ),\n',
+        "        ...facts,\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "session.start keeps the moments fired before it",
+    edits: [["packages/core/src/moments.ts", "      fired.length = 0\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "memory reports the moments fired in name order",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "return { memory: facts, released, fired }",
+        "return { memory: facts, released, fired: [...fired].sort() }",
       ],
     ],
     projects: ["unit"],
