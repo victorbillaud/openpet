@@ -1,12 +1,5 @@
 import type { LifecycleEvent } from "./events.ts"
-import {
-  emotions,
-  feelLevels,
-  type Emotion,
-  type FeelLevel,
-  type Intent,
-  type Intents,
-} from "./feel.ts"
+import { emotions, feelLevels, type Intent, type Intents } from "./feel.ts"
 import type { Fact } from "./moments.ts"
 import { msToTicks } from "./time.ts"
 
@@ -65,8 +58,6 @@ interface Impulse {
 }
 
 interface Feeling {
-  readonly emotion: Emotion
-  readonly level: FeelLevel
   readonly pleasantness: number
   readonly energy: number
   /** On the lived clock. */
@@ -416,8 +407,6 @@ export function stepAffect(
     }
     const point = emotions[emotion]
     born.push({
-      emotion,
-      level,
       pleasantness:
         point.pleasantness * feelLevels[level] * character.expressiveness,
       energy: point.energy * feelLevels[level] * character.expressiveness,
