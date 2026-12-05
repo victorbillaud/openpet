@@ -124,7 +124,7 @@ const vitest = await createVitest({
         if (test.result().state === "failed") fail(test.project.name)
       },
       onTestModuleEnd(module) {
-        if (module.state() === "failed" && module.errors().length) {
+        if (module.state() === "failed") {
           fail(module.project.name)
         }
       },
