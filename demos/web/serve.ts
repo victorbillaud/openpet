@@ -2,6 +2,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
 import { context } from "esbuild"
+import { fixtureNames } from "../../tests/replay/replay.ts"
 
 const { values } = parseArgs({
   options: { port: { type: "string", default: "8000" } },
@@ -9,9 +10,11 @@ const { values } = parseArgs({
 const root = dirname(fileURLToPath(import.meta.url))
 
 const build = await context({
-  entryPoints: [join(root, "main.ts")],
+  entryPoints: [join(root, "main.tsx")],
   bundle: true,
   format: "esm",
+  jsx: "automatic",
+  define: { FIXTURES: JSON.stringify(fixtureNames()) },
   outdir: root,
   write: false,
   logLevel: "warning",
