@@ -18,9 +18,9 @@ const creature = { behaviors: [breathing(), blink(), sigh(), yawn()] }
 const faceAt = (breath: number) =>
   textFace({ tick: 0, channels: { "face.breath": breath } })
 const maxDoubleGap = msToTicks(blinkDefaults.doubleGapMaxMs, tickHz)
-const blinkLength =
-  msToTicks(blinkDefaults.closeMs, tickHz) +
-  msToTicks(blinkDefaults.openMs, tickHz)
+const closeTicks = msToTicks(blinkDefaults.closeMs, tickHz)
+const openTicks = msToTicks(blinkDefaults.openMs, tickHz)
+const blinkLength = closeTicks + openTicks
 
 /** Shut eyes over a closed mouth, whatever its curve: a yawn's mouth is open. */
 const blinking = (face: string) => /-[‿_⁀]-/.test(face)
@@ -62,13 +62,17 @@ describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
   const duringSigh = (tick: number) =>
     runAround(tick, engineRuns).length >= blinkLength
   const shownBlinks = runsWhere(faces, blinking)
+  /** A blink that ends after a yawn's mouth closes shows as the yawn, then as a blink. */
+  const showingABlink = shut.filter((tick) =>
+    faces.slice(tick - closeTicks + 1, tick + openTicks + 1).some(blinking)
+  )
 
   test("shows every blink the engine sends, including during a sigh, and inside a yawn as the yawn", () => {
     expect(blinks.some(duringSigh)).toBe(true)
     for (const tick of shut.filter((tick) => yawning(faces[tick]!))) {
       expect(frames[tick]!.channels["face.mouthOpenness"]).toBeGreaterThan(0)
     }
-    expect(shownBlinks).toHaveLength(blinks.length)
+    expect(shownBlinks).toHaveLength(showingABlink.length)
     for (const tick of blinks) expect(blinking(faces[tick]!)).toBe(true)
   })
 

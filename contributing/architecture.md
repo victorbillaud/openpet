@@ -46,13 +46,13 @@ Each layer has one job. The "never" column keeps layers swappable. Each package'
 
 What the creature shows comes from four layers.
 
-| Layer      | What it is                                                                          | Status                                 |
-| ---------- | ----------------------------------------------------------------------------------- | -------------------------------------- |
-| Reflexes   | Always on. No claim freezes them                                                    | Exists: breathing, blink               |
-| Attention  | Where the creature looks. Gaze is its own layer, separate from affect               | Exists: gaze. No renderer draws it yet |
-| Activities | Behaviors that come and go on their own timing, such as a sigh or a yawn            | Exists: sigh, yawn                     |
-| Reactions  | Behaviors that rest until selection picks them when a moment fires                  | Exists: wince, relief, brighten        |
-| Clips      | Authored motions, data only, that a manifest declares. Selection or `do` plays them | Planned                                |
+| Layer      | What it is                                                                          | Status                                                                 |
+| ---------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Reflexes   | Always on. No claim freezes them                                                    | Exists: breathing, blink, which a large gaze shift also brings forward |
+| Attention  | Where the creature looks. Gaze is its own layer, separate from affect               | Exists: gaze. No renderer draws it yet                                 |
+| Activities | Behaviors that come and go on their own timing, such as a sigh or a yawn            | Exists: sigh, yawn                                                     |
+| Reactions  | Behaviors that rest until selection picks them when a moment fires                  | Exists: wince, relief, brighten                                        |
+| Clips      | Authored motions, data only, that a manifest declares. Selection or `do` plays them | Planned                                                                |
 
 - **Overlay or takeover.** A behavior either adds on top of what is running, like the sigh, or takes over a body group with a claim, like the yawn. A claim is granted only when every writer of its channels that isn't a reflex is at rest. It freezes those writers and ends on its own, so the base comes back without the behavior knowing what it paused. Reflexes keep running under it, so the eyes still blink during a yawn. After it ends, no claim on any of its channels is granted for a gap on lived time, so the base shows between two takeovers. **Exists.**
 

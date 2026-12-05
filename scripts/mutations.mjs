@@ -2649,6 +2649,83 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "a gaze shift cues a blink when it is under the threshold",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "dx * dx + dy * dy > gazeShiftThreshold * gazeShiftThreshold &&",
+        "dx * dx + dy * dy < gazeShiftThreshold * gazeShiftThreshold &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "any gaze shift cues a blink",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "dx * dx + dy * dy > gazeShiftThreshold * gazeShiftThreshold &&",
+        "dx * dx + dy * dy > 0 &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift restarts a blink under way",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "previous.tick < start &&",
+        "true &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift cues a blink right after one",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "previous.tick >= msToTicks(doubleGapMinMs - closeMs - openMs, tickHz)",
+        "previous.tick >= 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a dropped gaze cue waits for the next tick",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "? { ...state, tick: state.tick + 1, spot }",
+        "? { ...state, tick: state.tick + 1, spot: cued || dx * dx + dy * dy <= gazeShiftThreshold * gazeShiftThreshold ? spot : previous.spot }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze cue draws an extra value",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "const state = cued ? { ...previous, tick: start } : previous",
+        "const state = cued ? { ...previous, tick: start, seed: (previous.seed * 7 + 1) >>> 0 } : previous",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "blink accepts any gaze shift threshold",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "if (!(gazeShiftThreshold > 0)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }

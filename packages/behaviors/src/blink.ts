@@ -16,6 +16,7 @@ export interface BlinkOptions {
   readonly doubleChance: number
   readonly doubleGapMinMs: number
   readonly doubleGapMaxMs: number
+  readonly gazeShiftThreshold: number
 }
 
 /**
@@ -33,6 +34,18 @@ export const blinkDefaults: BlinkOptions = {
   doubleChance: 0.1,
   doubleGapMinMs: 250,
   doubleGapMaxMs: 500,
+  /**
+   * Provisional: Evinger et al. (verified, motion-and-feel knowledge) found
+   * lid activity with 97% of gaze shifts larger than 33°. The gaze channels
+   * have no degree scale, so this is a maintainer's choice in their units,
+   * the straight-line distance between the last spot and the new one, set
+   * just above the user to work distance, 0.71. User to work and back never
+   * blinks. Crossing from one side to the other always does, at 1.0 or more.
+   * A shift between straight ahead or the work and a spot away on the same
+   * side does only when the spot is far enough. Two spots away on the same
+   * side are never far enough, at 0.64 at most.
+   */
+  gazeShiftThreshold: 0.73,
 }
 
 interface BlinkState {
@@ -40,6 +53,8 @@ interface BlinkState {
   readonly tick: number
   readonly interval: number
   readonly second: boolean
+  /** Where attention looked on the last step. */
+  readonly spot?: { readonly x: number; readonly y: number }
 }
 
 /**
@@ -61,7 +76,9 @@ function shorterOfTwo(
  * @experimental A reflex: `face.eyeOpenness` stays at 1 (open), then dips to 0
  * and back, also while another behavior holds the eyes. The interval from one
  * blink's start to the next is drawn within bounds. Sometimes a second blink
- * follows after a short gap, never a third.
+ * follows after a short gap, never a third. A large jump of attention's spot
+ * brings the pending blink forward to that tick, if the eyes are open and
+ * have rested since the last blink; otherwise the jump is ignored.
  */
 export function blink(
   options: Partial<BlinkOptions> = {}
@@ -74,6 +91,7 @@ export function blink(
     doubleChance,
     doubleGapMinMs,
     doubleGapMaxMs,
+    gazeShiftThreshold,
   } = { ...blinkDefaults, ...options }
   if (!(closeMs > 0 && openMs > 0)) {
     throw new RangeError("Blink needs closeMs > 0 and openMs > 0.")
@@ -94,6 +112,9 @@ export function blink(
     throw new RangeError(
       "Blink needs closeMs + openMs < doubleGapMinMs <= doubleGapMaxMs < minIntervalMs."
     )
+  }
+  if (!(gazeShiftThreshold > 0)) {
+    throw new RangeError("Blink needs gazeShiftThreshold > 0.")
   }
 
   function nextBlink(
@@ -121,10 +142,19 @@ export function blink(
     channels: { "face.eyeOpenness": faceProfile.channels["face.eyeOpenness"] },
     base: true,
     init: (seed, tickHz) => nextBlink(seed, tickHz, false),
-    step(state, { tickHz }) {
+    step(previous, { tickHz, attention }) {
       const close = msToTicks(closeMs, tickHz)
       const open = msToTicks(openMs, tickHz)
-      const inBlink = state.tick - (state.interval - close - open)
+      const start = previous.interval - close - open
+      const spot = { x: attention.x, y: attention.y }
+      const dx = spot.x - (previous.spot?.x ?? spot.x)
+      const dy = spot.y - (previous.spot?.y ?? spot.y)
+      const cued =
+        dx * dx + dy * dy > gazeShiftThreshold * gazeShiftThreshold &&
+        previous.tick < start &&
+        previous.tick >= msToTicks(doubleGapMinMs - closeMs - openMs, tickHz)
+      const state = cued ? { ...previous, tick: start } : previous
+      const inBlink = state.tick - start
       const openness =
         inBlink < 0
           ? 1
@@ -134,8 +164,8 @@ export function blink(
       return {
         state:
           state.tick + 1 < state.interval
-            ? { ...state, tick: state.tick + 1 }
-            : nextBlink(state.seed, tickHz, !state.second),
+            ? { ...state, tick: state.tick + 1, spot }
+            : { ...nextBlink(state.seed, tickHz, !state.second), spot },
         values: { "face.eyeOpenness": openness },
       }
     },
