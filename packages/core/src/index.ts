@@ -1,6 +1,12 @@
 export { faceProfile } from "@openpet/contract"
 export type { Affect, AffectState, Appraisal, Character } from "./affect.ts"
 export {
+  attentionDefaults,
+  type Attention,
+  type AttentionState,
+  type AttentionTarget,
+} from "./attention.ts"
+export {
   claimDefaults,
   createState,
   step,

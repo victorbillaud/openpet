@@ -289,8 +289,12 @@ describe("holds", () => {
 })
 
 describe("events that do nothing", () => {
+  /** Attention follows turns whatever the appraisal, so it is left out. */
   const seen = (ticks: Tick[]) =>
-    ticks.map(({ frame, state }) => ({ frame, state }))
+    ticks.map(({ frame, state }) => ({
+      frame,
+      state: { ...state, attention: undefined },
+    }))
   const quiet = seen(run(waiting, at(20)))
 
   test("an event type with no appraisal entry", () => {

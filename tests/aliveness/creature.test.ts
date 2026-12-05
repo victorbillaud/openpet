@@ -57,6 +57,7 @@ function playLength(behavior: Behavior): number {
     const next = behavior.step(state, {
       tickHz,
       holding: false,
+      attention: { target: "user", x: 0, y: 0 },
       affect: neutral,
       ...(tick === 0 ? { cue: { size: 1 } } : {}),
     })

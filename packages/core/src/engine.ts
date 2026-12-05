@@ -14,6 +14,12 @@ import {
   type Appraisal,
   type Character,
 } from "./affect.ts"
+import {
+  initialAttention,
+  stepAttention,
+  type Attention,
+  type AttentionState,
+} from "./attention.ts"
 import type { LifecycleEvent } from "./events.ts"
 import { emotions, type Intent, type Intents } from "./feel.ts"
 import { stepMemory, type Fact, type Moments } from "./moments.ts"
@@ -62,6 +68,8 @@ export interface Behavior<State = unknown> {
       readonly holding: boolean
       /** What the previous frame showed, the same for every behavior. */
       readonly affect: Affect
+      /** Where the creature looked on the previous tick, the same for every behavior. */
+      readonly attention: Attention
       /**
        * Only on the tick after selection picked it. `size`, from 0.5 to 1.5,
        * scales how large it plays, never its timing.
@@ -120,6 +128,7 @@ export interface EngineState {
   readonly affect: AffectState
   readonly memory: readonly Fact[]
   readonly selection: SelectionState
+  readonly attention: AttentionState
 }
 
 /** @experimental What reaches the engine at one tick boundary. */
@@ -311,10 +320,12 @@ export function createState(
     }
   }
   const named = new Map(behaviors.map((behavior) => [behavior.name, behavior]))
-  if (named.has("selection")) {
-    throw new Error(
-      "No behavior may be named selection, the key of selection's random stream."
-    )
+  for (const key of ["selection", "attention"]) {
+    if (named.has(key)) {
+      throw new Error(
+        `No behavior may be named ${key}, the key of ${key}'s random stream.`
+      )
+    }
   }
   for (const { name, reaction } of behaviors) {
     if (!reaction) continue
@@ -374,6 +385,10 @@ export function createState(
     affect: initialAffect(characterOf(creature)),
     memory: [],
     selection: { seed: streamSeed(options.seed, "selection"), pools: {} },
+    attention: initialAttention(
+      streamSeed(options.seed, "attention"),
+      options.tickHz
+    ),
   }
 }
 
@@ -412,6 +427,8 @@ export function step(
   }
 
   const shown: Affect = Object.freeze({ ...state.affect.shown })
+  const { target, x, y } = state.attention.look
+  const looking: Attention = Object.freeze({ target, x, y })
   const cue = skippedTicks > 0 ? undefined : state.selection.cue
   const proposals = new Map<string, number[]>()
   const resting = new Set<string>()
@@ -436,6 +453,7 @@ export function step(
       tickHz: state.tickHz,
       holding,
       affect: shown,
+      attention: looking,
       ...(cue?.reaction === name ? { cue: { size: cue.size } } : {}),
     })
     for (const channel of Object.keys(next.values)) {
@@ -598,6 +616,16 @@ export function step(
     work
   )
 
+  const attention = stepAttention(
+    state.attention,
+    creature.appraisal ?? {},
+    input.events,
+    skippedTicks > 0,
+    now,
+    state.tickHz,
+    work
+  )
+
   return {
     state: {
       ...state,
@@ -609,6 +637,7 @@ export function step(
       affect,
       memory: selected.memory,
       selection: selected.selection,
+      attention,
     },
     frame: Object.freeze({
       tick: state.tick,

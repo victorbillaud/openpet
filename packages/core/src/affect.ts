@@ -267,6 +267,17 @@ function bound(
     : Math.max(observed + feel, Math.min(observed, kept))
 }
 
+/**
+ * How long an event of `type` may hold at most: its appraisal entry's
+ * `holdCapMs`, or the default when it has none or the creature has no entry.
+ */
+export function holdCapMsOf(appraisal: Appraisal, type: EventType): number {
+  const entry: HeldAppraise | undefined = Object.hasOwn(appraisal, type)
+    ? appraisal[type]
+    : undefined
+  return entry?.holdCapMs ?? affectDefaults.holdCapMs
+}
+
 export function initialAffect(character: Character): AffectState {
   return {
     mood: neutral,
@@ -358,7 +369,7 @@ export function stepAffect(
         ? { id: event.id, until: entry.holdsUntil }
         : undefined
     const holdMs = hold
-      ? (entry.holdCapMs ?? affectDefaults.holdCapMs)
+      ? holdCapMsOf(appraisal, event.type)
       : affectDefaults.holdMs
     impulses = [
       ...impulses,

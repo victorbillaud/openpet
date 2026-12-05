@@ -751,8 +751,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "(entry.holdCapMs ?? affectDefaults.holdCapMs)",
-        "affectDefaults.holdCapMs",
+        "return entry?.holdCapMs ?? affectDefaults.holdCapMs",
+        "return affectDefaults.holdCapMs",
       ],
     ],
     projects: ["unit"],
@@ -762,8 +762,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "(entry.holdCapMs ?? affectDefaults.holdCapMs)",
-        "(entry.holdCapMs ?? affectDefaults.holdMs)",
+        "return entry?.holdCapMs ?? affectDefaults.holdCapMs",
+        "return entry?.holdCapMs ?? affectDefaults.holdMs",
       ],
     ],
     projects: ["unit"],
@@ -1680,8 +1680,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "    skippedTicks > 0,\n    now,\n",
-        "    skippedTicks > 0,\n    state.lived,\n",
+        "    input.events,\n    skippedTicks > 0,\n    now,\n    state.tickHz,\n    work\n  )\n  const { state: affect",
+        "    input.events,\n    skippedTicks > 0,\n    state.lived,\n    state.tickHz,\n    work\n  )\n  const { state: affect",
       ],
     ],
     projects: ["unit"],
@@ -2075,8 +2075,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        'if (named.has("selection")) {',
-        "if (false) {",
+        'for (const key of ["selection", "attention"]) {',
+        'for (const key of ["attention"]) {',
       ],
     ],
     projects: ["unit"],
@@ -2154,6 +2154,152 @@ const mutations = [
         "packages/behaviors/src/reaction.ts",
         "const playing = state ?? (cue ? { tick: 0, size: cue.size } : null)",
         "const playing = cue ? { tick: 0, size: cue.size } : state",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an approval doesn't draw attention",
+    edits: [
+      ["packages/core/src/attention.ts", "? approvals.length > 0", "? false"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a working turn looks at the user instead of the work",
+    edits: [["packages/core/src/attention.ts", '3: "work"', '3: "user"']],
+    projects: ["unit"],
+  },
+  {
+    name: "attention takes no breaks",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "const pause = rule !== 4 && rule !== 5 && look.target === target",
+        "const pause = false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the look owed at the user never clears",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        '    owed = undefined\n    if (look.target === "user") rule = 5',
+        '    if (look.target === "user") rule = 5',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "idle looks at the user",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'const target = rule === 5 ? "away" : targetOf[rule]',
+        'const target = rule === 5 ? "user" : targetOf[rule]',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a tool event opens a turn",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        '      case "turn.started":\n',
+        '      case "tool.started":\n      case "turn.started":\n',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a look ignores the minimum hold",
+    edits: [["packages/core/src/attention.ts", "(held &&", "(true &&"]],
+    projects: ["unit"],
+  },
+  {
+    name: "a look never ends on its own",
+    edits: [
+      ["packages/core/src/attention.ts", "now >= look.until ||", "false ||"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an open turn never expires",
+    edits: [
+      ["packages/core/src/attention.ts", "return until > now", "return true"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "attention ignores the appraisal's cap",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "holdCapMsOf(appraisal, type)",
+        "holdCapMsOf({}, type)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a turn that ends on a wake tick owes a look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (turns.length === 0 && !wake) owed = true",
+        "if (turns.length === 0) owed = true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "session.start keeps open turns",
+    edits: [["packages/core/src/attention.ts", "        turns = []\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "an away spot may land next to the last one",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "x: dx * dx + dy * dy < minShift * minShift ? -x : x,",
+        "x,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a turn starting keeps the look owed at the user",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "        turns = opened(turns, event.id, event.type)\n        owed = undefined\n",
+        "        turns = opened(turns, event.id, event.type)\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a wake tick keeps the look owed before the gap",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "let owed = wake ? undefined : attention.owed",
+        "let owed = attention.owed",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts a behavior named attention",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'for (const key of ["selection", "attention"]) {',
+        'for (const key of ["selection"]) {',
       ],
     ],
     projects: ["unit"],
