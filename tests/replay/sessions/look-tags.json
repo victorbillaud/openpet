@@ -1,0 +1,23 @@
+{
+  "seconds": 75,
+  "events": [
+    [0, "session.start"],
+    [1000, "turn.started", "turn1"],
+    [5000, "tool.started", "t1"],
+    [6200, "tool.succeeded", "t1"],
+    [8000, "tool.started", "t2"],
+    [8050, "approval.requested", "a1"],
+    [20000, "approval.resolved", "a1"],
+    [21500, "tool.succeeded", "t2"],
+    [25000, "turn.ended", "turn1"]
+  ],
+  "text": [
+    [3000, "Here is what I found. <look user/> The parser drops a chunk."],
+    [11000, "Waiting on you. <look work/> Approve when ready."],
+    [32000, "<look work/>Back to the diff."],
+    [40000, "Two things. <look work/><look user/> Both done."],
+    [50000, "<look work/>Let me check the other file.<look user/> Same bug."],
+    [60000, "Hmm. <look away/> Let me think."],
+    [65000, "<do wave/>Hi again."]
+  ]
+}

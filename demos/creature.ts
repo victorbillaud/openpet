@@ -2,6 +2,7 @@ import {
   blink,
   breathing,
   brighten,
+  gaze,
   relief,
   sigh,
   smile,
@@ -21,6 +22,7 @@ export const creature: Creature = {
   behaviors: [
     breathing(),
     blink(),
+    gaze(),
     sigh(),
     smile(),
     yawn(),
@@ -91,6 +93,10 @@ export const creature: Creature = {
     failingRepeatedly: { reactions: ["wince"] },
     recovered: { reactions: ["relief", "brighten"] },
   },
-  /** Every emotion but hesitant, so a replay shows an undeclared one dropped. */
-  intents: { feel: ["pleased", "curious", "puzzled", "concerned", "calm"] },
+  intents: {
+    /** Every emotion but hesitant, so a replay shows an undeclared one dropped. */
+    feel: ["pleased", "curious", "puzzled", "concerned", "calm"],
+    /** Not away, so a replay shows an undeclared target dropped. */
+    look: ["user", "work"],
+  },
 }

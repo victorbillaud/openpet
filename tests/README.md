@@ -14,6 +14,7 @@ The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/
 | [Intents](#intents)                                                       | `tests/intents/`            | `pnpm vitest run --project intents`     |
 | [Moments](#moments)                                                       | `tests/moments/`            | `pnpm vitest run --project moments`     |
 | [Selection](#selection)                                                   | `tests/selection/`          | `pnpm vitest run --project selection`   |
+| [Attention](#attention)                                                   | `tests/attention/`          | `pnpm vitest run --project attention`   |
 | [Fidelity](#fidelity)                                                     | `tests/fidelity/`           | `pnpm vitest run --project fidelity`    |
 | [Demo](#demo)                                                             | `tests/demo/`               | `pnpm vitest run --project demo`        |
 | [Repo checks](#repo-checks)                                               | `scripts/test/`             | `pnpm vitest run --project scripts`     |
@@ -56,7 +57,9 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 - **Feel never moves the mood.** The mood is identical with and without feel intents.
 - **Feel never fires or blocks a moment.** Every fixture with text fires the same moments with and without its intents, and intents alone fire none.
 
-**Intents carry no timing** is in `tests/determinism`: the text of every fixture that has some, split into chunks of different sizes, gives the same timeline. The parser's own tests are unit tests in `packages/agent-kit/test`. A `look` shows on no channel yet, so its tests are unit tests in `packages/core/test`, read through a probe behavior.
+**Intents carry no timing** is in `tests/determinism`: the text of every fixture that has some, split into chunks of different sizes, gives the same timeline. The parser's own tests are unit tests in `packages/agent-kit/test`. Attention's rules are unit tests in `packages/core/test`, read through a probe behavior.
+
+- **A look shows on the gaze.** A declared `<look user/>` in streamed text brings the demo creature's gaze to the user within the minimum hold and one shift. `<look away/>`, which it doesn't declare, and `<do wave/>` are dropped as undeclared, and an undeclared target handed to the engine anyway changes nothing.
 
 ## Moments
 
@@ -78,6 +81,17 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 - **A claim makes a reaction ineligible.** While a yawn holds the eyes and mouth, a recovery plays nothing and its pool stays unplayed.
 
 Each selection rule has a unit test in `packages/core/test/selection.test.ts`: the silence rate over 2,000 seeds, the first play in a session, the pause, the shuffle bag, at most one play per tick, `session.start`, the tick after a skipped gap, the cue and a wake tick dropping it, its size, and everything `createState` rejects: each bad pool, a listed reaction that isn't one of the creature's behaviors or doesn't declare `reaction`, a behavior named `selection` and a reaction with a bad `toward`.
+
+## Attention
+
+`tests/attention/`. Where the demo creature looks over every replay fixture. `looksOf` in `tests/replay/replay.ts` reads each look attention starts from the engine state.
+
+- **The rules hold over real sessions.** A look at the user starts only under a pending approval, a `look` at the user, or the end of the last open turn. A look at the work starts only while a turn is open or a `look` asked for it, and never while an approval is pending.
+- **The approval wait alternates.** On `approval-wait`, looks at the user alternate with breaks away while the approval counts as pending. The demo creature leaves the approval at the default 2 min cap, so after it the eyes go back to the open turn's work.
+- **Each look tag shows once.** On `look-tags`, each declared `look` that reaches the engine shows as one look at its target, the newest of one tick's. The one during the approval shows as none, and `<look away/>` and `<do wave/>` are dropped as undeclared.
+- **A gap owes nothing.** On `hidden-tab`, and on it without the turn that starts inside the gap, no look at the user starts from the wake tick until the next turn ends, though the turn that ended inside the gap reaches the engine on it.
+- **Every look holds its minimum.** On `session-c`, no look is replaced before `attentionDefaults.minGazeHoldMs` of lived time. The last look, cut by the fixture's end, is left out.
+- **No unblinking stare.** The check in `tests/attention/anti-patterns.ts` reads only the gaze channels. It passes on every fixture, and fails on a broken log.
 
 ## Fidelity
 
@@ -103,7 +117,7 @@ Each selection rule has a unit test in `packages/core/test/selection.test.ts`: t
 
 ## Mutation checks
 
-`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, memory and moments, selection and its pools, `feel` and its bound by the observed affect, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers, the web host, and the web demo's playback, timeline marks, playhead and URL in ways a careless change would, one at a time, and checks that the tests catch each one. A mutation is caught when every project it lists fails. Run it after changing any of them or their tests. CI doesn't run it. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
+`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, memory and moments, selection and its pools, attention, gaze and the stare check, `feel` and its bound by the observed affect, `look`, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers, the web host, and the web demo's playback, timeline marks, playhead and URL in ways a careless change would, one at a time, and checks that the tests catch each one. A mutation is caught when every project it lists fails. Run it after changing any of them or their tests. CI doesn't run it. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
 
 It prints each mutation as caught or survived, and exits 1 if one survives. It also exits 1 when a mutation can't be checked: a test run reports an error, or gives no verdict in time. Neither ever counts as caught.
 
@@ -149,7 +163,7 @@ None of these exists yet. Each one checks a rule in [architecture.md](../contrib
 
 ## Planned anti-pattern checks
 
-Two of these checks exist in part, as marked. Each one names a failure documented in games, virtual pets, social robots or agent research. It is defined as something measurable over a recorded timeline: the input log plus the frames and events the engine produced. Each one sits under the slice that first makes it testable.
+Three of these checks exist in part, as marked. Each one names a failure documented in games, virtual pets, social robots or agent research. It is defined as something measurable over a recorded timeline: the input log plus the frames and events the engine produced. Each one sits under the slice that first makes it testable.
 
 - **Thresholds are named parameters,** such as `minRepeatGap`. Nobody has picked their values. The shipped values quoted are references, not targets.
 - **Tags** follow the expert knowledge files: _verified_, _game data_ (shipped files or datamines), _measured_ (one user's agent sessions, aggregates only, no public source) and _interpretation_.
@@ -157,7 +171,7 @@ Two of these checks exist in part, as marked. Each one names a failure documente
 
 ### Mixer
 
-- **Unblinking stare.** The gaze channel holds one target longer than `maxGazeHold` without a break, or holds the user longer than `noContactTimeout` with no user input.
+- **Unblinking stare.** The gaze channel holds one target longer than `maxGazeHold` without a break, or holds the user longer than `noContactTimeout` with no user input. **Exists in part** in `tests/attention`: the `maxGazeHold` half, a gaze within `sameSpotRadius` of one spot for more than `maxGazeHoldMs` and one gaze shift of shown frames. The `noContactTimeout` half needs presence, in slice 8.
   - Reference: Half-Life 2 looks last 1–4 s, _game data_: [ai_baseactor.cpp](https://github.com/ValveSoftware/source-sdk-2013/blob/master/src/game/server/ai_baseactor.cpp). Vector drops a face after 15 s without eye contact, _game data_: [wire-os-victor](https://github.com/os-vector/wire-os-victor).
   - Evidence: no shipped system leaves gaze unbounded, _interpretation_ from the sources above. People who disliked a robot kept more distance as its gaze increased, _verified_: [Mumm and Mutlu](https://pages.cs.wisc.edu/~bilge/pubs/2011/HRI11-Mumm.pdf).
 - **Mixed signals.** A face channel changes by more than `expressionDelta` while a body channel moves faster than `bigMoveSpeed`, or two reactions of opposite valence overlap on the face for longer than `overlapWindow`.

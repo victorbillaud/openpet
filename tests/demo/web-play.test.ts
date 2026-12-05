@@ -51,7 +51,6 @@ describe("the web demo's playback", () => {
     expect(droppedAt[2]).toEqual([expect.objectContaining(hesitant)])
     expect(droppedAt[3]).toEqual([
       expect.objectContaining(hesitant),
-      expect.objectContaining({ tag: "<look user/>", reason: "undeclared" }),
       expect.objectContaining({ tag: "<feel concerned", reason: "unclosed" }),
     ])
     expect(droppedAt[2]![0]!.atMs).toBeGreaterThan(17_350)

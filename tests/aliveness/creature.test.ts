@@ -262,6 +262,16 @@ describe.each(fixtureNames())(
     test("blinking never stops, and no reaction counts as a blink", () => {
       expectBlinking(channel("face.eyeOpenness"))
     })
+
+    test("the gaze never holds still longer than the longest dart interval and a shift", () => {
+      const x = channel("face.gazeX")
+      const y = channel("face.gazeY")
+      expect(
+        longestStill(x.map((value, tick) => `${value},${y[tick]}`))
+      ).toBeLessThanOrEqual(
+        ticks(gazeDefaults.maxDartIntervalMs) + ticks(gazeDefaults.shiftMs)
+      )
+    })
   }
 )
 

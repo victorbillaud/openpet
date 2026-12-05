@@ -49,7 +49,7 @@ What the creature shows comes from four layers.
 | Layer      | What it is                                                                          | Status                                                                 |
 | ---------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Reflexes   | Always on. No claim freezes them                                                    | Exists: breathing, blink, which a large gaze shift also brings forward |
-| Attention  | Where the creature looks. Gaze is its own layer, separate from affect               | Exists: gaze, which both renderers draw                                |
+| Attention  | Where the creature looks. Gaze is its own layer, separate from affect               | Exists end to end: attention picks, gaze moves, both renderers draw    |
 | Activities | Behaviors that come and go on their own timing, such as a sigh or a yawn            | Exists: sigh, yawn                                                     |
 | Reactions  | Behaviors that rest until selection picks them when a moment fires                  | Exists: wince, relief, brighten                                        |
 | Clips      | Authored motions, data only, that a manifest declares. Selection or `do` plays them | Planned                                                                |
@@ -176,6 +176,7 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 | Fact              | Something the creature remembers, with an expiry, kept in the engine state                                                                               |
 | Moment            | A named situation the creature recognizes from observed events, such as failing repeatedly. It fires at a threshold, then cools down                     |
 | Frame             | Every channel's value at one tick. Each renderer decides on its own clock which frames to draw                                                           |
+| Gaze              | The behavior that moves the eyes to where the current look is, with small darts around it                                                                |
 | Interpolation     | How a renderer draws a channel between two consecutive frames: linear so far                                                                             |
 | Intent            | What the mind wants expressed, with `feel`, `look` or `do`, such as "feel curious, clearly"                                                              |
 | Lifecycle port    | The standard set of typed events through which any agent stack reports its work                                                                          |

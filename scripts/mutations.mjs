@@ -2814,6 +2814,156 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "idle looks at the user, over the replays",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        '"away",\n    holdMs,\n  ]',
+        '"user",\n    holdMs,\n  ]',
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "an open turn is never needed to look at the work",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "? turns.length > 0",
+        "? turns.length >= 0",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "a pending approval looks at the work",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'const target = rule === 1 ? "user" : "work"',
+        'const target = "work"',
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "two looks at the same target come with no break",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'look.target === target\n          ? [rule, "away", breakMs]\n          : [rule, target, holdMs]',
+        "[rule, target, holdMs]",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "the oldest look of a tick wins",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'asked = target !== "away" && target === look.target ? undefined : target',
+        'asked ??= target !== "away" && target === look.target ? undefined : target',
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "a look waits out a pending approval",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (approvals.length > 0 || !declared.includes(target)) continue",
+        "if (!declared.includes(target)) continue",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "a turn ending in a skipped gap owes a look at the user",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (turns.length === 0 && !wake) owed = true",
+        "if (turns.length === 0) owed = true",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "a look may be replaced before its minimum hold",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "now - look.since >= msToTicks(attentionDefaults.minGazeHoldMs, tickHz)",
+        "now - look.since >= 0",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "the stare check allows one tick more",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "if (i - start > longest) {",
+        "if (i - start > longest + 1) {",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "the stare check's radius reaches the next spot",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "export const sameSpotRadius = attentionDefaults.minShift / 2",
+        "export const sameSpotRadius = attentionDefaults.minShift",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "the engine follows an undeclared look target",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (approvals.length > 0 || !declared.includes(target)) continue",
+        "if (approvals.length > 0) continue",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "the parser reads any look target",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "const target = intents?.look?.find((declared) => declared === words[0])",
+        'const target = words[0] as "user" | "work" | "away"',
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "no look reaches attention",
+    edits: [
+      ["packages/core/src/engine.ts", "    else looks.push(intent)\n", ""],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "the demo creature declares a look away",
+    edits: [
+      [
+        "demos/creature.ts",
+        'look: ["user", "work"]',
+        'look: ["user", "work", "away"]',
+      ],
+    ],
+    projects: ["attention", "intents"],
+  },
 ]
 
 export { mutations }

@@ -37,7 +37,8 @@ describe("the web demo's timeline marks", () => {
     expect(marks.filter(({ label }) => label.startsWith("feel "))).toHaveLength(
       8
     )
-    expect(marks).toHaveLength(fixture.events.length + 8)
+    expect(marks.filter(({ label }) => label === "look user")).toHaveLength(1)
+    expect(marks).toHaveLength(fixture.events.length + 9)
     expect(marksOf(creature, loadFixture("session-c"))).toHaveLength(269)
   })
 
