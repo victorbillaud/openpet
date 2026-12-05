@@ -1,4 +1,4 @@
-{"seed":7,"tickHz":60,"frames":5401,"sha256":"b13fa64619a6248381cba4a23865d9ce84be85e82d364e8ea02073ae9b042046"}
+{"seed":7,"tickHz":60,"frames":5401,"sha256":"d6e028ad4aab392cc578db5316e2c3dc6a15d134faff417a35fba21bbf614821"}
 {"tick":0,"affect.energy":0,"affect.pleasantness":0.1}
 {"tick":60,"affect.energy":0,"affect.pleasantness":0.1}
 {"tick":120,"affect.energy":0.15,"affect.pleasantness":0.1}

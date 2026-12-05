@@ -2698,8 +2698,8 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/blink.ts",
-        "const state = cued ? { ...previous, tick: start } : previous",
-        "const state = cued ? { ...previous, tick: start, seed: (previous.seed * 7 + 1) >>> 0 } : previous",
+        "{ ...previous, tick: start, debt: start - previous.tick }",
+        "{ ...previous, tick: start, debt: start - previous.tick, seed: (previous.seed * 7 + 1) >>> 0 }",
       ],
     ],
     projects: ["unit"],
@@ -2963,6 +2963,61 @@ const mutations = [
       ],
     ],
     projects: ["attention", "intents"],
+  },
+  {
+    name: "a cued blink adds a blink: its debt is dropped",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "debt: start - previous.tick }",
+        "debt: 0 }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cued blink's debt stretches past the longest interval",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "Math.min(drawn + debt, ticks(maxIntervalMs))",
+        "drawn + debt",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cued blink's debt stretches a double's gap",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "interval: second ? drawn : Math.min(",
+        "interval: Math.min(",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a second cue adds to the first one's debt",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "debt: start - previous.tick }",
+        "debt: start - previous.tick + (previous.debt ?? 0) }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cued blink's debt is never cleared",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "...(second && debt > 0 ? { debt } : {}),",
+        "...(debt > 0 ? { debt } : {}),",
+      ],
+    ],
+    projects: ["unit"],
   },
 ]
 

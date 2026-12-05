@@ -11,7 +11,7 @@ Each behavior owns one aspect of being alive, with its parameters and rules. It 
 ## What exists
 
 - **Breathing.** A reflex, always on: a smooth cycle whose period changes from breath to breath. Each breath reads the shown energy when it starts and breathes faster when it is higher, never changing speed partway.
-- **Blink.** A reflex: irregular intervals between blinks, drawn within bounds, also during a yawn. A large jump of attention's spot brings the next blink forward to that tick, unless the eyes are mid-blink or have just reopened.
+- **Blink.** A reflex: irregular intervals between blinks, drawn within bounds, also during a yawn. A large jump of attention's spot brings the next blink forward to that tick, unless the eyes are mid-blink or have just reopened. The cued blink replaces the pending one: the blink after it comes a drawn interval after the pending one was due, and never more than the longest interval after the cued one.
 - **Gaze.** The eyes follow the spot attention looks at, never choosing one: an eased shift to each new spot, from wherever the eyes are, then small darts around it at irregular intervals.
 - **Sigh.** Now and then, a deeper breath added on top of breathing, with the eyes drooping. It overlays and never takes a channel over.
 - **Smile.** The mouth curves with the shown pleasantness: a smile when pleasant, a frown when not. A creature content at rest smiles slightly.

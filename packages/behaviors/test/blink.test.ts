@@ -95,13 +95,6 @@ describe("a large gaze shift", () => {
     expect(shifted(from, to, calm).eyes).toEqual(still.eyes)
   })
 
-  test("moves the pending blink forward: the timeline after it is the uncued one, shifted, and nothing extra is drawn", () => {
-    const { eyes, seeds } = shifted(spot(-0.9, 0), spot(0.9, 0), calm)
-    const by = second - calm
-    expect(eyes.slice(calm, 3600 - by)).toEqual(still.eyes.slice(second))
-    expect(seeds.slice(calm, 3600 - by)).toEqual(still.seeds.slice(second))
-  })
-
   test("is dropped mid-blink", () => {
     expect(shifted(spot(-0.9, 0), spot(0.9, 0), first + 2).eyes).toEqual(
       still.eyes
@@ -156,5 +149,166 @@ describe("a large gaze shift", () => {
           claimed && eyes === 0 && uncued[tick]!.eyes > 0
       )
     ).toBe(true)
+  })
+})
+
+/** Blink starts with attention crossing from one side to the other on each tick in `cues`. */
+const cuedStarts = (seed: number, cues: readonly number[]) =>
+  blinkStarts(
+    drive(
+      (at) =>
+        cues.filter((cue) => cue <= at).length % 2 === 0
+          ? spot(-0.9, 0)
+          : spot(0.9, 0),
+      3600,
+      {},
+      seed
+    ).eyes
+  )
+
+const maxInterval = ticks(blinkDefaults.maxIntervalMs)
+const isDouble = (gap: number) => gap < ticks(blinkDefaults.minIntervalMs)
+
+/** The first seed whose uncued starts pass `fits`, with a cue at `calm` after its first blink. */
+function seedWhere(fits: (starts: readonly number[], calm: number) => boolean) {
+  for (let seed = 1; seed < 500; seed++) {
+    const starts = blinkStarts(drive(() => ahead, 3600, {}, seed).eyes)
+    const calm = starts[0]! + blinkLength + rested + 5
+    if (
+      starts.length > 6 &&
+      calm < starts[1]! - blinkLength &&
+      fits(starts, calm)
+    ) {
+      return { seed, starts, calm }
+    }
+  }
+  throw new Error("No seed fits.")
+}
+
+describe("a cued blink replaces the pending blink", () => {
+  test("every later uncued blink stays at its tick", () => {
+    const { seed, starts, calm } = seedWhere(
+      ([, pending, next], calm) =>
+        !isDouble(next! - pending!) && next! - calm <= maxInterval
+    )
+    expect(cuedStarts(seed, [calm])).toEqual([
+      starts[0],
+      calm,
+      ...starts.slice(2),
+    ])
+  })
+
+  test("the next blink comes no later than the longest interval after the cued one", () => {
+    const { seed, starts, calm } = seedWhere(
+      ([, pending, next], calm) =>
+        !isDouble(next! - pending!) && next! - calm > maxInterval
+    )
+    const cued = cuedStarts(seed, [calm])
+    expect(cued.slice(0, 3)).toEqual([starts[0], calm, calm + maxInterval])
+  })
+
+  test("a double after it keeps its drawn gap, and the interval after the double carries the debt", () => {
+    const { seed, starts, calm } = seedWhere(
+      ([, pending, second, next], calm) =>
+        isDouble(second! - pending!) &&
+        next! - (calm + second! - pending!) <= maxInterval
+    )
+    const gap = starts[2]! - starts[1]!
+    expect(cuedStarts(seed, [calm])).toEqual([
+      starts[0],
+      calm,
+      calm + gap,
+      ...starts.slice(3),
+    ])
+  })
+
+  test("a second cue replaces the debt of the first, never adds to it", () => {
+    const againOf = (starts: readonly number[]) => starts[2]! - blinkLength - 5
+    const { seed, starts, calm } = seedWhere(
+      ([, pending, next, after], calm) => {
+        const again = againOf([0, pending!, next!])
+        return (
+          !isDouble(next! - pending!) &&
+          !isDouble(after! - next!) &&
+          next! - calm <= maxInterval &&
+          again >= calm + blinkLength + rested &&
+          after! - again <= maxInterval
+        )
+      }
+    )
+    const again = againOf(starts)
+    expect(cuedStarts(seed, [calm, again])).toEqual([
+      starts[0],
+      calm,
+      again,
+      ...starts.slice(3),
+    ])
+  })
+
+  test("a cue inside a double's gap replaces the debt the gap carries", () => {
+    // The cued blink ends at calm + blinkLength, and the double's gap starts
+    // there. Its second blink can be cued once the eyes have rested. The
+    // debt of the first cue is lost, so every later blink comes that much
+    // earlier than its uncued tick.
+    const { seed, starts, calm } = seedWhere(
+      ([, pending, second, next], calm) =>
+        isDouble(second! - pending!) &&
+        second! - pending! > blinkLength + rested &&
+        next! - (calm + second! - pending!) <= maxInterval
+    )
+    const again = calm + blinkLength + rested
+    const lost = starts[1]! - calm
+    expect(cuedStarts(seed, [calm, again]).slice(0, 6)).toEqual([
+      starts[0],
+      calm,
+      again,
+      ...starts.slice(3, 6).map((start) => start - lost),
+    ])
+  })
+
+  test("over half an hour of attention through the engine, blinks only come earlier, and no gap passes the longest interval", () => {
+    type Seen = {
+      readonly tick: number
+      readonly interval: number
+      readonly debt?: number
+    }
+    const run = (threshold: number) => {
+      const creature = { behaviors: [blink({ gazeShiftThreshold: threshold })] }
+      let state = createState(creature, { seed: 1, tickHz })
+      const eyes: number[] = []
+      let capped = 0
+      for (let tick = 0; tick < 30 * 60 * tickHz; tick++) {
+        const before = state.behaviors["blink"] as Seen
+        const next = step(creature, state)
+        const after = next.state.behaviors["blink"] as Seen
+        if (
+          before.debt !== undefined &&
+          after.tick === 0 &&
+          after.debt === undefined &&
+          after.interval === maxInterval
+        ) {
+          capped++
+        }
+        eyes.push(next.frame.channels["face.eyeOpenness"]!)
+        state = next.state
+      }
+      return { starts: blinkStarts(eyes), capped }
+    }
+    const cued = run(gazeShiftThreshold)
+    const uncued = run(Infinity)
+    expect(uncued.capped).toBe(0)
+    expect(cued.capped).toBeGreaterThan(0)
+    // Without a cap, a cued blink's debt keeps every later blink on its
+    // uncued tick, so each blink is at or before its uncued counterpart.
+    for (const [i, start] of uncued.starts.entries()) {
+      if (i < cued.starts.length)
+        expect(cued.starts[i]).toBeLessThanOrEqual(start)
+    }
+    expect(cued.starts.length).toBeGreaterThanOrEqual(uncued.starts.length)
+    expect(cued.starts.length).toBeLessThanOrEqual(
+      uncued.starts.length + cued.capped
+    )
+    const gaps = cued.starts.slice(1).map((start, i) => start - cued.starts[i]!)
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(maxInterval)
   })
 })
