@@ -42,7 +42,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 ## Aliveness
 
-`tests/aliveness/`. Breathing never holds still and is never overridden, also at baseline energy −1 and 1, and blinking never stops and stays within bounds. The same holds for the demo creature over every replay fixture with every reaction at its largest size: each behavior that adds to the breath is read apart, adds only, and never for longer than it lasts alone, no reaction counts as a blink, and a wince never pushes the mouth into its clamp. Every official reaction that writes the breath, none today, and a test-only one that does, cued at size 1.5 on any tick of a deep sigh, still leave the breath moving, and a louder test-only one fails that check. Each reaction, picked once, returns to rest on its own. Affect never jumps: across every replay fixture, no frame moves an `affect.*` channel by more than the rate cap, or `face.mouthCurve` by more than smile's gain times the rate cap with no reaction playing, and each stays within its range. A failure no bigger than the mood it lands in shows nothing new. **Planned:** the creature never freezes while the agent is silent or the answer is streaming.
+`tests/aliveness/`. Breathing never holds still and is never overridden, also at baseline energy −1 and 1, and blinking never stops, also under a yawn, and stays within bounds. The same holds for the demo creature over every replay fixture with every reaction at its largest size: each behavior that adds to the breath is read apart, adds only, and never for longer than it lasts alone, no reaction counts as a blink, and a wince never pushes the mouth into its clamp. Every official reaction that writes the breath, none today, and a test-only one that does, cued at size 1.5 on any tick of a deep sigh, still leave the breath moving, and a louder test-only one fails that check. Each reaction, picked once, returns to rest on its own. Affect never jumps: across every replay fixture, no frame moves an `affect.*` channel by more than the rate cap, or `face.mouthCurve` by more than smile's gain times the rate cap with no reaction playing, and each stays within its range. A failure no bigger than the mood it lands in shows nothing new. **Planned:** the creature never freezes while the agent is silent or the answer is streaming.
 
 ## Intents
 
@@ -81,7 +81,7 @@ Each selection rule has a unit test in `packages/core/test/selection.test.ts`: t
 
 ## Fidelity
 
-`tests/fidelity/`. The tests run each renderer on recorded frames and check what it draws. For the text face, they check the faces it writes, such as lost blinks. For the canvas, they read each drawn face back from a fake 2D context, including after a stall that spans a whole blink and a smile, a neutral mouth and a frown. **Planned:** each renderer reports what it actually displayed, and the test compares it with what the engine sent, which also catches lag and over-smoothing.
+`tests/fidelity/`. The tests run each renderer on recorded frames and check what it draws. For the text face, they check the faces it writes, such as lost blinks. A yawn already shows the eyes shut, so a blink inside one shows as the yawn. For the canvas, they read each drawn face back from a fake 2D context, including after a stall that spans a whole blink and a smile, a neutral mouth and a frown. **Planned:** each renderer reports what it actually displayed, and the test compares it with what the engine sent, which also catches lag and over-smoothing.
 
 ## Demo
 

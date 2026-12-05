@@ -232,6 +232,63 @@ describe("claims", () => {
     expect(counts("bystander")).toEqual([0, 1, 2, 3, 4, 5, 6])
   })
 
+  test("a reflex keeps stepping under a claim, and min keeps the lower of it and the holder", () => {
+    const reflex = counting(
+      "reflex",
+      { "body.lid": lid },
+      (count) => ({
+        values: { "body.lid": [1, 0.6, 0.1, 0.6, 1][count % 5]! },
+      }),
+      { base: true }
+    )
+    const writer = constant("writer", "body.lid", lid, 1)
+    const holder = claimant("holder", { ticks: 3, tries: 1, value: 0.3 })
+    const { frames, states } = run({ behaviors: [reflex, writer, holder] }, 5)
+    expect(frames.map((frame) => frame.channels["body.lid"])).toEqual([
+      1, 0.3, 0.1, 0.3, 1,
+    ])
+    expect(states.map((state) => state.behaviors["reflex"])).toEqual([
+      0, 1, 2, 3, 4, 5,
+    ])
+    expect(states.map((state) => state.behaviors["writer"])).toEqual([
+      0, 1, 1, 1, 1, 2,
+    ])
+  })
+
+  test("a held add channel sums the holder's proposal and the reflex's", () => {
+    const reflex = counting(
+      "reflex",
+      { "body.x": sum },
+      (count) => ({ values: { "body.x": count } }),
+      { base: true }
+    )
+    const holder = counting(
+      "holder",
+      { "body.x": sum },
+      (count, holding) => ({
+        values: { "body.x": holding ? 5 : 0 },
+        ...(count === 0 ? { claim: 3 } : {}),
+      }),
+      { claims: ["body.x"] }
+    )
+    expect(channel({ behaviors: [reflex, holder] }, "body.x", 5)).toEqual([
+      0, 6, 7, 8, 4,
+    ])
+  })
+
+  test("a claim is granted while a reflex of its channels is away from rest", () => {
+    const reflex = counting(
+      "reflex",
+      { "body.lid": lid },
+      () => ({ values: { "body.lid": 0.5 } }),
+      { base: true }
+    )
+    const holder = claimant("holder", { ticks: 2, tries: 1, value: 0.2 })
+    expect(channel({ behaviors: [reflex, holder] }, "body.lid", 4)).toEqual([
+      0.5, 0.2, 0.2, 0.5,
+    ])
+  })
+
   test("a frozen writer resumes from where it stopped once the claim ends", () => {
     const writer = counting(
       "writer",
@@ -423,34 +480,19 @@ describe("creating a creature", () => {
     expect(() => create([stray])).toThrow(/stray claims body.other/)
   })
 
-  test("rejects a claim on a channel a base behavior writes", () => {
-    const breath: ChannelMeta = {
-      range: [0, 2],
-      blend: "add",
-      interpolation: "linear",
-    }
-    const base = counting(
-      "breathing",
-      { "body.breath": breath },
+  test("accepts a claim on a channel a reflex writes", () => {
+    const blink = counting(
+      "blink",
+      { "body.lid": lid },
       () => ({ values: {} }),
       {
         base: true,
       }
     )
-    const yawn = counting(
-      "yawn",
-      { "body.breath": breath },
-      () => ({ values: {} }),
-      {
-        claims: ["body.breath"],
-      }
-    )
-    expect(() => create([base, yawn])).toThrow(
-      "yawn claims body.breath, which breathing keeps on the base layer."
-    )
+    expect(() => create([blink, claimant("yawn", { ticks: 2 })])).not.toThrow()
   })
 
-  test("accepts an overlay on a base channel", () => {
+  test("accepts an overlay on a reflex's channel", () => {
     const breath: ChannelMeta = {
       range: [0, 2],
       blend: "add",

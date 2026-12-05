@@ -6,7 +6,6 @@ import {
   sigh,
   sighDefaults,
   yawn,
-  yawnDefaults,
 } from "@openpet/behaviors"
 import type { ChannelMeta, Frame } from "@openpet/contract"
 import {
@@ -26,11 +25,7 @@ const tickHz = 60
 const ticks = (ms: number) => msToTicks(ms, tickHz)
 const neutral = { pleasantness: 0, energy: 0 }
 const sighLength = ticks(sighDefaults.riseMs) + ticks(sighDefaults.fallMs)
-const yawnLength =
-  ticks(yawnDefaults.fadeInMs) +
-  ticks(yawnDefaults.holdMs) +
-  ticks(yawnDefaults.fadeOutMs)
-const longestBlinkGap = ticks(blinkDefaults.maxIntervalMs) + yawnLength
+const longestBlinkGap = ticks(blinkDefaults.maxIntervalMs)
 
 const lowest = (values: number[]) => values.reduce((a, b) => Math.min(a, b))
 
@@ -201,8 +196,14 @@ describe.each([
     expect(longestStill(breath)).toBeLessThan(ticks(100))
   })
 
-  test("blinking never stops: the eyes shut fully within every longest interval plus a yawn", () => {
+  test("blinking never stops: the eyes shut fully within every longest interval", () => {
     expectBlinking(channel("face.eyeOpenness"))
+  })
+
+  test.runIf(seconds === 3600)("blinking goes on under a yawn", () => {
+    const eyes = channel("face.eyeOpenness")
+    const underYawn = yawns.flat().filter((tick) => eyes[tick] === 0)
+    expect(underYawn.length).toBeGreaterThan(0)
   })
 })
 

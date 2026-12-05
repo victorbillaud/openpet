@@ -33,32 +33,38 @@ const mutations = [
         "if (left === undefined) continue",
       ],
     ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "a claim freezes a reflex",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "      !holding &&\n      !behavior.base &&\n",
+        "      !holding &&\n",
+      ],
+    ],
     projects: ["unit", "aliveness"],
   },
   {
-    name: "the yawn claims face.breath and the base layer check is bypassed",
+    name: "a held channel drops the reflex's proposal",
     edits: [
       [
-        "packages/behaviors/src/yawn.ts",
-        '"face.mouthOpenness": mouth,',
-        '"face.mouthOpenness": mouth,\n  "face.breath": 0,',
-      ],
-      [
-        "packages/behaviors/src/yawn.ts",
-        '"face.mouthOpenness": faceProfile.channels["face.mouthOpenness"],',
-        '"face.mouthOpenness": faceProfile.channels["face.mouthOpenness"],\n      "face.breath": faceProfile.channels["face.breath"],',
-      ],
-      [
-        "packages/behaviors/src/yawn.ts",
-        'claims: ["face.eyeOpenness", "face.mouthOpenness"]',
-        'claims: ["face.eyeOpenness", "face.mouthOpenness", "face.breath"]',
-      ],
-      [
         "packages/core/src/engine.ts",
-        "if (keeper !== undefined) {",
-        "if (keeper === undefined && keeper !== undefined) {",
+        "if (holder !== undefined && holder !== name && !behavior.base) continue",
+        "if (holder !== undefined && holder !== name) continue",
       ],
     ],
+    projects: ["unit", "aliveness"],
+  },
+  {
+    name: "a claim waits for a reflex to rest",
+    edits: [["packages/core/src/engine.ts", "          writer.base ||\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "blink is not a reflex",
+    edits: [["packages/behaviors/src/blink.ts", "    base: true,\n", ""]],
     projects: ["aliveness"],
   },
   {

@@ -48,14 +48,13 @@ What the creature shows comes from four layers.
 
 | Layer      | What it is                                                                          | Status                          |
 | ---------- | ----------------------------------------------------------------------------------- | ------------------------------- |
-| Reflexes   | Always on. They sit on the base layer, which no claim can take                      | Exists: breathing               |
+| Reflexes   | Always on. No claim freezes them                                                    | Exists: breathing, blink        |
 | Attention  | Where the creature looks. Gaze is its own layer, separate from affect               | Planned                         |
 | Activities | Behaviors that come and go on their own timing, such as a sigh or a yawn            | Exists: sigh, yawn              |
 | Reactions  | Behaviors that rest until selection picks them when a moment fires                  | Exists: wince, relief, brighten |
 | Clips      | Authored motions, data only, that a manifest declares. Selection or `do` plays them | Planned                         |
 
-- **Overlay or takeover.** A behavior either adds on top of what is running, like the sigh, or takes over a body group with a claim, like the yawn. A claim is granted only when every writer of its channels is at rest. It freezes those writers and ends on its own, so the base comes back without the behavior knowing what it paused. **Exists.**
-- **Blink is not a reflex yet.** It isn't on the base layer, so a yawn's claim pauses it. The aliveness test allows for that pause.
+- **Overlay or takeover.** A behavior either adds on top of what is running, like the sigh, or takes over a body group with a claim, like the yawn. A claim is granted only when every writer of its channels that isn't a reflex is at rest. It freezes those writers and ends on its own, so the base comes back without the behavior knowing what it paused. Reflexes keep running under it, so the eyes still blink during a yawn. **Exists.**
 
 ## Channels and body profiles
 
@@ -82,7 +81,7 @@ At every fixed tick, inputs arrive at the tick boundary and the engine turns the
 - **Memory. Exists.** Facts with an expiry on lived time, kept in the engine state. A fact remembers an observed event that a moment counts, a moment that fired, which means it fired recently, not that it is true now, or a moment's cooldown. A moment's fact that it fired lasts as long as an event's, whatever its cooldown, and a new firing replaces it. A fact counts until the tick before its expiry and is gone at its expiry tick. `session.start` clears them. Moments write and read facts, and so does selection: a reaction it plays is a fact, "just reacted", with the id of the event that fired the moment. **Exists.**
 - **Selection. Exists.** The engine picks, and reactions are behaviors. A creature keys a pool of reactions by a moment's name. When moments fire, selection runs in the step after memory, the affect and the claims, in moment name order, and plays one reaction or none. A pool's first firing in a session plays unless the pause holds or none of its reactions is eligible. Later firings stay silent at its chance. It plays every reaction before repeating one, and a new bag never starts with the last one played. A play writes the "just reacted" fact, which pauses selection for every pool, so at most one reaction plays per tick. A reaction is eligible only if no claim holds any channel it writes on the next tick, its cue tick. When no reaction it could draw is eligible, nothing plays and nothing advances. `session.start` starts every pool over. Selection draws from its own stream, seeded from the creature's seed. **Planned:** the state filters or weights a pool, habituation and cooldown jitter.
 - **Behaviors. Exists.** Each reads its own state from the previous tick and the affect the previous frame showed, the same for every behavior, and writes proposals, so their order never matters. A reaction declares the direction on the affect it expresses. On the tick after selection picks it, it gets a cue with a size, which follows how far the live feel pulls along that direction and scales how large it plays, never its timing. A wake tick, the one after a skipped gap, drops the cue: the reaction counts as played unseen, so its pause and its bag stay spent. Observed events never scale it. Today the affect reaches the screen through them: smile curves the mouth by pleasantness and breathing paces each breath by energy, so every renderer shows the same feeling. A behavior that reads the affect names its option for each dimension `<dimension>Gain`, such as `energyGain`.
-- **The mixer. Exists.** A claimed channel takes only its holder's proposal. Every other channel combines its proposals by the channel's blend mode. Claims work as in [Motion layers](#motion-layers).
+- **The mixer. Exists.** A claimed channel combines its holder's proposal with every reflex's and drops the rest. Every other channel combines all its proposals. Both go by the channel's blend mode. Claims work as in [Motion layers](#motion-layers).
 - **Babble. Planned.** Babble punctuates moments, such as the start of an answer or "done!". It stays short and stops when the text stops.
 
 ## Intents
@@ -138,7 +137,7 @@ Breaking one of these is a design change, not an implementation detail.
 8. **One writer per output medium per host,** such as a terminal's text stream.
 9. **Failures stay local.** A failing renderer is detached. Everything else keeps running.
 
-**Aliveness invariants:** breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent. **Exists:** `tests/aliveness` checks breathing, blinking, and that affect never jumps across every replay fixture. A blink paused by a claim counts as within bounds.
+**Aliveness invariants:** breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent. **Exists:** `tests/aliveness` checks breathing, blinking, and that affect never jumps across every replay fixture.
 
 **Fixed for every part, official or not:** the contract's structure, intents instead of channel values, determinism, and the aliveness rules of included behaviors. Bounds can be tuned, not switched off.
 
@@ -169,7 +168,7 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 | Capability        | A channel or event a renderer declares it can show                                                                                                       |
 | Channel           | One normalized output with metadata: in the shared `affect.*`, in a body profile or under a creature's `body.*`                                          |
 | Character         | The creature's fixed parameters, such as its baseline and how strongly it expresses                                                                      |
-| Claim             | A behavior taking over some of its channels for a while, freezing their other writers                                                                    |
+| Claim             | A behavior taking over some of its channels for a while, freezing their other writers except reflexes                                                    |
 | Clip              | An authored motion, data only, that a manifest declares                                                                                                  |
 | Event             | Something at a precise moment, such as a syllable. Ordered, never dropped, cancellable while planned                                                     |
 | Fact              | Something the creature remembers, with an expiry, kept in the engine state                                                                               |
@@ -185,7 +184,7 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 | Pool              | The reactions selection may play when one moment fires, and how often it stays silent                                                                    |
 | Presentation time | Engine time at which an event must be perceived                                                                                                          |
 | Reaction          | A behavior that rests until selection picks it, then plays once on top of the face                                                                       |
-| Reflex            | Always-on motion on the base layer, such as breathing                                                                                                    |
+| Reflex            | Always-on motion that no claim freezes, such as breathing and blinking                                                                                   |
 | Selection         | Picking one reaction from a pool, or none                                                                                                                |
 | Stability label   | Experimental, beta or stable, carried by every export                                                                                                    |
 

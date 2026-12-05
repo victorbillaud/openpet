@@ -81,7 +81,7 @@ describe("smile", () => {
     expect(() => smile({ pleasantnessGain: gain })).toThrow()
   })
 
-  test("is an overlay: not on the base layer, claiming nothing", () => {
+  test("is an overlay: not a reflex, claiming nothing", () => {
     const behavior = smile()
     expect(behavior.base).toBeUndefined()
     expect(behavior.claims).toBeUndefined()

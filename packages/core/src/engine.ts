@@ -34,7 +34,10 @@ import { msToTicks } from "./time.ts"
 export interface Behavior<State = unknown> {
   readonly name: string
   readonly channels: Readonly<Record<string, ChannelMeta>>
-  /** On the base layer: no behavior may claim a channel it writes. */
+  /**
+   * A reflex: no claim freezes it. On a held channel its proposal combines
+   * with the holder's by the channel's blend mode.
+   */
   readonly base?: true
   /** The channels it may take over, all among its own. */
   readonly claims?: readonly string[]
@@ -60,8 +63,9 @@ export interface Behavior<State = unknown> {
     /**
      * Asks to hold its claimed channels for this many whole ticks, from the
      * next tick. Granted only if nobody holds them and every behavior that
-     * writes one of them, this one included, proposed the rest value on every
-     * channel it writes this tick. A refused request is dropped: ask again
+     * writes one of them and isn't a reflex, this one included, proposed the
+     * rest value on every channel it writes this tick. It freezes every other
+     * writer of them but reflexes. A refused request is dropped: ask again
      * next tick.
      */
     readonly claim?: number
@@ -282,20 +286,10 @@ export function createState(
   const work = { count: 0 }
   const behaviors = inNameOrder(creature.behaviors, work)
   channelsOf(behaviors, work)
-  const keepers = new Map<string, string>()
-  for (const { name, channels, base } of behaviors) {
-    if (base) for (const channel in channels) keepers.set(channel, name)
-  }
   for (const { name, channels, claims = [] } of behaviors) {
     for (const channel of claims) {
       if (!Object.hasOwn(channels, channel)) {
         throw new Error(`${name} claims ${channel}, which it doesn't write.`)
-      }
-      const keeper = keepers.get(channel)
-      if (keeper !== undefined) {
-        throw new Error(
-          `${name} claims ${channel}, which ${keeper} keeps on the base layer.`
-        )
       }
     }
   }
@@ -367,10 +361,11 @@ export function createState(
 
 /**
  * @experimental One pure, synchronous tick. A behavior that writes a channel
- * another behavior holds isn't stepped and keeps its state. A held channel
- * takes its holder's value. Claim requests are granted in name order. The
- * frame lists channels in name order and is frozen. `work` counts the loop
- * iterations the step ran, for the tick budget.
+ * another behavior holds isn't stepped and keeps its state, unless it is a
+ * reflex. A held channel combines its holder's value with every reflex's.
+ * Claim requests are granted in name order. The frame lists channels in name
+ * order and is frozen. `work` counts the loop iterations the step ran, for the
+ * tick budget.
  */
 export function step(
   creature: Creature,
@@ -413,6 +408,7 @@ export function step(
     const writes = Object.keys(behavior.channels)
     const frozen =
       !holding &&
+      !behavior.base &&
       writes.some((channel) => {
         work.count++
         return holders.has(channel)
@@ -439,7 +435,7 @@ export function step(
       }
       if (value !== restOf(metas.get(channel)!)) atRest = false
       const holder = holders.get(channel)
-      if (holder !== undefined && holder !== name) continue
+      if (holder !== undefined && holder !== name && !behavior.base) continue
       const list = proposals.get(channel)
       if (list) list.push(value as number)
       else proposals.set(channel, [value as number])
@@ -529,6 +525,7 @@ export function step(
       behaviors.every((writer) => {
         work.count++
         return (
+          writer.base ||
           resting.has(writer.name) ||
           !group.some((channel) => {
             work.count++

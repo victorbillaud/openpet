@@ -25,6 +25,9 @@ const blinkLength =
 /** Shut eyes over a closed mouth, whatever its curve: a yawn's mouth is open. */
 const blinking = (face: string) => /-[‿_⁀]-/.test(face)
 
+/** A yawn already shows the eyes shut, so a blink inside it shows as the yawn. */
+const yawning = (face: string) => /-[oO]-/.test(face)
+
 function runsWhere<T>(items: readonly T[], hit: (item: T) => boolean) {
   const runs: number[][] = []
   items.forEach((item, i) => {
@@ -47,7 +50,8 @@ describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
   ).slice(0, -1)
 
   // Only a blink reaches 0; a sigh droops the eyes and a yawn stops short of shut.
-  const blinks = faces.flatMap((_, tick) => (eyesAt(tick) === 0 ? [tick] : []))
+  const shut = faces.flatMap((_, tick) => (eyesAt(tick) === 0 ? [tick] : []))
+  const blinks = shut.filter((tick) => !yawning(faces[tick]!))
   const runAround = (tick: number, runs: number[][]) =>
     runs.find((run) => run.includes(tick))!
   const notOpen = runsWhere(faces, (face) => !face.includes("◕"))
@@ -59,8 +63,11 @@ describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
     runAround(tick, engineRuns).length >= blinkLength
   const shownBlinks = runsWhere(faces, blinking)
 
-  test("shows every blink the engine sends, including during a sigh", () => {
+  test("shows every blink the engine sends, including during a sigh, and inside a yawn as the yawn", () => {
     expect(blinks.some(duringSigh)).toBe(true)
+    for (const tick of shut.filter((tick) => yawning(faces[tick]!))) {
+      expect(frames[tick]!.channels["face.mouthOpenness"]).toBeGreaterThan(0)
+    }
     expect(shownBlinks).toHaveLength(blinks.length)
     for (const tick of blinks) expect(blinking(faces[tick]!)).toBe(true)
   })

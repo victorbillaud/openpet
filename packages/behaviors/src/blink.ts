@@ -58,9 +58,10 @@ function shorterOfTwo(
 }
 
 /**
- * @experimental `face.eyeOpenness` stays at 1 (open), then dips to 0 and back.
- * The interval from one blink's start to the next is drawn within bounds.
- * Sometimes a second blink follows after a short gap, never a third.
+ * @experimental A reflex: `face.eyeOpenness` stays at 1 (open), then dips to 0
+ * and back, also while another behavior holds the eyes. The interval from one
+ * blink's start to the next is drawn within bounds. Sometimes a second blink
+ * follows after a short gap, never a third.
  */
 export function blink(
   options: Partial<BlinkOptions> = {}
@@ -118,6 +119,7 @@ export function blink(
   return {
     name: "blink",
     channels: { "face.eyeOpenness": faceProfile.channels["face.eyeOpenness"] },
+    base: true,
     init: (seed, tickHz) => nextBlink(seed, tickHz, false),
     step(state, { tickHz }) {
       const close = msToTicks(closeMs, tickHz)
