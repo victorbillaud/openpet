@@ -1,7 +1,7 @@
 import type { Creature } from "@openpet/core"
 import { serializeTimeline } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
-import { creature } from "../../demos/creature.ts"
+import { creature as demo } from "../../demos/creature.ts"
 import { firstDifference } from "../first-difference.ts"
 import {
   fixtureNames,
@@ -11,6 +11,8 @@ import {
   type Fixture,
 } from "../replay/replay.ts"
 
+/** Reactions change the face too, so both creatures leave them out. */
+const creature: Creature = { ...demo, pools: {} }
 const forgetful: Creature = { ...creature, moments: {} }
 const baseline = creature.character!.baseline.pleasantness
 

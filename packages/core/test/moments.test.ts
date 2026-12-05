@@ -7,6 +7,7 @@ import {
   type LifecycleEvent,
   type Moments,
 } from "../src/index.ts"
+import { stepMemory } from "../src/moments.ts"
 
 const tickHz = 60
 const at = (seconds: number) => Math.round(seconds * tickHz)
@@ -102,20 +103,23 @@ describe("a fact", () => {
     ])
   })
 
-  test("counts on the tick before its expiry when a skipped gap leads there", () => {
+  test("counts on the tick before its expiry after a skipped gap", () => {
     const states = run(pair, [
       { events: [failed("t1")] },
-      { events: [failed("t2")], skippedTicks: factTicks - 2 },
+      { skippedTicks: factTicks - 3 },
+      { events: [failed("t2")] },
     ])
-    expect(states[1]!.lived).toBe(factTicks)
-    expect(fired(states)).toEqual([[1, "pair"]])
+    expect(states[2]!.lived).toBe(factTicks)
+    expect(fired(states)).toEqual([[2, "pair"]])
   })
 
   test("expires inside a skipped gap", () => {
     const states = run(pair, [
       { events: [failed("t1")] },
-      { events: [failed("t2")], skippedTicks: factTicks - 1 },
+      { skippedTicks: factTicks },
+      { events: [failed("t2")] },
     ])
+    expect(states[1]!.memory).toEqual([])
     expect(fired(states)).toEqual([])
   })
 
@@ -141,6 +145,101 @@ describe("a fact", () => {
     ])
     expect(states[1]!.memory).toEqual([])
     expect(fired(states)).toEqual([])
+  })
+})
+
+describe("a moment's fact that it fired recently", () => {
+  const quick = creatureWith({ recovered: { ...recovered, cooldownMs: 0 } })
+  const recoveredFacts = (state: EngineState) =>
+    state.memory.filter(
+      ({ key }) => key.kind === "moment" && key.name === "recovered"
+    )
+
+  test("outlives a cooldown of 0 until its own expiry", () => {
+    const states = run(
+      quick,
+      ticks(factTicks + 2, { 0: [failed("t1")], 1: [succeeded("t2")] })
+    )
+    expect(fired(states)).toEqual([[1, "recovered"]])
+    expect(recoveredFacts(states[factTicks]!)).toHaveLength(1)
+    expect(recoveredFacts(states[factTicks + 1]!)).toEqual([])
+  })
+
+  test("leaves the cooldown to gate firing: one tick for a cooldown of 0", () => {
+    const states = run(
+      quick,
+      ticks(3, {
+        0: [failed("t1")],
+        1: [succeeded("t2"), failed("t3"), succeeded("t4")],
+        2: [succeeded("t5")],
+      })
+    )
+    expect(fired(states)).toEqual([
+      [1, "recovered"],
+      [2, "recovered"],
+    ])
+  })
+
+  test("is replaced when the moment fires again", () => {
+    const states = run(
+      quick,
+      ticks(3, {
+        0: [failed("t1")],
+        1: [succeeded("t2"), failed("t3")],
+        2: [succeeded("t4")],
+      })
+    )
+    expect(recoveredFacts(states[2]!)).toEqual([
+      expect.objectContaining({ cause: "t4", until: 2 + factTicks }),
+    ])
+  })
+})
+
+describe("on the tick after a skipped gap", () => {
+  test("events move the affect but write no fact, so they fire nothing", () => {
+    const states = run(pair, [
+      { events: [failed("t1")] },
+      { events: [failed("t2")], skippedTicks: 5 },
+    ])
+    expect(fired(states)).toEqual([])
+    expect(states[1]!.memory).toEqual([
+      expect.objectContaining({ cause: "t1" }),
+    ])
+    expect(states[1]!.affect.impulses).toHaveLength(2)
+  })
+
+  test("a session.start still clears memory", () => {
+    const states = run(pair, [
+      { events: [failed("t1")] },
+      { events: [sessionStart], skippedTicks: 5 },
+    ])
+    expect(states[1]!.memory).toEqual([])
+  })
+})
+
+describe("stepMemory", () => {
+  const firedBy = (events: readonly LifecycleEvent[]) =>
+    stepMemory([], { failingRepeatedly, recovered }, events, false, 0, tickHz, {
+      count: 0,
+    }).fired
+
+  test("returns the moments that fired, in firing order", () => {
+    expect(
+      firedBy([
+        failed("t1"),
+        succeeded("t2"),
+        failed("t3"),
+        failed("t4"),
+        failed("t5"),
+      ])
+    ).toEqual(["recovered", "failingRepeatedly"])
+  })
+
+  test("drops the moments fired before a session.start in its tick", () => {
+    expect(firedBy([failed("t1"), succeeded("t2"), sessionStart])).toEqual([])
+    expect(
+      firedBy([failed("t1"), sessionStart, failed("t3"), succeeded("t4")])
+    ).toEqual(["recovered"])
   })
 })
 

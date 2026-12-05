@@ -18,6 +18,12 @@ import type { LifecycleEvent } from "./events.ts"
 import { emotions, type Intent, type Intents } from "./feel.ts"
 import { stepMemory, type Fact, type Moments } from "./moments.ts"
 import { streamSeed } from "./random.ts"
+import {
+  selectionDefaults,
+  stepSelection,
+  type Pools,
+  type SelectionState,
+} from "./selection.ts"
 import { msToTicks } from "./time.ts"
 
 /**
@@ -32,6 +38,8 @@ export interface Behavior<State = unknown> {
   readonly base?: true
   /** The channels it may take over, all among its own. */
   readonly claims?: readonly string[]
+  /** Selection may play it from a pool. `toward` is the affect it expresses. */
+  readonly reaction?: { readonly toward: Affect }
   init(seed: number, tickHz: number): State
   step(
     state: State,
@@ -40,6 +48,11 @@ export interface Behavior<State = unknown> {
       readonly holding: boolean
       /** What the previous frame showed, the same for every behavior. */
       readonly affect: Affect
+      /**
+       * Only on the tick after selection picked it. `size`, from 0.5 to 1.5,
+       * scales how large it plays, never its timing.
+       */
+      readonly cue?: { readonly size: number }
     }
   ): {
     readonly state: State
@@ -58,8 +71,8 @@ export interface Behavior<State = unknown> {
 /**
  * @experimental Temporary until the creature manifest exists. With no
  * character the creature is neutral, with no appraisal no event moves it,
- * with no intents every intent is dropped, and with no moments it remembers
- * nothing.
+ * with no intents every intent is dropped, with no moments it remembers
+ * nothing, and with no pools it never reacts.
  */
 export interface Creature {
   readonly behaviors: readonly Behavior[]
@@ -67,6 +80,7 @@ export interface Creature {
   readonly appraisal?: Appraisal
   readonly intents?: Intents
   readonly moments?: Moments
+  readonly pools?: Pools
 }
 
 /** @experimental */
@@ -84,6 +98,7 @@ export interface EngineState {
   readonly claims: Readonly<Record<string, number>>
   readonly affect: AffectState
   readonly memory: readonly Fact[]
+  readonly selection: SelectionState
 }
 
 /** @experimental What reaches the engine at one tick boundary. */
@@ -284,6 +299,55 @@ export function createState(
       }
     }
   }
+  const named = new Map(behaviors.map((behavior) => [behavior.name, behavior]))
+  if (named.has("selection")) {
+    throw new Error(
+      "No behavior may be named selection, the key of selection's random stream."
+    )
+  }
+  for (const { name, reaction } of behaviors) {
+    if (!reaction) continue
+    const { pleasantness, energy } = reaction.toward
+    const length = Math.sqrt(pleasantness * pleasantness + energy * energy)
+    if (!(length > 0 && Number.isFinite(length))) {
+      throw new RangeError(
+        `${name} must react toward a finite direction, not ${pleasantness}, ${energy}.`
+      )
+    }
+  }
+  const [fewest, most] = selectionDefaults.silenceBounds
+  for (const [moment, pool] of Object.entries(creature.pools ?? {})) {
+    if (!Object.hasOwn(creature.moments ?? {}, moment)) {
+      throw new Error(
+        `A pool opens on ${moment}, which isn't one of the creature's moments.`
+      )
+    }
+    const { reactions, silence = selectionDefaults.silence } = pool
+    if (reactions.length === 0) {
+      throw new Error(`The pool of ${moment} has no reaction.`)
+    }
+    if (new Set(reactions).size !== reactions.length) {
+      throw new Error(`The pool of ${moment} lists a reaction twice.`)
+    }
+    for (const reaction of reactions) {
+      const behavior = named.get(reaction)
+      if (!behavior) {
+        throw new Error(
+          `The pool of ${moment} lists ${reaction}, which isn't one of the creature's behaviors.`
+        )
+      }
+      if (!behavior.reaction) {
+        throw new Error(
+          `The pool of ${moment} lists ${reaction}, which declares no reaction.`
+        )
+      }
+    }
+    if (!(silence >= fewest && silence <= most)) {
+      throw new RangeError(
+        `The pool of ${moment} must stay silent ${fewest} to ${most} of the time, not ${silence}.`
+      )
+    }
+  }
   return {
     tick: 0,
     lived: 0,
@@ -297,6 +361,7 @@ export function createState(
     claims: {},
     affect: initialAffect(characterOf(creature)),
     memory: [],
+    selection: { seed: streamSeed(options.seed, "selection"), pools: {} },
   }
 }
 
@@ -334,6 +399,7 @@ export function step(
   }
 
   const shown: Affect = Object.freeze({ ...state.affect.shown })
+  const cue = skippedTicks > 0 ? undefined : state.selection.cue
   const proposals = new Map<string, number[]>()
   const resting = new Set<string>()
   const requests: [Behavior, number][] = []
@@ -356,6 +422,7 @@ export function step(
       tickHz: state.tickHz,
       holding,
       affect: shown,
+      ...(cue?.reaction === name ? { cue: { size: cue.size } } : {}),
     })
     for (const channel of Object.keys(next.values)) {
       work.count++
@@ -395,15 +462,16 @@ export function step(
     return [name, next.state] as const
   })
 
-  const { memory, released } = stepMemory(
+  const { memory, released, fired } = stepMemory(
     state.memory,
     creature.moments ?? {},
     input.events,
+    skippedTicks > 0,
     now,
     state.tickHz,
     work
   )
-  const affect = stepAffect(
+  const { state: affect, felt } = stepAffect(
     state.affect,
     characterOf(creature),
     creature.appraisal ?? {},
@@ -476,6 +544,32 @@ export function step(
     }
   }
 
+  const selected = stepSelection(
+    state.selection,
+    memory,
+    creature.pools ?? {},
+    fired,
+    input.events.some(({ type }) => {
+      work.count++
+      return type === "session.start"
+    }),
+    (reaction) => {
+      const behavior = behaviors.find(({ name }) => {
+        work.count++
+        return name === reaction
+      })!
+      const free = Object.keys(behavior.channels).every((channel) => {
+        work.count++
+        return !taken.has(channel)
+      })
+      return free ? behavior.reaction?.toward : undefined
+    },
+    felt,
+    now,
+    state.tickHz,
+    work
+  )
+
   return {
     state: {
       ...state,
@@ -484,7 +578,8 @@ export function step(
       behaviors: Object.fromEntries(states),
       claims: Object.fromEntries(claims),
       affect,
-      memory,
+      memory: selected.memory,
+      selection: selected.selection,
     },
     frame: Object.freeze({
       tick: state.tick,

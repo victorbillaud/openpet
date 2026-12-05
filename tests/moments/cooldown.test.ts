@@ -1,7 +1,12 @@
 import { msToTicks } from "@openpet/core"
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
-import { fixtureNames, loadFixture, momentsOf } from "../replay/replay.ts"
+import {
+  fixtureNames,
+  loadFixture,
+  momentsOf,
+  type Fixture,
+} from "../replay/replay.ts"
 
 const fired = Object.fromEntries(
   fixtureNames().map((name) => [name, momentsOf(creature, loadFixture(name))])
@@ -19,6 +24,25 @@ describe.each(fixtureNames())("replaying %s", (name) => {
     )
     expect(early).toEqual([])
   })
+})
+
+test("a moment fired before a session.start in the same tick is not reported", () => {
+  const recovery: Fixture = {
+    seconds: 3,
+    events: [
+      [0, "session.start"],
+      [1000, "tool.failed", "t1"],
+      [2000, "tool.succeeded", "t2"],
+    ],
+  }
+  const cut: Fixture = {
+    ...recovery,
+    events: [...recovery.events, [2000, "session.start"]],
+  }
+  expect(momentsOf(creature, recovery).map(({ name }) => name)).toEqual([
+    "recovered",
+  ])
+  expect(momentsOf(creature, cut)).toEqual([])
 })
 
 test("the demo creature fires both moments on the error streak", () => {

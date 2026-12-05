@@ -6,7 +6,7 @@ openpet gives an AI agent a living presence: a creature with emotions, motion an
 
 - **Frame contract** (`@openpet/contract`). Frames, events, channel metadata, body profiles, capabilities and the version. The SDK owns it. Renderers depend on it and nothing else.
 - **Core** (`@openpet/core`). The engine runs one fixed tick: lifecycle events and intents move the affect, behaviors propose channel values, the mixer decides. The runtime owns engine time and dispatches to renderers.
-- **Behaviors** (`@openpet/behaviors`). Each owns one aspect of aliveness, such as breathing, blink or gaze. Selection is made of official behaviors too.
+- **Behaviors** (`@openpet/behaviors`). Each owns one aspect of aliveness, such as breathing, blink or gaze. The engine selects reactions, and reactions are behaviors too.
 - **Creature manifests** (`examples/`). Data: behaviors and parameters, intents, body channels.
 - **Agent kit and bridges** (`@openpet/agent-kit`, `@openpet/bridge-*`). The lifecycle port, intent parsing, the contract prompt and snapshots. A bridge turns one agent stack into lifecycle events.
 - **Host adapters** (`@openpet/host-*`). A clock, a tick scheduler and inputs.

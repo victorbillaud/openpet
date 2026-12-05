@@ -13,6 +13,7 @@ The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/
 | [Aliveness](#aliveness)                                                   | `tests/aliveness/`          | `pnpm vitest run --project aliveness`   |
 | [Intents](#intents)                                                       | `tests/intents/`            | `pnpm vitest run --project intents`     |
 | [Moments](#moments)                                                       | `tests/moments/`            | `pnpm vitest run --project moments`     |
+| [Selection](#selection)                                                   | `tests/selection/`          | `pnpm vitest run --project selection`   |
 | [Fidelity](#fidelity)                                                     | `tests/fidelity/`           | `pnpm vitest run --project fidelity`    |
 | [Repo checks](#repo-checks)                                               | `scripts/test/`             | `pnpm vitest run --project scripts`     |
 | [Dependency rules](#dependency-rules)                                     | `scripts/layers.mjs`        | `pnpm check:deps`                       |
@@ -40,7 +41,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 ## Aliveness
 
-`tests/aliveness/`. Breathing never holds still and is never overridden, also at baseline energy −1 and 1, and blinking never stops and stays within bounds. Affect never jumps: across every replay fixture, no frame moves an `affect.*` channel by more than the rate cap, or `face.mouthCurve` by more than smile's gain times the rate cap, and each stays within its range. A failure no bigger than the mood it lands in shows nothing new. **Planned:** the creature never freezes while the agent is silent or the answer is streaming.
+`tests/aliveness/`. Breathing never holds still and is never overridden, also at baseline energy −1 and 1, and blinking never stops and stays within bounds. The same holds for the demo creature over every replay fixture with every reaction at its largest size: each behavior that adds to the breath is read apart, adds only, and never for longer than it lasts alone, no reaction counts as a blink, and a wince never pushes the mouth into its clamp. Every official reaction that writes the breath, none today, and a test-only one that does, cued at size 1.5 on any tick of a deep sigh, still leave the breath moving, and a louder test-only one fails that check. Each reaction, picked once, returns to rest on its own. Affect never jumps: across every replay fixture, no frame moves an `affect.*` channel by more than the rate cap, or `face.mouthCurve` by more than smile's gain times the rate cap with no reaction playing, and each stays within its range. A failure no bigger than the mood it lands in shows nothing new. **Planned:** the creature never freezes while the agent is silent or the answer is streaming.
 
 ## Intents
 
@@ -49,7 +50,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 - **Undeclared intents are dropped.** An emotion the creature doesn't declare, an unknown level, or any intent to a creature declaring none gives the same timeline as the log without it.
 - **Levels stay ordered.** For every emotion, at two expressiveness values, "slightly" moves the affect less than "clearly", and "clearly" less than "strongly".
 - **Character never changes.** After a log full of intents, the creature settles exactly at its baseline, and a new event moves it as it would from a fresh state.
-- **Intents never override what happened.** Against a tool failure, a negative mood after an error streak and a working turn's energy, the strongest opposite `feel` leaves each fact at least its fixed share, `factKeeps`, also when the feel came first, once the rate cap has carried the affect. A fresh failure binds by its own size when a success's residue nets it small, and two failures keep half of their net. A fact under the creature's "slightly" doesn't bind, at two expressiveness values.
+- **Intents never override what happened.** Against a tool failure, a negative mood after an error streak and a working turn's energy, the strongest opposite `feel` leaves each part of the observed affect at least its fixed share, `observedKeeps`, also when the feel came first, once the rate cap has carried the affect. A fresh failure binds by its own size when a success's residue nets it small, and two failures keep half of their net. An observed affect under the creature's "slightly" doesn't bind, at two expressiveness values.
 - **Repeats refresh.** The same emotion and level sent again and again moves the affect no further than once.
 - **Feel never moves the mood.** The mood is identical with and without feel intents.
 - **Feel never fires or blocks a moment.** Every fixture with text fires the same moments with and without its intents, and intents alone fire none.
@@ -58,13 +59,24 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 ## Moments
 
-`tests/moments/`. What moments do over every replay fixture, with the demo creature:
+`tests/moments/`. What moments do over every replay fixture, with the demo creature and no pools, since reactions change the face too:
 
 - **Thresholds cool down.** No moment fires again within its cooldown on lived time, however many events arrive. The error streak fires both of the demo's moments.
 - **Recovered ends a failure.** On `one-failure-recovers`, the failure stays on the face for less time after the success than it does without moments.
 - **Only a recovery changes the timeline.** Every frame before the first `recovered` is the same as without moments, a fixture's timeline differs from one without moments exactly when `recovered` fires in it, and failures with no later success give the same timeline.
 
-**Facts expire** is in core's unit tests, `packages/core/test/moments.test.ts`. A fact stops counting toward a moment at its expiry tick, also when that tick is inside a skipped gap. The same file checks each threshold just below, at and above its count, that a cooldown ends on its exact tick, that a success resets the streak, and that a release falls over its whole duration.
+**Facts expire** is in core's unit tests, `packages/core/test/moments.test.ts`. A fact stops counting toward a moment at its expiry tick, also when that tick is inside a skipped gap. The same file checks each threshold just below, at and above its count, that a cooldown ends on its exact tick while the fact that the moment fired outlives a cooldown of 0, that events on the tick after a skipped gap fire nothing, that a success resets the streak, and that a release falls over its whole duration.
+
+## Selection
+
+`tests/selection/`. What selection plays over every replay fixture, with the demo creature. `reactionsOf` in `tests/replay/replay.ts` reads each play from the engine state.
+
+- **Two anti-pattern checks pass on every fixture.** Broken record: the same reaction again within `minRepeatGapMs`, or twice in a row while another reaction of its pool was eligible. Re-reacting to one cause: one event triggers two reactions. Each check also has a test that it fails on a broken log.
+- **A feel changes only the size.** Every fixture with text plays the same reactions on the same ticks without it. A feel along a reaction grows it, and one against it shrinks it but never stops it.
+- **Picks follow the seed, nothing else.** A seed change can change a pick, and an unrelated behavior changes none. session-c fires `recovered` at least 3 times outside the pause, and session-a at seed 7 plays it twice.
+- **A claim makes a reaction ineligible.** While a yawn holds the eyes and mouth, a recovery plays nothing and its pool stays unplayed.
+
+Each selection rule has a unit test in `packages/core/test/selection.test.ts`: the silence rate over 2,000 seeds, the first play in a session, the pause, the shuffle bag, at most one play per tick, `session.start`, the tick after a skipped gap, the cue and a wake tick dropping it, its size, and everything `createState` rejects: each bad pool, a listed reaction that isn't one of the creature's behaviors or doesn't declare `reaction`, a behavior named `selection` and a reaction with a bad `toward`.
 
 ## Fidelity
 
@@ -86,7 +98,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 ## Mutation checks
 
-`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, memory and moments, `feel` and its fact bound, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. A mutation is caught when every project it lists fails. Run it after changing any of them or their tests. CI doesn't run it. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
+`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, memory and moments, selection and its pools, `feel` and its bound by the observed affect, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers and the web host in ways a careless change would, one at a time, and checks that the tests catch each one. A mutation is caught when every project it lists fails. Run it after changing any of them or their tests. CI doesn't run it. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
 
 It prints each mutation as caught or survived, and exits 1 if one survives. It also exits 1 when a mutation can't be checked: a test run reports an error, or gives no verdict in time. Neither ever counts as caught.
 
@@ -132,7 +144,7 @@ None of these exists yet. Each one checks a rule in [architecture.md](../contrib
 
 ## Planned anti-pattern checks
 
-None of these checks exists yet. Each one names a failure documented in games, virtual pets, social robots or agent research. It is defined as something measurable over a recorded timeline: the input log plus the frames and events the engine produced. Each one sits under the slice that first makes it testable.
+Two of these checks exist in part, as marked. Each one names a failure documented in games, virtual pets, social robots or agent research. It is defined as something measurable over a recorded timeline: the input log plus the frames and events the engine produced. Each one sits under the slice that first makes it testable.
 
 - **Thresholds are named parameters,** such as `minRepeatGap`. Nobody has picked their values. The shipped values quoted are references, not targets.
 - **Tags** follow the expert knowledge files: _verified_, _game data_ (shipped files or datamines), _measured_ (one user's agent sessions, aggregates only, no public source) and _interpretation_.
@@ -150,10 +162,10 @@ None of these checks exists yet. Each one names a failure documented in games, v
 
 ### Affect and selection
 
-- **Broken record.** The same reaction plays again within `minRepeatGap`, plays twice in a row while `minAlternatives` or more were eligible, or starts more than `maxRepeatsPerWait` times between the agent finishing and the user's next input.
+- **Broken record.** The same reaction plays again within `minRepeatGap`, plays twice in a row while `minAlternatives` or more were eligible, or starts more than `maxRepeatsPerWait` times between the agent finishing and the user's next input. **Exists in part** in `tests/selection`: the first two, with one eligible alternative.
   - Reference: Hades plays a table empty before repeating, _verified_: [GDC 2021](https://www.youtube.com/watch?v=m5KJSAj4afg). Vector skips recently played sounds, usually the last 6, _verified_: [Vector TRM](https://randym32.github.io/Vector-TRM.pdf). Hades barks cool down a median 40 s, _game data_: [Hades Lua](https://github.com/crazytuzi/LuaFramework/tree/master/Hades). The user is away a median 161 s after the agent finishes, p90 about an hour, _measured_.
   - Evidence: once users see the same animation too often, the pet "ceases to be alive", _verified_: [PF.Magic](https://alumni.media.mit.edu/~benres/verbiage/CDGC97.html). Miyamoto called Navi's repeated advice the game's biggest weak point, _verified_: [shmuplations](https://shmuplations.com/ocarinaoftime/).
-- **Re-reacting to one cause.** Grouped by cause (event type, or event id when the input carries one), the same cause triggers the same reaction more than `maxRepeatsPerWindow` times in `repeatWindow`, or one event triggers two reactions.
+- **Re-reacting to one cause.** Grouped by cause (event type, or event id when the input carries one), the same cause triggers the same reaction more than `maxRepeatsPerWindow` times in `repeatWindow`, or one event triggers two reactions. **Exists in part** in `tests/selection`: one event triggering two reactions.
   - Reference: Valve's "just said it" facts expire after a median 20 s (L4D2) and 10 s (TF2), _game data_: [L4D2 scripts](https://github.com/ChapCanai/L4D2-Talker-To-VScript-Talker/tree/master/talker), [TF2 scripts](https://github.com/Hypnootize/TF2-Default-HUD/tree/master/scripts/talker).
   - Evidence: visual processing of a repeated warning drops sharply after the second exposure, _verified_: [Anderson et al.](https://scholarsarchive.byu.edu/facpub/9306).
 - **Flicker.** The shown state changes more than `maxStateChangesPerMinute`, or a state lasts less than `minDwell`, while inputs replay at their recorded rate. An eased or masked change still counts.

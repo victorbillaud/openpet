@@ -4,13 +4,16 @@ import { msToTicks } from "./time.ts"
 type EventType = LifecycleEvent["type"]
 
 /**
- * @experimental What a fact is about: an observed event a moment counts, or a
- * moment that fired. A moment's fact means it fired recently, not that it is
- * true now.
+ * @experimental What a fact is about: an observed event a moment counts, a
+ * moment that fired, a moment cooling down, or a reaction selection played,
+ * which pauses selection. A moment's fact means it fired recently, not that
+ * it is true now.
  */
 export type FactKey =
   | { readonly kind: "event"; readonly name: EventType }
   | { readonly kind: "moment"; readonly name: string }
+  | { readonly kind: "cooldown"; readonly name: string }
+  | { readonly kind: "reaction"; readonly name: string }
 
 /** @experimental Something the creature remembers, kept in the engine state. */
 export interface Fact {
@@ -25,7 +28,9 @@ export interface Fact {
  * @experimental A named moment. When an event of type `on` arrives and the
  * live facts of `counts`, that event's own included, reach `atLeast`, it
  * fires, then can't fire again for `cooldownMs` of lived time, at least one
- * tick. Only observed lifecycle events fire it.
+ * tick. That it fired recently is a fact of its own, which lasts
+ * `memoryDefaults.factMs` whatever the cooldown. Only observed lifecycle
+ * events fire it.
  */
 export interface Moment {
   readonly on: EventType
@@ -47,23 +52,31 @@ export const memoryDefaults = Object.freeze({
 /**
  * Forgets the facts gone by `now`, the lived tick, in one step however long
  * the gap before it. Then, for each event in order, remembers it if a moment
- * counts its type and fires the moments it reaches, in name order. Returns
- * the facts that releasing moments forgot, so the affect can end what they
- * caused.
+ * counts its type and fires the moments it reaches, in name order. On the
+ * tick after a skipped gap, `waking`, events write no fact, so they fire
+ * nothing, but `session.start` still clears memory. Returns the facts that
+ * releasing moments forgot, so the affect can end what they caused, and the
+ * moments that fired, in firing order.
  */
 export function stepMemory(
   memory: readonly Fact[],
   moments: Moments,
   events: readonly LifecycleEvent[],
+  waking: boolean,
   now: number,
   tickHz: number,
   work: { count: number }
-): { memory: readonly Fact[]; released: readonly Fact[] } {
+): {
+  memory: readonly Fact[]
+  released: readonly Fact[]
+  fired: readonly string[]
+} {
   let facts = memory.filter((fact) => {
     work.count++
     return fact.until > now
   })
   const released: Fact[] = []
+  const fired: string[] = []
   const names = Object.keys(moments).sort()
   work.count += names.length
   const counted = new Set(names.map((name) => moments[name]!.counts))
@@ -73,7 +86,9 @@ export function stepMemory(
     if (event.type === "session.start") {
       facts = []
       released.length = 0
+      fired.length = 0
     }
+    if (waking) continue
     const cause = "id" in event ? { cause: event.id } : {}
     if (counted.has(event.type)) {
       facts = [
@@ -90,7 +105,7 @@ export function stepMemory(
       const moment = moments[name]!
       if (moment.on !== event.type) continue
       const cooling = facts.some(
-        ({ key }) => key.kind === "moment" && key.name === name
+        ({ key }) => key.kind === "cooldown" && key.name === name
       )
       if (cooling) continue
       const remembered = facts.filter(
@@ -98,10 +113,15 @@ export function stepMemory(
       )
       work.count += facts.length * 2
       if (remembered.length < moment.atLeast) continue
+      fired.push(name)
+      work.count += facts.length
       facts = [
-        ...facts,
+        ...facts.filter(
+          ({ key }) => !(key.kind === "moment" && key.name === name)
+        ),
+        { key: { kind: "moment", name }, ...cause, until: now + factTicks },
         {
-          key: { kind: "moment", name },
+          key: { kind: "cooldown", name },
           ...cause,
           until: now + msToTicks(moment.cooldownMs, tickHz),
         },
@@ -113,5 +133,5 @@ export function stepMemory(
       }
     }
   }
-  return { memory: facts, released }
+  return { memory: facts, released, fired }
 }

@@ -203,7 +203,9 @@ describe("session.start", () => {
       },
     })
     const { feelings } = ticks[at(0.5)]!.state.affect
-    expect(feelings.map((feeling) => feeling.emotion)).toEqual(["concerned"])
+    expect(feelings).toEqual([
+      expect.objectContaining({ pleasantness: -0.2, energy: 0 }),
+    ])
   })
 })
 

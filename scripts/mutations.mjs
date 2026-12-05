@@ -616,8 +616,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "        1\n      )\n      return affect.shown[d]",
-        "        Infinity\n      )\n      return affect.shown[d]",
+        "const target = clamp(character.baseline[d] + bounded, 1)",
+        "const target = clamp(character.baseline[d] + bounded, Infinity)",
       ],
     ],
     projects: ["unit"],
@@ -819,29 +819,29 @@ const mutations = [
     projects: ["unit", "intents"],
   },
   {
-    name: "a feel overrides a fact of any size",
+    name: "a feel overrides an observed affect of any size",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "if (size(opposed) < least) return facts + feel",
-        "return facts + feel",
+        "if (size(opposed) < least) return observed + feel",
+        "return observed + feel",
       ],
     ],
     projects: ["intents"],
   },
   {
-    name: "a fact under the creature's slightly still binds",
+    name: "an observed affect under the creature's slightly still binds",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "if (size(opposed) < least) return facts + feel",
-        "if (size(opposed) === 0) return facts + feel",
+        "if (size(opposed) < least) return observed + feel",
+        "if (size(opposed) === 0) return observed + feel",
       ],
     ],
     projects: ["intents"],
   },
   {
-    name: "the smallest fact that binds ignores expressiveness",
+    name: "the smallest observed affect that binds ignores expressiveness",
     edits: [
       [
         "packages/core/src/affect.ts",
@@ -852,22 +852,22 @@ const mutations = [
     projects: ["intents"],
   },
   {
-    name: "the bound weighs only the net of the facts, not the strongest single one",
+    name: "the bound weighs only the net of the observed affect, not its strongest single part",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "bound(facts, feel, opposed, least)",
-        "bound(facts, feel, facts * feel < 0 ? facts : 0, least)",
+        "bound(observed, feel, opposed, least)",
+        "bound(observed, feel, observed * feel < 0 ? observed : 0, least)",
       ],
     ],
     projects: ["intents"],
   },
   {
-    name: "the bound ignores the net of the facts",
+    name: "the bound ignores the net of the observed affect",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "Math.min(down[d], nextMood[d], facts)",
+        "Math.min(down[d], nextMood[d], observed)",
         "Math.min(down[d], nextMood[d])",
       ],
     ],
@@ -1266,8 +1266,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "        1\n      )\n      return affect.shown[d]",
-        "        0.99\n      )\n      return affect.shown[d]",
+        "const target = clamp(character.baseline[d] + bounded, 1)",
+        "const target = clamp(character.baseline[d] + bounded, 0.99)",
       ],
     ],
     projects: ["aliveness"],
@@ -1413,8 +1413,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "    input.events,\n    now,\n",
-        "    input.events,\n    state.lived,\n",
+        "    skippedTicks > 0,\n    now,\n",
+        "    skippedTicks > 0,\n    state.lived,\n",
       ],
     ],
     projects: ["unit"],
@@ -1531,6 +1531,362 @@ const mutations = [
         "packages/core/src/affect.ts",
         "fact.key.name === impulse.cause.type &&",
         "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a wake tick's events write facts and fire moments",
+    edits: [["packages/core/src/moments.ts", "    if (waking) continue\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "a moment's cooldown is its fact that it fired recently",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        '({ key }) => key.kind === "cooldown" && key.name === name',
+        '({ key }) => key.kind === "moment" && key.name === name',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a moment's fact that it fired recently lasts only its cooldown",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        '{ key: { kind: "moment", name }, ...cause, until: now + factTicks },',
+        '{\n          key: { kind: "moment", name },\n          ...cause,\n          until: now + msToTicks(moment.cooldownMs, tickHz),\n        },',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a moment that fires again keeps its older fact",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        '        ...facts.filter(\n          ({ key }) => !(key.kind === "moment" && key.name === name)\n        ),\n',
+        "        ...facts,\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "session.start keeps the moments fired before it",
+    edits: [["packages/core/src/moments.ts", "      fired.length = 0\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "memory reports the moments fired in name order",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "return { memory: facts, released, fired }",
+        "return { memory: facts, released, fired: [...fired].sort() }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "selection plays while a reaction's pause is live",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        '    if (facts.some(({ key }) => key.kind === "reaction")) continue\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a reaction's pause ends a tick early",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "until: now + msToTicks(selectionDefaults.pauseMs, tickHz),",
+        "until: now + msToTicks(selectionDefaults.pauseMs, tickHz) - 1,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "two reactions play in one tick: the pause reads only the memory before selection",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        'if (facts.some(({ key }) => key.kind === "reaction")) continue',
+        'if (memory.some(({ key }) => key.kind === "reaction")) continue',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a bag never empties: each play refills it but for the pick",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "left: (fresh ? reactions : bag.left).filter((r) => r !== pick),",
+        "left: reactions.filter((r) => r !== pick),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a new bag may start with the last reaction played",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "(reaction) => reactions.length === 1 || reaction !== bag?.last",
+        "() => true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a pool's first firing in a session draws silence too",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "    if (bag) {\n",
+        "    if (true) {\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "selection plays at the chance it should stay silent",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "if (roll.value < silence) continue",
+        "if (roll.value > silence) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a pool's own silence is ignored",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "const { reactions, silence = selectionDefaults.silence } = pools[name]!",
+        "const { reactions } = pools[name]!\n    const silence = selectionDefaults.silence",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the size isn't clamped",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "return 1 + 0.5 * clamp(pull / feelLevels.strongly, 1)",
+        "return 1 + 0.5 * (pull / feelLevels.strongly)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the size ignores how far the feel pulls",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "return 1 + 0.5 * clamp(pull / feelLevels.strongly, 1)",
+        "return 1 + 0.5 * clamp(Math.sign(pull), 1)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a reaction plays though a claim holds its channel on the cue tick",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "(reaction) => eligible(reaction) !== undefined",
+        "() => true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "eligibility reads the claims held on the pick tick, not on the cue tick",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "      const free = Object.keys(behavior.channels).every((channel) => {\n        work.count++\n        return !taken.has(channel)",
+        "      const free = Object.keys(behavior.channels).every((channel) => {\n        work.count++\n        return !holders.has(channel)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a pool draws silence before it checks eligibility",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "    const candidates = drawable.filter(",
+        "    if (bag) {\n      const roll = nextRandom(seed)\n      seed = roll.seed\n      if (roll.value < silence) continue\n    }\n    const candidates = drawable.filter(",
+      ],
+      [
+        "packages/core/src/selection.ts",
+        "    if (candidates.length === 0) continue\n    if (bag) {\n      const roll = nextRandom(seed)\n      seed = roll.seed\n      if (roll.value < silence) continue\n    }\n",
+        "    if (candidates.length === 0) continue\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "session.start keeps every pool's bag and first play",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "let played = restarted ? {} : selection.pools",
+        "let played = selection.pools",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts a pool keyed by an undeclared moment",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!Object.hasOwn(creature.moments ?? {}, moment)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts a reaction that isn't one of the creature's behaviors",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "      if (!behavior) {\n",
+        "      if (!behavior) continue\n      if (false) {\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts a reaction that declares no reaction",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!behavior.reaction) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts an empty pool",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (reactions.length === 0) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts any silence from 0 to 1",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!(silence >= fewest && silence <= most)) {",
+        "if (!(silence >= 0 && silence <= 1)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts a behavior named selection",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'if (named.has("selection")) {',
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts a reaction toward 0 or toward infinity",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!(length > 0 && Number.isFinite(length))) {",
+        "if (Number.isNaN(length)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts a duplicate reaction in a pool",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (new Set(reactions).size !== reactions.length) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a reaction picked before a skipped gap plays on the wake tick",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "const cue = skippedTicks > 0 ? undefined : state.selection.cue",
+        "const { cue } = state.selection",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a reaction takes the eyes below 0.25",
+    edits: [
+      [
+        "packages/behaviors/src/reaction.ts",
+        "const scale = Math.min(size, (1 - eyeFloor) / eyePeak)",
+        "const scale = size",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a reaction clips its eyes flat at the floor",
+    edits: [
+      [
+        "packages/behaviors/src/reaction.ts",
+        "return [channelOf.eyes, 1 - scale * at(tracks.eyes!, tick, tickHz)]",
+        "return [channelOf.eyes, Math.max(eyeFloor, 1 - size * at(tracks.eyes!, tick, tickHz))]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a reaction ignores its cue's size",
+    edits: [
+      [
+        "packages/behaviors/src/reaction.ts",
+        "return [channelOf[part], size * at(tracks[part]!, tick, tickHz)]",
+        "return [channelOf[part], at(tracks[part]!, tick, tickHz)]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a reaction restarts on a cue while it plays",
+    edits: [
+      [
+        "packages/behaviors/src/reaction.ts",
+        "const playing = state ?? (cue ? { tick: 0, size: cue.size } : null)",
+        "const playing = cue ? { tick: 0, size: cue.size } : state",
       ],
     ],
     projects: ["unit"],
