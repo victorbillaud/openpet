@@ -43,8 +43,9 @@ interface BlinkState {
 }
 
 /**
- * The shorter of two draws. A mean away from the breath's period keeps blinks
- * from landing on the same point of each breath.
+ * The shorter of two draws. Its spread over the whole interval range keeps
+ * blinks from landing on the same point of each breath, even when energy
+ * brings the breath's period close to the blink's mean.
  */
 function shorterOfTwo(
   seed: number,
