@@ -41,7 +41,8 @@ export const claimDefaults = Object.freeze({
    * Provisional: Half-Life 2 allies keep 2.8 to 3.2 s of silence after a line
    * (game data, motion-and-feel knowledge), an analogy only. It lets the base
    * expressions a takeover froze, such as the smile, show between two
-   * takeovers.
+   * takeovers. No shipped claim freezes one today, since the yawn takes the
+   * eyes and the mouth's openness, so the gap doesn't bind yet.
    */
   gapMs: 3000,
 })

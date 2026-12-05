@@ -40,7 +40,8 @@ export const blinkDefaults: BlinkOptions = {
    * have no degree scale, so this is a maintainer's choice in their units,
    * the straight-line distance between the last spot and the new one, set
    * just above the user to work distance, 0.71, so user to work and back
-   * never blinks.
+   * never blinks. Crossing from one side to the other always blinks, at 1.0
+   * or more.
    */
   gazeShiftThreshold: 0.73,
 }
@@ -160,6 +161,8 @@ export function blink(
       const cued =
         dx * dx + dy * dy > gazeShiftThreshold * gazeShiftThreshold &&
         previous.tick < start &&
+        // Rested: the shortest time a double keeps the eyes open, reused with
+        // no source of its own.
         previous.tick >= msToTicks(doubleGapMinMs - closeMs - openMs, tickHz)
       const state = cued
         ? { ...previous, tick: start, debt: start - previous.tick }

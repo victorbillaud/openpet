@@ -239,11 +239,12 @@ describe("in the engine", () => {
     const creature = { behaviors: [blink(), gaze()] }
     let state = createState(creature, { seed: 1, tickHz })
     let started = false
-    for (let tick = 0; !started; tick++) {
+    for (let tick = 0; !started && tick < 3600; tick++) {
       const next = step(creature, state)
       started = tick > 0 && next.state.attention.look !== state.attention.look
       state = next.state
     }
+    expect(started).toBe(true)
     type Followed = { readonly to?: Eyes; readonly spot?: Eyes }
     const before = {
       gaze: state.behaviors["gaze"] as Followed,

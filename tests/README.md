@@ -56,7 +56,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 - **Repeats refresh.** The same emotion and level sent again and again moves the affect no further than once.
 - **Feel never moves the mood.** The mood is identical with and without feel intents.
 - **Feel never fires or blocks a moment.** Every fixture with text fires the same moments with and without its intents, and intents alone fire none.
-- **A look shows on the gaze.** A declared `<look user/>` in streamed text brings the demo creature's gaze to the user within the minimum hold and one shift. `<look away/>`, which it doesn't declare, and `<do wave/>` are dropped as undeclared, and an undeclared target handed to the engine anyway changes nothing.
+- **A look shows on the gaze.** A declared `<look user/>` in streamed text brings the demo creature's gaze to the user within the minimum hold and one shift. `<look away/>`, which it doesn't declare, and `<do wave/>` are dropped as undeclared, `<look/>`, `<look at="user"/>` and `</look>` as malformed, and each is stripped from the text. An undeclared target handed to the engine anyway changes nothing. A look keeps its offset in the stripped text however the text is chunked.
 
 **Intents carry no timing** is in `tests/determinism`: the text of every fixture that has some, split into chunks of different sizes, gives the same timeline. The parser's own tests are unit tests in `packages/agent-kit/test`.
 

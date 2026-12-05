@@ -200,6 +200,33 @@ describe("the end of the last open turn", () => {
     expect(within(users[0]!, minHold, maxHold)).toBe(true)
   })
 
+  // turn.ended is observed, and rule 4 is "the turn just ended", so an end
+  // with no turn open still owes its look.
+  test.each<[string, Appraisal, Readonly<Record<number, Tick>>]>([
+    ["was never started", {}, {}],
+    [
+      "already ran out at its cap",
+      { "turn.started": { holdsUntil: ["turn.ended"], holdCapMs: 2000 } },
+      { 0: { events: [at("turn.started", "t1")] } },
+    ],
+  ])(
+    "owes one look at the user when the turn that ends %s",
+    (_, appraisal, log) => {
+      const end = ticks(2000) + 300
+      const received = seen(creatureWith(appraisal), end + 600, {
+        ...log,
+        [end]: { events: [at("turn.ended", "t1")] },
+      })
+      expect(
+        received.slice(0, end).some(({ target }) => target === "user")
+      ).toBe(false)
+      const users = looks(received.slice(end)).filter(
+        ({ target }) => target === "user"
+      )
+      expect(users).toHaveLength(1)
+    }
+  )
+
   test("owes nothing when a turn starts on the same tick, even once that turn runs out", () => {
     const capped = creatureWith({
       "turn.started": { holdsUntil: ["turn.ended"], holdCapMs: 15_000 },

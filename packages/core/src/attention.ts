@@ -34,7 +34,13 @@ export const attentionDefaults = Object.freeze({
   minGazeHoldMs: 1000,
   /** Provisional: Half-Life 2, as `minGazeHoldMs`. */
   maxGazeHoldMs: 4000,
-  /** Provisional: people look away for 1.14 s while listening and 1.96 s while speaking (Andrist et al., verified, motion-and-feel knowledge). Using the two as bounds is an interpretation. */
+  /**
+   * Provisional: people look away for 1.14 s while listening and 1.96 s while
+   * speaking (Andrist et al., verified, motion-and-feel knowledge). Using the
+   * two as bounds is an interpretation. So is applying them to breaks from
+   * the work: Andrist measured looks away from a person. His cadence, a look
+   * away every 4.75 s speaking and 7.21 s listening, is not used.
+   */
   minBreakMs: 1140,
   /** Provisional: Andrist et al., as `minBreakMs`. */
   maxBreakMs: 1960,

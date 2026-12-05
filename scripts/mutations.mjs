@@ -3074,6 +3074,50 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "a dropped tag leaks into the stripped text",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "dropped.push({ offset, tag: written, reason: reading })\n",
+        "dropped.push({ offset, tag: written, reason: reading }), (text += written)\n",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a look tag may carry an attribute",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        'if (words.length !== 1 || body.includes("=")) return "malformed"',
+        'if (words.length !== 1) return "malformed"',
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "an offset counts from its own chunk",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "const offset = start + text.length",
+        "const offset = text.length",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a turn.ended owes a look only when it closes an open turn",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "turns = closed(turns, event.id)\n        if (turns.length === 0 && !wake) owed = true",
+        "if (turns.some(({ id }) => id === event.id) && closed(turns, event.id).length === 0 && !wake) owed = true\n        turns = closed(turns, event.id)",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }
