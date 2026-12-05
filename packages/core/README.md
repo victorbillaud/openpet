@@ -15,7 +15,7 @@ The engine advances one fixed tick at a time: lifecycle events move the affect, 
 - **Channels.** A body profile's channel must carry the profile's metadata. Every other channel a behavior writes sits under `body.*`. Only the engine writes the shared `affect.*` channels. Core re-exports the face profile, since behaviors import only core.
 - **Affect and appraisal.** The creature's character and appraisal turn lifecycle events into a reaction and a mood. Every frame carries the result, moved at a capped rate. A skipped gap ages it in one step.
 - **Memory and moments.** Facts with an expiry on lived time. A creature's moments count remembered events, fire at a threshold, then cool down. A moment may release the affect of the events it counted.
-- **Feel intents.** The SDK's `feel` vocabulary and levels. A declared feel moves the reaction, bounded by the facts, never the mood.
+- **Feel intents.** The SDK's `feel` vocabulary and levels. A declared feel moves the reaction, bounded by the observed affect, never the mood.
 - **Lifecycle events.** A provisional list. The final one comes in slice 8.
 - **The runtime.** Turns readings of the host's clock into whole ticks, queues sent events for the next tick, skips a long gap instead of simulating it, and gives every frame to every renderer.
 

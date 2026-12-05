@@ -104,8 +104,8 @@ export const affectDefaults = Object.freeze({
   holdCapMs: 120_000,
   /** Provisional: Live2D's default fade is 1 s for any size of change, perception-bound (motion-and-feel knowledge). */
   releaseMs: 1000,
-  /** Provisional: no source. The strongest fact against a feel, if at least feelLevels.slightly times expressiveness, keeps at least this share of its own size. */
-  factKeeps: 0.5,
+  /** Provisional: no source. The strongest part of the observed affect against a feel, if at least feelLevels.slightly times expressiveness, keeps at least this share of its own size. */
+  observedKeeps: 0.5,
 })
 
 export const neutralCharacter: Character = Object.freeze({
@@ -256,24 +256,24 @@ function combine(mood: number, reaction: number): number {
 }
 
 /**
- * A feel adds to the facts. Against `opposed`, the strongest fact the other
- * way, a live impulse, the mood or the net of them all, of at least `least`,
- * it can take the result no further than a share of that fact's own size, and
- * never past what the facts show without it.
+ * A feel adds to the observed affect. Against `opposed`, its strongest part
+ * the other way, a live impulse, the mood or the net of them all, of at least
+ * `least`, it can take the result no further than a share of that part's own
+ * size, and never past what the observed affect shows without it.
  */
 function bound(
-  facts: number,
+  observed: number,
   feel: number,
   opposed: number,
   least: number
 ): number {
-  // Keeps the facts' bits, -0 included, when nothing is felt.
-  if (feel === 0) return facts
-  if (size(opposed) < least) return facts + feel
-  const kept = affectDefaults.factKeeps * opposed
+  // Keeps the observed affect's bits, -0 included, when nothing is felt.
+  if (feel === 0) return observed
+  if (size(opposed) < least) return observed + feel
+  const kept = affectDefaults.observedKeeps * opposed
   return feel > 0
-    ? Math.min(facts + feel, Math.max(facts, kept))
-    : Math.max(facts + feel, Math.min(facts, kept))
+    ? Math.min(observed + feel, Math.max(observed, kept))
+    : Math.max(observed + feel, Math.min(observed, kept))
 }
 
 export function initialAffect(character: Character): AffectState {
@@ -293,7 +293,7 @@ export function initialAffect(character: Character): AffectState {
  * takes one tick of mood, and moves the shown affect toward
  * the baseline plus the combined mood and reaction at a capped rate per frame.
  * The declared intents apply after the events. What they ask for moves the
- * shown affect too, bounded by the facts.
+ * shown affect too, bounded by the observed affect.
  */
 export function stepAffect(
   affect: AffectState,
@@ -441,14 +441,14 @@ export function stepAffect(
     mood: nextMood,
     shown: both((d) => {
       work.count++
-      const facts = combine(nextMood[d], clamp(reaction[d], 1))
+      const observed = combine(nextMood[d], clamp(reaction[d], 1))
       const feel = clamp(felt[d], 1)
       const opposed =
         feel > 0
-          ? Math.min(down[d], nextMood[d], facts)
-          : Math.max(up[d], nextMood[d], facts)
+          ? Math.min(down[d], nextMood[d], observed)
+          : Math.max(up[d], nextMood[d], observed)
       const target = clamp(
-        character.baseline[d] + bound(facts, feel, opposed, least),
+        character.baseline[d] + bound(observed, feel, opposed, least),
         1
       )
       return affect.shown[d] + clamp(target - affect.shown[d], shownStep)

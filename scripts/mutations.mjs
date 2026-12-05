@@ -819,29 +819,29 @@ const mutations = [
     projects: ["unit", "intents"],
   },
   {
-    name: "a feel overrides a fact of any size",
+    name: "a feel overrides an observed affect of any size",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "if (size(opposed) < least) return facts + feel",
-        "return facts + feel",
+        "if (size(opposed) < least) return observed + feel",
+        "return observed + feel",
       ],
     ],
     projects: ["intents"],
   },
   {
-    name: "a fact under the creature's slightly still binds",
+    name: "an observed affect under the creature's slightly still binds",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "if (size(opposed) < least) return facts + feel",
-        "if (size(opposed) === 0) return facts + feel",
+        "if (size(opposed) < least) return observed + feel",
+        "if (size(opposed) === 0) return observed + feel",
       ],
     ],
     projects: ["intents"],
   },
   {
-    name: "the smallest fact that binds ignores expressiveness",
+    name: "the smallest observed affect that binds ignores expressiveness",
     edits: [
       [
         "packages/core/src/affect.ts",
@@ -852,22 +852,22 @@ const mutations = [
     projects: ["intents"],
   },
   {
-    name: "the bound weighs only the net of the facts, not the strongest single one",
+    name: "the bound weighs only the net of the observed affect, not its strongest single part",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "bound(facts, feel, opposed, least)",
-        "bound(facts, feel, facts * feel < 0 ? facts : 0, least)",
+        "bound(observed, feel, opposed, least)",
+        "bound(observed, feel, observed * feel < 0 ? observed : 0, least)",
       ],
     ],
     projects: ["intents"],
   },
   {
-    name: "the bound ignores the net of the facts",
+    name: "the bound ignores the net of the observed affect",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "Math.min(down[d], nextMood[d], facts)",
+        "Math.min(down[d], nextMood[d], observed)",
         "Math.min(down[d], nextMood[d])",
       ],
     ],
