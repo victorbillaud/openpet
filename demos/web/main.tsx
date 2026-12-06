@@ -58,8 +58,7 @@ function App() {
 
   useEffect(() => show.current?.(view), [view])
 
-  // Read when a run starts, so changing the view never restarts one.
-  const currentViews = useEffectEvent(() => ({
+  const viewsAtRunStart = useEffectEvent(() => ({
     foxDraw: fox?.state === "ready" ? fox.draw : undefined,
     shown: view,
   }))
@@ -81,7 +80,7 @@ function App() {
       const durationMs = (fixture?.seconds ?? 0) * 1000
       setTimeline(fixture && { marks, durationMs })
       const context = canvas.current!.getContext("2d")!
-      const { foxDraw, shown } = currentViews()
+      const { foxDraw, shown } = viewsAtRunStart()
       run = startRun({
         draws: {
           canvas: (values) => drawFace(context, values),

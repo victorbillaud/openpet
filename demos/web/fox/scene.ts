@@ -10,13 +10,11 @@ export interface FoxShaders {
 type Size = readonly [width: number, height: number]
 
 export interface FoxScene {
-  /** Draws the fox in `pose` into a target of the scene's size. */
+  /** `into` must have the scene's size. */
   draw(pose: FoxPose, into: Target): void
-  /** Sets the scene's size. The next draw draws the garden again at it. */
   resize(size: Size): void
 }
 
-/** Draws the garden once per size, then the fox over it on every call. */
 export function foxScene(gpu: Gpu, shaders: FoxShaders, size: Size): FoxScene {
   const garden = target(gpu, { size })
   const backdrop = effect(gpu, shaders.garden)

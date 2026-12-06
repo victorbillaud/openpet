@@ -6,9 +6,8 @@ export type ViewName = "fox" | "canvas"
 export type Draw = (values: FaceValues) => void
 
 /**
- * Two views of one creature, each a playhead the runtime feeds. Both keep
- * playing, and only the shown one draws, so showing a view again never
- * replays or catches up.
+ * Both views keep playing and only the shown one draws, so showing a view
+ * again never replays or catches up.
  */
 export function createViews(options: {
   readonly canvas: Draw

@@ -6,7 +6,7 @@ import { creature } from "../../demos/creature.ts"
 import { createViews, type ViewName } from "../../demos/web/views.ts"
 
 const tickHz = 60
-/** Slower than the ticks, and a little uneven, so the playhead sits between frames. */
+/** Slower than the ticks, so the playhead sits between frames. */
 const refreshMs = 1000 / 50
 
 interface Drawn {
@@ -14,11 +14,6 @@ interface Drawn {
   readonly values: FaceValues
 }
 
-/**
- * The demo creature on a page with both views, or only the canvas, on a
- * display that refreshes at 50 Hz: each refresh advances the runtime, then
- * draws. Each view's draws are kept with the refresh they happened on.
- */
 function page(options: {
   readonly shown: ViewName
   readonly fox?: "draws" | "throws"

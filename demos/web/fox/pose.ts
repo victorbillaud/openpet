@@ -41,12 +41,6 @@ export const restPose: FoxPose = Object.freeze({
   headPitch: 0,
 })
 
-/**
- * The fox's pose for one set of face channel values, each clamped to its
- * range first. The eyes follow eye openness alone. A smile lifts the cheeks
- * and lower lids, a frown doesn't, and the mouth's "w" flattens into one arc
- * as its corners move either way. Gaze moves the pupils and turns the head.
- */
 export function foxPose(values: FaceValues): FoxPose {
   const breath = channel(values, "face.breath")
   const curve = channel(values, "face.mouthCurve")
