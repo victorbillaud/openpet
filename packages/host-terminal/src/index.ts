@@ -19,6 +19,7 @@ export function createTerminalHost(
       output.write(`\r${text}\x1b[K`)
     },
     run(runtime) {
+      stopped = false
       output.write("\x1b[?25l")
       runtime.advance(performance.now())
       const timer = setInterval(

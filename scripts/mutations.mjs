@@ -712,6 +712,13 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "the terminal host stays silent once it has stopped, on a later run too",
+    edits: [
+      ["packages/host-terminal/src/index.ts", "      stopped = false\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "the text face declares face.gazeY, which it doesn't draw",
     edits: [
       [

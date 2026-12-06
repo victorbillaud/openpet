@@ -60,6 +60,15 @@ describe("the terminal host", () => {
     expect(written).toHaveLength(count)
   })
 
+  test("writes again once it runs again", () => {
+    const { host, runtime, written } = setup()
+    host.run(runtime).stop()
+    const again = host.run(runtime)
+    host.write("(◕‿◕)")
+    expect(written.at(-1)).toBe("\r(◕‿◕)\x1b[K")
+    again.stop()
+  })
+
   test("hides the cursor while running and gives it back on stop", () => {
     const { host, runtime, written } = setup()
     const { stop } = host.run(runtime)
