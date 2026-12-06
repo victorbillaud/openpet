@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import type { Frame } from "@openpet/contract"
 import { createState, defaultTickHz, step } from "@openpet/core"
+import type { Timeline } from "@openpet/testing"
 import { expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import {
@@ -26,16 +27,20 @@ test("no tick of the demo creature through any replay fixture does more work tha
     const fixture = loadFixture(name)
     let state = createState(creature, { seed, tickHz })
     const frames: Frame[] = []
+    const events: Timeline["events"][number][] = []
     for (const input of stepInputsOf(creature, fixture, tickHz)) {
       const stepped = step(creature, state, input)
       state = stepped.state
       frames.push(stepped.frame)
+      for (const event of stepped.events) {
+        events.push({ tick: stepped.frame.tick, event })
+      }
       mostPerFixture[name] = Math.max(mostPerFixture[name] ?? 0, stepped.work)
     }
     most = Math.max(most, mostPerFixture[name]!)
     ticks += frames.length
     expect(
-      summarize({ seed, tickHz, frames }),
+      summarize({ seed, tickHz, frames, events }),
       `${name}: the step inputs match what the runtime gives the engine`
     ).toBe(summarize(replay(creature, fixture, seed, tickHz)))
   }

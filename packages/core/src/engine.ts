@@ -4,6 +4,7 @@ import {
   type BodyProfile,
   type ChannelMeta,
   type Frame,
+  type TimedEvent,
 } from "@openpet/contract"
 import {
   initialAffect,
@@ -158,6 +159,8 @@ const noInput: StepInput = Object.freeze({
 interface Work {
   count: number
 }
+
+const noEvents: readonly TimedEvent[] = Object.freeze([])
 
 const blends: Readonly<
   Record<
@@ -469,14 +472,20 @@ export function createState(
  * combines its holder's value with every reflex's. Claim requests are granted
  * in name order. The tick's `do`s are judged after selection, against what it
  * left. A clip picked this tick plays from the next, unless that is a wake
- * tick. The frame lists channels in name order and is frozen. `work`
- * counts the loop iterations the step ran, for the tick budget.
+ * tick. The frame lists channels in name order and is frozen, and so are the
+ * tick's events. `work` counts the loop iterations the step ran, for the tick
+ * budget.
  */
 export function step(
   creature: Creature,
   state: EngineState,
   input: StepInput = noInput
-): { state: EngineState; frame: Frame; work: number } {
+): {
+  state: EngineState
+  frame: Frame
+  events: readonly TimedEvent[]
+  work: number
+} {
   const { skippedTicks } = input
   if (!(Number.isSafeInteger(skippedTicks) && skippedTicks >= 0)) {
     throw new RangeError(
@@ -766,6 +775,7 @@ export function step(
       timeMs: (now * 1000) / state.tickHz,
       channels: Object.freeze(channels),
     }),
+    events: noEvents,
     work: work.count,
   }
 }

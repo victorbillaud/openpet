@@ -1,5 +1,5 @@
-import type { Frame, Renderer } from "@openpet/contract"
-import { describe, expect, test } from "vitest"
+import type { Frame, Renderer, TimedEvent } from "@openpet/contract"
+import { afterEach, describe, expect, test, vi } from "vitest"
 import {
   createRuntime,
   createState,
@@ -11,6 +11,17 @@ import {
   type LifecycleEvent,
   type Runtime,
 } from "../src/index.ts"
+
+/** A probe on the step the runtime calls. It runs the real step unless a test says otherwise. */
+vi.mock(import("../src/engine.ts"), async (original) => {
+  const engine = await original()
+  return { ...engine, step: vi.fn(engine.step) }
+})
+const stepped = vi.mocked(step)
+const realStep = stepped.getMockImplementation()!
+afterEach(() => {
+  stepped.mockImplementation(realStep)
+})
 
 const noise: Behavior<{ seed: number }> = {
   name: "noise",
@@ -290,6 +301,64 @@ describe("the runtime", () => {
     for (const now of every(250, 0, 500)) runtime.advance(now)
     expect(a).toHaveLength(31)
     expect(b).toEqual(a)
+  })
+
+  describe("with events", () => {
+    const eventsOf = (tick: number): TimedEvent[] => [
+      {
+        kind: "cancel",
+        id: `cancel ${tick}`,
+        timeMs: tick,
+        payload: { target: `syllable ${tick - 1}` },
+      },
+      {
+        kind: "syllable",
+        id: `syllable ${tick}`,
+        timeMs: tick + 12,
+        payload: { lengthMs: 150, role: "passing", pitchStep: 1 },
+      },
+    ]
+
+    test("every renderer gets each tick's events beside its frame, in one call, in order, a catch-up included", () => {
+      stepped.mockImplementation((creature, state, input) => {
+        const next = realStep(creature, state, input)
+        return { ...next, events: eventsOf(next.frame.tick) }
+      })
+      const calls: Parameters<Renderer["render"]>[][] = [[], []]
+      const runtime = createRuntime({
+        creature: { behaviors: [noise] },
+        seed: 1,
+        renderers: calls.map((into) => ({
+          render: (...call) => into.push(call),
+        })),
+      })
+      runtime.advance(0)
+      runtime.advance(1000)
+      const ticks = Array.from({ length: 61 }, (_, tick) => tick)
+      for (const into of calls) {
+        expect(into.map(([frame, events]) => [frame.tick, events])).toEqual(
+          ticks.map((tick) => [tick, eventsOf(tick)])
+        )
+      }
+    })
+
+    test("a renderer that reads only the frame still attaches, and the others get the step's events, none yet", () => {
+      const drawn: number[] = []
+      const frameOnly: Renderer = {
+        render(frame: Frame) {
+          drawn.push(frame.tick)
+        },
+      }
+      const given: (readonly TimedEvent[])[] = []
+      const runtime = createRuntime({
+        creature: { behaviors: [noise] },
+        seed: 1,
+        renderers: [frameOnly, { render: (_, events) => given.push(events) }],
+      })
+      for (const now of every(250, 0, 500)) runtime.advance(now)
+      expect(drawn).toHaveLength(31)
+      expect(given).toEqual(drawn.map(() => []))
+    })
   })
 
   test("detaches a renderer that throws, and keeps everything else running", () => {

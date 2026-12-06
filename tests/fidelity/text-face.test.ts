@@ -231,7 +231,7 @@ function runInTerminal(
       {
         render(frame) {
           logged.push({ at: time, frame })
-          renderer.render(frame)
+          renderer.render(frame, [])
         },
       },
     ],

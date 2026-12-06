@@ -61,11 +61,11 @@ function show(
     renderers: [
       canvas,
       {
-        render: (frame) =>
-          playhead.render({
-            ...frame,
-            channels: { "face.breath": frame.tick / 1e5 },
-          }),
+        render: (frame, events) =>
+          playhead.render(
+            { ...frame, channels: { "face.breath": frame.tick / 1e5 } },
+            events
+          ),
       },
     ],
   })
@@ -306,11 +306,10 @@ test("draws a smile, a neutral mouth and a frown as the frames send them", () =>
   )
   sent.forEach((curve, tick) => {
     time = tick * tickMs
-    renderer.render({
-      tick,
-      timeMs: tick * tickMs,
-      channels: { "face.mouthCurve": curve },
-    })
+    renderer.render(
+      { tick, timeMs: tick * tickMs, channels: { "face.mouthCurve": curve } },
+      []
+    )
     const due = pending
     pending = []
     for (const draw of due) draw()

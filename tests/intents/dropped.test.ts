@@ -6,7 +6,12 @@ import { firstDifference } from "../first-difference.ts"
 import { declaring, feel, run, tickHz, type Log } from "./log.ts"
 
 const timeline = (subject: Creature, log: Log) =>
-  serializeTimeline({ seed: 7, tickHz, frames: run(subject, 20, log).frames })
+  serializeTimeline({
+    seed: 7,
+    tickHz,
+    frames: run(subject, 20, log).frames,
+    events: [],
+  })
 
 const work: Log = [
   [0, { type: "turn.started", id: "turn1" }],

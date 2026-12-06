@@ -22,7 +22,8 @@ export interface Runtime {
 }
 
 /**
- * @experimental Owns engine time and dispatches every frame to every renderer.
+ * @experimental Owns engine time and dispatches every frame, with its tick's
+ * events, to every renderer.
  * Events sent and intents expressed between two ticks reach the engine at the
  * next tick, in the order they came, intents after events. A `session.start`
  * drops the intents expressed before it, so none outlives the session's reset,
@@ -80,7 +81,7 @@ export function createRuntime(options: {
         const failures: [Renderer, unknown][] = []
         for (const renderer of renderers) {
           try {
-            renderer.render(next.frame)
+            renderer.render(next.frame, next.events)
           } catch (error) {
             failures.push([renderer, error])
           }

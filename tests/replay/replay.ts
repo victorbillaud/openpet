@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { readdirSync, readFileSync } from "node:fs"
-import type { Frame } from "@openpet/contract"
+import type { Frame, TimedEvent } from "@openpet/contract"
 import type { DroppedIntent } from "@openpet/agent-kit"
 import {
   createRuntime,
@@ -14,7 +14,11 @@ import {
   type LifecycleEvent,
   type StepInput,
 } from "@openpet/core"
-import { serializeTimeline, type Timeline } from "@openpet/testing"
+import {
+  serializeEvents,
+  serializeTimeline,
+  type Timeline,
+} from "@openpet/testing"
 import { serializeWithoutTime } from "../without-time.ts"
 import { defaultChunk, inputsOf, type Fixture, type Input } from "./inputs.ts"
 
@@ -59,12 +63,22 @@ export function replay(
   chunk = defaultChunk
 ): Replay {
   const frames: Frame[] = []
+  const events: { tick: number; event: TimedEvent }[] = []
   const sent: (Input & { tick: number })[] = []
   const runtime = createRuntime({
     creature,
     seed,
     tickHz,
-    renderers: [{ render: (frame) => frames.push(frame) }],
+    renderers: [
+      {
+        render(frame, published) {
+          frames.push(frame)
+          for (const event of published) {
+            events.push({ tick: frame.tick, event })
+          }
+        },
+      },
+    ],
   })
   const { inputs, dropped } = inputsOf(creature, fixture, chunk)
   const hidden = fixture.hidden ?? []
@@ -83,7 +97,7 @@ export function replay(
     }
     runtime.advance(now)
   }
-  return { seed, tickHz, frames, sent, dropped }
+  return { seed, tickHz, frames, events, sent, dropped }
 }
 
 /** The step inputs the runtime gives the engine while `replay` drives it. */
@@ -273,8 +287,9 @@ const sha256Of = (text: string) =>
   createHash("sha256").update(text).digest("hex")
 
 /**
- * The stored form of a replay: the sha256 of the full timeline and of the
- * timeline without frame time, then the affect channels once a second.
+ * The stored form of a replay: the sha256 of the full timeline, of the
+ * timeline without frame time and of its events, then the affect channels
+ * once a second.
  */
 export function summarize(timeline: Timeline): string {
   const header = JSON.stringify({
@@ -283,6 +298,7 @@ export function summarize(timeline: Timeline): string {
     frames: timeline.frames.length,
     sha256: sha256Of(serializeTimeline(timeline)),
     sha256WithoutTime: sha256Of(serializeWithoutTime(timeline)),
+    sha256Events: sha256Of(serializeEvents(timeline)),
   })
   const samples = timeline.frames
     .filter((frame) => frame.tick % timeline.tickHz === 0)

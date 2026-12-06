@@ -129,12 +129,63 @@ export interface Capabilities {
   readonly channels: readonly string[]
 }
 
-/** @experimental Receives every frame. It may draw only some of them. */
+/** @experimental What a syllable does in its utterance. */
+export type SyllableRole = "passing" | "emphasized" | "ending"
+
+/**
+ * @experimental A syllable's shape, never its sound. A renderer chooses the
+ * timbre. Provisional: there is no variant number yet.
+ */
+export interface Syllable {
+  /** How long it lasts, in ms: a whole number of ticks. */
+  readonly lengthMs: number
+  readonly role: SyllableRole
+  /** Whole semitones from the voice's base pitch. */
+  readonly pitchStep: number
+}
+
+/** @experimental */
+export interface Cancel {
+  /** The id of the event to cancel. A renderer ignores an id it doesn't know. */
+  readonly target: string
+}
+
+/** @experimental A syllable to present at `timeMs`. */
+export interface SyllableEvent {
+  readonly kind: "syllable"
+  /** Unique for the creature's life. Compare for equality only. */
+  readonly id: string
+  /**
+   * Its presentation time: engine time in ms, by the same rule as a frame's
+   * `timeMs`, a planning horizon after the tick that planned it.
+   */
+  readonly timeMs: number
+  readonly payload: Syllable
+}
+
+/** @experimental Cancels a planned event. It takes effect when it arrives. */
+export interface CancelEvent {
+  readonly kind: "cancel"
+  readonly id: string
+  /** The time of the tick that published it, by the same rule as a frame's. */
+  readonly timeMs: number
+  readonly payload: Cancel
+}
+
+/**
+ * @experimental Something that happens at a precise moment. A renderer
+ * handles a tick's events in the order it receives them and ignores a kind
+ * it doesn't present.
+ */
+export type TimedEvent = SyllableEvent | CancelEvent
+
+/** @experimental Receives every frame and every event. It may draw only some frames. */
 export interface Renderer {
   /**
    * Missing means the renderer declares nothing about what it shows, like the
    * recorder, which keeps every channel.
    */
   readonly capabilities?: Capabilities
-  render(frame: Frame): void
+  /** `events` are the tick's events, in order. None is ever dropped. */
+  render(frame: Frame, events: readonly TimedEvent[]): void
 }

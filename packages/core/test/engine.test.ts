@@ -144,6 +144,14 @@ describe("the engine step", () => {
     }).toThrow(TypeError)
   })
 
+  test("publishes no event yet, in a list a renderer can't change", () => {
+    const creature = { behaviors: [noise] }
+    const state = createState(creature, { seed: 1, tickHz: 60 })
+    const { events } = step(creature, state)
+    expect(events).toEqual([])
+    expect(Object.isFrozen(events)).toBe(true)
+  })
+
   test("a behavior writing a channel it didn't declare is rejected", () => {
     const stray: Behavior<null> = {
       name: "stray",

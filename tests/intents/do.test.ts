@@ -18,7 +18,12 @@ import {
 import { run, tickHz, type Log } from "./log.ts"
 
 const timeline = (log: Log) =>
-  serializeTimeline({ seed: 7, tickHz, frames: run(creature, 6, log).frames })
+  serializeTimeline({
+    seed: 7,
+    tickHz,
+    frames: run(creature, 6, log).frames,
+    events: [],
+  })
 
 const working: Log = [
   [0, { type: "session.start" }],

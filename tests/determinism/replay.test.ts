@@ -6,7 +6,11 @@ import {
   type EngineState,
   type StepInput,
 } from "@openpet/core"
-import { serializeTimeline } from "@openpet/testing"
+import {
+  serializeEvents,
+  serializeTimeline,
+  type Timeline,
+} from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { firstDifference } from "../first-difference.ts"
@@ -63,6 +67,7 @@ describe.each(fixtureNames())("resuming %s", (name) => {
   const run = (resumeAt: (tick: number, input: StepInput) => boolean) => {
     let state = createState(creature, { seed: 7, tickHz: defaultTickHz })
     const frames: Frame[] = []
+    const events: Timeline["events"][number][] = []
     inputs.forEach((input, tick) => {
       if (resumeAt(tick, input)) {
         const saved = JSON.parse(JSON.stringify(state)) as EngineState
@@ -72,8 +77,12 @@ describe.each(fixtureNames())("resuming %s", (name) => {
       const next = step(creature, state, input)
       state = next.state
       frames.push(next.frame)
+      for (const event of next.events) {
+        events.push({ tick: next.frame.tick, event })
+      }
     })
-    return serializeTimeline({ seed: 7, tickHz: defaultTickHz, frames })
+    const timeline = { seed: 7, tickHz: defaultTickHz, frames, events }
+    return serializeTimeline(timeline) + serializeEvents(timeline)
   }
 
   // Breathing paces a drawn breath on its first step, so one short fixture
@@ -81,7 +90,7 @@ describe.each(fixtureNames())("resuming %s", (name) => {
   // too, to save on a cued play and inside a reaction's and a `do`'s.
   const everyTick = name === "failure-fades-under-feel" || name === "do-tags"
 
-  test("from a state saved as JSON every 1000 ticks, before each skipped gap, or at every tick of two fixtures gives the same timeline", () => {
+  test("from a state saved as JSON every 1000 ticks, before each skipped gap, or at every tick of two fixtures gives the same timeline and events", () => {
     const resumed = run(
       (tick, input) => everyTick || tick % 1000 === 0 || input.skippedTicks > 0
     )

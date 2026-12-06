@@ -1,6 +1,32 @@
+import type { TimedEvent } from "@openpet/contract"
 import { nextRandom, type Behavior } from "@openpet/core"
-import { describe, expect, test } from "vitest"
-import { record, serializeTimeline } from "../src/index.ts"
+import { describe, expect, test, vi } from "vitest"
+import { record, serializeEvents, serializeTimeline } from "../src/index.ts"
+
+/** The step publishes no event yet, so every renderer gets one with each frame from tick 3. */
+const eventAt = (tick: number): TimedEvent => ({
+  kind: "cancel",
+  id: `cancel ${tick}`,
+  timeMs: tick,
+  payload: { target: "syllable" },
+})
+vi.mock(import("@openpet/core"), async (original) => {
+  const core = await original()
+  return {
+    ...core,
+    createRuntime: (options) =>
+      core.createRuntime({
+        ...options,
+        renderers: options.renderers.map((renderer) => ({
+          render: (frame, events) =>
+            renderer.render(
+              frame,
+              frame.tick < 3 ? events : [...events, eventAt(frame.tick)]
+            ),
+        })),
+      }),
+  }
+})
 
 function noise(name: string): Behavior<{ seed: number }> {
   return {
@@ -60,6 +86,39 @@ describe("the recorder", () => {
       serializeTimeline(
         record({ behaviors: [noise("b"), noise("a")] }, options)
       )
+    )
+  })
+
+  test("keeps each event with the tick of its frame, in order, and none past the last frame", () => {
+    const timeline = record(
+      { behaviors: [noise("a")] },
+      { seed: 1, seconds: 0.1, tickHz: 60 }
+    )
+    expect(timeline.frames.at(-1)!.tick).toBe(5)
+    expect(timeline.events).toEqual(
+      [3, 4, 5].map((tick) => ({ tick, event: eventAt(tick) }))
+    )
+  })
+
+  test("writes one line per event with its tick, and nothing without events", () => {
+    const timeline = record(
+      { behaviors: [noise("a")] },
+      { seed: 1, seconds: 0.5, tickHz: 10 }
+    )
+    expect(serializeEvents(timeline)).toBe(
+      '{"tick":3,"event":{"kind":"cancel","id":"cancel 3","timeMs":3,"payload":{"target":"syllable"}}}\n' +
+        '{"tick":4,"event":{"kind":"cancel","id":"cancel 4","timeMs":4,"payload":{"target":"syllable"}}}\n'
+    )
+    expect(serializeEvents({ ...timeline, events: [] })).toBe("")
+  })
+
+  test("writes the frames alone, whatever the events", () => {
+    const timeline = record(
+      { behaviors: [noise("a")] },
+      { seed: 1, seconds: 1, tickHz: 10 }
+    )
+    expect(serializeTimeline(timeline)).toBe(
+      serializeTimeline({ ...timeline, events: [] })
     )
   })
 })
