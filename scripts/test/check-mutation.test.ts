@@ -73,7 +73,7 @@ const run = (
   errors: string[] = []
 ) => ({
   failed: new Map(failed.map((project) => [project, `${project}.test.ts`])),
-  timedOut: new Set(timedOut),
+  timedOut: new Map(timedOut.map((project) => [project, `${project}.test.ts`])),
   errors,
 })
 
@@ -131,7 +131,7 @@ describe("the projects whose tests only timed out", () => {
     const rerun = withRerun(run(["unit"], ["budget"]), run([], ["budget"]))
     expect(verdictOf(["unit", "budget"], rerun)).toBe("error")
     expect(errorOf(["unit", "budget"], rerun)).toBe(
-      "Only test timeouts in budget."
+      "Only test timeouts in budget (budget.test.ts)."
     )
   })
 
@@ -276,8 +276,9 @@ describe("the test files a mutation runs", () => {
 
 describe("the instances a run starts", () => {
   test.each([
-    [1, { jobs: 1, workers: 2 }],
-    [2, { jobs: 1, workers: 2 }],
+    [1, { jobs: 1, workers: 1 }],
+    [2, { jobs: 1, workers: 1 }],
+    [3, { jobs: 1, workers: 2 }],
     [4, { jobs: 2, workers: 2 }],
     [6, { jobs: 3, workers: 3 }],
     [8, { jobs: 4, workers: 3 }],

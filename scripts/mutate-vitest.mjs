@@ -46,12 +46,20 @@ function errorsOf(module) {
  * @param {Options} [options]
  */
 async function openVitest(root, options = {}) {
-  /** @type {{ projects: readonly string[], failed: Map<string, string>, timedOut: Set<string>, cancelled: boolean }} */
+  /** @type {{ projects: readonly string[], failed: Map<string, string>, timedOut: Map<string, string>, cancelled: boolean }} */
   let running = {
     projects: [],
     failed: new Map(),
-    timedOut: new Set(),
+    timedOut: new Map(),
     cancelled: false,
+  }
+
+  /** @param {TestModule} module */
+  function timeOut(module) {
+    const project = module.project.name
+    if (!running.timedOut.has(project)) {
+      running.timedOut.set(project, relative(root, module.moduleId))
+    }
   }
 
   /** @param {TestModule} module */
@@ -79,17 +87,15 @@ async function openVitest(root, options = {}) {
         onTestCaseResult(test) {
           const { state, errors } = test.result()
           if (state !== "failed") return
-          if (onlyTimeouts(errors ?? [])) {
-            running.timedOut.add(test.project.name)
-          } else fail(test.module)
+          if (onlyTimeouts(errors ?? [])) timeOut(test.module)
+          else fail(test.module)
         },
         // A hook that throws inside a `describe` fails the module without
         // failing a test.
         onTestModuleEnd(module) {
           if (module.state() !== "failed") return
-          if (onlyTimeouts(errorsOf(module))) {
-            running.timedOut.add(module.project.name)
-          } else fail(module)
+          if (onlyTimeouts(errorsOf(module))) timeOut(module)
+          else fail(module)
         },
       },
     ],
@@ -112,7 +118,7 @@ async function openVitest(root, options = {}) {
    * @returns {Promise<Run>}
    */
   async function once(files, listed) {
-    const run = { projects: listed, failed: new Map(), timedOut: new Set() }
+    const run = { projects: listed, failed: new Map(), timedOut: new Map() }
     running = { ...run, cancelled: false }
     /** @type {string[]} */
     let errors

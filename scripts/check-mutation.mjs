@@ -3,7 +3,7 @@
 /**
  * @typedef {object} Run
  * @property {ReadonlyMap<string, string>} failed The projects with a failure that is not a test timeout, each with the test file that failed first.
- * @property {ReadonlySet<string>} timedOut The projects with a test or a hook that timed out.
+ * @property {ReadonlyMap<string, string>} timedOut The projects with a test or a hook that timed out, each with the first test file where one did.
  * @property {readonly string[]} errors
  */
 /** @typedef {Run | "timed out"} Outcome */
@@ -105,7 +105,9 @@ function verdictOf(projects, outcome) {
 function errorOf(projects, run) {
   return (
     run.errors[0] ??
-    `Only test timeouts in ${timedOutOnly(projects, run).join(", ")}.`
+    `Only test timeouts in ${timedOutOnly(projects, run)
+      .map((project) => `${project} (${run.timedOut.get(project)})`)
+      .join(", ")}.`
   )
 }
 
@@ -185,7 +187,7 @@ function touched(mutations, { changed, before, killers }) {
 function sharesOf(cores) {
   return {
     jobs: Math.max(1, Math.min(4, Math.floor(cores / 2))),
-    workers: cores <= 4 ? 2 : 3,
+    workers: cores <= 2 ? 1 : cores <= 4 ? 2 : 3,
   }
 }
 

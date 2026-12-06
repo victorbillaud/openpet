@@ -127,7 +127,7 @@ const run = async (...projects: string[]) => {
     projects.flatMap(vitest.specsOf),
     projects
   )
-  return { failed: [...failed.keys()], timedOut: [...timedOut], errors }
+  return { failed: [...failed.keys()], timedOut: [...timedOut.keys()], errors }
 }
 
 describe("a run of test files", { timeout: 60_000 }, () => {
@@ -179,6 +179,11 @@ describe("a run of test files", { timeout: 60_000 }, () => {
       timedOut: [],
       errors: [],
     })
+  })
+
+  test("names the test file that timed out", async () => {
+    const { timedOut } = await vitest.test(vitest.specsOf("slow"), ["slow"])
+    expect(Object.fromEntries(timedOut)).toEqual({ slow: "slow/a.test.js" })
   })
 
   test("fails a project with a failing test beside a timeout", async () => {
@@ -245,7 +250,7 @@ describe("checking a mutation", { timeout: 60_000 }, () => {
     const { failed, timedOut, errors } = await vitest.check(mutation, killers)
     return {
       failed: Object.fromEntries(failed),
-      timedOut: [...timedOut],
+      timedOut: [...timedOut.keys()],
       errors,
     }
   }

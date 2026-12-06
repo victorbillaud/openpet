@@ -203,9 +203,9 @@ const warm = await first.ask({ type: "warm", projects: allListed })
 if (warm.failed.size || warm.timedOut.size || warm.errors.length) {
   for (const project of allListed) {
     const how = warm.failed.has(project)
-      ? "fail"
+      ? `fail (${warm.failed.get(project)})`
       : warm.timedOut.has(project)
-        ? "time out"
+        ? `time out (${warm.timedOut.get(project)})`
         : undefined
     if (how) {
       console.error(
