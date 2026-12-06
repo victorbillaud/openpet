@@ -259,6 +259,7 @@ describe("frame time", () => {
       const next = step(creature, state, {
         events: [],
         intents: [],
+        shown: [],
         skippedTicks,
       })
       state = next.state
@@ -434,6 +435,7 @@ describe("what behaviors read", () => {
       const next = step(subject, state, {
         events,
         intents: [],
+        shown: [],
         skippedTicks: 0,
       })
       frames.push(next.frame)

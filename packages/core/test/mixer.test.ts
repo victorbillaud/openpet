@@ -98,6 +98,7 @@ function run(
     const next = step(creature, state, {
       events: [],
       intents: [],
+      shown: [],
       skippedTicks: 0,
       ...inputs[i],
     })

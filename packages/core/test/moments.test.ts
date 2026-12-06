@@ -56,7 +56,12 @@ interface Step {
 function run(creature: Creature, steps: readonly Step[]): EngineState[] {
   let state = createState(creature, { seed: 1, tickHz })
   return steps.map(({ events = [], skippedTicks = 0 }) => {
-    state = step(creature, state, { events, intents: [], skippedTicks }).state
+    state = step(creature, state, {
+      events,
+      intents: [],
+      shown: [],
+      skippedTicks,
+    }).state
     return state
   })
 }

@@ -141,11 +141,22 @@ export interface EngineState {
   readonly attention: AttentionState
 }
 
+/**
+ * @experimental A stretch of the text the host shows: the UTF-16 code units of
+ * the stripped text shown, and whether the text ended after them.
+ */
+export interface ShownText {
+  readonly units: number
+  readonly ended: boolean
+}
+
 /** @experimental What reaches the engine at one tick boundary. */
 export interface StepInput {
   readonly events: readonly LifecycleEvent[]
   /** They apply after the events. */
   readonly intents: readonly Intent[]
+  /** In the order the host reported it. */
+  readonly shown: readonly ShownText[]
   /** Ticks the runtime skipped just before this one. They are never simulated. */
   readonly skippedTicks: number
 }
@@ -153,6 +164,7 @@ export interface StepInput {
 const noInput: StepInput = Object.freeze({
   events: [],
   intents: [],
+  shown: [],
   skippedTicks: 0,
 })
 

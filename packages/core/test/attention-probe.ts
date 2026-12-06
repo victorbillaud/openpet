@@ -65,7 +65,12 @@ export function run(
   const states: EngineState[] = []
   for (let tick = 0; tick < total; tick++) {
     const { events = [], intents = [], skippedTicks = 0 } = log[tick] ?? {}
-    const next = step(creature, state, { events, intents, skippedTicks })
+    const next = step(creature, state, {
+      events,
+      intents,
+      shown: [],
+      skippedTicks,
+    })
     const { channels } = next.frame
     received.push({
       target: targets[channels["body.target"]!]!,

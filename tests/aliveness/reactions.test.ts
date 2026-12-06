@@ -49,6 +49,7 @@ describe.each(Object.entries(clips))("the demo's %s", (name, clip) => {
       const next = step(creature, state, {
         events: tick === 0 ? [{ type: "tool.failed", id: "t1" }] : [],
         intents: [],
+        shown: [],
         skippedTicks: 0,
       })
       const atRest = Object.keys(clip.keys).every(

@@ -12,6 +12,7 @@ import {
   type Creature,
   type Intent,
   type LifecycleEvent,
+  type ShownText,
   type StepInput,
 } from "@openpet/core"
 import {
@@ -20,7 +21,13 @@ import {
   type Timeline,
 } from "@openpet/testing"
 import { serializeWithoutTime } from "../without-time.ts"
-import { defaultChunk, inputsOf, type Fixture, type Input } from "./inputs.ts"
+import {
+  defaultChunk,
+  inputsOf,
+  sendTo,
+  type Fixture,
+  type Input,
+} from "./inputs.ts"
 
 export { inputsOf, type Fixture } from "./inputs.ts"
 
@@ -87,8 +94,7 @@ export function replay(
   for (let now = 0; now <= fixture.seconds * 1000; now += hostStepMs) {
     for (; next < inputs.length && inputs[next]!.atMs <= now; next++) {
       const { input } = inputs[next]!
-      if (input.event) runtime.send(input.event)
-      else runtime.express(input.intent)
+      sendTo(runtime, input)
       pending.push(input)
     }
     if (hidden.some(([from, to]) => from <= now && now < to)) continue
@@ -111,25 +117,43 @@ export function* stepInputsOf(
   const longGap = msToTicks(runtimeLongGapMs, tickHz)
   let events: LifecycleEvent[] = []
   let intents: Intent[] = []
+  let shown: ShownText[] = []
   let tick = 0
   let skipped = 0
   let next = 0
   for (let now = 0; now <= fixture.seconds * 1000; now += hostStepMs) {
     for (; next < inputs.length && inputs[next]!.atMs <= now; next++) {
       const { input } = inputs[next]!
-      if (input.event) events.push(input.event)
-      else intents.push(input.intent)
+      const open = shown.at(-1)?.ended === false
+      if (input.event) {
+        if (input.event.type === "session.start") {
+          intents = []
+          shown = []
+        }
+        events.push(input.event)
+      } else if (input.intent) {
+        intents.push(input.intent)
+      } else if ("shown" in input) {
+        const units = (open ? shown.pop()!.units : 0) + input.shown
+        shown.push({ units, ended: false })
+      } else {
+        shown.push({ units: open ? shown.pop()!.units : 0, ended: true })
+      }
     }
     if (hidden.some(([from, to]) => from <= now && now < to)) continue
     const elapsed = Math.floor((now * tickHz) / 1000)
     const behind = elapsed - skipped + 1 - tick
     let skippedTicks = behind > longGap ? behind - 1 : 0
     skipped += skippedTicks
-    if (skippedTicks > 0) intents = []
+    if (skippedTicks > 0) {
+      intents = []
+      shown = []
+    }
     for (; tick <= elapsed - skipped; tick++) {
-      yield { events, intents, skippedTicks }
+      yield { events, intents, shown, skippedTicks }
       events = []
       intents = []
+      shown = []
       skippedTicks = 0
     }
   }

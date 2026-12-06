@@ -27,6 +27,7 @@ test("while a yawn holds the eyes and mouth, a recovery plays nothing and its po
     state = step(creature, state, {
       events,
       intents: [],
+      shown: [],
       skippedTicks: 0,
     }).state
   }

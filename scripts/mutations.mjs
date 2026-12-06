@@ -1228,8 +1228,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/runtime.ts",
-        "      if (skippedTicks > 0) expressed = []\n",
-        "",
+        "      if (skippedTicks > 0) {\n        expressed = []\n",
+        "      if (skippedTicks > 0) {\n",
       ],
     ],
     projects: ["unit"],
@@ -1239,8 +1239,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/runtime.ts",
-        '      if (event.type === "session.start") expressed = []\n',
-        "",
+        '      if (event.type === "session.start") {\n        expressed = []\n',
+        '      if (event.type === "session.start") {\n',
       ],
     ],
     projects: ["unit"],

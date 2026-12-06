@@ -173,6 +173,7 @@ describe("the runtime", () => {
         const next = step(creature, state, {
           events: tick === 1 ? [{ type: "turn.started", id: "turn1" }] : [],
           intents: [],
+          shown: [],
           skippedTicks: 0,
         })
         state = next.state
@@ -228,6 +229,7 @@ describe("the runtime", () => {
         const next = step(creature, state, {
           events: [],
           intents: tick === 1 ? [curious] : [],
+          shown: [],
           skippedTicks: 0,
         })
         state = next.state
@@ -285,6 +287,118 @@ describe("the runtime", () => {
         })
       ).not.toEqual(reset)
     })
+  })
+
+  describe("with shown text", () => {
+    /** The shown text the engine gets at each tick, with `feed` run after the first. */
+    const shownOf = (
+      feed: (runtime: Runtime) => void,
+      clock = every(100, 0, 1000)
+    ) => {
+      const runtime = createRuntime({
+        creature: { behaviors: [noise] },
+        seed: 1,
+        renderers: [],
+      })
+      runtime.advance(clock[0]!)
+      stepped.mockClear()
+      feed(runtime)
+      for (const now of clock.slice(1)) runtime.advance(now)
+      return stepped.mock.calls.map(([, , input]) => input!.shown)
+    }
+
+    test("sums what was shown between two ticks and hands it to the next tick, once", () => {
+      const shown = shownOf((runtime) => {
+        runtime.showText(3)
+        runtime.showText(4)
+      })
+      expect(shown).toHaveLength(60)
+      expect(shown).toEqual(
+        shown.map((_, i) => (i === 0 ? [{ units: 7, ended: false }] : []))
+      )
+    })
+
+    test("an end splits what was shown before it from what comes after", () => {
+      const shown = shownOf((runtime) => {
+        runtime.showText(3)
+        runtime.endText()
+        runtime.showText(2)
+        runtime.showText(1)
+      })
+      expect(shown[0]).toEqual([
+        { units: 3, ended: true },
+        { units: 3, ended: false },
+      ])
+    })
+
+    test("an end with nothing shown still reaches the engine, and so does each end", () => {
+      expect(shownOf((runtime) => runtime.endText())[0]).toEqual([
+        { units: 0, ended: true },
+      ])
+      const twice = shownOf((runtime) => {
+        runtime.showText(2)
+        runtime.endText()
+        runtime.endText()
+      })
+      expect(twice[0]).toEqual([
+        { units: 2, ended: true },
+        { units: 0, ended: true },
+      ])
+    })
+
+    test("showing nothing does nothing", () => {
+      expect(shownOf((runtime) => runtime.showText(0))[0]).toEqual([])
+      const ended = shownOf((runtime) => {
+        runtime.endText()
+        runtime.showText(0)
+      })
+      expect(ended[0]).toEqual([{ units: 0, ended: true }])
+    })
+
+    test("a session.start drops what was shown before it and keeps what comes after", () => {
+      const shown = shownOf((runtime) => {
+        runtime.showText(3)
+        runtime.endText()
+        runtime.showText(4)
+        runtime.send({ type: "session.start" })
+        runtime.showText(2)
+      })
+      expect(shown[0]).toEqual([{ units: 2, ended: false }])
+    })
+
+    test("a skipped gap drops what was shown before it", () => {
+      const shown = shownOf(
+        (runtime) => {
+          runtime.showText(3)
+          runtime.endText()
+        },
+        [0, ...every(100, 3_600_000, 3_601_000)]
+      )
+      expect(stepped.mock.calls[0]![2]!.skippedTicks).toBeGreaterThan(0)
+      expect(shown).toEqual(shown.map(() => []))
+    })
+
+    test("hands the engine a frozen list of frozen segments", () => {
+      const [shown] = shownOf((runtime) => {
+        runtime.showText(3)
+        runtime.endText()
+        runtime.showText(1)
+      })
+      expect(Object.isFrozen(shown)).toBe(true)
+      for (const segment of shown!) expect(Object.isFrozen(segment)).toBe(true)
+    })
+
+    test.each([-1, 1.5, NaN, Infinity, 2 ** 53])(
+      "rejects %d code units",
+      (codeUnits) => {
+        const runtime = createRuntime({
+          creature: { behaviors: [noise] },
+          seed: 1,
+          renderers: [],
+        })
+        expect(() => runtime.showText(codeUnits)).toThrow(RangeError)
+      }
+    )
   })
 
   test("every renderer gets every frame", () => {

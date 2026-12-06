@@ -22,6 +22,7 @@ export {
   type Behavior,
   type Creature,
   type EngineState,
+  type ShownText,
   type StepInput,
 } from "./engine.ts"
 export { smoothstep } from "./ease.ts"

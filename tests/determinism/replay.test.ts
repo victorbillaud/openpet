@@ -14,6 +14,7 @@ import {
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { firstDifference } from "../first-difference.ts"
+import { displayedPerSecond, inputsOf } from "../replay/inputs.ts"
 import {
   fixtureNames,
   loadFixture,
@@ -53,13 +54,37 @@ describe.each(withText)("streaming the text of %s", (name) => {
     serializeTimeline(replay(creature, fixture, 7, defaultTickHz, chunk))
 
   test.each([1, 2, 3, 5, whole])(
-    "in chunks of %i characters gives the same timeline",
+    "in chunks of %i characters gives the same timeline and the same inputs",
     (chunk) => {
       expect(
         firstDifference(timeline(chunk), serializeTimeline(first(name)))
       ).toBeUndefined()
+      const inputs = (chunk?: number) =>
+        JSON.stringify(inputsOf(creature, fixture, chunk).inputs)
+      expect(firstDifference(inputs(chunk), inputs())).toBeUndefined()
     }
   )
+
+  test("shows each text one code unit at a time, when it reaches it, then ends it", () => {
+    const { inputs, texts } = inputsOf(creature, fixture)
+    const ends = inputs.flatMap(({ atMs, input }, at) =>
+      "ended" in input ? [{ atMs, at }] : []
+    )
+    expect(ends).toHaveLength(texts.length)
+    texts.forEach(({ atMs: startMs, text }, i) => {
+      const end = ends.find(
+        ({ atMs }) =>
+          atMs === startMs + (text.length * 1000) / displayedPerSecond
+      )!
+      expect(end, `the end of text ${i}`).toBeDefined()
+      expect(inputs[end.at - 1]!.input).toEqual({ shown: 1 })
+    })
+    const shown = inputs.filter(({ input }) => "shown" in input)
+    expect(shown).toHaveLength(
+      texts.reduce((sum, { text }) => sum + text.length, 0)
+    )
+    for (const { input } of shown) expect(input).toEqual({ shown: 1 })
+  })
 })
 
 describe.each(fixtureNames())("resuming %s", (name) => {

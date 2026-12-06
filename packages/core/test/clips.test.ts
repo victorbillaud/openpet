@@ -73,6 +73,7 @@ function run(
     const next = step(creature, state, {
       events: [],
       intents: [],
+      shown: [],
       skippedTicks: 0,
       ...inputs[i],
     })
@@ -811,6 +812,7 @@ test("a playing clip costs work for each of its keys", () => {
     return step(creature, states[0]!, {
       events: [],
       intents: [],
+      shown: [],
       skippedTicks: 0,
     }).work
   }

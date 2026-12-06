@@ -59,7 +59,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 - **A look shows on the gaze.** A declared `<look user/>` in streamed text brings the demo creature's gaze to the user within the minimum hold and one shift. `<look away/>`, which it doesn't declare, and `<do wave/>` are dropped as undeclared, `<look/>`, `<look at="user"/>` and `</look>` as malformed, and each is stripped from the text. An undeclared target handed to the engine anyway changes nothing. A look keeps its offset in the stripped text however the text is chunked.
 - **A `do` plays a clip, or is dropped.** A declared `do` changes the timeline. A `do` of a clip the demo creature has but doesn't declare, wince, or of one it doesn't have gives the same timeline as the log without it. On `do-tags`, read from the engine state: one plays, one is dropped while its clip plays, one under its pause once the clip ended, one against the affect after two failures with nothing else holding it, one under the pause after a reaction, and a last one plays at another factor. The parser drops `<do wave/>` and `<do wince/>` as undeclared. A moment fires there, never while a `do`'s clip plays.
 
-**Intents carry no timing** is in `tests/determinism`: the text of every fixture that has some, split into chunks of different sizes, gives the same timeline. The parser's own tests are unit tests in `packages/agent-kit/test`.
+**Intents carry no timing** is in `tests/determinism`: the text of every fixture that has some, split into chunks of different sizes, gives the same timeline and the same inputs, shown text included. The parser's own tests are unit tests in `packages/agent-kit/test`.
 
 ## Moments
 
@@ -147,13 +147,13 @@ Compare long texts such as timelines with `firstDifference` from [first-differen
 
 ## Replays
 
-`tests/replay/sessions/` holds replay fixtures: lifecycle event types, times and ids. A fixture may also carry `text`: messages the mind streams at a given time, with intent tags inline. The replay feeds each one through the agent kit's parser in chunks and shows it at a constant rate, so each intent fires when the text reaches it. Some are written by hand, such as an error streak, an approval wait and a hidden tab. Others are reduced from real Claude Code sessions with the reducer, which needs a Claude Code CLI transcript and writes the fixture to stdout and a summary to stderr:
+`tests/replay/sessions/` holds replay fixtures: lifecycle event types, times and ids. A fixture may also carry `text`: messages the mind streams at a given time, with intent tags inline. The replay feeds each one through the agent kit's parser in chunks and shows it at a constant rate, so each intent fires when the text reaches it, and it reports each code unit of the stripped text to the runtime as it shows, then the text's end. Some are written by hand, such as an error streak, an approval wait and a hidden tab. Others are reduced from real Claude Code sessions with the reducer, which needs a Claude Code CLI transcript and writes the fixture to stdout and a summary to stderr:
 
 ```bash
 node scripts/reduce-session.mjs <transcript.jsonl> > tests/replay/sessions/<name>.json
 ```
 
-`tests/replay/replay.ts` drives a fixture through the runtime on a virtual host clock and stops advancing inside a hidden range. The determinism, aliveness and budget tests use it. The fixture format is provisional, like the input log.
+`tests/replay/replay.ts` drives a fixture through the runtime on a virtual host clock and stops advancing inside a hidden range. The determinism, aliveness and budget tests use it. Its `stepInputsOf` gives the step inputs the runtime gives the engine without running the runtime, and `tests/determinism` checks it matches the runtime over every fixture and over a text a `session.start` and a hidden range cut. The fixture format is provisional, like the input log.
 
 `pnpm demo:web` with `?replay=<fixture>` plays one on the live creature in real time, with its stream and its inputs on a timeline. `pnpm replay` plots every fixture: `affect.pleasantness` and `affect.energy` over engine ticks, with the events and the intents underneath, then a row for each moment the demo creature declares, marked where it fires. It prints each dropped tag to stderr. `pnpm replay error-streak` plots one. The SVGs go to `plots/`, which git ignores, and the command prints their paths.
 
