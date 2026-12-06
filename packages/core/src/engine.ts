@@ -20,19 +20,20 @@ import {
   stepAttention,
   type Attention,
   type AttentionState,
-  type LookIntent,
 } from "./attention.ts"
 import {
   checkClip,
   cue,
   sizeOf,
+  stepDo,
   stepPlay,
   type Clip,
   type Clips,
   type Play,
+  type Player,
 } from "./clips.ts"
 import type { LifecycleEvent } from "./events.ts"
-import { emotions, type FeelIntent } from "./feel.ts"
+import { emotions } from "./feel.ts"
 import type { Intent, Intents } from "./intents.ts"
 import { stepMemory, type Fact, type Moments } from "./moments.ts"
 import { streamSeed } from "./random.ts"
@@ -135,8 +136,7 @@ export interface EngineState {
   readonly affect: AffectState
   readonly memory: readonly Fact[]
   readonly selection: SelectionState
-  /** The clip the engine plays, if any, and the seed its factors draw from. */
-  readonly player: { readonly seed: number; readonly play?: Play }
+  readonly player: Player
   readonly attention: AttentionState
 }
 
@@ -371,6 +371,13 @@ export function createState(
   const behaviors = inNameOrder(creature.behaviors, work)
   const clips = creature.clips ?? {}
   channelsOf(behaviors, clips, work)
+  for (const clip of creature.intents?.do ?? []) {
+    if (!Object.hasOwn(clips, clip)) {
+      throw new RangeError(
+        `The creature declares the do ${clip}, which isn't one of its clips.`
+      )
+    }
+  }
   for (const { name, channels, claims = [] } of behaviors) {
     for (const channel of claims) {
       if (!Object.hasOwn(channels, channel)) {
@@ -379,7 +386,7 @@ export function createState(
     }
   }
   const named = new Set(behaviors.map(({ name }) => name))
-  const streams = ["selection", "attention", "player"]
+  const streams = ["selection", "attention", "player", "do"]
   for (const key of streams) {
     if (named.has(key)) {
       throw new Error(
@@ -440,7 +447,10 @@ export function createState(
     affect: initialAffect(characterOf(creature)),
     memory: [],
     selection: { seed: streamSeed(options.seed, "selection"), pools: {} },
-    player: { seed: streamSeed(options.seed, "player") },
+    player: {
+      seed: streamSeed(options.seed, "player"),
+      doSeed: streamSeed(options.seed, "do"),
+    },
     attention: initialAttention(
       streamSeed(options.seed, "attention"),
       options.tickHz
@@ -453,8 +463,9 @@ export function createState(
  * own name, like a behavior. A writer of a channel another behavior holds
  * isn't stepped and keeps its state, unless it is a reflex. A held channel
  * combines its holder's value with every reflex's. Claim requests are granted
- * in name order. A clip picked this tick plays from the next, unless that is
- * a wake tick. The frame lists channels in name order and is frozen. `work`
+ * in name order. The tick's `do`s are judged after selection, against what it
+ * left. A clip picked this tick plays from the next, unless that is a wake
+ * tick. The frame lists channels in name order and is frozen. `work`
  * counts the loop iterations the step ran, for the tick budget.
  */
 export function step(
@@ -573,20 +584,27 @@ export function step(
     state.tickHz,
     work
   )
-  const feels: FeelIntent[] = []
-  const looks: LookIntent[] = []
+  const intents: { [V in Intent["verb"]]: Extract<Intent, { verb: V }>[] } = {
+    feel: [],
+    look: [],
+    do: [],
+  }
   for (const intent of input.intents) {
     work.count++
-    if (intent.verb === "feel") feels.push(intent)
-    else looks.push(intent)
+    const ofVerb: Intent[] = intents[intent.verb]
+    ofVerb.push(intent)
   }
-  const { state: affect, felt } = stepAffect(
+  const {
+    state: affect,
+    felt,
+    observed,
+  } = stepAffect(
     state.affect,
     characterOf(creature),
     creature.appraisal ?? {},
     creature.intents?.feel ?? [],
     released,
-    { ...input, intents: feels },
+    { ...input, intents: intents.feel },
     now,
     state.tickHz,
     work
@@ -667,6 +685,11 @@ export function step(
     }
   }
 
+  const free = (clip: string) =>
+    Object.keys(clips[clip]!.keys).every((channel) => {
+      work.count++
+      return !taken.has(channel)
+    })
   const selected = stepSelection(
     state.selection,
     memory,
@@ -676,30 +699,38 @@ export function step(
       work.count++
       return type === "session.start"
     }),
-    (clip) =>
-      played === undefined &&
-      Object.keys(clips[clip]!.keys).every((channel) => {
-        work.count++
-        return !taken.has(channel)
-      }),
+    (clip) => played === undefined && free(clip),
     now,
     state.tickHz,
     work
   )
   const { pick } = selected
-  const player =
+  const reacting =
     pick === undefined
       ? {
           seed: state.player.seed,
           ...(played === undefined ? {} : { play: played }),
         }
       : cue(state.player.seed, pick, sizeOf(felt, clips[pick]!.toward))
+  const done = stepDo(
+    { ...reacting, doSeed: state.player.doSeed },
+    selected.memory,
+    intents.do,
+    creature.intents?.do ?? [],
+    clips,
+    free,
+    { observed, felt },
+    characterOf(creature).expressiveness,
+    now,
+    state.tickHz,
+    work
+  )
 
   const attention = stepAttention(
     state.attention,
     creature.appraisal ?? {},
     input.events,
-    looks,
+    intents.look,
     creature.intents?.look ?? [],
     skippedTicks > 0,
     now,
@@ -718,9 +749,9 @@ export function step(
       claims: Object.fromEntries(claims),
       released: Object.fromEntries(gaps),
       affect,
-      memory: selected.memory,
+      memory: done.memory,
       selection: selected.selection,
-      player,
+      player: done.player,
       attention: { ...attention, given: looking },
     },
     frame: Object.freeze({

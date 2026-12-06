@@ -8,7 +8,13 @@ export {
   type AttentionTarget,
   type LookIntent,
 } from "./attention.ts"
-export { clipDefaults, type Clip, type ClipKey, type Clips } from "./clips.ts"
+export {
+  clipDefaults,
+  type Clip,
+  type ClipKey,
+  type Clips,
+  type DoIntent,
+} from "./clips.ts"
 export {
   claimDefaults,
   createState,

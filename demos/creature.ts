@@ -165,5 +165,7 @@ export const creature: Creature = {
     feel: ["pleased", "curious", "puzzled", "concerned", "calm"],
     /** Not away, so a replay shows an undeclared target dropped. */
     look: ["user", "work"],
+    /** Not wince, so a replay shows a clip the mind may not do dropped. */
+    do: ["brighten", "relief"],
   },
 }

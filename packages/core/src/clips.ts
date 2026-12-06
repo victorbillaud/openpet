@@ -1,7 +1,9 @@
 import type { Affect } from "./affect.ts"
 import { smoothstep } from "./ease.ts"
 import { feelLevels } from "./feel.ts"
+import type { Fact } from "./moments.ts"
 import { nextRandom } from "./random.ts"
+import { selectionDefaults } from "./selection.ts"
 import { msToTicks } from "./time.ts"
 
 /**
@@ -39,6 +41,26 @@ export interface Play {
   /** Scales the size, drawn once per play within `clipDefaults.factorBounds`. */
   readonly factor: number
   readonly tick: number
+}
+
+/**
+ * The clip the engine plays, if any, and the seeds its factors draw from: a
+ * reaction's from `seed`, a `do`'s from `doSeed`, so a `do` never shifts a
+ * reaction's factor.
+ */
+export interface Player {
+  readonly seed: number
+  readonly doSeed: number
+  readonly play?: Play
+}
+
+/**
+ * @experimental The mind asks to play a clip the creature declares for `do`.
+ * It carries no timing.
+ */
+export interface DoIntent {
+  readonly verb: "do"
+  readonly clip: string
 }
 
 /** Cues `clip` at `size`, with a factor drawn from `seed`. */
@@ -111,15 +133,78 @@ export function checkClip(name: string, clip: Clip, tickHz: number): void {
 const clamp = (value: number, limit: number) =>
   Math.min(limit, Math.max(-limit, value))
 
-/** From 0.5 to 1.5: how far the feel pulls along `toward`, against "strongly". */
-export function sizeOf(felt: Affect, toward: Affect): number {
+/** How far `affect` reaches along the unit direction of `toward`. */
+function pull(affect: Affect, toward: Affect): number {
   const length = Math.sqrt(
     toward.pleasantness * toward.pleasantness + toward.energy * toward.energy
   )
-  const pull =
-    (felt.pleasantness * toward.pleasantness + felt.energy * toward.energy) /
+  return (
+    (affect.pleasantness * toward.pleasantness +
+      affect.energy * toward.energy) /
     length
-  return 1 + 0.5 * clamp(pull / feelLevels.strongly, 1)
+  )
+}
+
+/** From 0.5 to 1.5: how far the feel pulls along `toward`, against "strongly". */
+export function sizeOf(felt: Affect, toward: Affect): number {
+  return 1 + 0.5 * clamp(pull(felt, toward) / feelLevels.strongly, 1)
+}
+
+/**
+ * Plays the last of one tick's `do`s that passes every drop, each judged
+ * against `player` and `memory` as selection left them. A `do` is ignored
+ * unless the creature declares its clip, and dropped while a clip plays or is
+ * cued, while a reaction's or a `do`'s pause holds, when `free` says a claim
+ * holds one of its channels, or when the observed affect pulls against its
+ * direction by more than the creature's "slightly". The one that plays is
+ * sized by the live feel, like a reaction, draws its factor from `doSeed`,
+ * and writes a pause that holds every later `do`, never selection.
+ */
+export function stepDo(
+  player: Player,
+  memory: readonly Fact[],
+  dos: readonly DoIntent[],
+  declared: readonly string[],
+  clips: Clips,
+  free: (clip: string) => boolean,
+  affect: { readonly observed: Affect; readonly felt: Affect },
+  expressiveness: number,
+  now: number,
+  tickHz: number,
+  work: { count: number }
+): { readonly player: Player; readonly memory: readonly Fact[] } {
+  const least = feelLevels.slightly * expressiveness
+  const done = dos
+    .filter(({ clip }) => {
+      work.count += 1 + memory.length
+      return (
+        declared.includes(clip) &&
+        player.play === undefined &&
+        !memory.some(
+          ({ key }) => key.kind === "reaction" || key.kind === "do"
+        ) &&
+        free(clip) &&
+        pull(affect.observed, clips[clip]!.toward) >= -least
+      )
+    })
+    .at(-1)
+  if (done === undefined) return { player, memory }
+  const { clip } = done
+  const drawn = cue(
+    player.doSeed,
+    clip,
+    sizeOf(affect.felt, clips[clip]!.toward)
+  )
+  return {
+    player: { seed: player.seed, doSeed: drawn.seed, play: drawn.play },
+    memory: [
+      ...memory,
+      {
+        key: { kind: "do", name: clip },
+        until: now + msToTicks(selectionDefaults.pauseMs, tickHz),
+      },
+    ],
+  }
 }
 
 function offsetAt(

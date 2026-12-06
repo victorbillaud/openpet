@@ -3,6 +3,7 @@ import {
   clipDefaults,
   createState,
   faceProfile,
+  feelLevels,
   msToTicks,
   nextRandom,
   selectionDefaults,
@@ -13,6 +14,7 @@ import {
   type Clips,
   type Creature,
   type EngineState,
+  type Fact,
   type StepInput,
 } from "../src/index.ts"
 import { streamSeed } from "../src/random.ts"
@@ -80,10 +82,10 @@ function run(
   return { frames, states }
 }
 
-/** The factors the player draws at `seed`, in order. */
-function factorsAt(seed: number, count: number): number[] {
+/** The factors the player draws at `seed` from the stream `key`, in order. */
+function factorsAt(seed: number, count: number, key = "player"): number[] {
   const [low, high] = clipDefaults.factorBounds
-  let stream = streamSeed(seed, "player")
+  let stream = streamSeed(seed, key)
   return Array.from({ length: count }, () => {
     const draw = nextRandom(stream)
     stream = draw.seed
@@ -399,12 +401,24 @@ describe("createState rejects", () => {
     reject(/both named a/, { a: valid }, [constant("a", mouth, 0)])
   })
 
-  test.each(["selection", "attention", "player"])("a clip named %s", (name) => {
-    reject(/random stream/, { [name]: valid })
+  test.each(["selection", "attention", "player", "do"])(
+    "a clip named %s",
+    (name) => {
+      reject(/random stream/, { [name]: valid })
+    }
+  )
+
+  test.each(["player", "do"])("a behavior named %s", (name) => {
+    reject(/random stream/, {}, [constant(name, mouth, 0)])
   })
 
-  test("a behavior named player", () => {
-    reject(/random stream/, {}, [constant("player", mouth, 0)])
+  test("a do of something that isn't a clip", () => {
+    expect(() =>
+      createState(
+        { behaviors: [], clips: { valid }, intents: { do: ["valid", "nope"] } },
+        { seed: 1, tickHz }
+      )
+    ).toThrow(/do nope, which isn't one of its clips/)
   })
 
   test.each(["body.tail", "affect.energy", "face.nose"])(
@@ -522,5 +536,264 @@ describe("createState rejects", () => {
         { seed: 1, tickHz }
       )
     ).not.toThrow()
+  })
+})
+
+describe("a do", () => {
+  const flick = clipOf({
+    [mouth]: [
+      [50, 0.5],
+      [100, 0],
+    ],
+  })
+  const wink = clipOf({
+    [eyes]: [
+      [50, -0.5],
+      [100, 0],
+    ],
+  })
+  /** Selection plays flick on oops. The mind may do flick and wink, not shrug. */
+  const creature: Creature = {
+    behaviors: [],
+    moments: oops,
+    clips: { flick, wink, shrug: flick },
+    pools: { oops: { reactions: ["flick"] } },
+    intents: { do: ["flick", "wink"] },
+  }
+  const pauseTicks = msToTicks(selectionDefaults.pauseMs, tickHz)
+  const doing = (...clips: string[]): Partial<StepInput> => ({
+    intents: clips.map((clip) => ({ verb: "do", clip })),
+  })
+  const doSeed = streamSeed(1, "do")
+  const isPause = ({ key }: Fact) =>
+    key.kind === "reaction" || key.kind === "do"
+
+  test("plays a declared clip from the next tick, sized by the live feel, with a factor from its own stream, and writes its pause", () => {
+    const { frames, states } = run(creature, 3, { 0: doing("flick") })
+    expect(states[0]!.player).toEqual({
+      seed: streamSeed(1, "player"),
+      doSeed: nextRandom(doSeed).seed,
+      play: {
+        clip: "flick",
+        size: 1,
+        factor: factorsAt(1, 1, "do")[0],
+        tick: 0,
+      },
+    })
+    expect(states[0]!.memory).toEqual([
+      { key: { kind: "do", name: "flick" }, until: pauseTicks },
+    ])
+    expect(frames[0]![mouth]).toBe(0)
+    expect(frames[1]![mouth]).toBeGreaterThan(0)
+  })
+
+  test.each([
+    ["a do", doing("flick")],
+    ["a reaction", fail],
+  ])(
+    "is dropped while %s's clip plays, even after session.start cleared every pause",
+    (_, first) => {
+      const { states } = run(creature, 3, {
+        0: first,
+        2: { events: [{ type: "session.start" }], ...doing("wink") },
+      })
+      expect(states[2]!.memory).toEqual([])
+      expect(states[2]!.player.play).toEqual({
+        ...states[0]!.player.play,
+        tick: 2,
+      })
+      expect(states[2]!.player.doSeed).toBe(states[0]!.player.doSeed)
+    }
+  )
+
+  test("is dropped under a reaction's pause after its clip ended, and plays on the pause's expiry tick", () => {
+    const { states } = run(creature, pauseTicks + 1, {
+      0: fail,
+      100: doing("wink"),
+      [pauseTicks - 1]: doing("wink"),
+      [pauseTicks]: doing("wink"),
+    })
+    expect(states[99]!.player.play).toBeUndefined()
+    for (const tick of [100, pauseTicks - 1]) {
+      expect(states[tick]!.player).toEqual({
+        seed: states[0]!.player.seed,
+        doSeed,
+      })
+      expect(states[tick]!.memory.filter(isPause)).toEqual(
+        states[0]!.memory.filter(isPause)
+      )
+    }
+    expect(states[pauseTicks]!.player.play!.clip).toBe("wink")
+  })
+
+  describe("is dropped while a claim holds one of its channels", () => {
+    /** From its third tick, asks every tick to hold the mouth for 2 ticks. */
+    const hog: Behavior<number> = {
+      name: "hog",
+      channels: { [mouth]: faceProfile.channels[mouth] },
+      claims: [mouth],
+      init: () => 0,
+      step: (tick, { holding }) => ({
+        state: tick + 1,
+        values: { [mouth]: holding ? -0.5 : 0 },
+        ...(!holding && tick >= 2 ? { claim: 2 } : {}),
+      }),
+    }
+    const hogged = { ...creature, behaviors: [hog] }
+
+    test.each([2, 3])("on tick %i", (tick) => {
+      const { states } = run(hogged, tick + 1, { [tick]: doing("flick") })
+      expect(Object.keys(states[tick]!.claims)).toEqual(["hog"])
+      expect(states[tick]!.player).toEqual({
+        seed: streamSeed(1, "player"),
+        doSeed,
+      })
+    })
+
+    test("and plays a clip of other channels", () => {
+      const { states } = run(hogged, 3, { 2: doing("wink") })
+      expect(states[2]!.player.play!.clip).toBe("wink")
+    })
+  })
+
+  describe.each([0.5, 2])("at expressiveness %s", (expressiveness) => {
+    /** Two seconds after a failure that moves pleasantness by `pleasantness`. */
+    const after = (pleasantness: number) =>
+      run(
+        {
+          behaviors: [],
+          clips: { flick },
+          intents: { do: ["flick"] },
+          appraisal: { "tool.failed": { pleasantness } },
+          character: {
+            baseline: { pleasantness: 0, energy: 0 },
+            expressiveness,
+          },
+        },
+        31,
+        { 0: fail, 30: doing("flick") }
+      ).states[30]!.player.play
+
+    test("is dropped when the observed affect pulls against its clip by more than slightly", () => {
+      expect(-0.11 * expressiveness).toBeLessThan(
+        -feelLevels.slightly * expressiveness
+      )
+      expect(after(-0.11)).toBeUndefined()
+    })
+
+    test("plays when it pulls against it by less", () => {
+      expect(after(-0.09)!.clip).toBe("flick")
+    })
+  })
+
+  test("is never dropped by a feel against its clip, only shrunk", () => {
+    const { states } = run(
+      { ...creature, intents: { feel: ["concerned"], do: ["flick"] } },
+      31,
+      {
+        0: {
+          intents: [{ verb: "feel", emotion: "concerned", level: "strongly" }],
+        },
+        30: doing("flick"),
+      }
+    )
+    expect(states[30]!.player.play).toMatchObject({ clip: "flick", size: 0.5 })
+  })
+
+  test("holds a later do of another clip until its pause's exact expiry tick", () => {
+    const { states } = run(creature, pauseTicks + 1, {
+      0: doing("flick"),
+      [pauseTicks - 1]: doing("wink"),
+      [pauseTicks]: doing("wink"),
+    })
+    expect(states[pauseTicks - 1]!.player.play).toBeUndefined()
+    expect(states[pauseTicks]!.player.play!.clip).toBe("wink")
+  })
+
+  test("never holds a reaction: a moment that fires after its clip ended plays", () => {
+    const { states } = run(creature, 101, { 0: doing("flick"), 100: fail })
+    expect(states[100]!.player.play).toMatchObject({ clip: "flick", tick: 0 })
+    expect(states[100]!.player.seed).not.toBe(states[99]!.player.seed)
+  })
+
+  test("is dropped on the tick selection picks", () => {
+    const { states } = run(creature, 1, { 0: { ...fail, ...doing("wink") } })
+    expect(states[0]!.player.play!.clip).toBe("flick")
+    expect(states[0]!.player.doSeed).toBe(doSeed)
+    expect(states[0]!.memory.some(({ key }) => key.kind === "do")).toBe(false)
+  })
+
+  test("of several in one tick, the last that passes plays, with one draw", () => {
+    const { states } = run(creature, 1, {
+      0: doing("flick", "wink", "shrug"),
+    })
+    expect(states[0]!.player).toEqual({
+      seed: streamSeed(1, "player"),
+      doSeed: nextRandom(doSeed).seed,
+      play: {
+        clip: "wink",
+        size: 1,
+        factor: factorsAt(1, 1, "do")[0],
+        tick: 0,
+      },
+    })
+    expect(states[0]!.memory).toEqual([
+      { key: { kind: "do", name: "wink" }, until: pauseTicks },
+    ])
+  })
+
+  test("rolls no silence chance and leaves every bag as it was", () => {
+    const tick = pauseTicks + 10
+    const { states } = run(creature, tick + 1, {
+      0: fail,
+      [tick]: doing("wink"),
+    })
+    expect(states[tick]!.player.play!.clip).toBe("wink")
+    expect(states[tick]!.selection).toEqual(states[tick - 1]!.selection)
+  })
+
+  test("cued before a skipped gap keeps its pause and its draw spent", () => {
+    const { states } = run(creature, pauseTicks - 9, {
+      0: doing("flick"),
+      1: { skippedTicks: 10 },
+      2: doing("wink"),
+      [pauseTicks - 10]: doing("wink"),
+    })
+    const [first, second] = factorsAt(1, 2, "do")
+    expect(states[0]!.player.play!.factor).toBe(first)
+    expect(states[1]!.player.play).toBeUndefined()
+    expect(states[1]!.memory).toEqual(states[0]!.memory)
+    expect(states[2]!.player.play).toBeUndefined()
+    expect(states[pauseTicks - 10]!.player.play).toMatchObject({
+      clip: "wink",
+      factor: second,
+    })
+  })
+
+  test("plays while a moment fires, which picks nothing and advances nothing: the known gap", () => {
+    const { states } = run(creature, 3, { 0: doing("flick"), 2: fail })
+    expect(states[2]!.memory.some(({ key }) => key.kind === "moment")).toBe(
+      true
+    )
+    expect(states[2]!.player.play).toMatchObject({ clip: "flick", tick: 2 })
+    expect(states[2]!.selection).toEqual(states[0]!.selection)
+    expect(states[2]!.memory.filter(isPause)).toEqual(
+      states[0]!.memory.filter(isPause)
+    )
+  })
+
+  test("never shifts a reaction's factor", () => {
+    const reacted = (inputs: Readonly<Record<number, Partial<StepInput>>>) =>
+      run(creature, 101, { ...inputs, 100: fail }).states[100]!.player.play
+    const plain = reacted({})
+    expect(plain!.factor).toBe(factorsAt(1, 1)[0])
+    expect(reacted({ 0: doing("flick") })).toEqual(plain)
+  })
+
+  test("of a clip the creature doesn't declare changes nothing, whether the clip exists or not", () => {
+    const quiet = run(creature, 10)
+    const undeclared = run(creature, 10, { 0: doing("shrug", "nope") })
+    expect(undeclared.states).toEqual(quiet.states)
+    expect(undeclared.frames).toEqual(quiet.frames)
   })
 })

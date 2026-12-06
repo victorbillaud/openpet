@@ -408,16 +408,16 @@ const mutations = [
   },
   {
     name: "the web demo's look marks leave out the target",
-    edits: [["demos/web/marks.ts", "`look ${input.intent.target}`", '"look"']],
+    edits: [["demos/lanes.ts", "`look ${intent.target}`", '"look"']],
     projects: ["demo"],
   },
   {
     name: "the web demo's feel marks leave out the level",
     edits: [
       [
-        "demos/web/marks.ts",
-        "`feel ${input.intent.emotion} ${input.intent.level}`",
-        "`feel ${input.intent.emotion}`",
+        "demos/lanes.ts",
+        "`feel ${intent.emotion} ${intent.level}`",
+        "`feel ${intent.emotion}`",
       ],
     ],
     projects: ["demo"],
@@ -1679,8 +1679,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "    input.events,\n    skippedTicks > 0,\n    now,\n    state.tickHz,\n    work\n  )\n  const feels",
-        "    input.events,\n    skippedTicks > 0,\n    state.lived,\n    state.tickHz,\n    work\n  )\n  const feels",
+        "    input.events,\n    skippedTicks > 0,\n    now,\n    state.tickHz,\n    work\n  )\n  const intents:",
+        "    input.events,\n    skippedTicks > 0,\n    state.lived,\n    state.tickHz,\n    work\n  )\n  const intents:",
       ],
     ],
     projects: ["unit"],
@@ -1948,8 +1948,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/clips.ts",
-        "return 1 + 0.5 * clamp(pull / feelLevels.strongly, 1)",
-        "return 1 + 0.5 * (pull / feelLevels.strongly)",
+        "clamp(pull(felt, toward) / feelLevels.strongly, 1)",
+        "(pull(felt, toward) / feelLevels.strongly)",
       ],
     ],
     projects: ["unit"],
@@ -1959,8 +1959,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/clips.ts",
-        "return 1 + 0.5 * clamp(pull / feelLevels.strongly, 1)",
-        "return 1 + 0.5 * clamp(Math.sign(pull), 1)",
+        "clamp(pull(felt, toward) / feelLevels.strongly, 1)",
+        "clamp(Math.sign(pull(felt, toward)), 1)",
       ],
     ],
     projects: ["unit"],
@@ -1981,8 +1981,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "      Object.keys(clips[clip]!.keys).every((channel) => {\n        work.count++\n        return !taken.has(channel)",
-        "      Object.keys(clips[clip]!.keys).every((channel) => {\n        work.count++\n        return !holders.has(channel)",
+        "    Object.keys(clips[clip]!.keys).every((channel) => {\n      work.count++\n      return !taken.has(channel)",
+        "    Object.keys(clips[clip]!.keys).every((channel) => {\n      work.count++\n      return !holders.has(channel)",
       ],
     ],
     projects: ["unit"],
@@ -2215,14 +2215,22 @@ const mutations = [
   {
     name: "a clip picked while another plays replaces it",
     edits: [
-      ["packages/core/src/engine.ts", "      played === undefined &&\n", ""],
+      [
+        "packages/core/src/engine.ts",
+        "(clip) => played === undefined && free(clip)",
+        "(clip) => free(clip)",
+      ],
     ],
     projects: ["unit"],
   },
   {
     name: "selection plays while the player is busy, and the playing clip runs on",
     edits: [
-      ["packages/core/src/engine.ts", "      played === undefined &&\n", ""],
+      [
+        "packages/core/src/engine.ts",
+        "(clip) => played === undefined && free(clip)",
+        "(clip) => free(clip)",
+      ],
       [
         "packages/core/src/engine.ts",
         "    pick === undefined\n      ? {\n",
@@ -2429,6 +2437,208 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "a do plays while a clip plays",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "        player.play === undefined &&\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a do plays under a reaction's pause",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        'key.kind === "reaction" || key.kind === "do"',
+        'key.kind === "do"',
+      ],
+    ],
+    projects: ["unit", "intents"],
+  },
+  {
+    name: "a do plays while a claim holds one of its channels",
+    edits: [["packages/core/src/clips.ts", "        free(clip) &&\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "a do plays against the affect",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "pull(affect.observed, clips[clip]!.toward) >= -least",
+        "true",
+      ],
+    ],
+    projects: ["unit", "intents"],
+  },
+  {
+    name: "a do's drop against the affect ignores expressiveness",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "const least = feelLevels.slightly * expressiveness",
+        "const least = feelLevels.slightly",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a do writes the reaction pause",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        'key: { kind: "do", name: clip },',
+        'key: { kind: "reaction", name: clip },',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "selection reads the do pause",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        'if (facts.some(({ key }) => key.kind === "reaction")) continue',
+        'if (facts.some(({ key }) => key.kind === "reaction" || key.kind === "do")) continue',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the do pause holds only the same clip",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        'key.kind === "reaction" || key.kind === "do"',
+        'key.kind === "reaction" || (key.kind === "do" && key.name === clip)',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the first passing do of a tick wins",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "    .at(-1)\n  if (done === undefined)",
+        "    .at(0)\n  if (done === undefined)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a do rolls a silence chance",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "      selection: selected.selection,\n",
+        "      selection:\n        done.player.doSeed === state.player.doSeed\n          ? selected.selection\n          : { ...selected.selection, seed: selected.selection.seed + 1 },\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a do starts every bag over",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "      selection: selected.selection,\n",
+        "      selection:\n        done.player.doSeed === state.player.doSeed\n          ? selected.selection\n          : { ...selected.selection, pools: {} },\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a do draws its factor from the player's stream",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "  const drawn = cue(\n    player.doSeed,",
+        "  const drawn = cue(\n    player.seed,",
+      ],
+      [
+        "packages/core/src/clips.ts",
+        "player: { seed: player.seed, doSeed: drawn.seed, play: drawn.play },",
+        "player: { seed: drawn.seed, doSeed: player.doSeed, play: drawn.play },",
+      ],
+    ],
+    projects: ["unit", "selection"],
+  },
+  {
+    name: "the do stream is seeded like the player's",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'doSeed: streamSeed(options.seed, "do"),',
+        'doSeed: streamSeed(options.seed, "player"),',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the engine plays an undeclared do",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "        declared.includes(clip) &&\n",
+        "",
+      ],
+    ],
+    projects: ["unit", "intents"],
+  },
+  {
+    name: "createState accepts a do of something that isn't a clip",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!Object.hasOwn(clips, clip)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts a behavior or a clip named do",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'const streams = ["selection", "attention", "player", "do"]',
+        'const streams = ["selection", "attention", "player"]',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the parser reads an undeclared do",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "intents?.do?.find((declared) => declared === word)",
+        "word",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the parser reads </do> as undeclared",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        '{ name: "/do", read: () => "malformed" }',
+        '{ name: "/do", read: () => "undeclared" }',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the web demo's do marks leave out the clip",
+    edits: [["demos/lanes.ts", "`do ${intent.clip}`", '"do"']],
+    projects: ["demo"],
+  },
+  {
     name: "a working turn looks at the user instead of the work",
     edits: [
       [
@@ -2567,8 +2777,8 @@ const mutations = [
     edits: [
       [
         "packages/agent-kit/src/parser.ts",
-        "intents?.look?.find((declared) => declared === words[0])",
-        "words[0]",
+        "intents?.look?.find((declared) => declared === word)",
+        "word",
       ],
     ],
     projects: ["unit"],
@@ -2578,13 +2788,13 @@ const mutations = [
     edits: [
       [
         "packages/agent-kit/src/parser.ts",
-        'if (words.length !== 1 || body.includes("=")) return "malformed"',
-        'if (words.length !== 1) return "malformed"',
+        'words.length === 1 && !body.includes("=")',
+        "words.length === 1",
       ],
       [
         "packages/agent-kit/src/parser.ts",
-        "intents?.look?.find((declared) => declared === words[0])",
-        'intents?.look?.find((declared) => declared === words[0]?.replace(/^at="|"$/g, ""))',
+        "intents?.look?.find((declared) => declared === word)",
+        'intents?.look?.find((declared) => declared === word?.replace(/^at="|"$/g, ""))',
       ],
     ],
     projects: ["unit"],
@@ -2605,7 +2815,7 @@ const mutations = [
     edits: [
       [
         "packages/agent-kit/src/parser.ts",
-        '  { name: "do", read: () => "undeclared" },\n',
+        '  { name: "do", read: readDo },\n',
         "",
       ],
     ],
@@ -3227,8 +3437,8 @@ const mutations = [
     edits: [
       [
         "packages/agent-kit/src/parser.ts",
-        "const target = intents?.look?.find((declared) => declared === words[0])",
-        'const target = words[0] as "user" | "work" | "away"',
+        "const target = intents?.look?.find((declared) => declared === word)",
+        'const target = word as "user" | "work" | "away"',
       ],
     ],
     projects: ["intents"],
@@ -3236,7 +3446,7 @@ const mutations = [
   {
     name: "no look reaches attention",
     edits: [
-      ["packages/core/src/engine.ts", "    else looks.push(intent)\n", ""],
+      ["packages/core/src/engine.ts", "    intents.look,\n", "    [],\n"],
     ],
     projects: ["intents"],
   },
@@ -3388,8 +3598,8 @@ const mutations = [
     edits: [
       [
         "packages/agent-kit/src/parser.ts",
-        'if (words.length !== 1 || body.includes("=")) return "malformed"',
-        'if (words.length !== 1) return "malformed"',
+        'words.length === 1 && !body.includes("=")',
+        "words.length === 1",
       ],
     ],
     projects: ["intents"],

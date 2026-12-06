@@ -201,7 +201,7 @@ export interface Played {
   readonly eligible: readonly string[]
 }
 
-/** Each clip selection plays over a fixture, in order. */
+/** Each clip selection plays over a fixture, in order, leaving out the clips a `do` plays. */
 export function playsOf(
   creature: Creature,
   fixture: Fixture,
@@ -212,13 +212,18 @@ export function playsOf(
   const lengths: number[] = []
   const pools = creature.pools ?? {}
   let state = createState(creature, { seed, tickHz })
+  let reacting = false
   for (const input of stepInputsOf(creature, fixture, tickHz)) {
     const next = step(creature, state, input)
     const before = state.player.play
     const { play } = next.state.player
     const dropped = input.skippedTicks > 0 && before?.tick === 0
-    if (before && play !== before && !dropped) lengths[lengths.length - 1]!++
-    if (play?.tick === 0) {
+    if (reacting && before && play !== before && !dropped) {
+      lengths[lengths.length - 1]!++
+    }
+    const cued = play?.tick === 0
+    if (cued) reacting = next.state.player.seed !== state.player.seed
+    if (cued && reacting) {
       const fresh = next.state.memory.filter(
         (fact) => !state.memory.includes(fact)
       )

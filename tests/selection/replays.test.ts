@@ -96,6 +96,35 @@ describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
   }
 )
 
+const withoutDos = (fixture: Fixture): Fixture => ({
+  ...fixture,
+  text: fixture.text?.map(([atMs, text]) => [
+    atMs,
+    text.replace(/<\/?do\b[^>]*>/g, ""),
+  ]),
+})
+
+describe.each(
+  fixtureNames().filter((name) =>
+    loadFixture(name).text?.some(([, text]) => text.includes("<do"))
+  )
+)("%s without its do tags", (name) => {
+  test("plays the same reactions on the same ticks, at the same size and factor", () => {
+    const fixture = loadFixture(name)
+    expect(withoutDos(fixture)).not.toEqual(fixture)
+    const shown = (log: readonly Played[]) =>
+      log.map(({ tick, reaction, size, factor }) => ({
+        tick,
+        reaction,
+        size,
+        factor,
+      }))
+    expect(shown(playsOf(creature, withoutDos(fixture)))).toEqual(
+      shown(played[name]!)
+    )
+  })
+})
+
 describe("a feel before a recovery", () => {
   const recovery = loadFixture("one-failure-recovers")
   const feeling = (emotion: string): Fixture => ({

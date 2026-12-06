@@ -292,7 +292,8 @@ export function initialAffect(character: Character): AffectState {
  * the baseline plus the combined mood and impulses at a capped rate per frame.
  * The declared intents apply after the events. What they ask for moves the
  * shown affect too, bounded by the observed affect. `felt` is what they added
- * to this tick's target, before the rate cap.
+ * to this tick's target, and `observed` the offset from the baseline the mood
+ * and impulses give, both before the rate cap.
  */
 export function stepAffect(
   affect: AffectState,
@@ -308,7 +309,7 @@ export function stepAffect(
   now: number,
   tickHz: number,
   work: { count: number }
-): { state: AffectState; felt: Affect } {
+): { state: AffectState; felt: Affect; observed: Affect } {
   const clocks = {
     attackTicks: Math.max(1, msToTicks(affectDefaults.attackMs, tickHz)),
     fallTicks:
@@ -433,10 +434,12 @@ export function stepAffect(
   const shownStep = affectDefaults.shownPerSecond / tickHz
   const least = feelLevels.slightly * character.expressiveness
   const nextMood = moveMood(mood, followed, moodPerTick, work)
+  const offset = { pleasantness: 0, energy: 0 }
   const added = { pleasantness: 0, energy: 0 }
   const shown = both((d) => {
     work.count++
     const observed = combine(nextMood[d], clamp(net[d], 1))
+    offset[d] = observed
     const feel = clamp(felt[d], 1)
     const opposed =
       feel > 0
@@ -456,5 +459,6 @@ export function stepAffect(
       feelings: stillFelt,
     },
     felt: added,
+    observed: offset,
   }
 }

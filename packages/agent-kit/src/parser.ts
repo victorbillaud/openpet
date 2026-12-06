@@ -52,8 +52,8 @@ const tags: readonly Tag[] = [
   { name: "/feel", read: () => "malformed" },
   { name: "look", read: readLook },
   { name: "/look", read: () => "malformed" },
-  { name: "do", read: () => "undeclared" },
-  { name: "/do", read: () => "undeclared" },
+  { name: "do", read: readDo },
+  { name: "/do", read: () => "malformed" },
 ]
 
 const nameWindow = Math.max(...tags.map((tag) => tag.name.length)) + 1
@@ -173,12 +173,25 @@ function readFeel(body: string, intents?: Intents): Reading {
   return { verb: "feel", emotion, level }
 }
 
-function readLook(body: string, intents?: Intents): Reading {
+function oneWord(body: string): string | undefined {
   const words = wordsOf(body)
-  if (words.length !== 1 || body.includes("=")) return "malformed"
-  const target = intents?.look?.find((declared) => declared === words[0])
+  return words.length === 1 && !body.includes("=") ? words[0] : undefined
+}
+
+function readLook(body: string, intents?: Intents): Reading {
+  const word = oneWord(body)
+  if (word === undefined) return "malformed"
+  const target = intents?.look?.find((declared) => declared === word)
   if (target === undefined) return "undeclared"
   return { verb: "look", target }
+}
+
+function readDo(body: string, intents?: Intents): Reading {
+  const word = oneWord(body)
+  if (word === undefined) return "malformed"
+  const clip = intents?.do?.find((declared) => declared === word)
+  if (clip === undefined) return "undeclared"
+  return { verb: "do", clip }
 }
 
 function isLevel(word: string): word is FeelLevel {
