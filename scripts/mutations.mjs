@@ -478,6 +478,168 @@ const mutations = [
     projects: ["demo"],
   },
   {
+    name: "the web demo's URL writes the default renderer and forgets the canvas",
+    edits: [
+      [
+        "demos/web/url.ts",
+        'if (renderer !== "shader") params.set("renderer", renderer)',
+        'if (renderer === "shader") params.set("renderer", renderer)',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo shows the shader while it's unavailable",
+    edits: [
+      [
+        "demos/web/fallback.ts",
+        'asked === "shader" && unavailable === undefined',
+        'asked === "shader"',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's playhead copy catches up slower than the canvas's",
+    edits: [
+      [
+        "demos/web/playhead.ts",
+        "const catchUpSpeed = 2",
+        "const catchUpSpeed = 1.5",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's shader keeps the eyes open",
+    edits: [
+      [
+        "demos/web/mochi/inputs.ts",
+        'eyeOpenness: values["face.eyeOpenness"],',
+        "eyeOpenness: 1,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's shader turns a frown into a smile",
+    edits: [
+      [
+        "demos/web/mochi/inputs.ts",
+        'mouthCurve: values["face.mouthCurve"],',
+        'mouthCurve: Math.abs(values["face.mouthCurve"]),',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's shader keeps the mouth closed",
+    edits: [
+      [
+        "demos/web/mochi/inputs.ts",
+        'mouthOpenness: values["face.mouthOpenness"],',
+        "mouthOpenness: 0,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's shader clamps a sigh on a full breath",
+    edits: [
+      [
+        "demos/web/mochi/inputs.ts",
+        'breath: values["face.breath"],',
+        'breath: Math.min(1, values["face.breath"]),',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's shader blushes only above neutral",
+    edits: [
+      [
+        "demos/web/mochi/inputs.ts",
+        "- blushFrom) * blushGain)",
+        ") * blushGain)",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's shader warms less with pleasantness",
+    edits: [
+      [
+        "demos/web/mochi/inputs.ts",
+        "const warmthGain = 0.6",
+        "const warmthGain = 0.5",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's shader glows with pleasantness instead of energy",
+    edits: [
+      [
+        "demos/web/mochi/inputs.ts",
+        'values["affect.energy"] * glowGain',
+        'values["affect.pleasantness"] * glowGain',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's hidden shader still draws",
+    edits: [
+      ["demos/web/mochi/renderer.ts", "      if (!visible) return\n", ""],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's shader sends the resolution only once",
+    edits: [
+      [
+        "demos/web/mochi/renderer.ts",
+        "mochi.set({ mochi: shaderInputs(values, target.size) })",
+        "mochi.set({ mochi: (({ resolution: _, ...rest }) => rest)(shaderInputs(values, target.size)) })",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's shader ignores asynchronous gpu errors",
+    edits: [
+      ["demos/web/mochi/renderer.ts", "failure ??= { error }", "void error"],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's shader ignores a lost device",
+    edits: [
+      [
+        "demos/web/mochi/renderer.ts",
+        "void gpu.lost.then(",
+        "void gpu.lost.catch(",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's hidden shader hides its failures",
+    edits: [
+      [
+        "demos/web/mochi/renderer.ts",
+        "      if (failure) throw failure.error\n      if (!visible) return\n",
+        "      if (!visible) return\n      if (failure) throw failure.error\n",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's stopped shader keeps listening to the gpu",
+    edits: [["demos/web/mochi/renderer.ts", "      unsubscribe()\n", ""]],
+    projects: ["demo"],
+  },
+  {
     name: "a renderer can widen the breath's range",
     edits: [
       [
