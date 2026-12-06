@@ -279,8 +279,8 @@ const mutations = [
       ],
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "drawFace(context, values)",
-        'drawFace(context, { ...values, "face.breath": (eased += (values["face.breath"] - eased) * 0.15) })',
+        "draw(values)",
+        'draw({ ...values, "face.breath": (eased += (values["face.breath"] - eased) * 0.15) })',
       ],
     ],
     projects: ["fidelity"],
@@ -543,6 +543,71 @@ const mutations = [
         "demos/web/url.ts",
         'if (scenario !== undefined) params.set("replay", scenario)',
         'if (scenario === "") params.set("replay", scenario)',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's hidden view draws anyway",
+    edits: [
+      [
+        "demos/web/views.ts",
+        "if (view === shown) draw(values)",
+        "draw(values)",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's hidden view gets no frames",
+    edits: [
+      [
+        "demos/web/views.ts",
+        "renderers: playheads,",
+        "renderers: new Map([...playheads].map(([view, playhead]) => [view, { ...playhead, render: (frame) => { if (view === shown) playhead.render(frame) } }])),",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's hidden view pauses, then restarts or catches up when shown",
+    edits: [
+      [
+        "demos/web/views.ts",
+        'let shown: ViewName = "canvas"',
+        'let shown: ViewName = "canvas"\n  const paused: (() => void)[] = []',
+      ],
+      [
+        "demos/web/views.ts",
+        "...clock,",
+        "...clock,\n        requestFrame: (play) => view === shown ? clock.requestFrame(play) : paused.push(() => clock.requestFrame(play)),",
+      ],
+      [
+        "demos/web/views.ts",
+        "if (playheads.has(view)) shown = view",
+        "if (playheads.has(view)) { shown = view; for (const resume of paused.splice(0)) resume() }",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo swallows a view's failure, so the runtime never detaches it",
+    edits: [
+      [
+        "demos/web/views.ts",
+        "if (view === shown) draw(values)",
+        "if (view === shown) try { draw(values) } catch {}",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo shows a view it doesn't have",
+    edits: [
+      [
+        "demos/web/views.ts",
+        "if (playheads.has(view)) shown = view",
+        "shown = view",
       ],
     ],
     projects: ["demo"],
@@ -3151,6 +3216,154 @@ const mutations = [
       ],
     ],
     projects: ["unit"],
+  },
+  {
+    name: "the fox takes channels out of their range as they come",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "return Math.min(max, Math.max(min, values[name]))",
+        "return values[name]",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's upper lid closes as the eye opens",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        'lidUpper: 1 - channel(values, "face.eyeOpenness"),',
+        'lidUpper: channel(values, "face.eyeOpenness"),',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's upper lid ignores eye openness",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        'lidUpper: 1 - channel(values, "face.eyeOpenness"),',
+        "lidUpper: 0,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's mouth keeps its dip in a smile or a frown",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "mouthDip: 1 - Math.abs(curve),",
+        "mouthDip: 1,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's frown lifts its cheeks and lower lids",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "const smile = Math.max(0, curve)",
+        "const smile = Math.abs(curve)",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's open mouth closes its eyes",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        'lidUpper: 1 - channel(values, "face.eyeOpenness"),',
+        'lidUpper: Math.max(1 - channel(values, "face.eyeOpenness"), channel(values, "face.mouthOpenness")),',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox turns its head against the gaze",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "headYaw: gazeX * fullGazeYaw,",
+        "headYaw: -gazeX * fullGazeYaw,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox turns its head too far at full gaze",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "const fullGazeYaw = (8 * Math.PI) / 180",
+        "const fullGazeYaw = (10 * Math.PI) / 180",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox tilts its head down for an upward gaze",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "headPitch: gazeY * fullGazePitch,",
+        "headPitch: -gazeY * fullGazePitch,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's pupils swap the gaze's axes",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "pupil: [gazeX, gazeY],",
+        "pupil: [gazeY, gazeX],",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's mouth snaps from its dip to one arc",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "mouthDip: 1 - Math.abs(curve),",
+        "mouthDip: Math.abs(curve) < 0.5 ? 1 : 0,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's head turn lags behind the gaze",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "const breathSwell = 0.008",
+        "const breathSwell = 0.008\nlet lastYaw = 0",
+      ],
+      [
+        "demos/web/fox/pose.ts",
+        "headYaw: gazeX * fullGazeYaw,",
+        "headYaw: (lastYaw = (lastYaw + gazeX * fullGazeYaw) / 2),",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's brows follow its smile",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "headPitch: gazeY * fullGazePitch,",
+        "headPitch: gazeY * fullGazePitch,\n    browLift: smile,",
+      ],
+    ],
+    projects: ["demo"],
   },
 ]
 

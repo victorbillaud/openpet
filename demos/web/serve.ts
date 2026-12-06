@@ -15,6 +15,7 @@ const build = await context({
   format: "esm",
   jsx: "automatic",
   define: { FIXTURES: JSON.stringify(fixtureNames()) },
+  loader: { ".wgsl": "text" },
   outdir: root,
   write: false,
   logLevel: "warning",

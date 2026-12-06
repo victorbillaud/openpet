@@ -1,7 +1,9 @@
 packages:
   - packages/*
 allowBuilds:
+  "@vgpu/adapter-node": false
   esbuild: true
+  webgpu: false
 minimumReleaseAge: 1440
 trustPolicy: no-downgrade
 blockExoticSubdeps: true
