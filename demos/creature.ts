@@ -1,4 +1,12 @@
-import { blink, breathing, gaze, sigh, smile, yawn } from "@openpet/behaviors"
+import {
+  blink,
+  breathing,
+  gaze,
+  lipsync,
+  sigh,
+  smile,
+  yawn,
+} from "@openpet/behaviors"
 import type { Creature } from "@openpet/core"
 
 /**
@@ -21,6 +29,7 @@ export const creature: Creature = {
      */
     blink({ gazeShiftThreshold: 0.73 }),
     gaze(),
+    lipsync(),
     sigh(),
     smile(),
     yawn(),

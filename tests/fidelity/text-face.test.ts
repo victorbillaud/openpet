@@ -13,6 +13,8 @@ import { attentionDefaults, createRuntime, msToTicks } from "@openpet/core"
 import { createTextFaceRenderer, textFace } from "@openpet/renderer-text-face"
 import { record } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
+import { creature as demo } from "../../demos/creature.ts"
+import { fixtureNames, loadFixture, replay } from "../replay/replay.ts"
 
 const tickHz = 60
 const tickMs = 1000 / tickHz
@@ -356,3 +358,29 @@ test("never flickers while a look is held: around every place attention uses, a 
     expect(at(gazeDefaults.dartRadius)).toBe(at(0))
   }
 })
+
+describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
+  "the demo creature replaying %s",
+  (name) => {
+    test("shows an open mouth during every syllable", () => {
+      const { frames, events } = replay(demo, loadFixture(name), 7)
+      const cancelled = new Set(
+        events.flatMap(({ event }) =>
+          event.kind === "cancel" ? [event.payload.target] : []
+        )
+      )
+      const open = (frame: Frame) => /[◕◒-][oO][◕◒-]/.test(textFace(frame))
+      const syllables = events.flatMap(({ event }) =>
+        event.kind === "syllable" && !cancelled.has(event.id) ? [event] : []
+      )
+      expect(syllables.length).toBeGreaterThan(0)
+      for (const { id, timeMs, payload } of syllables) {
+        const during = frames.filter(
+          (frame) =>
+            frame.timeMs >= timeMs && frame.timeMs < timeMs + payload.lengthMs
+        )
+        expect(during.some(open), id).toBe(true)
+      }
+    })
+  }
+)
