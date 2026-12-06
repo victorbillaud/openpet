@@ -3152,6 +3152,154 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "the fox takes channels out of their range as they come",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "return Math.min(max, Math.max(min, values[name]))",
+        "return values[name]",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's upper lid closes as the eye opens",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        'lidUpper: 1 - channel(values, "face.eyeOpenness"),',
+        'lidUpper: channel(values, "face.eyeOpenness"),',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's upper lid ignores eye openness",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        'lidUpper: 1 - channel(values, "face.eyeOpenness"),',
+        "lidUpper: 0,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's mouth keeps its dip in a smile or a frown",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "mouthDip: 1 - Math.abs(curve),",
+        "mouthDip: 1,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's frown lifts its cheeks and lower lids",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "const smile = Math.max(0, curve)",
+        "const smile = Math.abs(curve)",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's open mouth closes its eyes",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        'lidUpper: 1 - channel(values, "face.eyeOpenness"),',
+        'lidUpper: Math.max(1 - channel(values, "face.eyeOpenness"), channel(values, "face.mouthOpenness")),',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox turns its head against the gaze",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "headYaw: gazeX * fullGazeYaw,",
+        "headYaw: -gazeX * fullGazeYaw,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox turns its head too far at full gaze",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "const fullGazeYaw = (8 * Math.PI) / 180",
+        "const fullGazeYaw = (10 * Math.PI) / 180",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox tilts its head down for an upward gaze",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "headPitch: gazeY * fullGazePitch,",
+        "headPitch: -gazeY * fullGazePitch,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's pupils swap the gaze's axes",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "pupil: [gazeX, gazeY],",
+        "pupil: [gazeY, gazeX],",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's mouth snaps from its dip to one arc",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "mouthDip: 1 - Math.abs(curve),",
+        "mouthDip: Math.abs(curve) < 0.5 ? 1 : 0,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's head turn lags behind the gaze",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "const breathSwell = 0.008",
+        "const breathSwell = 0.008\nlet lastYaw = 0",
+      ],
+      [
+        "demos/web/fox/pose.ts",
+        "headYaw: gazeX * fullGazeYaw,",
+        "headYaw: (lastYaw = (lastYaw + gazeX * fullGazeYaw) / 2),",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the fox's brows follow its smile",
+    edits: [
+      [
+        "demos/web/fox/pose.ts",
+        "headPitch: gazeY * fullGazePitch,",
+        "headPitch: gazeY * fullGazePitch,\n    browLift: smile,",
+      ],
+    ],
+    projects: ["demo"],
+  },
 ]
 
 export { mutations }
