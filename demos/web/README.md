@@ -20,3 +20,18 @@ While a fixture plays, the page shows:
 Each input lands on the first display frame after its time, not on the replay's 50 ms steps, so the page can differ from the fixture's snapshot by a tick here and there. The page ignores the fixture's hidden ranges: hide the tab yourself.
 
 The page is React with UI SDK parts (`@ui-sdk/react`), root dev dependencies that no package ships. `serve.ts` bundles `main.tsx` with esbuild and serves it from memory. The logic the components use lives in plain modules with tests in [`tests/demo/`](../../tests/demo/).
+
+## The fox
+
+[`fox/`](fox/) holds a toon fox close-up, drawn on the GPU with `vgpu`. The page doesn't show it yet, and only its rest pose is drawn.
+
+- `fox.wgsl` raymarches the fox in one fragment shader, over the garden that `garden.wgsl` draws once.
+- `pose.ts` is the fox shader's `Pose` uniform as a TypeScript type, with the rest pose.
+- `scene.ts` sets both shaders up and draws a pose into a vgpu target. It imports nothing from Node.
+- `board.ts` renders the rest pose to a PNG in Node.
+
+```bash
+pnpm fox:board               # writes plots/fox-board.png. Takes --out and --size
+```
+
+It prints the GPU adapter and the mean time per frame. `vgpu` and `@vgpu/wgsl` are root dev dependencies that no package ships.

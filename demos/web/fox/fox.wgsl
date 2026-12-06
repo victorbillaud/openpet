@@ -1,0 +1,404 @@
+// The fox close-up, raymarched over the garden texture. Scene units: the
+// target's shorter side spans -1 to 1, +y up, and an orthographic camera looks
+// down -z. The head, ears and cheek tufts live in a head frame that turns
+// about the neck; the face is drawn as 2D decals in that frame.
+
+struct Pose {
+  lidUpper: f32,    // 0 open, 1 closed. Share of the eye the cream upper lid covers
+  lidLower: f32,    // 0 rest, 1 the lower lid's rise at a full smile
+  cheekLift: f32,   // 0 rest, 1 the cheeks' lift at a full smile
+  mouthCorner: f32, // -1 frown, 0 rest, 1 smile. Height of the mouth's corners
+  mouthDip: f32,    // 1 the "w"'s middle dip, 0 one single arc
+  mouthOpen: f32,   // 0 closed, 1 fully open (round, dark inside, small pink tongue)
+  breathRise: f32,  // rise of the chest and head, in scene units
+  breathSwell: f32, // swell of the chest and head, as added scale
+  pupil: vec2f,     // iris offset inside the eye, +x viewer's right, +y up
+  headYaw: f32,     // radians, + turns the head to the viewer's right
+  headPitch: f32,   // radians, + turns the head up
+}
+
+@group(0) @binding(0) var<uniform> pose: Pose;
+@group(0) @binding(1) var garden: texture_2d<f32>;
+
+// Provisional, from the reference image: the shapes. Mirrored parts give the
+// side at +x.
+const HEAD = vec3f(0.0, -0.03, 0.0);
+const HEAD_RADII = vec3f(0.6, 0.57, 0.52);
+const CHEEK = vec3f(0.27, -0.2, 0.23);
+const CHEEK_RADIUS = 0.2;
+const CHEEK_BLEND = 0.1;
+const EAR_BASE = vec3f(0.38, 0.45, -0.12);
+const EAR_TIP = vec3f(0.39, 0.745, -0.14);
+const EAR_RADII = vec2f(0.18, 0.07);
+const EAR_THINNING = 1.8;
+const EAR_BLEND = 0.02;
+const EAR_INNER_SHIFT = vec4f(0.005, 0.02, -0.005, -0.05); // base, tip
+const EAR_INNER_RADII = vec2f(0.055, 0.04); // inset at the base, tip radius
+const NECK = vec3f(0.0, -0.45, 0.0);
+const TORSO_TOP = vec3f(0.0, -0.45, -0.12);
+const TORSO_BOTTOM = vec3f(0.0, -1.2, -0.04);
+const TORSO_RADII = vec2f(0.2, 0.34);
+const LEG_TOP = vec3f(0.18, -0.66, 0.1);
+const LEG_BOTTOM = vec3f(0.15, -1.08, 0.2);
+const LEG_RADIUS = 0.1;
+const HAUNCH = vec3f(0.25, -0.98, -0.02);
+const HAUNCH_RADIUS = 0.18;
+const BODY_BLEND = 0.05;
+// Breath scales the fox about this point, below the frame.
+const BREATH_ANCHOR = vec3f(0.0, -1.3, 0.0);
+
+// Provisional, from the reference image: the face decals, in head-frame x and y.
+const MASK_EYE = vec3f(0.27, 0.0, 0.215); // centre, radius
+const MASK_CHIN = -0.12;                  // the mask fills the head below this
+const MASK_BLEND = 0.1;
+const MASK_WEDGE = vec2f(-0.075, 0.95);   // apex height, slope of the fur's V
+const MASK_SOFTNESS = 0.012;
+const MASK_APEX_ROUNDING = 0.04;
+const EYE = vec3f(0.275, 0.01, 0.106);    // centre, radius of the white
+const IRIS = vec3f(-0.012, 0.008, 0.096); // offset toward the nose, radius
+const IRIS_RING = 0.005;
+const IRIS_CRESCENT = vec2f(-0.085, -0.03); // where the light lower brown fades out
+const PUPIL_TRAVEL = 0.03;
+const HIGHLIGHT_BIG = vec3f(-0.032, 0.036, 0.022); // offset from the iris, radius
+const HIGHLIGHT_SMALL = vec3f(0.036, -0.036, 0.011);
+const LASH = vec2f(0.11, 0.016);     // radius, half thickness
+const BROW = vec4f(0.235, 0.255, 0.075, 0.034); // centre, radii
+const NOSE = vec4f(0.0, -0.08, 0.058, 0.032);   // centre, radii
+const NOSE_TAPER = 0.6;
+const MOUTH = vec4f(0.0, -0.18, 0.085, 0.02); // centre, half width, dip depth
+const MOUTH_CORNER_LIFT = 0.05;
+const MOUTH_LINE = 0.006;
+const MOUTH_STRENGTH = 0.6;
+const BLUSH = vec3f(0.355, -0.175, 0.105);    // centre, radius
+const BLUSH_SOFTNESS = 0.05;
+const BLUSH_STRENGTH = 0.65;
+const BIB = vec4f(-0.5, -1.06, 0.14, 0.04); // top, bottom, their half widths
+
+// Provisional, from the reference image: colours sampled from it, and the light.
+const FUR = vec3f(0.796, 0.435, 0.263);
+const BODY_FUR = vec3f(0.75, 0.37, 0.2);
+const BROW_FUR = vec3f(0.69, 0.33, 0.2);
+const CREAM = vec3f(0.906, 0.808, 0.663);
+const EAR_INNER = vec3f(0.878, 0.745, 0.592);
+const SCLERA = vec3f(0.925, 0.902, 0.878);
+const IRIS_TOP = vec3f(0.14, 0.07, 0.05);
+const IRIS_BOTTOM = vec3f(0.44, 0.26, 0.1);
+const LASH_INK = vec3f(0.333, 0.188, 0.165);
+const NOSE_INK = vec3f(0.431, 0.239, 0.22);
+const MOUTH_INK = vec3f(0.659, 0.478, 0.337);
+const BLUSH_TINT = vec3f(0.941, 0.627, 0.447);
+const SHINE = vec3f(0.98, 0.98, 0.98);
+const RIM = vec3f(1.0, 0.906, 0.651);
+const LIGHT = vec3f(-0.5, 0.55, 0.65);
+const SHADE_TINT = vec3f(0.88, 0.74, 0.56);
+const LIT_TINT = vec3f(1.05, 1.08, 1.12);
+const BANDS = vec4f(-0.45, 0.25, 0.68, 0.88); // shade to mid, mid to lit
+const SHADOW_TINT = vec3f(0.84, 0.66, 0.5);
+const EDGE_TINT = vec3f(0.92, 0.78, 0.62);
+const RIM_BAND = vec2f(0.4, 1.0);
+const RIM_STRENGTH = 0.6;
+const CONTACT_REACH = 0.12;
+
+// Must hold the shapes above: a sphere around the head frame (centre, radius)
+// and a box around the body.
+const HEAD_BOUND = vec4f(0.0, 0.16, -0.02, 0.86);
+const BODY_BOUND_LOW = vec3f(-0.56, -1.6, -0.45);
+const BODY_BOUND_HIGH = vec3f(0.56, -0.3, 0.45);
+const FAR = 4.0;
+const STEPS = 96;
+
+struct Rig {
+  turn: mat3x3f, // body frame to head frame, about the neck
+  rise: f32,
+  swell: f32,
+}
+
+fn rig() -> Rig {
+  let cy = cos(pose.headYaw);
+  let sy = sin(pose.headYaw);
+  let cp = cos(pose.headPitch);
+  let sp = sin(pose.headPitch);
+  // The head's rotation, yaw about y after pitch about -x, by columns. `turn`
+  // is its inverse.
+  let turn = transpose(mat3x3f(
+    vec3f(cy, 0.0, -sy),
+    vec3f(-sy * sp, cp, -cy * sp),
+    vec3f(sy * cp, sp, cy * cp),
+  ));
+  return Rig(turn, pose.breathRise, pose.breathSwell);
+}
+
+fn toBody(p: vec3f, r: Rig) -> vec3f {
+  return (p - vec3f(0.0, r.rise, 0.0) - BREATH_ANCHOR) / (1.0 + r.swell) + BREATH_ANCHOR;
+}
+
+fn toHead(b: vec3f, r: Rig) -> vec3f {
+  return NECK + r.turn * (b - NECK);
+}
+
+fn smin(a: f32, b: f32, k: f32) -> f32 {
+  let h = max(k - abs(a - b), 0.0) / k;
+  return min(a, b) - h * h * k * 0.25;
+}
+
+fn ellipsoid(p: vec3f, radii: vec3f) -> f32 {
+  let k0 = length(p / radii);
+  let k1 = length(p / (radii * radii));
+  return k0 * (k0 - 1.0) / k1;
+}
+
+fn capsule(p: vec3f, a: vec3f, b: vec3f, radius: f32) -> f32 {
+  let pa = p - a;
+  let ba = b - a;
+  let h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h) - radius;
+}
+
+fn roundCone(p: vec3f, a: vec3f, b: vec3f, r1: f32, r2: f32) -> f32 {
+  let ba = b - a;
+  let l2 = dot(ba, ba);
+  let rr = r1 - r2;
+  let a2 = l2 - rr * rr;
+  let il2 = 1.0 / l2;
+  let pa = p - a;
+  let y = dot(pa, ba);
+  let z = y - l2;
+  let xv = pa * l2 - ba * y;
+  let x2 = dot(xv, xv);
+  let y2 = y * y * l2;
+  let z2 = z * z * l2;
+  let k = sign(rr) * rr * rr * x2;
+  if (sign(z) * a2 * z2 > k) {
+    return sqrt(x2 + z2) * il2 - r2;
+  }
+  if (sign(y) * a2 * y2 < k) {
+    return sqrt(x2 + y2) * il2 - r1;
+  }
+  return (sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
+}
+
+fn ear(m: vec3f) -> f32 {
+  let flat = vec3f(m.xy, EAR_BASE.z + (m.z - EAR_BASE.z) * EAR_THINNING);
+  return roundCone(flat, EAR_BASE, EAR_TIP, EAR_RADII.x, EAR_RADII.y) / EAR_THINNING;
+}
+
+// x is the distance, y the material: 0 fur, 1 ear.
+fn head(q: vec3f) -> vec2f {
+  let m = vec3f(abs(q.x), q.y, q.z);
+  let skull = smin(ellipsoid(q - HEAD, HEAD_RADII), length(m - CHEEK) - CHEEK_RADIUS, CHEEK_BLEND);
+  let ears = ear(m);
+  return vec2f(smin(skull, ears, EAR_BLEND), select(0.0, 1.0, ears < skull));
+}
+
+fn body(b: vec3f) -> f32 {
+  let m = vec3f(abs(b.x), b.y, b.z);
+  let torso = roundCone(b, TORSO_TOP, TORSO_BOTTOM, TORSO_RADII.x, TORSO_RADII.y);
+  let legs = capsule(m, LEG_TOP, LEG_BOTTOM, LEG_RADIUS);
+  let haunches = length(m - HAUNCH) - HAUNCH_RADIUS;
+  return smin(smin(torso, legs, BODY_BLEND), haunches, BODY_BLEND);
+}
+
+// x is the head's distance, y the body's, z the head's material.
+fn scene(p: vec3f, r: Rig) -> vec3f {
+  let b = toBody(p, r);
+  let h = head(toHead(b, r));
+  let scale = 1.0 + r.swell;
+  return vec3f(h.x * scale, body(b) * scale, h.y);
+}
+
+fn fox(p: vec3f, r: Rig) -> f32 {
+  let d = scene(p, r);
+  return min(d.x, d.y);
+}
+
+fn normal(p: vec3f, r: Rig, eps: f32) -> vec3f {
+  let k = vec2f(1.0, -1.0);
+  return normalize(
+    k.xyy * fox(p + k.xyy * eps, r) +
+    k.yyx * fox(p + k.yyx * eps, r) +
+    k.yxy * fox(p + k.yxy * eps, r) +
+    k.xxx * fox(p + k.xxx * eps, r)
+  );
+}
+
+fn fill(d: f32, width: f32) -> f32 {
+  return clamp(0.5 - d / width, 0.0, 1.0);
+}
+
+fn mouthLine(f: vec2f) -> f32 {
+  let x = clamp(f.x - MOUTH.x, -MOUTH.z, MOUTH.z);
+  let u = 2.0 * abs(x) / MOUTH.z - 1.0;
+  let s = x / MOUTH.z;
+  let y = MOUTH.y - pose.mouthDip * MOUTH.w * (1.0 - u * u) + pose.mouthCorner * MOUTH_CORNER_LIFT * s * s;
+  let slope = (pose.mouthDip * MOUTH.w * 4.0 * u * sign(x) + pose.mouthCorner * MOUTH_CORNER_LIFT * 2.0 * s) / MOUTH.z;
+  let across = abs(f.y - y) / sqrt(1.0 + slope * slope);
+  let beyond = max(abs(f.x - MOUTH.x) - MOUTH.z, 0.0);
+  return length(vec2f(across, beyond)) - MOUTH_LINE;
+}
+
+// The fur and face colour at a head-frame point seen from the front. The
+// inline numbers shape the lash's taper and the iris's shading. Provisional,
+// from the reference image.
+fn face(f: vec2f, px: f32) -> vec3f {
+  let m = vec2f(abs(f.x), f.y);
+  let side = sign(f.x);
+
+  let eyePatch = length(m - MASK_EYE.xy) - MASK_EYE.z;
+  let wedge = (m.x - MASK_WEDGE.y * (f.y - MASK_WEDGE.x)) / sqrt(1.0 + MASK_WEDGE.y * MASK_WEDGE.y);
+  let mask = -smin(-smin(eyePatch, f.y - MASK_CHIN, MASK_BLEND), wedge, MASK_APEX_ROUNDING);
+  var c = mix(FUR, CREAM, fill(mask, max(px, MASK_SOFTNESS)));
+
+  c = mix(c, BLUSH_TINT, BLUSH_STRENGTH * fill(length(m - BLUSH.xy) - BLUSH.z, BLUSH_SOFTNESS));
+  c = mix(c, BROW_FUR, fill(length((m - BROW.xy) / BROW.zw) - 1.0, px / BROW.w));
+
+  // The iris stays inside the white, so a lid drawn over the white later
+  // covers it too.
+  let e = f - vec2f(side * EYE.x, EYE.y);
+  let white = length(e) - EYE.z;
+  c = mix(c, SCLERA, fill(white, px));
+  let iris = e - vec2f(-side * IRIS.x, IRIS.y) - pose.pupil * PUPIL_TRAVEL;
+  let irisShade = mix(IRIS_BOTTOM, IRIS_TOP, smoothstep(IRIS_CRESCENT.x, IRIS_CRESCENT.y, iris.y));
+  c = mix(c, LASH_INK, fill(max(length(iris) - IRIS.z - IRIS_RING, white), px));
+  c = mix(c, irisShade, fill(max(length(iris) - IRIS.z, white), px));
+  let lashArc = abs(length(e) - LASH.x) - LASH.y * smoothstep(-0.06, 0.05, e.y + 0.03 * side * e.x / EYE.z);
+  c = mix(c, LASH_INK, fill(max(lashArc, -e.y - 0.02), px));
+  c = mix(c, SHINE, fill(length(iris - HIGHLIGHT_BIG.xy) - HIGHLIGHT_BIG.z, px));
+  c = mix(c, SHINE, fill(length(iris - HIGHLIGHT_SMALL.xy) - HIGHLIGHT_SMALL.z, px));
+
+  let n = (f - NOSE.xy) / NOSE.zw;
+  let nose = length(vec2f(n.x * (1.0 + NOSE_TAPER * clamp(-n.y, 0.0, 1.0)), n.y)) - 1.0;
+  c = mix(c, NOSE_INK, fill(nose, px / NOSE.w));
+
+  return mix(c, MOUTH_INK, MOUTH_STRENGTH * fill(mouthLine(f), max(px, MOUTH_LINE)));
+}
+
+fn earColor(m: vec2f, px: f32) -> vec3f {
+  let inner = roundCone(
+    vec3f(m, 0.0),
+    vec3f(EAR_BASE.xy + EAR_INNER_SHIFT.xy, 0.0),
+    vec3f(EAR_TIP.xy + EAR_INNER_SHIFT.zw, 0.0),
+    EAR_RADII.x - EAR_INNER_RADII.x,
+    EAR_INNER_RADII.y,
+  );
+  return mix(FUR, EAR_INNER, fill(inner, max(px, 0.01)));
+}
+
+// A shield: widest under the chin, its sides curving in to a point.
+fn bibColor(b: vec3f, px: f32) -> vec3f {
+  let h = clamp((BIB.x - b.y) / (BIB.x - BIB.y), 0.0, 1.0);
+  let bib = select(abs(b.x) - mix(BIB.z, BIB.w, h * h), 1.0, b.y < BIB.y);
+  return mix(BODY_FUR, CREAM, fill(bib, max(px, 0.015)));
+}
+
+// Material: 0 fur, 1 ear, 2 body.
+fn shade(p: vec3f, material: f32, r: Rig, px: f32) -> vec3f {
+  let n = normal(p, r, 0.5 * px);
+  let b = toBody(p, r);
+  let q = toHead(b, r);
+  let d = scene(p, r);
+  // Where the head and the body meet, each darkens the other: the soft
+  // shadow under the chin.
+  let contact = smoothstep(0.0, CONTACT_REACH, select(d.y, d.x, material > 1.5));
+  var albedo = FUR;
+  if (material > 1.5) {
+    albedo = bibColor(b, px);
+  } else if (material > 0.5) {
+    let facing = smoothstep(0.0, 0.3, (r.turn * n).z);
+    albedo = mix(FUR, earColor(vec2f(abs(q.x), q.y), px), facing);
+  } else {
+    let facing = smoothstep(-0.1, 0.25, (r.turn * n).z);
+    albedo = mix(FUR, face(q.xy, px), facing);
+  }
+
+  let diffuse = dot(n, normalize(LIGHT));
+  var tone = mix(SHADE_TINT, vec3f(1.0), smoothstep(BANDS.x, BANDS.y, diffuse));
+  tone = mix(tone, LIT_TINT, smoothstep(BANDS.z, BANDS.w, diffuse));
+  tone *= mix(SHADOW_TINT, vec3f(1.0), contact) * mix(EDGE_TINT, vec3f(1.0), smoothstep(0.0, 0.7, n.z));
+  let glow = smoothstep(RIM_BAND.x, RIM_BAND.y, 1.0 - n.z);
+  let rim = glow * glow * mix(0.35, 1.0, smoothstep(-0.3, 0.6, n.x));
+  return mix(albedo * tone, RIM, RIM_STRENGTH * rim);
+}
+
+// The near and far z where the ray at `xy` may meet the fox, or none when
+// x > y. A sphere bounds the head frame and a box the body.
+fn bounds(xy: vec2f, r: Rig) -> vec2f {
+  let scale = 1.0 + r.swell;
+  let lift = vec3f(0.0, r.rise, 0.0);
+  let headCentre = BREATH_ANCHOR + lift
+    + (NECK + transpose(r.turn) * (HEAD_BOUND.xyz - NECK) - BREATH_ANCHOR) * scale;
+  let headRadius = HEAD_BOUND.w * scale;
+  let off = xy - headCentre.xy;
+  let reach = headRadius * headRadius - dot(off, off);
+  var near = -FAR;
+  var far = FAR;
+  var hit = false;
+  if (reach > 0.0) {
+    let half = sqrt(reach);
+    near = headCentre.z + half;
+    far = headCentre.z - half;
+    hit = true;
+  }
+  let boxLow = BREATH_ANCHOR + lift + (BODY_BOUND_LOW - BREATH_ANCHOR) * scale;
+  let boxHigh = BREATH_ANCHOR + lift + (BODY_BOUND_HIGH - BREATH_ANCHOR) * scale;
+  if (all(xy > boxLow.xy) && all(xy < boxHigh.xy)) {
+    near = select(boxHigh.z, max(near, boxHigh.z), hit);
+    far = select(boxLow.z, min(far, boxLow.z), hit);
+    hit = true;
+  }
+  if (!hit) {
+    return vec2f(1.0, 0.0);
+  }
+  return vec2f(far, near);
+}
+
+@fragment fn fs_main(@builtin(position) position: vec4f) -> @location(0) vec4f {
+  let pixel = vec2i(position.xy);
+  let background = textureLoad(garden, pixel, 0).rgb;
+  let size = vec2f(textureDimensions(garden));
+  let px = 2.0 / min(size.x, size.y);
+  let xy = (position.xy - 0.5 * size) * vec2f(px, -px);
+
+  let r = rig();
+  let span = bounds(xy, r);
+  if (span.x > span.y) {
+    return vec4f(background, 1.0);
+  }
+
+  // Closest approach as distance and z, to the whole fox and to the head
+  // alone: misses within a pixel give the edges their coverage.
+  var z = span.y;
+  var closest = vec2f(FAR, z);
+  var closestHead = vec2f(FAR, z);
+  var material = 0.0;
+  var hit = false;
+  for (var i = 0; i < STEPS; i++) {
+    let d = scene(vec3f(xy, z), r);
+    let both = min(d.x, d.y);
+    if (both < closest.x) {
+      closest = vec2f(both, z);
+      material = select(2.0, d.z, d.x < d.y);
+    }
+    if (d.x < closestHead.x) {
+      closestHead = vec2f(d.x, z);
+    }
+    if (both < 0.2 * px) {
+      hit = true;
+      break;
+    }
+    z -= both;
+    if (z < span.x) {
+      break;
+    }
+  }
+
+  let coverage = select(clamp(1.0 - closest.x / px, 0.0, 1.0), 1.0, hit);
+  if (coverage <= 0.0) {
+    return vec4f(background, 1.0);
+  }
+  var color = shade(vec3f(xy, closest.y), material, r, px);
+  if (material > 1.5 && closestHead.x < px) {
+    let chin = shade(vec3f(xy, closestHead.y), 0.0, r, px);
+    color = mix(color, chin, 1.0 - closestHead.x / px);
+  }
+  return vec4f(mix(background, color, coverage), 1.0);
+}

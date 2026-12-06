@@ -15,6 +15,7 @@
     "changeset": "changeset",
     "demo": "node demos/terminal/live.ts",
     "demo:web": "node demos/web/serve.ts",
+    "fox:board": "node demos/web/fox/board.ts",
     "record": "node demos/terminal/record.ts",
     "replay": "node demos/replay.ts"
   },
