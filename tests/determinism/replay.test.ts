@@ -77,10 +77,11 @@ describe.each(fixtureNames())("resuming %s", (name) => {
   }
 
   // Breathing paces a drawn breath on its first step, so one short fixture
-  // saves at every tick to land between the draw and the pacing.
-  const everyTick = name === "failure-fades-under-feel"
+  // saves at every tick to land between the draw and the pacing. do-tags does
+  // too, to save on a cued play and inside a reaction's and a `do`'s.
+  const everyTick = name === "failure-fades-under-feel" || name === "do-tags"
 
-  test("from a state saved as JSON every 1000 ticks, before each skipped gap, or at every tick of one fixture gives the same timeline", () => {
+  test("from a state saved as JSON every 1000 ticks, before each skipped gap, or at every tick of two fixtures gives the same timeline", () => {
     const resumed = run(
       (tick, input) => everyTick || tick % 1000 === 0 || input.skippedTicks > 0
     )

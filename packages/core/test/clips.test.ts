@@ -15,6 +15,7 @@ import {
   type Creature,
   type EngineState,
   type Fact,
+  type Intent,
   type StepInput,
 } from "../src/index.ts"
 import { streamSeed } from "../src/random.ts"
@@ -797,3 +798,30 @@ describe("a do", () => {
     expect(undeclared.frames).toEqual(quiet.frames)
   })
 })
+
+test("a playing clip costs work for each of its keys", () => {
+  const workOf = (keys: readonly ClipKey[]) => {
+    const creature = playing("flick", clipOf({ [mouth]: keys }))
+    const { states } = run(creature, 1, { 0: fail })
+    return step(creature, states[0]!, {
+      events: [],
+      intents: [],
+      skippedTicks: 0,
+    }).work
+  }
+  const short: ClipKey[] = [[1000, 0]]
+  const long: ClipKey[] = [[100, 0.5], [200, 0.2], [300, 0.4], ...short]
+  expect(workOf(long) - workOf(short)).toBe(long.length - short.length)
+})
+
+test.each(["wave", "constructor"])(
+  "an intent with the unknown verb %s changes nothing",
+  (verb) => {
+    const creature: Creature = { behaviors: [] }
+    const intents = [{ verb, clip: "flick" } as unknown as Intent]
+    const quiet = run(creature, 3)
+    const unknown = run(creature, 3, { 0: { intents } })
+    expect(unknown.states).toEqual(quiet.states)
+    expect(unknown.frames).toEqual(quiet.frames)
+  }
+)

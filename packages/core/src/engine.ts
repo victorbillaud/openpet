@@ -267,7 +267,11 @@ function channelsOf(
 }
 
 /** The playing clip, as a writer under its own name. */
-function clipWriter(play: Play, clip: Clip): Behavior<Play | undefined> {
+function clipWriter(
+  play: Play,
+  clip: Clip,
+  work: Work
+): Behavior<Play | undefined> {
   const channels = Object.fromEntries(
     Object.keys(clip.keys).map((channel) => [
       channel,
@@ -279,7 +283,7 @@ function clipWriter(play: Play, clip: Clip): Behavior<Play | undefined> {
     channels,
     init: () => play,
     step(current, { tickHz }) {
-      const { next, offsets } = stepPlay(current!, clip, tickHz)
+      const { next, offsets } = stepPlay(current!, clip, tickHz, work)
       return {
         state: next,
         values: Object.fromEntries(
@@ -486,7 +490,7 @@ export function step(
   const play = skippedTicks > 0 && cued?.tick === 0 ? undefined : cued
   const writers = inNameOrder(
     play
-      ? [...creature.behaviors, clipWriter(play, clips[play.clip]!)]
+      ? [...creature.behaviors, clipWriter(play, clips[play.clip]!, work)]
       : creature.behaviors,
     work
   )
@@ -572,6 +576,8 @@ export function step(
     return [name, next.state] as const
   })
 
+  // Finds the play here, and leaves it out of the behaviors' states below.
+  work.count += 2 * states.length
   const played = states.find(([name]) => name === play?.clip)?.[1] as
     Play | undefined
 
@@ -591,6 +597,7 @@ export function step(
   }
   for (const intent of input.intents) {
     work.count++
+    if (!Object.hasOwn(intents, intent.verb)) continue
     const ofVerb: Intent[] = intents[intent.verb]
     ofVerb.push(intent)
   }

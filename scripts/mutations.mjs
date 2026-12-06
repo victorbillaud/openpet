@@ -2266,8 +2266,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "  const writers = inNameOrder(\n    play\n      ? [...creature.behaviors, clipWriter(play, clips[play.clip]!)]\n      : creature.behaviors,\n    work\n  )",
-        "  const writers = [\n    ...inNameOrder(creature.behaviors, work),\n    ...(play ? [clipWriter(play, clips[play.clip]!)] : []),\n  ]",
+        "  const writers = inNameOrder(\n    play\n      ? [...creature.behaviors, clipWriter(play, clips[play.clip]!, work)]\n      : creature.behaviors,\n    work\n  )",
+        "  const writers = [\n    ...inNameOrder(creature.behaviors, work),\n    ...(play ? [clipWriter(play, clips[play.clip]!, work)] : []),\n  ]",
       ],
     ],
     projects: ["unit"],
@@ -2588,6 +2588,28 @@ const mutations = [
       ],
     ],
     projects: ["unit", "intents"],
+  },
+  {
+    name: "a playing clip's keys cost no work",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "work.count += 1 + keys.length",
+        "work.count += 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an intent with an unknown verb stops the step",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "    if (!Object.hasOwn(intents, intent.verb)) continue\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
   },
   {
     name: "createState accepts a do of something that isn't a clip",

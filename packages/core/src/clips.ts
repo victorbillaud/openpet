@@ -176,7 +176,7 @@ export function stepDo(
   const least = feelLevels.slightly * expressiveness
   const done = dos
     .filter(({ clip }) => {
-      work.count += 1 + memory.length
+      work.count += 1 + memory.length + declared.length
       return (
         declared.includes(clip) &&
         player.play === undefined &&
@@ -232,9 +232,11 @@ function offsetAt(
 export function stepPlay(
   play: Play,
   clip: Clip,
-  tickHz: number
+  tickHz: number,
+  work: { count: number }
 ): { readonly next?: Play; readonly offsets: Record<string, number> } {
   const channels = Object.entries(clip.keys)
+  for (const [, keys] of channels) work.count += 1 + keys.length
   const length = Math.max(
     ...channels.map(([, keys]) => msToTicks(keys.at(-1)![0], tickHz))
   )

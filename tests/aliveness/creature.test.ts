@@ -344,7 +344,7 @@ function stillestOverSigh(clip: Clip): number {
 }
 
 test.each([
-  ...Object.entries(demo.clips ?? {}).filter(writesBreath),
+  ...Object.entries(demo.clips!).filter(writesBreath),
   ["swell", swell(0.04)] as const,
 ])(
   "the breath never holds still when %s, at size 1.5 and the largest factor, lands anywhere on a deep sigh",
