@@ -6,7 +6,7 @@ import {
   type Attention,
   type AttentionState,
 } from "@openpet/core"
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 import {
   at,
   creatureWith,
@@ -16,12 +16,17 @@ import {
   seen,
   tickHz,
   within,
+  type Look,
   type Tick,
 } from "../../packages/core/test/attention-probe.ts"
 
 describe.each([1, 2, 3])("idle for an hour, seed %i", (seed) => {
-  const received = seen(creatureWith(), 3600 * tickHz, {}, seed)
-  const all = looks(received)
+  let received: Attention[]
+  let all: Look[]
+  beforeAll(() => {
+    received = seen(creatureWith(), 3600 * tickHz, {}, seed)
+    all = looks(received)
+  })
 
   test("never looks at the user or the work", () => {
     expect(received.every(({ target }) => target === "away")).toBe(true)
@@ -66,7 +71,10 @@ describe.each([1, 2, 3])("a dense random log, seed %i", (seed) => {
     const type = types[Math.floor(pick.value * types.length)]!
     log[tick] = { events: [at(type, `${Math.floor(pick.value * 1000) % 3}`)] }
   }
-  const all = looks(seen(creatureWith(), 36_000, log, seed))
+  let all: Look[]
+  beforeAll(() => {
+    all = looks(seen(creatureWith(), 36_000, log, seed))
+  })
 
   test("changes the look often, but never sooner than the shortest hold or later than the longest", () => {
     expect(all.length).toBeGreaterThan(36_000 / maxHold)
@@ -79,18 +87,21 @@ describe.each([1, 2, 3])("a dense random log, seed %i", (seed) => {
 describe("idle looks away, over 20 seeds and 30 lived minutes each", () => {
   const { away, minShift } = attentionDefaults
   /** Each look an idle run started after its first, with the state it started from. */
-  const started = [...Array(20).keys()].flatMap((i) => {
-    const creature = creatureWith()
-    let state = createState(creature, { seed: i + 1, tickHz })
-    const found: { from: AttentionState; to: AttentionState }[] = []
-    for (let tick = 0; tick < 30 * 60 * tickHz; tick++) {
-      const next = step(creature, state).state
-      if (next.attention.look !== state.attention.look) {
-        found.push({ from: state.attention, to: next.attention })
+  let started: { from: AttentionState; to: AttentionState }[]
+  beforeAll(() => {
+    started = [...Array(20).keys()].flatMap((i) => {
+      const creature = creatureWith()
+      let state = createState(creature, { seed: i + 1, tickHz })
+      const found: { from: AttentionState; to: AttentionState }[] = []
+      for (let tick = 0; tick < 30 * 60 * tickHz; tick++) {
+        const next = step(creature, state).state
+        if (next.attention.look !== state.attention.look) {
+          found.push({ from: state.attention, to: next.attention })
+        }
+        state = next
       }
-      state = next
-    }
-    return found
+      return found
+    })
   })
   const drawn = (seed: number) => {
     const side = nextRandom(nextRandom(seed).seed)
