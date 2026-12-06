@@ -1,0 +1,748 @@
+import type { Frame, SyllableEvent, TimedEvent } from "@openpet/contract"
+import { describe, expect, test } from "vitest"
+import {
+  babbleDefaults,
+  createState,
+  faceProfile,
+  msToTicks,
+  planningHorizonMs,
+  step,
+  type Babble,
+  type Behavior,
+  type Clip,
+  type Creature,
+  type EngineState,
+  type Intent,
+  type LifecycleEvent,
+  type ShownText,
+} from "../src/index.ts"
+
+const tickHz = 60
+const ticks = (ms: number) => msToTicks(ms, tickHz)
+const horizon = ticks(planningHorizonMs)
+const cap = ticks(babbleDefaults.capMs)
+const pause = ticks(babbleDefaults.pauseMs)
+const longest = ticks(babbleDefaults.accentedMs[1])
+const timeOf = (lived: number) => (lived * 1000) / tickHz
+
+const sessionStart: LifecycleEvent = { type: "session.start" }
+const turnStarted: LifecycleEvent = { type: "turn.started", id: "turn" }
+const show = (units: number): ShownText => ({ units, ended: false })
+const end = (units = 0): ShownText => ({ units, ended: true })
+
+const babbler: Creature = { behaviors: [], babble: true }
+/** Its energy sits `lift` above the baseline from about 50 ticks after a turn starts. */
+const lively = (lift: number): Creature => ({
+  behaviors: [],
+  babble: true,
+  appraisal: {
+    "turn.started": { energy: lift, recoveryMs: 0, holdsUntil: ["turn.ended"] },
+  },
+})
+const settled = 60
+/** Shown characters earn voice time at this rate. */
+const perSecond = 55
+
+interface Tick {
+  readonly events?: readonly LifecycleEvent[]
+  readonly intents?: readonly Intent[]
+  readonly shown?: readonly ShownText[]
+  readonly skippedTicks?: number
+}
+
+interface Published<E extends TimedEvent = TimedEvent> {
+  readonly tick: number
+  /** The lived tick that published it. */
+  readonly lived: number
+  readonly event: E
+}
+
+/** `states[t]` is the state before tick `t`. */
+function run(
+  creature: Creature,
+  total: number,
+  log: Readonly<Record<number, Tick>> = {},
+  seed = 1
+) {
+  let state = createState(creature, { seed, tickHz })
+  const states: EngineState[] = [state]
+  const published: Published[] = []
+  const frames: Frame[] = []
+  const lived: number[] = []
+  const lists: (readonly TimedEvent[])[] = []
+  for (let tick = 0; tick < total; tick++) {
+    const {
+      events = [],
+      intents = [],
+      shown = [],
+      skippedTicks = 0,
+    } = log[tick] ?? {}
+    const now = state.lived + skippedTicks
+    const next = step(creature, state, { events, intents, shown, skippedTicks })
+    for (const event of next.events) {
+      published.push({ tick, lived: now, event })
+    }
+    lists.push(next.events)
+    frames.push(next.frame)
+    lived.push(now)
+    state = next.state
+    states.push(state)
+  }
+  return { published, states, frames, lived, lists }
+}
+
+const syllablesIn = (published: readonly Published[]) =>
+  published.filter(
+    (p): p is Published<SyllableEvent> => p.event.kind === "syllable"
+  )
+const cancelsIn = (published: readonly Published[]) =>
+  published.flatMap(({ tick, event }) =>
+    event.kind === "cancel" ? [{ tick, target: event.payload.target }] : []
+  )
+const onsetOf = ({ lived }: Published) => lived + horizon
+const lengthOf = ({ event }: Published<SyllableEvent>) =>
+  Math.round((event.payload.lengthMs * tickHz) / 1000)
+const endOf = (syllable: Published<SyllableEvent>) =>
+  onsetOf(syllable) + lengthOf(syllable)
+const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0)
+
+/** A text of `units` code units shown at 55 a second from `from`, ended `endAfter` ticks after its last. */
+function streamed(
+  units: number,
+  from: number,
+  endAfter: number
+): Record<number, Tick> {
+  const log: Record<number, number> = {}
+  for (let k = 1; k <= units; k++) {
+    const tick = from + Math.ceil((k * tickHz) / perSecond)
+    log[tick] = (log[tick] ?? 0) + 1
+  }
+  const last = Math.max(...Object.keys(log).map(Number))
+  return {
+    ...Object.fromEntries(
+      Object.entries(log).map(([tick, n]) => [tick, { shown: [show(n)] }])
+    ),
+    [last + endAfter]: { shown: [end()] },
+  }
+}
+
+/** Texts cut by session.start and by skipped gaps, once by both on one tick. */
+const script: Record<number, Tick> = {
+  0: { shown: [show(200)] },
+  90: { events: [sessionStart], shown: [show(200)] },
+  130: { skippedTicks: 5 },
+  140: { shown: [end()] },
+  380: { events: [sessionStart], shown: [show(100)] },
+  400: { events: [sessionStart], shown: [show(30)] },
+  410: { shown: [end(5)] },
+  700: { events: [sessionStart], shown: [show(300)] },
+  720: { events: [sessionStart], skippedTicks: 3, shown: [show(10)] },
+  760: { shown: [end()] },
+}
+
+describe("babble's events", () => {
+  test("are the same, with the same ids in the same order, on every run", () => {
+    const { published } = run(babbler, 900, script)
+    expect(run(babbler, 900, script).published).toEqual(published)
+    expect(syllablesIn(published).length).toBeGreaterThan(10)
+  })
+
+  test("never reuse an id: the counter runs on across session.start and a skipped gap", () => {
+    const { published } = run(babbler, 900, script)
+    expect(cancelsIn(published).map(({ tick }) => tick)).toEqual(
+      expect.arrayContaining([90, 130, 400, 720])
+    )
+    expect(published.map(({ event }) => event.id)).toEqual(
+      published.map((_, i) => `babble:${i}`)
+    )
+  })
+
+  test("come in a frozen list of frozen events", () => {
+    const { lists } = run(babbler, 900, script)
+    for (const events of lists) {
+      expect(Object.isFrozen(events)).toBe(true)
+      for (const event of events) {
+        expect(Object.isFrozen(event)).toBe(true)
+        expect(Object.isFrozen(event.payload)).toBe(true)
+      }
+    }
+  })
+
+  test("time each syllable at exactly the frame time of the lived tick a planning horizon after the tick that published it", () => {
+    const { published, frames, lived } = run(babbler, 900, script)
+    let matched = 0
+    for (const syllable of syllablesIn(published)) {
+      expect(syllable.event.timeMs).toBe(timeOf(onsetOf(syllable)))
+      const at = lived.indexOf(onsetOf(syllable))
+      if (at === -1) continue
+      expect(syllable.event.timeMs).toBe(frames[at]!.timeMs)
+      matched++
+    }
+    expect(matched).toBeGreaterThan(10)
+  })
+})
+
+describe("a text", () => {
+  test.each([
+    ["small", 10],
+    ["at the cap", 110],
+    ["far past the cap", 1000],
+  ])(
+    "%s gives one opening paced at 55 characters a second, up to the cap, then a closing figure of a passing and an ending syllable",
+    (_, units) => {
+      const log = streamed(units, 0, 2 * cap)
+      const endTick = Math.max(...Object.keys(log).map(Number))
+      const { published } = run(babbler, endTick + 3 * cap, log)
+      expect(cancelsIn(published)).toEqual([])
+      const syllables = syllablesIn(published)
+      const opening = syllables.filter(({ tick }) => tick < endTick)
+      const closing = syllables.filter(({ tick }) => tick >= endTick)
+      const budget = Math.min(Math.floor((units * tickHz) / perSecond), cap)
+      const spent = sum(opening.map(lengthOf))
+      expect(spent).toBeLessThanOrEqual(budget)
+      expect(spent).toBeGreaterThan(budget - longest)
+      for (const { event } of opening) {
+        expect(["passing", "emphasized"]).toContain(event.payload.role)
+      }
+      expect(closing.map(({ event }) => event.payload.role)).toEqual([
+        "passing",
+        "ending",
+      ])
+      const [passing, ending] = closing
+      expect(passing!.tick).toBe(endTick)
+      expect(onsetOf(ending!)).toBe(endOf(passing!))
+    }
+  )
+
+  test("shown all at once gives no burst: one syllable after the other, each of its drawn length, up to the cap", () => {
+    const { published } = run(babbler, 400, {
+      0: { shown: [show(500)] },
+      300: { shown: [end()] },
+    })
+    const opening = syllablesIn(published).filter(({ tick }) => tick < 300)
+    expect(onsetOf(opening[0]!)).toBe(horizon)
+    opening.slice(1).forEach((syllable, i) => {
+      expect(onsetOf(syllable)).toBe(endOf(opening[i]!))
+    })
+    for (const syllable of opening) {
+      const { lengthMs, role } = syllable.event.payload
+      expect(lengthMs).toBe(timeOf(lengthOf(syllable)))
+      const [shortest, longestMs] =
+        role === "passing"
+          ? babbleDefaults.passingMs
+          : babbleDefaults.accentedMs
+      expect(lengthOf(syllable)).toBeGreaterThanOrEqual(ticks(shortest))
+      expect(lengthOf(syllable)).toBeLessThanOrEqual(ticks(longestMs))
+    }
+    const spent = sum(opening.map(lengthOf))
+    expect(spent).toBeLessThanOrEqual(cap)
+    expect(spent).toBeGreaterThan(cap - longest)
+  })
+
+  test("whose first show and end arrive in one tick plans no opening, only its closing figure", () => {
+    const { published } = run(babbler, 100, { 0: { shown: [end(50)] } })
+    expect(
+      syllablesIn(published).map(({ tick, event }) => [
+        tick,
+        event.payload.role,
+      ])
+    ).toEqual([
+      [0, "passing"],
+      [expect.any(Number), "ending"],
+    ])
+  })
+})
+
+describe("silence", () => {
+  const seeds = Array.from({ length: 2000 }, (_, seed) => seed)
+  /** The first text at tick 0, then a second once the pause is over. */
+  const second = (lift: number, then: Tick, seed: number) => {
+    const { published, states } = run(
+      lively(lift),
+      settled + 3,
+      {
+        0: { events: [turnStarted], shown: [end(1)] },
+        [settled]: { skippedTicks: 600 },
+        [settled + 1]: then,
+      },
+      seed
+    )
+    return {
+      first: published.some(({ tick }) => tick === 0),
+      second: published.some(({ tick }) => tick > settled),
+      states,
+    }
+  }
+
+  test.each([
+    [0, 0.95],
+    [0.15, 0.725],
+    [0.3, 0.5],
+    [0.5, 0.5],
+  ])(
+    "keeps a second text silent at %d above the baseline energy %d of the time",
+    (lift, share) => {
+      const silent = seeds.filter(
+        (seed) => !second(lift, { shown: [end(1)] }, seed).second
+      ).length
+      expect(silent / seeds.length).toBeCloseTo(share, 1)
+      expect(Math.abs(silent / seeds.length - share)).toBeLessThan(0.03)
+    },
+    30_000
+  )
+
+  test("lets the first text of a session speak at every seed, also after a session.start", () => {
+    for (const seed of seeds.slice(0, 500)) {
+      const { first, second: again } = second(
+        0,
+        { events: [sessionStart], shown: [end(1)] },
+        seed
+      )
+      expect(first, `seed ${seed}`).toBe(true)
+      expect(again, `seed ${seed}`).toBe(true)
+    }
+  })
+
+  test("rolls once per text: showing more of it never rolls again", () => {
+    const lift = 0.15
+    const pieces: Tick[] = Array.from({ length: 20 }, () => ({
+      shown: [show(1)],
+    }))
+    let silentOnes = 0
+    for (const seed of seeds.slice(0, 300)) {
+      const atOnce = run(
+        lively(lift),
+        settled + 25,
+        {
+          0: { events: [turnStarted], shown: [end(1)] },
+          [settled]: { skippedTicks: 600 },
+          [settled + 1]: { shown: [show(20)] },
+          [settled + 21]: { shown: [end()] },
+        },
+        seed
+      )
+      const inPieces = run(
+        lively(lift),
+        settled + 25,
+        {
+          0: { events: [turnStarted], shown: [end(1)] },
+          [settled]: { skippedTicks: 600 },
+          ...Object.fromEntries(pieces.map((t, i) => [settled + 1 + i, t])),
+          [settled + 21]: { shown: [end()] },
+        },
+        seed
+      )
+      const spoke = (r: typeof atOnce) =>
+        r.published.some(({ tick }) => tick > settled)
+      expect(spoke(inPieces), `seed ${seed}`).toBe(spoke(atOnce))
+      if (spoke(inPieces)) continue
+      silentOnes++
+      const seedsAfter = inPieces.states
+        .slice(settled + 2, settled + 23)
+        .map(({ babble }) => babble.seed)
+      expect(new Set(seedsAfter).size, `seed ${seed}`).toBe(1)
+    }
+    expect(silentOnes).toBeGreaterThan(100)
+  })
+})
+
+describe("the pause", () => {
+  const first = run(babbler, 400, { 0: { shown: [end(1)] } })
+  const expiry = endOf(syllablesIn(first.published).at(-1)!) + pause
+  const second = (at: number) =>
+    run(babbler, expiry + 100, {
+      0: { shown: [end(1)] },
+      [at]: { shown: [show(50)] },
+      [at + 30]: { shown: [end()] },
+    })
+
+  test("holds back a text up to the tick before its expiry, counted from the end of the last syllable, and that text rolls nothing", () => {
+    const held = second(expiry - 1)
+    expect(held.states[expiry - 1]!.memory).toContainEqual({
+      key: { kind: "spoke" },
+      until: expiry,
+    })
+    expect(held.states[expiry]!.babble.seed).toBe(
+      held.states[expiry - 1]!.babble.seed
+    )
+    expect(held.published.filter(({ tick }) => tick >= expiry - 1)).toEqual([])
+  })
+
+  test("is over on its expiry tick: a text then rolls", () => {
+    const rolled = second(expiry)
+    expect(rolled.states[expiry + 1]!.babble.seed).not.toBe(
+      rolled.states[expiry]!.babble.seed
+    )
+  })
+})
+
+const squint: Clip = {
+  toward: { pleasantness: -1, energy: 0 },
+  keys: {
+    "face.eyeOpenness": [
+      [100, -0.3],
+      [1000, 0],
+    ],
+  },
+}
+const gape: Clip = {
+  toward: { pleasantness: 1, energy: 0 },
+  keys: {
+    "face.mouthOpenness": [
+      [100, 0.3],
+      [1000, 0],
+    ],
+  },
+}
+
+describe("babble and selection", () => {
+  const creature: Creature = {
+    behaviors: [],
+    babble: true,
+    moments: {
+      oops: {
+        on: "tool.failed",
+        counts: "tool.failed",
+        atLeast: 1,
+        cooldownMs: 0,
+      },
+    },
+    clips: { squint },
+    pools: { oops: { reactions: ["squint"] } },
+    intents: { do: ["squint"] },
+  }
+  const failed: LifecycleEvent = { type: "tool.failed", id: "a" }
+
+  test("a reaction's pause doesn't silence a text", () => {
+    const { published, states } = run(creature, 3, {
+      0: { events: [failed] },
+      1: { shown: [show(50)] },
+    })
+    expect(states[1]!.memory.some(({ key }) => key.kind === "reaction")).toBe(
+      true
+    )
+    expect(syllablesIn(published).map(({ tick }) => tick)).toEqual([1])
+  })
+
+  test.each<[string, Tick]>([
+    ["a reaction", { events: [failed] }],
+    ["a do", { intents: [{ verb: "do", clip: "squint" }] }],
+  ])("the pause after a syllable doesn't stop %s", (_, then) => {
+    const { states } = run(creature, 32, {
+      0: { shown: [show(50)] },
+      30: then,
+    })
+    expect(states[30]!.memory.some(({ key }) => key.kind === "spoke")).toBe(
+      true
+    )
+    expect(states[31]!.player.play).toMatchObject({ clip: "squint", tick: 0 })
+  })
+})
+
+/** Asks for the mouth at its tick `at`, for `length` ticks. */
+const claimer = (at: number, length: number): Behavior<number> => ({
+  name: "claimer",
+  channels: {
+    "face.mouthOpenness": faceProfile.channels["face.mouthOpenness"]!,
+  },
+  claims: ["face.mouthOpenness"],
+  init: () => 0,
+  step: (tick) => ({
+    state: tick + 1,
+    values: { "face.mouthOpenness": 0 },
+    ...(tick === at ? { claim: length } : {}),
+  }),
+})
+
+describe("the mouth", () => {
+  test("held by a claim blocks a text's opening and its closing figure", () => {
+    const { published } = run(
+      { behaviors: [claimer(5, 300)], babble: true },
+      200,
+      {
+        10: { shown: [show(50)] },
+        60: { shown: [end()] },
+      }
+    )
+    expect(published).toEqual([])
+  })
+
+  test("written by a clip cued on the same tick blocks a text's opening and its closing figure", () => {
+    const creature: Creature = {
+      behaviors: [],
+      babble: true,
+      clips: { gape },
+      intents: { do: ["gape"] },
+    }
+    const { published, states } = run(creature, 200, {
+      10: { intents: [{ verb: "do", clip: "gape" }], shown: [show(50)] },
+      20: { shown: [end()] },
+    })
+    expect(states[11]!.player.play?.clip).toBe("gape")
+    expect(published).toEqual([])
+  })
+
+  test("taken between an opening and its closing figure blocks the closing figure only", () => {
+    const { published } = run(
+      { behaviors: [claimer(30, 300)], babble: true },
+      200,
+      {
+        0: { shown: [show(50)] },
+        40: { shown: [end()] },
+      }
+    )
+    const ticksOf = syllablesIn(published).map(({ tick }) => tick)
+    expect(ticksOf.some((tick) => tick >= 30)).toBe(true)
+    expect(ticksOf.every((tick) => tick < 40)).toBe(true)
+  })
+
+  test("holding back a session's first text costs no roll, and the next text is still the first", () => {
+    for (let seed = 0; seed < 100; seed++) {
+      const { published, states } = run(
+        { behaviors: [claimer(0, 30)], babble: true },
+        102,
+        {
+          5: { shown: [show(50)] },
+          10: { shown: [end()] },
+          100: { shown: [show(50)] },
+        },
+        seed
+      )
+      expect(states[6]!.babble.seed).toBe(states[0]!.babble.seed)
+      expect(
+        syllablesIn(published).map(({ tick }) => tick),
+        `seed ${seed}`
+      ).toEqual([100])
+    }
+  })
+})
+
+describe("a hard cut", () => {
+  const busy = { 0: { shown: [show(300)] } }
+  /** The syllables published before `tick` and not cancelled. */
+  const plannedBefore = (published: readonly Published[], tick: number) => {
+    const cancelled = new Set(
+      cancelsIn(published)
+        .filter((cancel) => cancel.tick < tick)
+        .map(({ target }) => target)
+    )
+    return syllablesIn(published).filter(
+      (syllable) => syllable.tick < tick && !cancelled.has(syllable.event.id)
+    )
+  }
+
+  test("session.start cancels exactly the syllables timed at its tick or later, before the new text's opening", () => {
+    const at = 40
+    const { published } = run(babbler, 200, {
+      ...busy,
+      [at]: { events: [sessionStart], shown: [show(50)] },
+    })
+    const planned = plannedBefore(published, at)
+    const later = planned.filter((syllable) => onsetOf(syllable) >= at)
+    const sounding = planned.filter(
+      (syllable) => onsetOf(syllable) < at && endOf(syllable) > at
+    )
+    expect(later.length).toBeGreaterThan(0)
+    expect(sounding.length).toBeGreaterThan(0)
+    const events = published.filter(({ tick }) => tick === at)
+    expect(events.map(({ event }) => event)).toEqual([
+      ...later.map(({ event }) => ({
+        kind: "cancel",
+        id: expect.any(String),
+        timeMs: timeOf(at),
+        payload: { target: event.id },
+      })),
+      expect.objectContaining({
+        kind: "syllable",
+        timeMs: timeOf(at + horizon),
+      }),
+    ])
+  })
+
+  // The runtime skips only a gap longer than any syllable, so every syllable
+  // timed inside one is over by the wake tick, and still cancelled.
+  test.each([16, 130])(
+    "a wake tick after %i skipped ticks cancels exactly the syllables timed inside the gap, and the text stays silent to its end",
+    (gap) => {
+      const at = 40
+      const { published } = run(babbler, 300, {
+        ...busy,
+        [at]: { skippedTicks: gap },
+        [at + 20]: { shown: [show(50)] },
+        [at + 40]: { shown: [end()] },
+      })
+      const planned = plannedBefore(published, at)
+      const now = at + gap
+      const inGap = planned.filter(
+        (syllable) => onsetOf(syllable) >= at && onsetOf(syllable) < now
+      )
+      expect(inGap.length).toBeGreaterThan(0)
+      expect(cancelsIn(published).filter(({ tick }) => tick === at)).toEqual(
+        inGap.map(({ event }) => ({ tick: at, target: event.id }))
+      )
+      expect(cancelsIn(published).filter(({ tick }) => tick !== at)).toEqual([])
+      expect(syllablesIn(published).filter(({ tick }) => tick >= at)).toEqual(
+        []
+      )
+    }
+  )
+
+  test("a wake tick with a session.start cancels what either names, once each", () => {
+    const at = 40
+    const gap = 4
+    const { published } = run(babbler, 100, {
+      ...busy,
+      [at]: { events: [sessionStart], skippedTicks: gap },
+    })
+    const now = at + gap
+    const named = plannedBefore(published, at).filter(
+      (syllable) => onsetOf(syllable) >= at
+    )
+    expect(named.some((syllable) => onsetOf(syllable) < now)).toBe(true)
+    expect(named.some((syllable) => onsetOf(syllable) >= now)).toBe(true)
+    expect(cancelsIn(published)).toEqual(
+      named.map(({ event }) => ({ tick: at, target: event.id }))
+    )
+  })
+})
+
+describe("energy", () => {
+  const lengthsAt = (lift: number) =>
+    syllablesIn(
+      run(lively(lift), 400, {
+        0: { events: [turnStarted] },
+        [settled]: { shown: [show(500)] },
+        300: { shown: [end()] },
+      }).published
+    )
+      .filter(({ tick }) => tick < 300)
+      .map(({ event }) => event.payload)
+
+  test("above the baseline shortens every syllable or leaves it, never under the floor, and draws the same roles and pitches", () => {
+    const baseline = lengthsAt(0)
+    const high = lengthsAt(0.5)
+    const both = Math.min(baseline.length, high.length)
+    expect(high.length).toBeGreaterThan(baseline.length)
+    for (let i = 0; i < both; i++) {
+      expect(high[i]!.lengthMs).toBeLessThanOrEqual(baseline[i]!.lengthMs)
+      expect(high[i]!.lengthMs).toBeGreaterThanOrEqual(babbleDefaults.minMs)
+      expect(high[i]!.role).toBe(baseline[i]!.role)
+      expect(high[i]!.pitchStep).toBe(baseline[i]!.pitchStep)
+    }
+    expect(
+      high.slice(0, both).some((s, i) => s.lengthMs < baseline[i]!.lengthMs)
+    ).toBe(true)
+  })
+
+  test("below the baseline never lengthens an opening's syllable", () => {
+    expect(lengthsAt(-0.5)).toEqual(lengthsAt(0))
+  })
+})
+
+describe("what behaviors read", () => {
+  const seen: Babble[][] = [[], []]
+  const probe = (name: string, into: Babble[]): Behavior<null> => ({
+    name,
+    channels: {},
+    init: () => null,
+    step: (state, { babble }) => {
+      into.push(babble)
+      return { state, values: {} }
+    },
+  })
+  const creature: Creature = {
+    behaviors: seen.map((into, i) => probe(`probe${i}`, into)),
+    babble: true,
+  }
+  const log = { ...script, 60: { skippedTicks: 4 } }
+  const { published, states, lived } = run(creature, 900, log)
+
+  test("is one frozen plan, the same for every behavior", () => {
+    seen[0]!.forEach((babble, tick) => {
+      expect(seen[1]![tick]).toBe(babble)
+      expect(Object.isFrozen(babble)).toBe(true)
+      expect(Object.isFrozen(babble.syllables)).toBe(true)
+    })
+  })
+
+  test("speaks through an opening until it reaches the cap, never until its text ends, then through the closing figure", () => {
+    const into: Babble[] = []
+    const { published } = run(
+      { behaviors: [probe("probe", into)], babble: true },
+      400,
+      { 0: { shown: [show(500)] }, 300: { shown: [end()] } }
+    )
+    const last = syllablesIn(published)
+      .filter(({ tick }) => tick < 300)
+      .at(-1)!
+    const speaking = into.map((babble) => babble.speaking)
+    expect(speaking.slice(1, last.tick + 1)).not.toContain(false)
+    expect(speaking.slice(last.tick + 2, 301)).not.toContain(true)
+    expect(speaking[301]).toBe(true)
+  })
+
+  test("is the syllables published before this tick and not cancelled or over, and whether an utterance is being planned, and nothing on a wake tick", () => {
+    expect(seen[0]).toHaveLength(900)
+    seen[0]!.forEach((babble, tick) => {
+      const now = lived[tick]!
+      const waking = (log[tick as keyof typeof log]?.skippedTicks ?? 0) > 0
+      const cancelled = new Set(
+        cancelsIn(published)
+          .filter((cancel) => cancel.tick < tick)
+          .map(({ target }) => target)
+      )
+      const syllables = syllablesIn(published)
+        .filter(
+          (s) => s.tick < tick && !cancelled.has(s.event.id) && endOf(s) > now
+        )
+        .map((s) => ({
+          startsIn: onsetOf(s) - now,
+          ticks: lengthOf(s),
+          role: s.event.payload.role,
+        }))
+      expect(babble, `tick ${tick}`).toEqual(
+        waking
+          ? { speaking: false, syllables: [] }
+          : {
+              speaking: states[tick]!.babble.utterance !== undefined,
+              syllables,
+            }
+      )
+    })
+    expect(seen[0]!.some(({ speaking }) => speaking)).toBe(true)
+    expect(seen[0]!.some(({ syllables }) => syllables.length > 1)).toBe(true)
+  })
+})
+
+test("a creature that doesn't opt in publishes nothing and leaves babble's state as it was", () => {
+  const creature: Creature = { behaviors: [] }
+  const { published, states } = run(creature, 900, script)
+  expect(published).toEqual([])
+  for (const state of states) {
+    expect(state.babble).toEqual(states[0]!.babble)
+    expect(state.memory.some(({ key }) => key.kind === "spoke")).toBe(false)
+  }
+})
+
+describe("createState rejects", () => {
+  test("a behavior named babble", () => {
+    const named: Behavior<null> = {
+      name: "babble",
+      channels: {},
+      init: () => null,
+      step: (state) => ({ state, values: {} }),
+    }
+    expect(() =>
+      createState({ behaviors: [named] }, { seed: 1, tickHz })
+    ).toThrow("babble")
+  })
+
+  test("a clip named babble", () => {
+    expect(() =>
+      createState(
+        { behaviors: [], clips: { babble: squint } },
+        { seed: 1, tickHz }
+      )
+    ).toThrow("babble")
+  })
+})

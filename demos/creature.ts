@@ -168,4 +168,5 @@ export const creature: Creature = {
     /** Not wince, so a replay shows a clip the mind may not do dropped. */
     do: ["brighten", "relief"],
   },
+  babble: true,
 }

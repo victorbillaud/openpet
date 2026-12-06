@@ -456,7 +456,41 @@ describe("the runtime", () => {
       }
     })
 
-    test("a renderer that reads only the frame still attaches, and the others get the step's events, none yet", () => {
+    test("every renderer gets babble's events with their tick's frame, in order, a catch-up included", () => {
+      const calls: Parameters<Renderer["render"]>[][] = [[], []]
+      const runtime = createRuntime({
+        creature: { behaviors: [noise], babble: true },
+        seed: 1,
+        renderers: calls.map((into) => ({
+          render: (...call) => into.push(call),
+        })),
+      })
+      runtime.advance(0)
+      stepped.mockClear()
+      runtime.showText(300)
+      runtime.advance(500)
+      runtime.send({ type: "session.start" })
+      runtime.showText(100)
+      runtime.advance(1000)
+      const given = stepped.mock.results.map(({ value }) => value)
+      expect(given).toHaveLength(60)
+      for (const into of calls) {
+        expect(into.slice(1)).toEqual(
+          given.map(({ frame, events }) => [frame, events])
+        )
+      }
+      const kinds = given.map(({ events }) =>
+        events.map(({ kind }: TimedEvent) => kind)
+      )
+      const restart = kinds.find((list) => list.includes("cancel"))!
+      expect(restart.at(-1)).toBe("syllable")
+      expect(restart.slice(0, -1)).toEqual(
+        restart.slice(0, -1).map(() => "cancel")
+      )
+      expect(restart.length).toBeGreaterThan(1)
+    })
+
+    test("a renderer that reads only the frame still attaches, and the others get the step's events", () => {
       const drawn: number[] = []
       const frameOnly: Renderer = {
         render(frame: Frame) {

@@ -10,6 +10,7 @@ function curveAt(pleasantness: number, pleasantnessGain?: number) {
   const { values } = behavior.step(behavior.init(1, tickHz), {
     tickHz,
     holding: false,
+    babble: { speaking: false, syllables: [] },
     attention: { target: "user", x: 0, y: 0 },
     affect: { pleasantness, energy: 0.8 },
   })
@@ -66,6 +67,7 @@ describe("smile", () => {
       const next = behavior.step(state, {
         tickHz,
         holding: false,
+        babble: { speaking: false, syllables: [] },
         attention: { target: "user", x: 0, y: 0 },
         affect: { pleasantness: 0.12, energy: tick / 100 },
       })

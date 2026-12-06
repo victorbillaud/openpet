@@ -27,6 +27,7 @@ function drive(
     const next = behavior.step(state, {
       tickHz,
       holding: false,
+      babble: { speaking: false, syllables: [] },
       affect: neutral,
       attention: spotAt(tick),
     })

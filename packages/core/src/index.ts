@@ -9,6 +9,12 @@ export {
   type LookIntent,
 } from "./attention.ts"
 export {
+  babbleDefaults,
+  type Babble,
+  type BabbleState,
+  type ShownText,
+} from "./babble.ts"
+export {
   clipDefaults,
   type Clip,
   type ClipKey,
@@ -22,7 +28,6 @@ export {
   type Behavior,
   type Creature,
   type EngineState,
-  type ShownText,
   type StepInput,
 } from "./engine.ts"
 export { smoothstep } from "./ease.ts"
@@ -44,4 +49,4 @@ export {
   type SelectionState,
 } from "./selection.ts"
 export { createRuntime, type Runtime } from "./runtime.ts"
-export { defaultTickHz, msToTicks } from "./time.ts"
+export { defaultTickHz, msToTicks, planningHorizonMs } from "./time.ts"

@@ -1,5 +1,6 @@
 import type { Renderer } from "@openpet/contract"
-import { createState, step, type Creature, type ShownText } from "./engine.ts"
+import type { ShownText } from "./babble.ts"
+import { createState, step, type Creature } from "./engine.ts"
 import type { LifecycleEvent } from "./events.ts"
 import type { Intent } from "./intents.ts"
 import { defaultTickHz, msToTicks } from "./time.ts"

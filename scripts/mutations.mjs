@@ -2821,8 +2821,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        'const streams = ["selection", "attention", "player", "do"]',
-        'const streams = ["selection", "attention", "player"]',
+        'const streams = ["selection", "attention", "player", "do", "babble"]',
+        'const streams = ["selection", "attention", "player", "babble"]',
       ],
     ],
     projects: ["unit"],
