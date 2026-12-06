@@ -1,6 +1,6 @@
 # Web demo
 
-The creature from the terminal demo on a web page: it breathes, blinks, looks around, sighs and yawns on a canvas, and can play a [replay fixture](../../tests/replay/sessions/) in real time so you can see what it reacts to. It wires the same behaviors into the runtime, the web host and the canvas renderer.
+The creature from the terminal demo on a web page: it breathes, blinks, looks around, sighs and yawns as a toon fox or as the canvas renderer's face, and can play a [replay fixture](../../tests/replay/sessions/) in real time so you can see what it reacts to. It wires the same behaviors into the runtime, the web host and the canvas renderer's playhead, one per view.
 
 **Temporary,** like the terminal demo. Both use [`../creature.ts`](../creature.ts), so the same seed gives the same timeline in both.
 
@@ -21,18 +21,30 @@ Each input lands on the first display frame after its time, not on the replay's 
 
 The page is React with UI SDK parts (`@ui-sdk/react`), root dev dependencies that no package ships. `serve.ts` bundles `main.tsx` with esbuild and serves it from memory. The logic the components use lives in plain modules with tests in [`tests/demo/`](../../tests/demo/).
 
+## The two views
+
+The switch in the header picks how the page shows the creature: **Fox**, a toon fox close-up drawn on the GPU with `vgpu`, or **Canvas**, the canvas renderer's face. Both views play the same frames for the whole run and only the shown one draws ([`views.ts`](views.ts)). So switching restarts nothing, and the view you switch to is where the run is, with nothing to catch up.
+
+The page opens on the fox when the browser has WebGPU. Without it, or when the fox fails to start or to draw, the page shows the canvas, disables the switch and says why in one line.
+
+The fox adds no motion of its own. It draws each channel's value at the playhead as it is, the set is still, and its brows never move.
+
 ## The fox
 
-[`fox/`](fox/) holds a toon fox close-up, drawn on the GPU with `vgpu`. The page doesn't show it yet.
+[`fox/`](fox/) holds the fox:
 
-- `fox.wgsl` raymarches the fox in one fragment shader, over the garden that `garden.wgsl` draws once.
+- `fox.wgsl` raymarches the fox in one fragment shader, over the garden that `garden.wgsl` draws once per size.
 - `pose.ts` is the fox shader's `Pose` uniform as a TypeScript type, the rest pose, and `foxPose`, which maps face channel values to a pose.
 - `scene.ts` sets both shaders up and draws a pose into a vgpu target. It imports nothing from Node.
+- `start.ts` starts the fox on a canvas of the page, or says why it can't.
 - `board.ts` renders the pose board to a PNG in Node: six expressions in two rows of three, then a row of four gazes, each from channel values through `foxPose`.
+
+Every number in the shaders and in `pose.ts` is provisional, and a comment beside it says where it came from.
 
 ```bash
 pnpm fox:board               # writes plots/fox-board.png. Takes --out and --size, one expression's size
 pnpm fox:board --check       # fails unless the board renders the same twice and the brows never move
+pnpm exec vgpu check demos/web/fox/fox.wgsl --require-validation   # validates a shader
 ```
 
-It prints the GPU adapter and the mean time per frame at 512x512. `vgpu` and `@vgpu/wgsl` are root dev dependencies that no package ships.
+`pnpm fox:board` prints the GPU adapter and the mean time per frame at 512x512. `vgpu` and `@vgpu/wgsl` are root dev dependencies that no package ships.
