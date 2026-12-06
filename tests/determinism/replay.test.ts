@@ -29,12 +29,13 @@ describe.each(fixtureNames())("replaying %s with the demo creature", (name) => {
   const fixture = loadFixture(name)
   const first = replay(creature, fixture, 7)
 
-  test("gives a byte-identical timeline twice", () => {
+  test("gives a byte-identical timeline and the same events twice", () => {
+    const second = replay(creature, fixture, 7)
     expect(
-      firstDifference(
-        serializeTimeline(replay(creature, fixture, 7)),
-        serializeTimeline(first)
-      )
+      firstDifference(serializeTimeline(second), serializeTimeline(first))
+    ).toBeUndefined()
+    expect(
+      firstDifference(serializeEvents(second), serializeEvents(first))
     ).toBeUndefined()
   })
 
@@ -50,14 +51,18 @@ const withText = fixtureNames().filter((name) => loadFixture(name).text)
 describe.each(withText)("streaming the text of %s", (name) => {
   const fixture = loadFixture(name)
   const whole = Math.max(...fixture.text!.map(([, text]) => text.length))
-  const timeline = (chunk: number) =>
-    serializeTimeline(replay(creature, fixture, 7, defaultTickHz, chunk))
-
   test.each([1, 2, 3, 5, whole])(
-    "in chunks of %i characters gives the same timeline and the same inputs",
+    "in chunks of %i characters gives the same timeline, the same events and the same inputs",
     (chunk) => {
+      const chunked = replay(creature, fixture, 7, defaultTickHz, chunk)
       expect(
-        firstDifference(timeline(chunk), serializeTimeline(first(name)))
+        firstDifference(
+          serializeTimeline(chunked),
+          serializeTimeline(first(name))
+        )
+      ).toBeUndefined()
+      expect(
+        firstDifference(serializeEvents(chunked), serializeEvents(first(name)))
       ).toBeUndefined()
       const inputs = (chunk?: number) =>
         JSON.stringify(inputsOf(creature, fixture, chunk).inputs)

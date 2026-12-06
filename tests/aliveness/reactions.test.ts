@@ -156,19 +156,22 @@ describe("brighten at size 1.5 and the largest factor on the loudest syllable", 
 
   // What the code does today, not a rule: lipsync peaks at 0.55 × 1.5 and
   // brighten adds up to 0.3 × 1.5 × 1.15, so the mix pins the mouth at its
-  // clamp. Whether it may is the motion expert's call.
-  test("reaches the mouth's clamp of 1", () => {
+  // clamp. The motion expert accepts it for now, no longer than this.
+  test("pins the mouth at its clamp of 1 for at most 7 ticks of the syllable", () => {
     const alone = mouthWith()
     const loudest = alone.emphasized.at(-1)!
     expect(Math.max(...alone.mouth)).toBeCloseTo(0.825, 12)
     let peak = 0
+    let pinned = 0
     for (let cueAt = 1; cueAt < loudest.onset; cueAt++) {
-      const { mouth } = mouthWith(cueAt)
-      peak = Math.max(
-        peak,
-        ...mouth.slice(loudest.onset, loudest.onset + loudest.ticks)
+      const during = mouthWith(cueAt).mouth.slice(
+        loudest.onset,
+        loudest.onset + loudest.ticks
       )
+      peak = Math.max(peak, ...during)
+      pinned = Math.max(pinned, during.filter((value) => value === 1).length)
     }
     expect(peak).toBe(1)
+    expect(pinned).toBe(7)
   })
 })
