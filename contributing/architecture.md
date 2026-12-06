@@ -209,7 +209,7 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 
 Nobody has decided these. Don't pick one in passing. Settle it in code with a maintainer's sign-off, then delete the line.
 
-- **Numbers.** The tick rate, the blink bounds and the presentation delay.
+- **Numbers.** The tick rate and the blink bounds.
 - **Randomness.** The seeded generator's algorithm, and how behaviors draw from it.
 - **Contract shape.** The full list of blend modes, channel metadata beyond range, interpolation and blend mode, which profiles follow the face, and how the contract version is written and compared.
 - **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. How far a clip may move the gaze, whether a clip may write `body.*`, and whether one clip may be reused across manifests.

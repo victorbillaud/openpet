@@ -43,7 +43,7 @@ Part 1 is what holds for any deterministic simulation in JavaScript. Part 2 is h
 - **Invariants you own:** 1 (deterministic engine), 2 (the engine owns time), 3 (data flows one way), 6 (behavior order never matters), 7 (long gaps are not simulated) and 9 (failures stay local) in [architecture.md](../../../contributing/architecture.md#invariants).
 - **Time.** The host adapter gives one monotonic clock. Only the runtime turns it into engine time. Synced events are planned a constant horizon ahead. Startles are published at once, unplanned. Planned events are cancelled when the user interrupts or the answer stops.
 - **Purity.** ESLint bans clocks, `Math.random`, timers, I/O, asynchrony, module-level `let`/`var`, the `Math` functions engines may round differently and `**` in contract, core and behaviors ([code.md](../../../contributing/code.md#purity)). `Math.sqrt` stays allowed. Lint can't see a shared object mutated across steps. Determinism tests catch that.
-- **Not settled:** tick rate, the presentation delay, the generator and how behaviors draw from it, the input log format. See [Not settled yet](../../../contributing/architecture.md#not-settled-yet). Point out the trade-offs, but don't pick.
+- **Not settled:** tick rate, the generator and how behaviors draw from it, the input log format. See [Not settled yet](../../../contributing/architecture.md#not-settled-yet). Point out the trade-offs, but don't pick.
 
 ## 3. Review checklist
 
