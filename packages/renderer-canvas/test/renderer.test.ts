@@ -37,6 +37,7 @@ function setup() {
 /** Breath that rises with the tick, so the drawn breath tells the position. */
 const ramp = (tick: number): Frame => ({
   tick,
+  timeMs: tick * tickMs,
   channels: { "face.breath": tick / 1000 },
 })
 const positionOf = (values: { "face.breath": number }) =>
@@ -60,8 +61,16 @@ describe("the canvas renderer", () => {
     const channels = { "face.breath": 0.4, "face.eyeOpenness": 0.7 }
     const drawnFor = (extra: Record<string, number>) => {
       const { renderer, display, calls } = setup()
-      renderer.render({ tick: 0, channels: { ...channels, ...extra } })
-      renderer.render({ tick: 1, channels: { ...channels, ...extra } })
+      renderer.render({
+        tick: 0,
+        timeMs: 0,
+        channels: { ...channels, ...extra },
+      })
+      renderer.render({
+        tick: 1,
+        timeMs: tickMs,
+        channels: { ...channels, ...extra },
+      })
       display()
       display()
       return calls
@@ -72,7 +81,11 @@ describe("the canvas renderer", () => {
   test("draws nothing before its first frame, then draws it", () => {
     const { renderer, display, drawn, pending } = setup()
     expect(pending()).toBe(0)
-    renderer.render({ tick: 0, channels: { "face.eyeOpenness": 0.4 } })
+    renderer.render({
+      tick: 0,
+      timeMs: 0,
+      channels: { "face.eyeOpenness": 0.4 },
+    })
     display()
     const [values, ...rest] = drawn()
     expect(rest).toEqual([])
@@ -84,8 +97,12 @@ describe("the canvas renderer", () => {
 
   test("interpolates between two consecutive frames on its own clock", () => {
     const { renderer, display, drawn } = setup()
-    renderer.render({ tick: 0, channels: { "face.eyeOpenness": 1 } })
-    renderer.render({ tick: 1, channels: { "face.eyeOpenness": 0 } })
+    renderer.render({ tick: 0, timeMs: 0, channels: { "face.eyeOpenness": 1 } })
+    renderer.render({
+      tick: 1,
+      timeMs: tickMs,
+      channels: { "face.eyeOpenness": 0 },
+    })
     display()
     display(tickMs / 4)
     display(tickMs / 4)
@@ -100,11 +117,12 @@ describe("the canvas renderer", () => {
   test("ignores channels it doesn't support and draws missing ones at rest", () => {
     const face = { "face.breath": 0.7, "face.mouthOpenness": 0.2 }
     const plain = setup()
-    plain.renderer.render({ tick: 0, channels: face })
+    plain.renderer.render({ tick: 0, timeMs: 0, channels: face })
     plain.display()
     const crowded = setup()
     crowded.renderer.render({
       tick: 0,
+      timeMs: 0,
       channels: { ...face, "body.tail": 0.9, "affect.pleasantness": -1 },
     })
     crowded.display()

@@ -27,7 +27,7 @@ const creature = {
 }
 
 const faceAt = (breath: number) =>
-  textFace({ tick: 0, channels: { "face.breath": breath } })
+  textFace({ tick: 0, timeMs: 0, channels: { "face.breath": breath } })
 const maxDoubleGap = msToTicks(blinkDefaults.doubleGapMaxMs, tickHz)
 const closeTicks = msToTicks(blinkDefaults.closeMs, tickHz)
 const openTicks = msToTicks(blinkDefaults.openMs, tickHz)
@@ -202,6 +202,7 @@ test("shows the mouth curve the frames send on every closed mouth", () => {
     for (const openness of [0, 0.29, 0.3, 1]) {
       const mouth = textFace({
         tick: 0,
+        timeMs: 0,
         channels: { "face.mouthCurve": curve, "face.mouthOpenness": openness },
       })[6]
       const expected =
@@ -224,7 +225,7 @@ test("never flickers while a look is held: around every place attention uses, a 
   const places = [user.x, work.x, -work.x, ...away.x, ...away.x.map((x) => -x)]
   for (const x of places) {
     const at = (dx: number) =>
-      textFace({ tick: 0, channels: { "face.gazeX": x + dx } })
+      textFace({ tick: 0, timeMs: 0, channels: { "face.gazeX": x + dx } })
     expect(at(-gazeDefaults.dartRadius)).toBe(at(0))
     expect(at(gazeDefaults.dartRadius)).toBe(at(0))
   }

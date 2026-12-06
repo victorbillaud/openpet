@@ -9,4 +9,4 @@ pnpm demo                    # live until Ctrl+C, on a random seed it prints. Ta
 pnpm record --seed 7 --seconds 60 --out timeline.jsonl
 ```
 
-`pnpm record` runs the creature headless on virtual time, so the same seed always writes the same bytes. The file holds a header line, then one frame per line with its tick and channels.
+`pnpm record` runs the creature headless on virtual time, so the same seed always writes the same bytes. The file holds a header line, then one frame per line with its tick, its engine time in ms and its channels.

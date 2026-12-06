@@ -1095,6 +1095,39 @@ const mutations = [
     projects: ["unit", "determinism"],
   },
   {
+    name: "frame time counts frame ticks instead of lived time",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "timeMs: (now * 1000) / state.tickHz,",
+        "timeMs: (state.tick * 1000) / state.tickHz,",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "frame time ignores the step's own skipped ticks",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "timeMs: (now * 1000) / state.tickHz,",
+        "timeMs: (state.lived * 1000) / state.tickHz,",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "frame time multiplies by a rounded tick duration",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "timeMs: (now * 1000) / state.tickHz,",
+        "timeMs: now * Math.round(1000 / state.tickHz),",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
     name: "the runtime keeps intents queued across a skipped gap",
     edits: [
       [

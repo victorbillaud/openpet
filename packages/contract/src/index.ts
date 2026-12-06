@@ -100,7 +100,15 @@ export const affectChannels = Object.freeze({
 
 /** @experimental Every channel's value at one engine tick. */
 export interface Frame {
+  /** Orders frames. It doesn't count the ticks the runtime skipped. */
   readonly tick: number
+  /**
+   * The frame's engine time in ms, on lived time: its lived tick times the
+   * tick duration, derived for each frame and never accumulated, so it is
+   * rarely a whole number. Engine time and the host's clock differ by one
+   * constant for the creature's whole life, a skipped gap included.
+   */
+  readonly timeMs: number
   readonly channels: Readonly<Record<string, number>>
 }
 

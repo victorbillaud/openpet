@@ -14,6 +14,7 @@ const longest = msToTicks(
 const holding = (from: number, count: number, x: number, y = 0): Frame[] =>
   Array.from({ length: count }, (_, i) => ({
     tick: from + i,
+    timeMs: ((from + i) * 1000) / tickHz,
     channels: { "face.gazeX": x, "face.gazeY": y },
   }))
 

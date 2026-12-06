@@ -61,7 +61,7 @@ function show(
       {
         render: (frame) =>
           playhead.render({
-            tick: frame.tick,
+            ...frame,
             channels: { "face.breath": frame.tick / 1e5 },
           }),
       },
@@ -292,7 +292,11 @@ test("draws a smile, a neutral mouth and a frown as the frames send them", () =>
   )
   sent.forEach((curve, tick) => {
     time = tick * tickMs
-    renderer.render({ tick, channels: { "face.mouthCurve": curve } })
+    renderer.render({
+      tick,
+      timeMs: tick * tickMs,
+      channels: { "face.mouthCurve": curve },
+    })
     const due = pending
     pending = []
     for (const draw of due) draw()

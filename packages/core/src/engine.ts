@@ -763,6 +763,7 @@ export function step(
     },
     frame: Object.freeze({
       tick: state.tick,
+      timeMs: (now * 1000) / state.tickHz,
       channels: Object.freeze(channels),
     }),
     work: work.count,

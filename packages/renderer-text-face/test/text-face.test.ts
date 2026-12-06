@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest"
 import { createTextFaceRenderer, textFace } from "../src/index.ts"
 
 const face = (channels: Record<string, number>) =>
-  textFace({ tick: 0, channels })
+  textFace({ tick: 0, timeMs: 0, channels })
 
 describe("the text face", () => {
   test.each([
@@ -153,7 +153,11 @@ describe("the text-face renderer", () => {
     const written: string[] = []
     const renderer = createTextFaceRenderer((text) => written.push(text))
     for (const [tick, breath] of [0, 0.1, 0.2, 0.4, 0.5].entries()) {
-      renderer.render({ tick, channels: { "face.breath": breath } })
+      renderer.render({
+        tick,
+        timeMs: (tick * 1000) / 60,
+        channels: { "face.breath": breath },
+      })
     }
     expect(written).toEqual(["   ( ◕_◕ )   ", "  (  ◕_◕  )  "])
   })

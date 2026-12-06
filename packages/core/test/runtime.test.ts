@@ -88,6 +88,31 @@ describe("the runtime", () => {
     expect(frames).toHaveLength(61 + 1 + 60)
   })
 
+  test("keeps engine time one constant from the host's clock, across a skipped gap too", () => {
+    const origin = 1234
+    const hostStepMs = 50
+    const arrivals: number[] = []
+    const runtime = createRuntime({
+      creature: { behaviors: [noise] },
+      seed: 1,
+      renderers: [{ render: (frame) => arrivals.push(now - frame.timeMs) }],
+    })
+    let now = 0
+    for (const at of [
+      ...every(hostStepMs, 0, 3000),
+      ...every(hostStepMs, 3_603_000, 3_606_000),
+      ...every(hostStepMs, 3_609_000, 3_612_000),
+    ]) {
+      now = origin + at
+      runtime.advance(now)
+    }
+    expect(arrivals.length).toBeGreaterThan(3 * 180)
+    for (const offset of arrivals) {
+      expect(offset).toBeGreaterThan(origin - 1e-6)
+      expect(offset).toBeLessThan(origin + hostStepMs)
+    }
+  })
+
   describe("with an appraisal", () => {
     const creature: Creature = {
       behaviors: [noise],
