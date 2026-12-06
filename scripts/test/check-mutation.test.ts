@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest"
-import { applyEdits, testsReaching, verdictOf } from "../check-mutation.mjs"
+import {
+  applyEdits,
+  errorOf,
+  testsReaching,
+  timedOutOnly,
+  verdictOf,
+  withRerun,
+} from "../check-mutation.mjs"
 
 type Module = { id: string; file: string; importers: Set<Module> }
 
@@ -55,6 +62,16 @@ describe("applying a mutation's edits", () => {
   })
 })
 
+const run = (
+  failed: string[],
+  timedOut: string[] = [],
+  errors: string[] = []
+) => ({
+  failed: new Set(failed),
+  timedOut: new Set(timedOut),
+  errors,
+})
+
 describe("the verdict", () => {
   test.each([
     [["unit"], [], "survived"],
@@ -64,20 +81,64 @@ describe("the verdict", () => {
   ])(
     "of a mutation listing %j when %j fail is %s",
     (listed, failed, verdict) => {
-      expect(verdictOf(listed, { failed: new Set(failed), errors: [] })).toBe(
-        verdict
-      )
+      expect(verdictOf(listed, run(failed))).toBe(verdict)
     }
   )
 
   test("is an error when the run reports an unhandled error, even if every project failed", () => {
-    expect(
-      verdictOf(["unit"], { failed: new Set(["unit"]), errors: ["boom"] })
-    ).toBe("error")
+    expect(verdictOf(["unit"], run(["unit"], [], ["boom"]))).toBe("error")
   })
 
   test("is never caught when the mutation timed out", () => {
     expect(verdictOf(["unit"], "timed out")).toBe("timed out")
+  })
+
+  test("is an error, never caught or survived, when a listed project only has test timeouts", () => {
+    expect(verdictOf(["unit"], run([], ["unit"]))).toBe("error")
+    expect(verdictOf(["unit", "budget"], run(["unit"], ["budget"]))).toBe(
+      "error"
+    )
+  })
+
+  test("is caught when a listed project fails beside its timeouts", () => {
+    expect(verdictOf(["unit"], run(["unit"], ["unit"]))).toBe("caught")
+  })
+
+  test("ignores the timeouts of a project the mutation doesn't list", () => {
+    expect(verdictOf(["unit"], run([], ["budget"]))).toBe("survived")
+    expect(verdictOf(["unit"], run(["unit"], ["budget"]))).toBe("caught")
+  })
+})
+
+describe("the projects whose tests only timed out", () => {
+  test("are the listed ones with a timeout and no other failure", () => {
+    const outcome = run(["unit"], ["unit", "budget", "demo"])
+    expect(timedOutOnly(["unit", "budget"], outcome)).toEqual(["budget"])
+    expect(timedOutOnly(["unit"], outcome)).toEqual([])
+  })
+
+  test("after their rerun, have failed if the rerun fails", () => {
+    const rerun = withRerun(run(["unit"], ["budget"]), run(["budget"]))
+    expect(verdictOf(["unit", "budget"], rerun)).toBe("caught")
+  })
+
+  test("after their rerun, still give an error if they time out again", () => {
+    const rerun = withRerun(run(["unit"], ["budget"]), run([], ["budget"]))
+    expect(verdictOf(["unit", "budget"], rerun)).toBe("error")
+    expect(errorOf(["unit", "budget"], rerun)).toBe(
+      "Only test timeouts in budget."
+    )
+  })
+
+  test("after their rerun, have not failed if the rerun passes", () => {
+    const rerun = withRerun(run(["unit"], ["budget"]), run([]))
+    expect(verdictOf(["unit", "budget"], rerun)).toBe("survived")
+  })
+
+  test("after their rerun, give an error if the rerun reports one", () => {
+    const rerun = withRerun(run([], ["unit"]), run(["unit"], [], ["boom"]))
+    expect(verdictOf(["unit"], rerun)).toBe("error")
+    expect(errorOf(["unit"], rerun)).toBe("boom")
   })
 })
 

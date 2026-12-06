@@ -15,8 +15,8 @@ import {
 import { constants, tmpdir } from "node:os"
 import { dirname, join, sep } from "node:path"
 import { fileURLToPath } from "node:url"
-import { createVitest } from "vitest/node"
-import { applyEdits, testsReaching, verdictOf } from "./check-mutation.mjs"
+import { applyEdits, errorOf, verdictOf } from "./check-mutation.mjs"
+import { openVitest } from "./mutate-vitest.mjs"
 import { mutations } from "./mutations.mjs"
 
 /** @typedef {import("./check-mutation.mjs").Outcome} Outcome */
@@ -103,81 +103,28 @@ if (
 // Tests and tools resolve some paths from the working directory.
 process.chdir(copy)
 
-/** @type {{ projects: readonly string[], failed: Set<string>, cancelled: boolean }} */
-let running = { projects: [], failed: new Set(), cancelled: false }
-
-/** @param {string} project */
-function fail(project) {
-  running.failed.add(project)
-  const decided = running.projects.every((p) => running.failed.has(p))
-  if (decided && !running.cancelled) {
-    running.cancelled = true
-    void vitest.cancelCurrentRun("test-failure")
-  }
-}
-
-const vitest = await createVitest({
-  root: copy,
-  watch: false,
-  reporters: [
-    {
-      onTestCaseResult(test) {
-        if (test.result().state === "failed") fail(test.project.name)
-      },
-      onTestModuleEnd(module) {
-        if (module.state() === "failed") {
-          fail(module.project.name)
-        }
-      },
-    },
-  ],
-})
+const vitest = await openVitest(copy)
 
 const allListed = [...new Set(selected.flatMap(({ projects }) => projects))]
-const vitestProjects = new Map(
-  vitest.projects.map((project) => [project.name, project])
-)
-const unknown = allListed.filter((name) => !vitestProjects.has(name))
+const unknown = allListed.filter((name) => !vitest.projects.includes(name))
 if (unknown.length) {
   console.error(`The Vitest config has no project ${unknown.join(", ")}.`)
   process.exit(1)
 }
 
-/** @type {Map<string, TestSpecification[]>} */
-const projectSpecs = new Map(allListed.map((name) => [name, []]))
-for (const spec of await vitest.globTestSpecifications()) {
-  projectSpecs.get(spec.project.name)?.push(spec)
-}
-/** @param {string} project */
-const specsOf = (project) => projectSpecs.get(project) ?? []
-
-/** @param {unknown} error */
-const messageOf = (error) =>
-  error instanceof Object && "message" in error
-    ? String(error.message)
-    : String(error)
-
-/**
- * @param {TestSpecification[]} specs
- * @param {readonly string[]} projects
- * @returns {Promise<Run>}
- */
-async function test(specs, projects) {
-  running = { projects, failed: new Set(), cancelled: false }
-  try {
-    const { unhandledErrors } = await vitest.runTestSpecifications(specs)
-    return { failed: running.failed, errors: unhandledErrors.map(messageOf) }
-  } catch (error) {
-    return { failed: running.failed, errors: [messageOf(error)] }
-  }
-}
-
-const warm = await test(allListed.flatMap(specsOf), allListed)
-if (warm.failed.size || warm.errors.length) {
-  for (const project of allListed.filter((name) => warm.failed.has(name))) {
-    console.error(
-      `The ${project} tests fail without a mutation, so no mutation can be checked.`
-    )
+const warm = await vitest.test(allListed.flatMap(vitest.specsOf), allListed)
+if (warm.failed.size || warm.timedOut.size || warm.errors.length) {
+  for (const project of allListed) {
+    const how = warm.failed.has(project)
+      ? "fail"
+      : warm.timedOut.has(project)
+        ? "time out"
+        : undefined
+    if (how) {
+      console.error(
+        `The ${project} tests ${how} without a mutation, so no mutation can be checked.`
+      )
+    }
   }
   if (warm.errors.length) {
     console.error(
@@ -195,7 +142,7 @@ function write(sources) {
     if (readFileSync(path, "utf8") !== source) {
       throw new Error(`${file} could not be written.`)
     }
-    vitest.invalidateFile(path)
+    vitest.changed(path)
   }
 }
 
@@ -212,16 +159,12 @@ async function check({ edits, projects }) {
   const paths = [...originals.keys()].map((file) => join(copy, file))
   write(applyEdits(edits, originals))
   try {
-    const whole = projects.flatMap(specsOf)
-    const reached = projects.flatMap((name) => {
-      const environments = vitestProjects.get(name)?.vite.environments ?? {}
-      const graphs = Object.values(environments).map((e) => e.moduleGraph)
-      return testsReaching(graphs, paths, specsOf(name))
-    })
-    const outcome = await test(reached, projects)
+    const whole = projects.flatMap(vitest.specsOf)
+    const reached = projects.flatMap((name) => vitest.reaching(name, paths))
+    const outcome = await vitest.test(reached, projects)
     return verdictOf(projects, outcome) === "survived" &&
       reached.length < whole.length
-      ? await test(whole, projects)
+      ? await vitest.test(whole, projects)
       : outcome
   } finally {
     write(originals)
@@ -250,12 +193,15 @@ for (const [index, mutation] of selected.entries()) {
   const outcome = await withTimeout(check(mutation))
   const verdict = verdictOf(projects, outcome)
   verdicts.push(verdict)
-  const failed = projects.filter((project) => running.failed.has(project))
+  const failed =
+    outcome === "timed out"
+      ? []
+      : projects.filter((project) => outcome.failed.has(project))
   const reason =
     outcome === "timed out"
       ? ` No verdict after ${timeoutMs / 1000} s.`
       : verdict === "error"
-        ? ` ${outcome.errors[0]}`
+        ? ` ${errorOf(projects, outcome)}`
         : ""
   console.log(
     `${verdict}: ${name}. Failed: ${failed.join(", ") || "none"} of ${projects.join(", ")}.${reason}`
