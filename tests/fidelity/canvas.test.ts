@@ -3,7 +3,7 @@ import { blink, breathing, gaze, sigh, yawn } from "@openpet/behaviors"
 import { createRuntime } from "@openpet/core"
 import { createCanvasRenderer } from "@openpet/renderer-canvas"
 import { record } from "@openpet/testing"
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 import {
   drawings,
   fakeContext,
@@ -107,10 +107,14 @@ describe.each([
   [60, 3],
   [144, 1],
 ])("the canvas face over ten minutes at %i Hz, seed %i", (displayHz, seed) => {
-  const { frames } = record(creature, { seed, seconds: 600, tickHz })
-  const shown = show(seed, 600, displayHz).filter(
-    ({ position }) => position > 0 && position < frames.length - 1
-  )
+  let frames: readonly Frame[]
+  let shown: ReturnType<typeof show>
+  beforeAll(() => {
+    frames = record(creature, { seed, seconds: 600, tickHz }).frames
+    shown = show(seed, 600, displayHz).filter(
+      ({ position }) => position > 0 && position < frames.length - 1
+    )
+  })
 
   test("draws each sent value at the playhead, interpolated and nothing else", () => {
     for (const drawn of shown) {
@@ -172,16 +176,22 @@ describe.each([
   [60, 3],
   [144, 1],
 ])("a stall over a whole blink at %i Hz, seed %i", (displayHz, seed) => {
-  const { frames } = record(creature, { seed, seconds: 30, tickHz })
-  const closedTicks = frames.flatMap((frame, tick) =>
-    eyesOf(frame) === 0 ? [tick] : []
-  )
-  // A blink with no other blink for a second after it.
-  const closed = closedTicks.find(
-    (tick, i) => (closedTicks[i + 1] ?? Infinity) - tick > tickHz
-  )!
-  const stall = { from: (closed - 12) * tickMs, ms: 400 }
-  const shown = show(seed, 30, displayHz, stall)
+  let frames: readonly Frame[]
+  let closed: number
+  let stall: { from: number; ms: number }
+  let shown: ReturnType<typeof show>
+  beforeAll(() => {
+    frames = record(creature, { seed, seconds: 30, tickHz }).frames
+    const closedTicks = frames.flatMap((frame, tick) =>
+      eyesOf(frame) === 0 ? [tick] : []
+    )
+    // A blink with no other blink for a second after it.
+    closed = closedTicks.find(
+      (tick, i) => (closedTicks[i + 1] ?? Infinity) - tick > tickHz
+    )!
+    stall = { from: (closed - 12) * tickMs, ms: 400 }
+    shown = show(seed, 30, displayHz, stall)
+  })
 
   test("the stall spans the whole blink", () => {
     const blink = runsWhere(frames.map(eyesOf), (eyes) => eyes < 1).find(
@@ -206,7 +216,10 @@ describe.each([
 
 describe.each([30, 60, 144])("a stall at %i Hz", (displayHz) => {
   const stall = { from: 5000, ms: 400 }
-  const shown = show(1, 10, displayHz, stall)
+  let shown: ReturnType<typeof show>
+  beforeAll(() => {
+    shown = show(1, 10, displayHz, stall)
+  })
 
   test("plays the backlog, then trails by at most two ticks again within the stall's length", () => {
     const end = stall.from + stall.ms
