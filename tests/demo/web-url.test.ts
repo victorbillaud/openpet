@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vitest"
-import { formatSession, isSeed, parseSession } from "../../demos/web/url.ts"
+import {
+  formatSession,
+  isSeed,
+  parseRenderer,
+  parseSession,
+} from "../../demos/web/url.ts"
 
 const fixtures = ["error-streak", "feel-tags"]
 const parse = (search: string) => parseSession(search, fixtures, () => 1234)
@@ -68,5 +73,25 @@ describe("the web demo's URL", () => {
       "?seed=7&replay=error-streak"
     )
     expect(formatSession({ seed: 9 })).toBe("?seed=9")
+  })
+
+  test("asks for the shader unless it says canvas", () => {
+    expect(parseRenderer("?seed=7&renderer=canvas")).toBe("canvas")
+    for (const search of ["", "?renderer=shader", "?renderer=webgl"]) {
+      expect(parseRenderer(search), search).toBe("shader")
+    }
+  })
+
+  test("writes the renderer only when it isn't the shader, and reads it back", () => {
+    const session = { scenario: "feel-tags", seed: 3 }
+    expect(formatSession(session, "shader")).toBe(formatSession(session))
+    expect(formatSession(session, "canvas")).toBe(
+      "?seed=3&replay=feel-tags&renderer=canvas"
+    )
+    for (const renderer of ["shader", "canvas"] as const) {
+      const search = formatSession(session, renderer)
+      expect(parseRenderer(search)).toBe(renderer)
+      expect(parse(search)).toEqual({ session })
+    }
   })
 })

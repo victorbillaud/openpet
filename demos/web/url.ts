@@ -1,3 +1,5 @@
+import type { RendererKind } from "./fallback.ts"
+
 export interface Session {
   /** A replay fixture's name. Live when left out. */
   readonly scenario?: string
@@ -32,8 +34,16 @@ export function parseSession(
     : { session }
 }
 
-export function formatSession({ scenario, seed }: Session): string {
+/** The shader unless the address asks for the canvas. */
+export const parseRenderer = (search: string): RendererKind =>
+  new URLSearchParams(search).get("renderer") === "canvas" ? "canvas" : "shader"
+
+export function formatSession(
+  { scenario, seed }: Session,
+  renderer: RendererKind = "shader"
+): string {
   const params = new URLSearchParams({ seed: String(seed) })
   if (scenario !== undefined) params.set("replay", scenario)
+  if (renderer !== "shader") params.set("renderer", renderer)
   return `?${params}`
 }

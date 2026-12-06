@@ -1,15 +1,27 @@
 import "./page.css"
-import { useCallback, useEffect, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 import { createRoot } from "react-dom/client"
 import type { Fixture } from "../../tests/replay/inputs.ts"
 import { creature } from "../creature.ts"
+import { shownRenderer, unavailableReason } from "./fallback.ts"
 import { marksOf, passedCount, playheadAt, type Mark } from "./marks.ts"
 import type { StreamEntry } from "./play.ts"
-import { startRun } from "./run.ts"
+import { startGpu, startRun } from "./run.ts"
 import { Stream } from "./stream.tsx"
 import { InputTimeline } from "./timeline.tsx"
 import { SessionToolbar } from "./toolbar.tsx"
-import { formatSession, parseSession, type Session } from "./url.ts"
+import {
+  formatSession,
+  parseRenderer,
+  parseSession,
+  type Session,
+} from "./url.ts"
 
 declare const FIXTURES: readonly string[]
 
@@ -31,8 +43,15 @@ function App() {
   const [passed, setPassed] = useState(0)
   const [clock, setClock] = useState("")
   const [failure, setFailure] = useState<string>()
+  const [asked, setAsked] = useState(() => parseRenderer(location.search))
+  const [unavailable, setUnavailable] = useState<string>()
+  const shown = shownRenderer(asked, unavailable)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const shaderCanvas = useRef<HTMLCanvasElement>(null)
   const playhead = useRef<HTMLDivElement>(null)
+  const gpu = useRef<ReturnType<typeof startGpu>>(undefined)
+  const run = useRef<ReturnType<typeof startRun>>(undefined)
+  const shownNow = useRef(shown)
 
   const changeSession = useCallback(
     (next: Session) => setPage({ session: next }),
@@ -41,13 +60,19 @@ function App() {
   const restart = useCallback(() => setRestarts((count) => count + 1), [])
 
   useEffect(() => {
-    history.replaceState(null, "", formatSession(session))
-  }, [session])
+    history.replaceState(null, "", formatSession(session, asked))
+  }, [session, asked])
+
+  // Before paint, or the shader canvas would show the picture it drew last.
+  useLayoutEffect(() => {
+    shownNow.current = shown
+    run.current?.show(shown)
+  }, [shown])
 
   useEffect(() => fitToDevicePixels(canvas.current!), [])
 
   useEffect(() => {
-    let run: { stop(): void } | undefined
+    let current: ReturnType<typeof startRun> | undefined
     let stopped = false
     setStream([])
     setFailure(undefined)
@@ -55,15 +80,24 @@ function App() {
       session.scenario === undefined
         ? Promise.resolve(undefined)
         : loadFixture(session.scenario)
-    void loading.then((fixture) => {
+    gpu.current ??= startGpu(shaderCanvas.current!)
+    void Promise.all([loading, gpu.current]).then(([fixture, started]) => {
       if (stopped) return
+      if ("failure" in started)
+        setUnavailable(unavailableReason(started.failure))
       const marks = fixture ? marksOf(creature, fixture) : []
       const durationMs = (fixture?.seconds ?? 0) * 1000
       setTimeline(fixture && { marks, durationMs })
-      run = startRun({
+      current = startRun({
         canvas: canvas.current!,
+        shader: "gpu" in started ? started : undefined,
         seed: session.seed,
-        onRendererError: (error) => setFailure(String(error)),
+        onRendererError(kind, error) {
+          if (kind === "canvas") return setFailure(String(error))
+          const failure = { stage: "run", error } as const
+          gpu.current = Promise.resolve({ failure })
+          setUnavailable(unavailableReason(failure))
+        },
         replay: fixture && {
           fixture,
           // A state set to the value it holds renders nothing, so React works
@@ -81,10 +115,13 @@ function App() {
           },
         },
       })
+      current.show(shownNow.current)
+      run.current = current
     })
     return () => {
       stopped = true
-      run?.stop()
+      current?.stop()
+      run.current = undefined
     }
   }, [session, restarts])
 
@@ -97,10 +134,24 @@ function App() {
           fixtures={FIXTURES}
           onSession={changeSession}
           onRestart={restart}
+          shown={shown}
+          shaderUnavailable={unavailable !== undefined}
+          onRenderer={setAsked}
         />
       </header>
       <main>
-        <canvas ref={canvas} aria-label="The creature" />
+        <div className="creature">
+          <canvas
+            ref={shaderCanvas}
+            aria-label="The creature"
+            hidden={shown !== "shader"}
+          />
+          <canvas
+            ref={canvas}
+            aria-label="The creature"
+            hidden={shown !== "canvas"}
+          />
+        </div>
         <Stream live={session.scenario === undefined} stream={stream} />
       </main>
       {timeline && (
@@ -117,6 +168,9 @@ function App() {
           {statusOf(session, unknownReplay)}
           {failure && ` The canvas failed and was detached: ${failure}`}
         </p>
+        {asked === "shader" && unavailable !== undefined && (
+          <p>Drawn with the canvas renderer: {unavailable}.</p>
+        )}
       </footer>
     </>
   )
@@ -140,6 +194,8 @@ function statusOf({ scenario, seed }: Session, unknownReplay?: string) {
  */
 function fitToDevicePixels(element: HTMLCanvasElement): () => void {
   function fit(width: number, height: number) {
+    // A hidden canvas has no box. It keeps its picture for when it's shown.
+    if (width === 0 || height === 0) return
     if (element.width === width && element.height === height) return
     const picture = element.cloneNode() as HTMLCanvasElement
     const scale =

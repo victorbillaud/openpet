@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select"
+import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle"
 import {
   Toolbar,
   ToolbarButton,
@@ -20,6 +21,7 @@ import {
 } from "@ui-sdk/react/toolbar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip"
 import { memo, useState } from "react"
+import type { RendererKind } from "./fallback.ts"
 import type { Session } from "./url.ts"
 
 const live = "live"
@@ -29,11 +31,17 @@ export const SessionToolbar = memo(function SessionToolbar({
   fixtures,
   onSession,
   onRestart,
+  shown,
+  shaderUnavailable,
+  onRenderer,
 }: {
   readonly session: Session
   readonly fixtures: readonly string[]
   readonly onSession: (session: Session) => void
   readonly onRestart: () => void
+  readonly shown: RendererKind
+  readonly shaderUnavailable: boolean
+  readonly onRenderer: (renderer: RendererKind) => void
 }) {
   const [seed, setSeed] = useState<number | null>(session.seed)
   const [copied, setCopied] = useState(false)
@@ -81,6 +89,18 @@ export const SessionToolbar = memo(function SessionToolbar({
           <ToolbarInput render={<NumberInputControl aria-label="Seed" />} />
         </NumberInputGroup>
       </NumberInput>
+      <ToolbarSeparator />
+      <ToggleGroup
+        aria-label="Renderer"
+        value={[shown]}
+        deselectable={false}
+        onValueChange={([value]) => value !== undefined && onRenderer(value)}
+      >
+        <Toggle value="shader" disabled={shaderUnavailable}>
+          Shader
+        </Toggle>
+        <Toggle value="canvas">Canvas</Toggle>
+      </ToggleGroup>
       <ToolbarSeparator />
       <Tooltip>
         <ToolbarButton

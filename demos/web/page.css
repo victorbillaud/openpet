@@ -75,6 +75,7 @@ header {
 }
 
 [data-slot="toolbar"] > button,
+[data-slot="toggle"],
 [data-slot="number-input-group"] {
   display: inline-flex;
   gap: 0.5rem;
@@ -88,8 +89,35 @@ header {
   font: inherit;
 }
 
-[data-slot="toolbar"] > button:hover {
+[data-slot="toolbar"] > button:hover,
+[data-slot="toggle"]:not([data-disabled]):hover {
   border-color: var(--muted);
+}
+
+[data-slot="toggle-group"] {
+  display: inline-flex;
+}
+
+[data-slot="toggle"]:not(:first-child) {
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+[data-slot="toggle"]:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+[data-slot="toggle"][data-pressed] {
+  position: relative;
+  border-color: var(--muted);
+  background: var(--page);
+}
+
+[data-slot="toggle"][data-disabled] {
+  color: var(--muted);
+  opacity: 0.6;
 }
 
 [data-slot="toolbar"] svg {
@@ -151,6 +179,11 @@ main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem);
   gap: 2rem;
+  min-height: 0;
+}
+
+.creature {
+  display: grid;
   min-height: 0;
 }
 
