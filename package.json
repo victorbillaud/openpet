@@ -29,6 +29,7 @@
     "@openpet/host-web": "workspace:*",
     "@openpet/renderer-canvas": "workspace:*",
     "@openpet/renderer-text-face": "workspace:*",
+    "@openpet/renderer-web-audio": "workspace:*",
     "@openpet/testing": "workspace:*",
     "@types/node": "^24.19.4",
     "@types/react": "19.3.3",
