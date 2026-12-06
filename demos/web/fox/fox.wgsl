@@ -1,17 +1,15 @@
-// The fox close-up, raymarched over the garden texture. Scene units: the
-// target's shorter side spans -1 to 1, +y up, and an orthographic camera looks
-// down -z. The head, ears and cheek tufts live in a head frame that turns
-// about the neck; the face is drawn as 2D decals in that frame.
+// Scene units: the target's shorter side spans -1 to 1, +y up, and an
+// orthographic camera looks down -z.
 
 struct Pose {
   lidUpper: f32,    // 0 open, 1 closed. The share of the eye the lids hide
   lidLower: f32,    // 0 rest, 1 the lower lid's rise at a full smile
   cheekLift: f32,   // 0 rest, 1 the cheeks' lift at a full smile
-  mouthCorner: f32, // -1 frown, 0 rest, 1 smile. Height of the mouth's corners
+  mouthCorner: f32, // -1 frown, 0 rest, 1 smile
   mouthDip: f32,    // 1 the "w"'s middle dip, 0 one single arc
-  mouthOpen: f32,   // 0 closed, 1 fully open (round, dark inside, small pink tongue)
-  breathRise: f32,  // rise of the chest and head, in scene units
-  breathSwell: f32, // swell of the chest and head, as added scale
+  mouthOpen: f32,   // 0 closed, 1 fully open
+  breathRise: f32,  // scene units
+  breathSwell: f32, // added scale
   pupil: vec2f,     // iris offset inside the eye, +x viewer's right, +y up
   headYaw: f32,     // radians, + turns the head to the viewer's right
   headPitch: f32,   // radians, + turns the head up
@@ -34,6 +32,7 @@ const EAR_THINNING = 1.8;
 const EAR_BLEND = 0.02;
 const EAR_INNER_SHIFT = vec4f(0.005, 0.02, -0.005, -0.05); // base, tip
 const EAR_INNER_RADII = vec2f(0.055, 0.04); // inset at the base, tip radius
+const EAR_INNER_SOFTNESS = 0.01;
 const NECK = vec3f(0.0, -0.45, 0.0);
 const TORSO_TOP = vec3f(0.0, -0.45, -0.12);
 const TORSO_BOTTOM = vec3f(0.0, -1.2, -0.04);
@@ -44,7 +43,6 @@ const LEG_RADIUS = 0.1;
 const HAUNCH = vec3f(0.25, -0.98, -0.02);
 const HAUNCH_RADIUS = 0.18;
 const BODY_BLEND = 0.05;
-// Breath scales the fox about this point, below the frame.
 const BREATH_ANCHOR = vec3f(0.0, -1.3, 0.0);
 
 // Provisional, from the reference image: the face decals, in head-frame x and y.
@@ -62,6 +60,9 @@ const PUPIL_TRAVEL = 0.03;
 const HIGHLIGHT_BIG = vec3f(-0.032, 0.036, 0.022); // offset from the iris, radius
 const HIGHLIGHT_SMALL = vec3f(0.036, -0.036, 0.011);
 const LASH = vec2f(0.11, 0.016);     // radius, half thickness
+const LASH_THICKENING = vec2f(-0.06, 0.05); // heights over which the lash grows to full thickness
+const LASH_TILT = 0.03;              // how much higher its thickening starts at the outer end
+const LASH_END = -0.02;              // height below which the lash stops
 const BROW = vec4f(0.235, 0.255, 0.075, 0.034); // centre, radii
 const NOSE = vec4f(0.0, -0.08, 0.058, 0.032);   // centre, radii
 const NOSE_TAPER = 0.6;
@@ -73,22 +74,24 @@ const BLUSH = vec3f(0.355, -0.175, 0.105);    // centre, radius
 const BLUSH_SOFTNESS = 0.05;
 const BLUSH_STRENGTH = 0.65;
 const BIB = vec4f(-0.5, -1.06, 0.14, 0.04); // top, bottom, their half widths
+const BIB_SOFTNESS = 0.015;
 
 // Provisional, from the expression sheet: the morphs, at full strength. Lid
 // heights are in eye radii from the eye's centre.
 const LID_OPEN = 1.15;                // the upper lid's edge, out of sight above the eye
 const LID_CLOSED = vec2f(-0.15, 0.35); // the closed line's corner height, its sag in the middle
 const LID_SPAN = 1.05;                // half the lid line's length
-const LID_LASH_TAPER = 0.6;           // how much thinner the lash gets toward the corners
+const LID_LASH_TAPER = 0.6;
 const LID_LASH_HANDOFF = 0.05;        // the lid's share by which the lid and its lash leave their rest place
 const LID_REST_COVER = 0.1;           // the share of the eye the lash hides at rest
 const LID_RIM_MARGIN = 0.15;          // how much wider than the eye the lower lid's waiting circle is
 const LOWER_LID_RISE = 0.5;
-const CHEEK_LIFT = 0.03;              // scene units, for the cheek tufts and the blush
-const MOUTH_CORNER_DROP = 0.025;      // a full frown's corners, below the middle
+const CHEEK_LIFT = 0.03;              // scene units
+const MOUTH_CORNER_DROP = 0.025;
 const SMILE_WIDEN = 0.7;              // the smile's extra half width, as a share of the mouth's
 const MOUTH_LINE_BOLD = 0.25;         // the line's extra thickness in a full smile or frown
 const MOUTH_OPEN = vec2f(0.095, 0.115); // radii of the fully open mouth
+const MOUTH_SLIT = 0.5;               // the opening's first width, as a share of the closed mouth's
 const MOUTH_OPEN_SHOWN = 0.08;        // the openness by which the opening is fully drawn
 const MOUTH_LINE_GONE = 0.5;          // the openness by which the closed line is gone
 const TONGUE = vec4f(0.0, -0.9, 0.6, 0.55); // centre and radii, as shares of the opening's radii
@@ -119,14 +122,23 @@ const EDGE_TINT = vec3f(0.92, 0.78, 0.62);
 const RIM_BAND = vec2f(0.4, 1.0);
 const RIM_STRENGTH = 0.6;
 const CONTACT_REACH = 0.12;
+const EAR_FACING = vec2f(0.0, 0.3);   // facing over which the ear's inside fades in
+const FACE_FACING = vec2f(-0.1, 0.25); // facing over which the face's markings fade in
+const EDGE_FALLOFF = 0.7;             // facing at which the edge tint is gone
+const RIM_AWAY = 0.35;                // the rim's strength on the side away from the light
+const RIM_SIDE = vec2f(-0.3, 0.6);    // normal x over which it reaches full strength
 
 // Must hold the shapes above: a sphere around the head frame (centre, radius)
 // and a box around the body.
 const HEAD_BOUND = vec4f(0.0, 0.16, -0.02, 0.86);
 const BODY_BOUND_LOW = vec3f(-0.56, -1.6, -0.45);
 const BODY_BOUND_HIGH = vec3f(0.56, -0.3, 0.45);
+
+// Provisional, from the renders: how far and how long a ray marches, and how
+// near counts as a hit.
 const FAR = 4.0;
 const STEPS = 96;
+const HIT = 0.2; // share of a pixel
 
 struct Rig {
   turn: mat3x3f, // body frame to head frame, about the neck
@@ -260,10 +272,9 @@ fn mouthLine(f: vec2f) -> f32 {
   return length(vec2f(across, beyond)) - MOUTH_LINE * (1.0 + MOUTH_LINE_BOLD * abs(pose.mouthCorner));
 }
 
-// The open mouth, an ellipse that grows down from a slit as wide as half the
-// closed mouth. x is its distance, y the tongue's.
+// x is the opening's distance, y the tongue's.
 fn mouthOpening(f: vec2f) -> vec2f {
-  let radii = vec2f(mix(0.5 * MOUTH.z, MOUTH_OPEN.x, pose.mouthOpen), max(MOUTH_OPEN.y * pose.mouthOpen, 1e-4));
+  let radii = vec2f(mix(MOUTH_SLIT * MOUTH.z, MOUTH_OPEN.x, pose.mouthOpen), max(MOUTH_OPEN.y * pose.mouthOpen, 1e-4));
   let o = f - vec2f(MOUTH.x, MOUTH.y - radii.y);
   let opening = (length(o / radii) - 1.0) * min(radii.x, radii.y);
   let t = (o - TONGUE.xy * radii) / (TONGUE.zw * radii);
@@ -271,10 +282,8 @@ fn mouthOpening(f: vec2f) -> vec2f {
   return vec2f(opening, max(tongue, opening));
 }
 
-// The upper lid's edge in eye radii, at eye-radius x. Up to half shut it is a
-// flat line placed so the eye it covers grows with the lid's share; then it
-// sags into the closed line while the lower lid rises from the eye's rim to
-// meet it, which shrinks what shows in step.
+// x is the upper lid's edge height and y its slope, in eye radii, at
+// eye-radius x.
 fn lidEdge(x: f32) -> vec2f {
   let t = pose.lidUpper;
   let covered = LID_REST_COVER + (1.0 - LID_REST_COVER) * min(t, 0.5);
@@ -294,9 +303,7 @@ fn lowerLidEdge(x: f32) -> f32 {
   return max(-LID_OPEN + LOWER_LID_RISE * pose.lidLower, mix(waiting, closed, closing));
 }
 
-// The fur and face colour at a head-frame point seen from the front. The
-// inline numbers shape the lash's taper and the iris's shading. Provisional,
-// from the reference image.
+// The fur and face colour at a head-frame point seen from the front.
 fn face(f: vec2f, px: f32) -> vec3f {
   let m = vec2f(abs(f.x), f.y);
   let side = sign(f.x);
@@ -329,13 +336,13 @@ fn face(f: vec2f, px: f32) -> vec3f {
   let above = (u.y - lowerLidEdge(u.x)) * EYE.z;
   c = mix(skin, c, fill(-min(below, above), px));
 
-  let lashArc = abs(length(e) - LASH.x) - LASH.y * smoothstep(-0.06, 0.05, e.y + 0.03 * side * e.x / EYE.z);
+  let lashArc = abs(length(e) - LASH.x) - LASH.y * smoothstep(LASH_THICKENING.x, LASH_THICKENING.y, e.y + LASH_TILT * side * e.x / EYE.z);
   let along = max(abs(u.x) - LID_SPAN, 0.0) * EYE.z;
   // The lash lies on the lid, its lower edge half a pixel over the eye so
   // nothing shows through the closed line.
   let lashWidth = LASH.y * (1.0 - LID_LASH_TAPER * min(u.x * u.x, 1.0));
   let lidLash = length(vec2f(below + lashWidth - 0.5 * px, along)) - lashWidth;
-  let lash = mix(max(lashArc, -e.y - 0.02), lidLash, smoothstep(0.0, LID_LASH_HANDOFF, pose.lidUpper));
+  let lash = mix(max(lashArc, LASH_END - e.y), lidLash, smoothstep(0.0, LID_LASH_HANDOFF, pose.lidUpper));
   c = mix(c, LASH_INK, fill(lash, px));
 
   let n = (f - NOSE.xy) / NOSE.zw;
@@ -359,14 +366,13 @@ fn earColor(m: vec2f, px: f32) -> vec3f {
     EAR_RADII.x - EAR_INNER_RADII.x,
     EAR_INNER_RADII.y,
   );
-  return mix(FUR, EAR_INNER, fill(inner, max(px, 0.01)));
+  return mix(FUR, EAR_INNER, fill(inner, max(px, EAR_INNER_SOFTNESS)));
 }
 
-// A shield: widest under the chin, its sides curving in to a point.
 fn bibColor(b: vec3f, px: f32) -> vec3f {
   let h = clamp((BIB.x - b.y) / (BIB.x - BIB.y), 0.0, 1.0);
   let bib = select(abs(b.x) - mix(BIB.z, BIB.w, h * h), 1.0, b.y < BIB.y);
-  return mix(BODY_FUR, CREAM, fill(bib, max(px, 0.015)));
+  return mix(BODY_FUR, CREAM, fill(bib, max(px, BIB_SOFTNESS)));
 }
 
 // Material: 0 fur, 1 ear, 2 body.
@@ -382,24 +388,24 @@ fn shade(p: vec3f, material: f32, r: Rig, px: f32) -> vec3f {
   if (material > 1.5) {
     albedo = bibColor(b, px);
   } else if (material > 0.5) {
-    let facing = smoothstep(0.0, 0.3, (r.turn * n).z);
+    let facing = smoothstep(EAR_FACING.x, EAR_FACING.y, (r.turn * n).z);
     albedo = mix(FUR, earColor(vec2f(abs(q.x), q.y), px), facing);
   } else {
-    let facing = smoothstep(-0.1, 0.25, (r.turn * n).z);
+    let facing = smoothstep(FACE_FACING.x, FACE_FACING.y, (r.turn * n).z);
     albedo = mix(FUR, face(q.xy, px), facing);
   }
 
   let diffuse = dot(n, normalize(LIGHT));
   var tone = mix(SHADE_TINT, vec3f(1.0), smoothstep(BANDS.x, BANDS.y, diffuse));
   tone = mix(tone, LIT_TINT, smoothstep(BANDS.z, BANDS.w, diffuse));
-  tone *= mix(SHADOW_TINT, vec3f(1.0), contact) * mix(EDGE_TINT, vec3f(1.0), smoothstep(0.0, 0.7, n.z));
+  tone *= mix(SHADOW_TINT, vec3f(1.0), contact) * mix(EDGE_TINT, vec3f(1.0), smoothstep(0.0, EDGE_FALLOFF, n.z));
   let glow = smoothstep(RIM_BAND.x, RIM_BAND.y, 1.0 - n.z);
-  let rim = glow * glow * mix(0.35, 1.0, smoothstep(-0.3, 0.6, n.x));
+  let rim = glow * glow * mix(RIM_AWAY, 1.0, smoothstep(RIM_SIDE.x, RIM_SIDE.y, n.x));
   return mix(albedo * tone, RIM, RIM_STRENGTH * rim);
 }
 
-// The near and far z where the ray at `xy` may meet the fox, or none when
-// x > y. A sphere bounds the head frame and a box the body.
+// x is the far z and y the near z where the ray at `xy` may meet the fox; x > y
+// when it can't.
 fn bounds(xy: vec2f, r: Rig) -> vec2f {
   let scale = 1.0 + r.swell;
   let lift = vec3f(0.0, r.rise, 0.0);
@@ -460,7 +466,7 @@ fn bounds(xy: vec2f, r: Rig) -> vec2f {
     if (d.x < closestHead.x) {
       closestHead = vec2f(d.x, z);
     }
-    if (both < 0.2 * px) {
+    if (both < HIT * px) {
       hit = true;
       break;
     }

@@ -87,7 +87,6 @@ if (values.check) {
 }
 gpu.dispose()
 
-/** The board's RGBA bytes: the expressions in rows of three, then the gazes. */
 async function render(gpu: Gpu): Promise<Buffer> {
   const out = Buffer.alloc(width * height * 4)
   const cells = [
@@ -143,8 +142,8 @@ async function timeFrame(gpu: Gpu): Promise<number> {
 }
 
 /**
- * Why the brows differ between two expression cells, or nothing. The region
- * is the shader's `BROW` ellipse, padded, on the +x side, which mirrors.
+ * Why the brows differ between two expression cells, or nothing. Only the +x
+ * brow is compared: the other mirrors it.
  */
 function browsMoved(pixels: Buffer): string | undefined {
   const [x, y, rx, ry] = constant("BROW", 4)
