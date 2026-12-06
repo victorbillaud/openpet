@@ -130,6 +130,12 @@ describe.each([
     }
   })
 
+  test("draws engine time at that time plus the presentation delay, never earlier", () => {
+    for (const { time, position } of shown) {
+      expect(time / tickMs - position).toBeCloseTo(delayTicks, 3)
+    }
+  })
+
   test("draws the eyes where gaze sends them, to either side", () => {
     const xs = shown.map((values) => values["face.gazeX"])
     expect(Math.min(...xs)).toBeLessThan(-0.4)
