@@ -130,7 +130,7 @@ Success and failure come from observed events, such as exit codes and test resul
 
 ## Time
 
-The engine owns time. **Exists:** the host adapter provides one monotonic clock, and the runtime turns it into whole engine ticks and skips a long gap instead of simulating it. It tells the engine how many ticks it skipped, so [lived time](#the-engine-step) still counts them. **Planned:** synced events are planned a constant planning horizon ahead, which never depends on the attached renderers. Each renderer converts presentation time to its own clock and subtracts its own latency, aiming late when unsure. Reactions such as a startle are published at once, unplanned. Planned events are cancelled when the user interrupts or the agent's answer stops.
+The engine owns time. **Exists:** the host adapter provides one monotonic clock, and the runtime turns it into whole engine ticks and skips a long gap instead of simulating it. It tells the engine how many ticks it skipped, so [lived time](#the-engine-step) still counts them. **Planned:** synced events are planned a constant planning horizon ahead, which never depends on the attached renderers. The horizon is 200 ms, provisional, held in ms and turned into whole ticks. A renderer whose latency is longer presents late by the difference. Each renderer converts presentation time to its own clock and subtracts its own latency, aiming late when unsure. Reactions such as a startle are published at once, unplanned. Planned events are cancelled when the user interrupts or the agent's answer stops.
 
 Sound is not the master clock: that would let one renderer steer the engine.
 
@@ -206,7 +206,7 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 
 Nobody has decided these. Don't pick one in passing. Settle it in code with a maintainer's sign-off, then delete the line.
 
-- **Numbers.** The tick rate, the planning horizon and the blink bounds.
+- **Numbers.** The tick rate and the blink bounds.
 - **Randomness.** The seeded generator's algorithm, and how behaviors draw from it.
 - **Contract shape.** The full list of blend modes, channel metadata beyond range, interpolation and blend mode, which profiles follow the face, and how the contract version is written and compared.
 - **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. How far a clip may move the gaze, whether a clip may write `body.*`, and whether one clip may be reused across manifests.
