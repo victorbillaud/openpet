@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { readdirSync, readFileSync } from "node:fs"
-import type { Frame, TimedEvent } from "@openpet/contract"
+import type { Frame, Renderer, TimedEvent } from "@openpet/contract"
 import type { DroppedIntent } from "@openpet/agent-kit"
 import {
   createRuntime,
@@ -61,13 +61,21 @@ export function perFixture<T>(of: (name: string) => T): (name: string) => T {
   }
 }
 
+/** A host beside the replay: its renderers, and what it does at each host time. */
+export interface Beside {
+  readonly renderers: readonly Renderer[]
+  /** Moves the host's clock to `now`, then calls `advance` once. */
+  at(now: number, advance: () => void): void
+}
+
 /** Runs a fixture on a virtual host clock, the way `record` does. */
 export function replay(
   creature: Creature,
   fixture: Fixture,
   seed: number,
   tickHz = defaultTickHz,
-  chunk = defaultChunk
+  chunk = defaultChunk,
+  beside?: Beside
 ): Replay {
   const frames: Frame[] = []
   const events: { tick: number; event: TimedEvent }[] = []
@@ -85,6 +93,7 @@ export function replay(
           }
         },
       },
+      ...(beside?.renderers ?? []),
     ],
   })
   const { inputs, dropped } = inputsOf(creature, fixture, chunk)
@@ -101,7 +110,8 @@ export function replay(
     for (const input of pending.splice(0)) {
       sent.push({ ...input, tick: frames.length })
     }
-    runtime.advance(now)
+    if (beside) beside.at(now, () => runtime.advance(now))
+    else runtime.advance(now)
   }
   return { seed, tickHz, frames, events, sent, dropped }
 }

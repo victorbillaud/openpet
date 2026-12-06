@@ -11,10 +11,16 @@ export interface Scheduled {
   readonly syllable: Syllable
   /** The start it was given, in seconds on the audio clock. */
   readonly when: number
+  /** When it starts, in seconds on the audio clock: `when`, or at once if `when` has passed. */
+  readonly start: number
   /** The host time it was scheduled at, in ms. */
   readonly scheduledAt: number
   /** The host time it is heard, in ms, unless it was stopped first. */
   readonly heardAt: number
+  /** The host time of its `stop`, if it got one. */
+  stoppedAt?: number
+  /** The host time of its `fade`, if it got one. */
+  fadedAt?: number
 }
 
 /**
@@ -23,7 +29,8 @@ export interface Scheduled {
  * plays is heard `latencyMs` after its start. A start in the past plays at
  * once, as on an AudioContext. It throws on a `stop` after a sound's start
  * or a `fade` before it, which `ScheduledSound` rules out. It logs
- * `schedule`, `stop` and `fade` calls by the syllable's pitch step.
+ * `schedule`, `stop` and `fade` calls by the syllable's pitch step, and
+ * keeps each sound's stop and fade in `scheduled`.
  */
 export function fakeOutput(
   options: {
@@ -58,24 +65,28 @@ export function fakeOutput(
       const step = syllable.pitchStep
       log.push(`schedule ${step}`)
       const start = Math.max(when, currentTime())
-      scheduled.push({
+      const sound: Scheduled = {
         syllable,
         when,
+        start,
         scheduledAt: host,
         heardAt: startMs + start * 1000 + latencyMs,
-      })
+      }
+      scheduled.push(sound)
       return {
         stop() {
           if (currentTime() >= start) {
             throw new Error(`stop ${step} after its start`)
           }
           log.push(`stop ${step}`)
+          sound.stoppedAt = host
         },
         fade(seconds) {
           if (currentTime() < start) {
             throw new Error(`fade ${step} before its start`)
           }
           log.push(`fade ${step} ${seconds}`)
+          sound.fadedAt = host
         },
       }
     },

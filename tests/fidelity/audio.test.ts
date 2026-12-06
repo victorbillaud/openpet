@@ -1,13 +1,27 @@
-import type { Frame, SyllableEvent } from "@openpet/contract"
+import {
+  presentationDelayMs,
+  type Frame,
+  type SyllableEvent,
+  type TimedEvent,
+} from "@openpet/contract"
 import { breathing } from "@openpet/behaviors"
-import { createRuntime, planningHorizonMs } from "@openpet/core"
+import { createRuntime, defaultTickHz, planningHorizonMs } from "@openpet/core"
 import { createPlayhead } from "@openpet/renderer-canvas"
 import { createWebAudioRenderer } from "@openpet/renderer-web-audio"
 import { beforeAll, describe, expect, test } from "vitest"
+import { creature as demo } from "../../demos/creature.ts"
 import {
   fakeOutput,
   type Reports,
+  type Scheduled,
 } from "../../packages/renderer-web-audio/test/fake-output.ts"
+import { defaultChunk } from "../replay/inputs.ts"
+import {
+  fixtureNames,
+  loadFixture,
+  perFixture,
+  replay,
+} from "../replay/replay.ts"
 
 const tickHz = 60
 const stall = { from: 10_000, ms: 500 }
@@ -138,3 +152,125 @@ describe.each<[number, Reports, number]>([
     })
   }
 )
+
+/**
+ * Replays a fixture with the demo creature at seed 7 through the audio
+ * renderer on the fake output, on the replay's host clock. Keeps each event
+ * with the host time and the audio time it arrived at, and when the canvas
+ * playhead presents an engine time, by its rule: the time plus the smallest
+ * lead of a frame's arrival over its time, plus the presentation delay.
+ */
+const heard = perFixture((name) => {
+  const fake = fakeOutput()
+  let offset = Infinity
+  const audio = createWebAudioRenderer({ output: fake.output, now: fake.now })
+  const arrived: {
+    readonly event: TimedEvent
+    readonly at: number
+    readonly audioAt: number
+  }[] = []
+  const thrown: unknown[] = []
+  replay(demo, loadFixture(name), 7, defaultTickHz, defaultChunk, {
+    renderers: [
+      {
+        render(frame, events) {
+          offset = Math.min(offset, fake.now() - frame.timeMs)
+          for (const event of events) {
+            arrived.push({ event, at: fake.now(), audioAt: fake.currentTime() })
+          }
+          try {
+            audio.render(frame, events)
+          } catch (error) {
+            thrown.push(error)
+          }
+        },
+      },
+    ],
+    at(now, advance) {
+      fake.at(now)
+      advance()
+    },
+  })
+  const presentedAt = (timeMs: number) => timeMs + offset + presentationDelayMs
+  const syllables = arrived.flatMap(({ event, at }) =>
+    event.kind === "syllable" ? [{ event, at }] : []
+  )
+  const fresh = syllables
+    .filter(({ event, at }) => at - presentedAt(event.timeMs) <= lateDropMs)
+    .map(({ event }) => event)
+  const soundOf = new Map<string, Scheduled>(
+    fresh.map((event, i) => [event.id, fake.scheduled[i]!])
+  )
+  const cancels = arrived.flatMap(({ event, audioAt }) => {
+    if (event.kind !== "cancel") return []
+    const target = syllables.find(
+      (syllable) => syllable.event.id === event.payload.target
+    )!.event
+    const sound = soundOf.get(target.id)
+    const when =
+      sound === undefined
+        ? "unscheduled"
+        : audioAt < sound.start
+          ? "before its start"
+          : audioAt < sound.start + target.payload.lengthMs / 1000
+            ? "sounding"
+            : "over"
+    return [{ cancel: event, target, sound, when }]
+  })
+  return { fake, presentedAt, fresh, soundOf, cancels, thrown }
+})
+
+describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
+  "the audio renderer on what the demo creature publishes replaying %s",
+  (name) => {
+    test("schedules every syllable that isn't stale exactly once, in the order they are published", () => {
+      const { fake, fresh } = heard(name)
+      expect(fresh.length).toBeGreaterThan(0)
+      expect(fake.scheduled.map(({ syllable }) => syllable)).toEqual(
+        fresh.map(({ payload }) => payload)
+      )
+    })
+
+    test("never plays a syllable before the canvas presents its time", () => {
+      const { fresh, soundOf, presentedAt } = heard(name)
+      for (const { id, timeMs } of fresh) {
+        const { heardAt, stoppedAt } = soundOf.get(id)!
+        if (stoppedAt !== undefined) continue
+        expect(heardAt, id).toBeGreaterThanOrEqual(presentedAt(timeMs) - 1e-6)
+      }
+    })
+
+    test("stops a syllable cancelled before its start, so it is never heard", () => {
+      for (const { cancel, sound, when } of heard(name).cancels) {
+        if (when !== "before its start") continue
+        expect(sound!.stoppedAt, cancel.id).toBeDefined()
+        expect(sound!.fadedAt, cancel.id).toBeUndefined()
+      }
+    })
+
+    test("does nothing for a cancel of a syllable already over", () => {
+      for (const { cancel, sound, when } of heard(name).cancels) {
+        if (when !== "over") continue
+        expect(sound!.stoppedAt, cancel.id).toBeUndefined()
+        expect(sound!.fadedAt, cancel.id).toBeUndefined()
+      }
+    })
+
+    test("never throws", () => {
+      expect(heard(name).thrown).toEqual([])
+    })
+  }
+)
+
+test("text-cut-by-restart's session.start stops a syllable timed after it before it is heard", () => {
+  const cut = heard("text-cut-by-restart").cancels.filter(
+    ({ cancel, target }) => target.timeMs > cancel.timeMs
+  )
+  expect(cut.length).toBeGreaterThan(0)
+  for (const { when } of cut) expect(when).toBe("before its start")
+})
+
+test("text-across-hidden-tab's wake cancels a syllable that played out during the gap", () => {
+  const { cancels } = heard("text-across-hidden-tab")
+  expect(cancels.some(({ when }) => when === "over")).toBe(true)
+})

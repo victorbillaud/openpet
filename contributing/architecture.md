@@ -70,7 +70,7 @@ What the creature shows comes from four layers.
 
 ## The engine step
 
-At every fixed tick, inputs arrive at the tick boundary and the engine turns them, with the previous state, into the next state and a frame.
+At every fixed tick, inputs arrive at the tick boundary and the engine turns them, with the previous state, into the next state, a frame and the tick's events.
 
 - **Appraisal. Exists.** The creature's appraisal maps each lifecycle event type to an impulse on the affect. An event type with no entry does nothing. A repeat of the same type within its recovery time counts for less. An event with an id may hold its impulse until the end event with the same id arrives, up to a cap that the entry may set for itself. An end event with no matching start releases nothing, and its own appraisal entry still applies. Appraisal reads only observed events, so success and failure come from what happened, such as an exit code or a test result.
 - **Moments. Exists.** The creature declares named moments. A moment fires when an event of its type arrives and the remembered events it counts, that one included, reach its threshold. It then cools down on lived time before it can fire again. Events that land on the tick after a skipped gap still move the affect, but memory doesn't count them, so they fire no moment. Moments that one event fires apply in name order. Only observed lifecycle events fire a moment, never `feel`. A moment may release what it counted: the affect of those events falls to zero over a short release, and the creature forgets them. This is how a success ends a recent failure. Events carry no payload yet, so any success ends every remembered failure, even an unrelated one.
