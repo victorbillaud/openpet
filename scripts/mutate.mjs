@@ -1,8 +1,15 @@
-import { fork } from "node:child_process"
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs"
-import { availableParallelism, constants } from "node:os"
+import { execFileSync, fork } from "node:child_process"
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
+import { availableParallelism, constants, tmpdir } from "node:os"
 import { dirname, join, relative } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { parseArgs } from "node:util"
 import {
   errorOf,
@@ -10,6 +17,7 @@ import {
   killersText,
   sharesOf,
   spread,
+  touched,
   verdictOf,
 } from "./check-mutation.mjs"
 import { mutations } from "./mutations.mjs"
@@ -24,9 +32,18 @@ const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, "..")
 const timeoutMs = 120_000
 
+// `--since` alone means since origin/main.
+const args = process.argv
+  .slice(2)
+  .map((arg, i, all) =>
+    arg === "--since" && (all[i + 1] ?? "--").startsWith("--")
+      ? "--since=origin/main"
+      : arg
+  )
 const { values: options, positionals: only } = parseArgs({
+  args,
   allowPositionals: true,
-  options: { jobs: { type: "string" } },
+  options: { jobs: { type: "string" }, since: { type: "string" } },
 })
 for (const part of only) {
   if (!mutations.some(({ name }) => name.includes(part))) {
@@ -41,9 +58,66 @@ const remembered = existsSync(killersFile)
 /** @type {import("./check-mutation.mjs").Killers} */
 const killers = JSON.parse(remembered)
 
-const selected = only.length
-  ? mutations.filter(({ name }) => only.some((part) => name.includes(part)))
-  : mutations
+/** @param {string[]} args */
+const git = (...args) =>
+  execFileSync("git", args, {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  }).trim()
+
+/**
+ * The mutations as they were at a commit.
+ * @param {string} commit
+ * @returns {Promise<Mutation[]>}
+ */
+async function mutationsAt(commit) {
+  const folder = mkdtempSync(join(tmpdir(), "openpet-mutations-"))
+  try {
+    const file = join(folder, "mutations.mjs")
+    writeFileSync(file, git("show", `${commit}:scripts/mutations.mjs`))
+    return (await import(pathToFileURL(file).href)).mutations
+  } catch {
+    return []
+  } finally {
+    rmSync(folder, { recursive: true, force: true })
+  }
+}
+
+/** @param {string} ref */
+async function touchedSince(ref) {
+  let base
+  try {
+    base = git("merge-base", ref, "HEAD")
+  } catch {
+    console.error(`--since takes a commit this checkout has, not ${ref}.`)
+    process.exit(1)
+  }
+  const changed = [
+    git("diff", "--name-only", base),
+    git("ls-files", "--others", "--exclude-standard"),
+  ].flatMap((names) => names.split("\n").filter(Boolean))
+  return touched(mutations, {
+    changed,
+    before: await mutationsAt(base),
+    killers,
+  })
+}
+
+const full = !only.length && options.since === undefined
+const since =
+  options.since === undefined ? mutations : await touchedSince(options.since)
+const selected = full
+  ? mutations
+  : since.filter(
+      ({ name }) => !only.length || only.some((part) => name.includes(part))
+    )
+if (options.since !== undefined) {
+  console.log(
+    `Checking ${selected.length} of ${mutations.length} mutations: those touched since ${options.since}. This is not a verdict on the list, so run it whole before a pull request.`
+  )
+  if (!selected.length) process.exit(0)
+}
 
 const shares = sharesOf(availableParallelism())
 const jobs = Math.min(
@@ -206,7 +280,7 @@ console.log(
 )
 // The one file of the checkout a run writes, and only when it checked the
 // whole list.
-if (selected === mutations) {
+if (full) {
   const text = killersText(checked)
   if (text !== remembered) {
     writeFileSync(`${killersFile}.new`, text)

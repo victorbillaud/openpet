@@ -147,6 +147,36 @@ function killersText(checked) {
   return JSON.stringify(Object.fromEntries(entries), null, 2) + "\n"
 }
 
+// A change to one of these can change any verdict.
+const reachesAll =
+  /^(vitest\.config\.ts|pnpm-lock\.yaml|scripts\/(mutate|mutate-instance|mutate-vitest|check-mutation)\.mjs)$/
+
+/**
+ * The mutations a quick check runs after a change: those that edit a changed
+ * file, those whose remembered killer changed, and those that are new,
+ * changed or without a killer. All of them when the Vitest config, the
+ * lockfile or the runner changed. Not a verdict on the list: a change in one
+ * file can free a mutation in another.
+ * @template {{ name: string, edits: Edit[], projects: string[] }} Mutation
+ * @param {readonly Mutation[]} mutations
+ * @param {{ changed: readonly string[], before: readonly Mutation[], killers: Killers }} since The changed files, the mutations as they were and the remembered killers.
+ * @returns {readonly Mutation[]}
+ */
+function touched(mutations, { changed, before, killers }) {
+  if (changed.some((file) => reachesAll.test(file))) return mutations
+  const files = new Set(changed)
+  const was = new Map(before.map((m) => [m.name, JSON.stringify(m)]))
+  return mutations.filter((mutation) => {
+    const known = killersOf(killers, mutation)
+    return (
+      was.get(mutation.name) !== JSON.stringify(mutation) ||
+      !known.length ||
+      mutation.edits.some(([file]) => files.has(file)) ||
+      known.some(([, file]) => files.has(file))
+    )
+  })
+}
+
 /**
  * How many instances check mutations side by side, and how many Vitest
  * workers each one gets. Provisional.
@@ -204,6 +234,7 @@ export {
   spread,
   testsReaching,
   timedOutOnly,
+  touched,
   verdictOf,
   withRerun,
 }

@@ -8,6 +8,7 @@ import {
   spread,
   testsReaching,
   timedOutOnly,
+  touched,
   verdictOf,
   withRerun,
 } from "../check-mutation.mjs"
@@ -361,5 +362,74 @@ describe("spreading mutations over instances", () => {
     release()
     expect(await all).toBe(0)
     expect(reported).toEqual(["a", "b", "c"])
+  })
+})
+
+describe("the mutations a quick check runs", () => {
+  type Mutation = Parameters<typeof touched>[0][number]
+  const mutation = (name: string, file: string, to = "2"): Mutation => ({
+    name,
+    edits: [[file, "1", to]],
+    projects: ["unit"],
+  })
+  const list = [
+    mutation("a", "src/a.ts"),
+    mutation("b", "src/b.ts"),
+    mutation("c", "src/c.ts"),
+  ]
+  const killers = {
+    a: { unit: "test/a.test.ts" },
+    b: { unit: "test/b.test.ts" },
+    c: { unit: "test/c.test.ts" },
+  }
+  const names = (since: Partial<Parameters<typeof touched>[1]>) =>
+    touched(list, { changed: [], before: list, killers, ...since }).map(
+      ({ name }) => name
+    )
+
+  test("are none when nothing changed", () => {
+    expect(names({})).toEqual([])
+  })
+
+  test("are those that edit a changed file", () => {
+    expect(names({ changed: ["src/b.ts", "README.md"] })).toEqual(["b"])
+  })
+
+  test("are those whose remembered killer changed", () => {
+    expect(names({ changed: ["test/c.test.ts"] })).toEqual(["c"])
+  })
+
+  test("are those that are new", () => {
+    expect(names({ before: [list[0]!, list[2]!] })).toEqual(["b"])
+    expect(names({ before: [] })).toEqual(["a", "b", "c"])
+  })
+
+  test("are those whose edits or projects changed", () => {
+    const edited = mutation("a", "src/a.ts", "3")
+    const listed = { ...mutation("c", "src/c.ts"), projects: ["budget"] }
+    expect(names({ before: [edited, list[1]!, listed] })).toEqual(["a", "c"])
+  })
+
+  test("are those with no killer remembered for a project they list", () => {
+    expect(
+      names({ killers: { a: killers.a, c: { budget: "x.test.ts" } } })
+    ).toEqual(["b", "c"])
+  })
+
+  test.each([
+    "vitest.config.ts",
+    "pnpm-lock.yaml",
+    "scripts/mutate.mjs",
+    "scripts/mutate-instance.mjs",
+    "scripts/mutate-vitest.mjs",
+    "scripts/check-mutation.mjs",
+  ])("are all of them when %s changed", (file) => {
+    expect(names({ changed: [file] })).toEqual(["a", "b", "c"])
+  })
+
+  test("are not all of them for a file merely named like one of those", () => {
+    expect(
+      names({ changed: ["docs/vitest.config.ts", "scripts/mutations.mjs"] })
+    ).toEqual([])
   })
 })
