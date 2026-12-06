@@ -1,6 +1,7 @@
 import type { Affect } from "./affect.ts"
 import { smoothstep } from "./ease.ts"
 import { feelLevels } from "./feel.ts"
+import { nextRandom } from "./random.ts"
 import { msToTicks } from "./time.ts"
 
 /**
@@ -27,13 +28,31 @@ export type Clips = Readonly<Record<string, Clip>>
 export const clipDefaults = Object.freeze({
   /** Provisional, no source: at any size, a clip never takes the eyes below this, so it never reads as a blink. */
   eyeFloor: 0.25,
+  /** Provisional, no source: each play scales its size by a factor drawn within these bounds, so no two plays look the same. */
+  factorBounds: Object.freeze([0.85, 1.15] as const),
 })
 
 /** A clip the engine plays. `tick` counts the ticks of it shown: 0 means cued this tick. */
 export interface Play {
   readonly clip: string
   readonly size: number
+  /** Scales the size, drawn once per play within `clipDefaults.factorBounds`. */
+  readonly factor: number
   readonly tick: number
+}
+
+/** Cues `clip` at `size`, with a factor drawn from `seed`. */
+export function cue(
+  seed: number,
+  clip: string,
+  size: number
+): { readonly seed: number; readonly play: Play } {
+  const [low, high] = clipDefaults.factorBounds
+  const draw = nextRandom(seed)
+  return {
+    seed: draw.seed,
+    play: { clip, size, factor: low + (high - low) * draw.value, tick: 0 },
+  }
 }
 
 const eyes = "face.eyeOpenness"
@@ -123,7 +142,7 @@ function offsetAt(
 
 /**
  * Shows one tick of `play`: each channel's offset from its rest, at the
- * play's size, and the play on the next tick, if any is left.
+ * play's size times its factor, and the play on the next tick, if any is left.
  */
 export function stepPlay(
   play: Play,
@@ -134,13 +153,14 @@ export function stepPlay(
   const length = Math.max(
     ...channels.map(([, keys]) => msToTicks(keys.at(-1)![0], tickHz))
   )
+  const sized = play.size * play.factor
   const offsets = Object.fromEntries(
     channels.map(([channel, keys]) => {
       const eyePeak = Math.max(0, ...keys.map(([, offset]) => -offset))
       const scale =
         channel === eyes
-          ? Math.min(play.size, (1 - clipDefaults.eyeFloor) / eyePeak)
-          : play.size
+          ? Math.min(sized, (1 - clipDefaults.eyeFloor) / eyePeak)
+          : sized
       return [channel, scale * offsetAt(keys, play.tick, tickHz)]
     })
   )

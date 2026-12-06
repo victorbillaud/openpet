@@ -13,16 +13,17 @@ const tickHz = 60
 const clips = demo.clips!
 const rest = (channel: string) => (channel === "face.eyeOpenness" ? 1 : 0)
 
-/** Every frame's channels, with `clip` cued at `size` before the first tick. */
-function played(clip: Clip, size: number, ticks: number) {
+/** Every frame's channels, with `clip` cued at `size` and `factor` before the first tick. */
+function played(clip: Clip, size: number, factor: number, ticks: number) {
   const creature: Creature = { behaviors: [], clips: { clip } }
-  let state: EngineState = {
-    ...createState(creature, { seed: 1, tickHz }),
-    player: { play: { clip: "clip", size, tick: 0 } },
+  const state = createState(creature, { seed: 1, tickHz })
+  let current: EngineState = {
+    ...state,
+    player: { ...state.player, play: { clip: "clip", size, factor, tick: 0 } },
   }
   return Array.from({ length: ticks }, () => {
-    const next = step(creature, state)
-    state = next.state
+    const next = step(creature, current)
+    current = next.state
     return next.frame.channels
   })
 }
@@ -61,8 +62,9 @@ describe.each(Object.entries(clips))("the demo's %s", (name, clip) => {
     expect(away).toHaveLength(away.at(-1)!)
   })
 
-  test("never takes the eyes below the floor, at size 1.5", () => {
-    for (const channels of played(clip, 1.5, 2 * tickHz)) {
+  test("never takes the eyes below the floor, at size 1.5 and the largest factor", () => {
+    const largest = clipDefaults.factorBounds[1]
+    for (const channels of played(clip, 1.5, largest, 2 * tickHz)) {
       expect(channels["face.eyeOpenness"] ?? 1).toBeGreaterThanOrEqual(
         clipDefaults.eyeFloor
       )
@@ -70,16 +72,18 @@ describe.each(Object.entries(clips))("the demo's %s", (name, clip) => {
   })
 
   test.runIf("face.eyeOpenness" in clip.keys)(
-    "keeps its eyes moving until they are back open, at any size",
+    "keeps its eyes moving until they are back open, at any size and factor",
     () => {
       for (const size of [0.5, 1, 1.5]) {
-        const eyes = played(clip, size, 2 * tickHz).map(
-          (channels) => channels["face.eyeOpenness"]!
-        )
-        const back = eyes.indexOf(1)
-        expect(back).toBeGreaterThan(0)
-        for (let tick = 1; tick <= back; tick++) {
-          expect(eyes[tick]).not.toBe(eyes[tick - 1])
+        for (const factor of clipDefaults.factorBounds) {
+          const eyes = played(clip, size, factor, 2 * tickHz).map(
+            (channels) => channels["face.eyeOpenness"]!
+          )
+          const back = eyes.indexOf(1)
+          expect(back).toBeGreaterThan(0)
+          for (let tick = 1; tick <= back; tick++) {
+            expect(eyes[tick]).not.toBe(eyes[tick - 1])
+          }
         }
       }
     }

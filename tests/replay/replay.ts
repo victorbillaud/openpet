@@ -192,6 +192,9 @@ export interface Played {
   readonly moment: string
   readonly reaction: string
   readonly size: number
+  readonly factor: number
+  /** How many ticks of it showed: 0 when a wake tick dropped it. */
+  readonly length: number
   /** The id of the event that fired the moment, when it has one. */
   readonly cause?: string
   /** The pool's reactions no claim held on the cue tick, itself included. */
@@ -205,12 +208,16 @@ export function playsOf(
   seed = 7,
   tickHz = defaultTickHz
 ): Played[] {
-  const played: Played[] = []
+  const played: Omit<Played, "length">[] = []
+  const lengths: number[] = []
   const pools = creature.pools ?? {}
   let state = createState(creature, { seed, tickHz })
   for (const input of stepInputsOf(creature, fixture, tickHz)) {
     const next = step(creature, state, input)
+    const before = state.player.play
     const { play } = next.state.player
+    const dropped = input.skippedTicks > 0 && before?.tick === 0
+    if (before && play !== before && !dropped) lengths[lengths.length - 1]!++
     if (play?.tick === 0) {
       const fresh = next.state.memory.filter(
         (fact) => !state.memory.includes(fact)
@@ -236,13 +243,15 @@ export function playsOf(
         moment,
         reaction: play.clip,
         size: play.size,
+        factor: play.factor,
         ...(pause.cause === undefined ? {} : { cause: pause.cause }),
         eligible,
       })
+      lengths.push(0)
     }
     state = next.state
   }
-  return played
+  return played.map((play, i) => ({ ...play, length: lengths[i]! }))
 }
 
 /**

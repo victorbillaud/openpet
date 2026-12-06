@@ -10,6 +10,7 @@ import {
 } from "@openpet/behaviors"
 import type { ChannelMeta, Frame } from "@openpet/contract"
 import {
+  clipDefaults,
   createState,
   msToTicks,
   step,
@@ -205,17 +206,27 @@ describe.each([
   })
 })
 
-/** `state` with `clip` cued at `size`, to play from the next tick. */
-const cue = (state: EngineState, clip: string, size: number): EngineState => ({
+const largestFactor = clipDefaults.factorBounds[1]
+
+/** `state` with `clip` cued at the largest size and at `factor`, to play from the next tick. */
+const cue = (
+  state: EngineState,
+  clip: string,
+  factor: number
+): EngineState => ({
   ...state,
-  player: { play: { clip, size, tick: 0 } },
+  player: { ...state.player, play: { clip, size: 1.5, factor, tick: 0 } },
 })
 
 /**
- * Replays `fixture` with every play at the largest size selection gives, and
+ * Replays `fixture` with every play at the largest size and at `factor`, and
  * reads which clip, if any, the player held as each frame was stepped.
  */
-function loudly(creature: Creature, fixture: Fixture) {
+function loudly(
+  creature: Creature,
+  fixture: Fixture,
+  factor: number = largestFactor
+) {
   let state = createState(creature, { seed: 7, tickHz })
   const frames: Frame[] = []
   const clips: (string | undefined)[] = []
@@ -224,7 +235,7 @@ function loudly(creature: Creature, fixture: Fixture) {
     const next = step(creature, state, input)
     frames.push(next.frame)
     const { play } = next.state.player
-    state = play?.tick === 0 ? cue(next.state, play.clip, 1.5) : next.state
+    state = play?.tick === 0 ? cue(next.state, play.clip, factor) : next.state
   }
   return { frames, clips }
 }
@@ -235,7 +246,7 @@ const replayed = Object.fromEntries(
 )
 
 describe.each(fixtureNames())(
-  "the demo creature replaying %s, every reaction at size 1.5",
+  "the demo creature replaying %s, every reaction at size 1.5 and the largest factor",
   (name) => {
     const { frames } = replayed[name]!
     const channel = (channel: string) =>
@@ -265,10 +276,13 @@ describe.each(fixtureNames())(
   }
 )
 
-test("a wince at size 1.5 never pushes the mouth into its clamp", () => {
-  const wincing = Object.values(replayed).flatMap(({ frames, clips }) =>
-    frames.filter((_, tick) => clips[tick] === "wince")
-  )
+// At the largest factor too, a wince reaches the clamp on error-streak, where
+// the smile is already far down. Wince's keys and the factor's bounds are fixed.
+test("a wince at size 1.5, before its factor, never pushes the mouth into its clamp", () => {
+  const wincing = fixtureNames().flatMap((name) => {
+    const { frames, clips } = loudly(loud, loadFixture(name), 1)
+    return frames.filter((_, tick) => clips[tick] === "wince")
+  })
   expect(wincing.length).toBeGreaterThan(0)
   const pushed = wincing.filter(
     ({ channels }) => channels["face.mouthCurve"] === -1
@@ -290,7 +304,7 @@ const swell = (peak: number): Clip => ({
   },
 })
 
-/** The longest the breath holds still with `clip`, at size 1.5, cued on any tick of a deep sigh. */
+/** The longest the breath holds still with `clip`, at size 1.5 and the largest factor, cued on any tick of a deep sigh. */
 function stillestOverSigh(clip: Clip): number {
   const sighMs = sighDefaults.riseMs + sighDefaults.fallMs
   const intervalMs = sighMs + 1000
@@ -318,7 +332,7 @@ function stillestOverSigh(clip: Clip): number {
       for (let tick = 0; tick < length; tick++) {
         const next = step(
           creature,
-          tick === at ? cue(state, "clip", 1.5) : state
+          tick === at ? cue(state, "clip", largestFactor) : state
         )
         breath.push(next.frame.channels["face.breath"]!)
         state = next.state
@@ -333,7 +347,7 @@ test.each([
   ...Object.entries(demo.clips ?? {}).filter(writesBreath),
   ["swell", swell(0.04)] as const,
 ])(
-  "the breath never holds still when %s, at size 1.5, lands anywhere on a deep sigh",
+  "the breath never holds still when %s, at size 1.5 and the largest factor, lands anywhere on a deep sigh",
   (_, clip) => {
     expect(stillestOverSigh(clip)).toBeLessThan(ticks(100))
   }

@@ -260,7 +260,7 @@ test("while a clip plays, selection plays nothing and no bag advances, even once
     { events: [sessionStart, failed("t2")] },
   ])
   expect(picked(first!)).toBe("a")
-  expect(second!.player.play).toEqual({ clip: "a", size: 1, tick: 1 })
+  expect(second!.player.play).toEqual({ ...first!.player.play, tick: 1 })
   expect(second!.selection.pools).toEqual({})
   expect(second!.selection.seed).toBe(first!.selection.seed)
   expect(second!.memory.some(({ key }) => key.kind === "reaction")).toBe(false)
@@ -279,9 +279,10 @@ describe("a pick", () => {
   }
 
   test("starts playing on the next tick", () => {
-    expect(frames({ 2: { events: [failed("t1")] } }, 6)).toEqual([
-      0, 0, 0, 0.5, 0, 0,
-    ])
+    const moving = frames({ 2: { events: [failed("t1")] } }, 6).map(
+      (value) => value !== 0
+    )
+    expect(moving).toEqual([false, false, false, true, false, false])
   })
 
   test("is dropped on a wake tick, while the pause and the bag stay spent", () => {

@@ -24,6 +24,7 @@ import {
 } from "./attention.ts"
 import {
   checkClip,
+  cue,
   sizeOf,
   stepPlay,
   type Clip,
@@ -134,8 +135,8 @@ export interface EngineState {
   readonly affect: AffectState
   readonly memory: readonly Fact[]
   readonly selection: SelectionState
-  /** The clip the engine plays, if any. */
-  readonly player: { readonly play?: Play }
+  /** The clip the engine plays, if any, and the seed its factors draw from. */
+  readonly player: { readonly seed: number; readonly play?: Play }
   readonly attention: AttentionState
 }
 
@@ -378,7 +379,7 @@ export function createState(
     }
   }
   const named = new Set(behaviors.map(({ name }) => name))
-  const streams = ["selection", "attention"]
+  const streams = ["selection", "attention", "player"]
   for (const key of streams) {
     if (named.has(key)) {
       throw new Error(
@@ -439,7 +440,7 @@ export function createState(
     affect: initialAffect(characterOf(creature)),
     memory: [],
     selection: { seed: streamSeed(options.seed, "selection"), pools: {} },
-    player: {},
+    player: { seed: streamSeed(options.seed, "player") },
     attention: initialAttention(
       streamSeed(options.seed, "attention"),
       options.tickHz
@@ -686,10 +687,13 @@ export function step(
     work
   )
   const { pick } = selected
-  const nextPlay: Play | undefined =
+  const player =
     pick === undefined
-      ? played
-      : { clip: pick, size: sizeOf(felt, clips[pick]!.toward), tick: 0 }
+      ? {
+          seed: state.player.seed,
+          ...(played === undefined ? {} : { play: played }),
+        }
+      : cue(state.player.seed, pick, sizeOf(felt, clips[pick]!.toward))
 
   const attention = stepAttention(
     state.attention,
@@ -716,7 +720,7 @@ export function step(
       affect,
       memory: selected.memory,
       selection: selected.selection,
-      player: nextPlay ? { play: nextPlay } : {},
+      player,
       attention: { ...attention, given: looking },
     },
     frame: Object.freeze({

@@ -2129,8 +2129,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/clips.ts",
-        "? Math.min(play.size, (1 - clipDefaults.eyeFloor) / eyePeak)",
-        "? play.size",
+        "? Math.min(sized, (1 - clipDefaults.eyeFloor) / eyePeak)",
+        "? sized",
       ],
     ],
     projects: ["unit", "aliveness"],
@@ -2141,7 +2141,7 @@ const mutations = [
       [
         "packages/core/src/clips.ts",
         "return [channel, scale * offsetAt(keys, play.tick, tickHz)]",
-        "return [channel, channel === eyes ? Math.max(clipDefaults.eyeFloor - 1, play.size * offsetAt(keys, play.tick, tickHz)) : scale * offsetAt(keys, play.tick, tickHz)]",
+        "return [channel, channel === eyes ? Math.max(clipDefaults.eyeFloor - 1, sized * offsetAt(keys, play.tick, tickHz)) : scale * offsetAt(keys, play.tick, tickHz)]",
       ],
     ],
     projects: ["unit"],
@@ -2151,8 +2151,63 @@ const mutations = [
     edits: [
       [
         "packages/core/src/clips.ts",
-        "          : play.size\n",
-        "          : 1\n",
+        "const sized = play.size * play.factor",
+        "const sized = play.factor",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a play ignores its factor",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "const sized = play.size * play.factor",
+        "const sized = play.size",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the eye cap ignores the factor",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "? Math.min(sized, (1 - clipDefaults.eyeFloor) / eyePeak)",
+        "? Math.min(play.size, (1 - clipDefaults.eyeFloor) / eyePeak) * play.factor",
+      ],
+    ],
+    projects: ["unit", "aliveness"],
+  },
+  {
+    name: "a factor ignores its bounds",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "const [low, high] = clipDefaults.factorBounds",
+        "const [low, high] = [0.5, 1.5]",
+      ],
+    ],
+    projects: ["unit", "selection"],
+  },
+  {
+    name: "a factor is drawn when its play starts, so a cue a wake tick drops spends no draw",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "          seed: state.player.seed,\n",
+        "          seed: play === cued ? state.player.seed : (state.player.seed - 0x6d2b79f5) | 0,\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a factor is drawn from selection's seed",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "cue(state.player.seed, pick,",
+        "cue(state.selection.seed, pick,",
       ],
     ],
     projects: ["unit"],
@@ -2170,8 +2225,8 @@ const mutations = [
       ["packages/core/src/engine.ts", "      played === undefined &&\n", ""],
       [
         "packages/core/src/engine.ts",
-        "    pick === undefined\n      ? played\n",
-        "    pick === undefined || played\n      ? played\n",
+        "    pick === undefined\n      ? {\n",
+        "    pick === undefined || played !== undefined\n      ? {\n",
       ],
     ],
     projects: ["unit"],
@@ -2250,12 +2305,34 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "createState accepts a clip named selection or attention",
+    name: "createState accepts a clip named selection, attention or player",
     edits: [
       [
         "packages/core/src/engine.ts",
         "if (streams.includes(name)) {",
         "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts a clip named player",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (streams.includes(name)) {",
+        'if (streams.includes(name) && name !== "player") {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts a behavior named player",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "for (const key of streams) {",
+        'for (const key of streams.filter((key) => key !== "player")) {',
       ],
     ],
     projects: ["unit"],

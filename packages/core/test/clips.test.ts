@@ -3,6 +3,9 @@ import {
   clipDefaults,
   createState,
   faceProfile,
+  msToTicks,
+  nextRandom,
+  selectionDefaults,
   step,
   type Behavior,
   type Clip,
@@ -12,6 +15,7 @@ import {
   type EngineState,
   type StepInput,
 } from "../src/index.ts"
+import { streamSeed } from "../src/random.ts"
 
 const tickHz = 60
 const pleasant = { pleasantness: 1, energy: 0 }
@@ -76,8 +80,19 @@ function run(
   return { frames, states }
 }
 
-/** The frames of `clip` cued at `size` on the first tick, from that tick on. */
-function cued(clip: Clip, size: number, ticks: number) {
+/** The factors the player draws at `seed`, in order. */
+function factorsAt(seed: number, count: number): number[] {
+  const [low, high] = clipDefaults.factorBounds
+  let stream = streamSeed(seed, "player")
+  return Array.from({ length: count }, () => {
+    const draw = nextRandom(stream)
+    stream = draw.seed
+    return low + (high - low) * draw.value
+  })
+}
+
+/** The frames of `clip` cued at `size` and `factor` on the first tick, from that tick on. */
+function cued(clip: Clip, size: number, ticks: number, factor = 1) {
   const creature: Creature = { behaviors: [], clips: { clip } }
   const state = createState(creature, { seed: 1, tickHz })
   return run(
@@ -86,7 +101,10 @@ function cued(clip: Clip, size: number, ticks: number) {
     {},
     {
       ...state,
-      player: { play: { clip: "clip", size, tick: 0 } },
+      player: {
+        ...state.player,
+        play: { clip: "clip", size, factor, tick: 0 },
+      },
     }
   ).frames
 }
@@ -101,15 +119,15 @@ describe("a play", () => {
   })
 
   test("starts on the tick after its pick, eases to each key with smoothstep and ends at rest", () => {
-    const mouths = run(playing("swing", swing), 40, { 0: fail }).frames.map(
-      (channels) => channels[mouth]!
-    )
+    const { frames, states } = run(playing("swing", swing), 40, { 0: fail })
+    const { factor } = states[0]!.player.play!
+    const mouths = frames.map((channels) => channels[mouth]!)
     expect(mouths[0]).toBe(0)
     const shown = mouths.slice(1)
     expect(shown[0]).toBeGreaterThan(0)
-    expect(shown[1]).toBeCloseTo(0.6 * (7 / 27), 12)
-    expect(shown[5]).toBe(0.6)
-    expect(shown[17]).toBeCloseTo(-0.3, 12)
+    expect(shown[1]).toBeCloseTo(factor * 0.6 * (7 / 27), 12)
+    expect(shown[5]).toBeCloseTo(factor * 0.6, 12)
+    expect(shown[17]).toBeCloseTo(factor * -0.3, 12)
     expect(shown[29]).toBe(0)
     expect(shown.slice(29)).toEqual(Array(shown.length - 29).fill(0))
   })
@@ -167,9 +185,81 @@ describe("a play", () => {
       constant("a", mouth, 0.1),
       constant("z", mouth, 0.6),
     ])
-    expect(run(creature, 2, { 0: fail }).frames[1]![mouth]).toBe(
-      0.1 + 0.2 + 0.6
+    const { frames, states } = run(creature, 2, { 0: fail })
+    const { factor } = states[0]!.player.play!
+    expect(frames[1]![mouth]).toBe(0.1 + factor * 0.2 + 0.6)
+  })
+
+  test("of one clip differs from every other play of it, never in its length", () => {
+    const creature: Creature = {
+      ...playing("swing", swing),
+      pools: { oops: { reactions: ["swing"], silence: 0.5 } },
+    }
+    const apart = msToTicks(selectionDefaults.pauseMs, tickHz) + 1
+    const firings = 12
+    const { frames, states } = run(
+      creature,
+      firings * apart,
+      Object.fromEntries(
+        Array.from({ length: firings }, (_, i) => [
+          i * apart,
+          { events: [{ type: "tool.failed", id: `t${i}` }] },
+        ])
+      )
     )
+    const plays = states.flatMap((state, tick) =>
+      state.player.play?.tick === 0 ? [tick + 1] : []
+    )
+    expect(plays.length).toBeGreaterThanOrEqual(3)
+    const shown = plays.map((start) => {
+      const end = states.findIndex(
+        (state, tick) => tick >= start && state.player.play === undefined
+      )
+      return frames.slice(start, end + 1).map((channels) => channels[mouth])
+    })
+    for (const mouths of shown) expect(mouths).toHaveLength(30)
+    expect(new Set(shown.map((mouths) => JSON.stringify(mouths))).size).toBe(
+      plays.length
+    )
+  })
+})
+
+describe("a play's factor", () => {
+  const [low, high] = clipDefaults.factorBounds
+  const swing = clipOf({
+    [mouth]: [
+      [100, 0.6],
+      [200, 0],
+    ],
+  })
+  const creature = playing("swing", swing)
+  const pickedAt = (seed: number) =>
+    run(creature, 1, { 0: fail }, createState(creature, { seed, tickHz }))
+      .states[0]!.player.play!.factor
+
+  test("is the first draw of the player's stream, within its bounds, over many seeds", () => {
+    const factors = Array.from({ length: 500 }, (_, i) => pickedAt(i + 1))
+    factors.forEach((factor, i) => {
+      expect(factor).toBe(factorsAt(i + 1, 1)[0])
+      expect(factor).toBeGreaterThanOrEqual(low)
+      expect(factor).toBeLessThanOrEqual(high)
+    })
+    expect(Math.min(...factors)).toBeLessThan(low + 0.05)
+    expect(Math.max(...factors)).toBeGreaterThan(high - 0.05)
+  })
+
+  test("is spent by a cue a wake tick drops: the next play draws the stream's second", () => {
+    const { states } = run(creature, 3, {
+      0: fail,
+      1: { skippedTicks: 10 * tickHz },
+      2: {
+        events: [{ type: "session.start" }, { type: "tool.failed", id: "t2" }],
+      },
+    })
+    const [first, second] = factorsAt(1, 2)
+    expect(states[0]!.player.play!.factor).toBe(first)
+    expect(states[1]!.player.play).toBeUndefined()
+    expect(states[2]!.player.play!.factor).toBe(second)
   })
 })
 
@@ -182,10 +272,12 @@ describe("the eyes", () => {
     ],
   })
 
-  test("never go below the floor, at any size", () => {
+  test("never go below the floor, at any size and factor", () => {
     for (const size of [0.5, 1, 1.5]) {
-      for (const channels of cued(squint, size, 30)) {
-        expect(channels[eyes]).toBeGreaterThanOrEqual(clipDefaults.eyeFloor)
+      for (const factor of clipDefaults.factorBounds) {
+        for (const channels of cued(squint, size, 30, factor)) {
+          expect(channels[eyes]).toBeGreaterThanOrEqual(clipDefaults.eyeFloor)
+        }
       }
     }
   })
@@ -235,10 +327,11 @@ describe("the player as a writer", () => {
         [200, 0],
       ],
     })
-    const alone = cued(twice, 1, 12).map((channels) => channels[mouth])
     const { frames, states } = run(playing("twice", twice, [hog]), 16, {
       1: fail,
     })
+    const { factor } = states[1]!.player.play!
+    const alone = cued(twice, 1, 12, factor).map((channels) => channels[mouth])
     const mouths = frames.map((channels) => channels[mouth])
     expect(Object.keys(states[6]!.claims)).toEqual([])
     expect(Object.keys(states[7]!.claims)).toEqual(["hog"])
@@ -250,8 +343,9 @@ describe("the player as a writer", () => {
   test("keeps a claim off its channels while it moves them, and lets it in on its last tick, at rest", () => {
     const creature = playing("flick", flick, [hog])
     const { frames, states } = run(creature, 10, { 1: fail })
+    const { factor } = states[1]!.player.play!
     expect(frames.slice(2, 8).map((channels) => channels[mouth])).toEqual(
-      cued(flick, 1, 6).map((channels) => channels[mouth])
+      cued(flick, 1, 6, factor).map((channels) => channels[mouth])
     )
     expect(Object.keys(states[6]!.claims)).toEqual([])
     expect(Object.keys(states[7]!.claims)).toEqual(["hog"])
@@ -305,8 +399,12 @@ describe("createState rejects", () => {
     reject(/both named a/, { a: valid }, [constant("a", mouth, 0)])
   })
 
-  test.each(["selection", "attention"])("a clip named %s", (name) => {
+  test.each(["selection", "attention", "player"])("a clip named %s", (name) => {
     reject(/random stream/, { [name]: valid })
+  })
+
+  test("a behavior named player", () => {
+    reject(/random stream/, {}, [constant("player", mouth, 0)])
   })
 
   test.each(["body.tail", "affect.energy", "face.nose"])(
