@@ -1,16 +1,18 @@
 import "./page.css"
 import { drawFace } from "@openpet/renderer-canvas"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import type { Fixture } from "../../tests/replay/inputs.ts"
 import { creature } from "../creature.ts"
+import { startFox, type FoxSupport } from "./fox/start.ts"
 import { marksOf, passedCount, playheadAt, type Mark } from "./marks.ts"
 import type { StreamEntry } from "./play.ts"
 import { startRun } from "./run.ts"
 import { Stream } from "./stream.tsx"
 import { InputTimeline } from "./timeline.tsx"
-import { SessionToolbar } from "./toolbar.tsx"
+import { SessionToolbar, ViewSwitch } from "./toolbar.tsx"
 import { formatSession, parseSession, type Session } from "./url.ts"
+import type { ViewName } from "./views.ts"
 
 declare const FIXTURES: readonly string[]
 
@@ -32,8 +34,13 @@ function App() {
   const [passed, setPassed] = useState(0)
   const [clock, setClock] = useState("")
   const [failure, setFailure] = useState<string>()
+  const [fox, setFox] = useState<FoxSupport>()
+  const [chosen, setChosen] = useState<ViewName>("fox")
+  const view: ViewName = fox?.state === "ready" ? chosen : "canvas"
   const canvas = useRef<HTMLCanvasElement>(null)
+  const foxCanvas = useRef<HTMLCanvasElement>(null)
   const playhead = useRef<HTMLDivElement>(null)
+  const show = useRef<(view: ViewName) => void>(undefined)
 
   const changeSession = useCallback(
     (next: Session) => setPage({ session: next }),
@@ -47,8 +54,20 @@ function App() {
 
   useEffect(() => fitToDevicePixels(canvas.current!), [])
 
+  useEffect(() => void startFox(foxCanvas.current!).then(setFox), [])
+
+  useEffect(() => show.current?.(view), [view])
+
+  // Read when a run starts, so changing the view never restarts one.
+  const currentViews = useEffectEvent(() => ({
+    foxDraw: fox?.state === "ready" ? fox.draw : undefined,
+    shown: view,
+  }))
+
+  const foxResolved = fox !== undefined
   useEffect(() => {
-    let run: { stop(): void } | undefined
+    if (!foxResolved) return
+    let run: ReturnType<typeof startRun> | undefined
     let stopped = false
     setStream([])
     setFailure(undefined)
@@ -62,11 +81,23 @@ function App() {
       const durationMs = (fixture?.seconds ?? 0) * 1000
       setTimeline(fixture && { marks, durationMs })
       const context = canvas.current!.getContext("2d")!
+      const { foxDraw, shown } = currentViews()
       run = startRun({
-        draws: { canvas: (values) => drawFace(context, values) },
-        shown: "canvas",
+        draws: {
+          canvas: (values) => drawFace(context, values),
+          fox: foxDraw,
+        },
+        shown,
         seed: session.seed,
-        onViewError: (_view, error) => setFailure(String(error)),
+        onViewError(failed, error) {
+          if (failed === "canvas") setFailure(String(error))
+          else {
+            setFox({
+              state: "unavailable",
+              reason: `The fox failed and was detached: ${String(error)}`,
+            })
+          }
+        },
         replay: fixture && {
           fixture,
           // A state set to the value it holds renders nothing, so React works
@@ -84,12 +115,14 @@ function App() {
           },
         },
       })
+      show.current = run.show
     })
     return () => {
       stopped = true
+      show.current = undefined
       run?.stop()
     }
-  }, [session, restarts])
+  }, [session, restarts, foxResolved])
 
   return (
     <>
@@ -101,9 +134,26 @@ function App() {
           onSession={changeSession}
           onRestart={restart}
         />
+        <ViewSwitch
+          view={view}
+          disabled={fox?.state !== "ready"}
+          onView={setChosen}
+        />
+        {fox?.state === "unavailable" && <p className="reason">{fox.reason}</p>}
       </header>
       <main>
-        <canvas ref={canvas} aria-label="The creature" />
+        <div className="views">
+          <canvas
+            ref={foxCanvas}
+            aria-label="The creature, as a fox"
+            style={{ visibility: view === "fox" ? "visible" : "hidden" }}
+          />
+          <canvas
+            ref={canvas}
+            aria-label="The creature"
+            style={{ visibility: view === "canvas" ? "visible" : "hidden" }}
+          />
+        </div>
         <Stream live={session.scenario === undefined} stream={stream} />
       </main>
       {timeline && (
