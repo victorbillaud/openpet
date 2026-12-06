@@ -16,6 +16,9 @@
   "a channel may sit outside body.* and every profile": {
     "unit": "packages/core/test/engine.test.ts"
   },
+  "a channel no writer writes leaves the frame, though a clip declares it": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "a claim freezes a reflex": {
     "aliveness": "tests/aliveness/creature.test.ts",
     "unit": "packages/core/test/mixer.test.ts"
@@ -26,6 +29,49 @@
   },
   "a claim waits for a reflex to rest": {
     "unit": "packages/core/test/mixer.test.ts"
+  },
+  "a clip channel may have no key": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip clips its eyes flat at the floor": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip ignores its size": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip key may be infinite or NaN": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip key may share a tick with the key before": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip key may sit at or before the cue": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip may end a channel away from rest": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip may move a channel outside every body profile": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip may move no channel": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip may move the gaze": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip moves linearly instead of with smoothstep": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip picked before a skipped gap plays on the wake tick": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "a clip picked while another plays replaces it": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip takes the eyes below the floor": {
+    "aliveness": "tests/aliveness/reactions.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
   },
   "a compact summary is reduced like any entry": {
     "scripts": "scripts/test/reduce-session.test.ts"
@@ -48,6 +94,36 @@
   "a dart lands twice as far": {
     "unit": "packages/behaviors/test/gaze.test.ts"
   },
+  "a do draws its factor from the player's stream": {
+    "selection": "tests/selection/replays.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do plays against the affect": {
+    "intents": "tests/intents/do.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do plays under a reaction's pause": {
+    "intents": "tests/intents/do.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do plays while a claim holds one of its channels": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do plays while a clip plays": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do rolls a silence chance": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do starts every bag over": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do writes the reaction pause": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do's drop against the affect ignores expressiveness": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "a dropped gaze cue waits for the next tick": {
     "unit": "packages/behaviors/test/blink.test.ts"
   },
@@ -56,6 +132,16 @@
   },
   "a fact still counts on its expiry tick": {
     "unit": "packages/core/test/selection.test.ts"
+  },
+  "a factor ignores its bounds": {
+    "selection": "tests/selection/replays.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a factor is drawn from selection's seed": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a factor is drawn when its play starts, so a cue a wake tick drops spends no draw": {
+    "unit": "packages/core/test/clips.test.ts"
   },
   "a feel moves the mood": {
     "intents": "tests/intents/repeats.test.ts",
@@ -66,6 +152,9 @@
   },
   "a frame leaves out affect.energy": {
     "unit": "packages/core/test/engine.test.ts"
+  },
+  "a frozen clip loses its play": {
+    "unit": "packages/core/test/clips.test.ts"
   },
   "a gaze cue draws an extra value": {
     "unit": "packages/behaviors/test/blink.test.ts"
@@ -167,6 +256,21 @@
   "a pending approval looks at the work": {
     "attention": "tests/attention/replays.test.ts"
   },
+  "a play ends at its shortest channel's last key": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a play ignores its factor": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a playing clip doesn't count as a writer for the claim rule": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a playing clip stops at a skipped gap": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a playing clip's keys cost no work": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "a pool draws silence before it checks eligibility": {
     "unit": "packages/core/test/selection.test.ts"
   },
@@ -184,24 +288,6 @@
   },
   "a prompt with an image or a document starts no turn": {
     "scripts": "scripts/test/reduce-session.test.ts"
-  },
-  "a reaction clips its eyes flat at the floor": {
-    "unit": "packages/behaviors/test/reactions.test.ts"
-  },
-  "a reaction ignores its cue's size": {
-    "unit": "packages/behaviors/test/reactions.test.ts"
-  },
-  "a reaction picked before a skipped gap plays on the wake tick": {
-    "unit": "packages/core/test/selection.test.ts"
-  },
-  "a reaction plays though a claim holds its channel on the cue tick": {
-    "unit": "packages/core/test/selection.test.ts"
-  },
-  "a reaction restarts on a cue while it plays": {
-    "unit": "packages/behaviors/test/reactions.test.ts"
-  },
-  "a reaction takes the eyes below 0.25": {
-    "unit": "packages/behaviors/test/reactions.test.ts"
   },
   "a reaction's pause ends a tick early": {
     "unit": "packages/core/test/selection.test.ts"
@@ -348,6 +434,9 @@
   "an intent costs no work": {
     "unit": "packages/core/test/intents.test.ts"
   },
+  "an intent with an unknown verb stops the step": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "an interrupt notice doesn't end the turn": {
     "scripts": "scripts/test/reduce-session.test.ts"
   },
@@ -404,8 +493,29 @@
   "createState accepts a behavior named attention": {
     "unit": "packages/core/test/attention.test.ts"
   },
+  "createState accepts a behavior named player": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "createState accepts a behavior named selection": {
     "unit": "packages/core/test/selection.test.ts"
+  },
+  "createState accepts a behavior or a clip named do": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "createState accepts a clip named like a behavior": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "createState accepts a clip named player": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "createState accepts a clip named selection, attention or player": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "createState accepts a clip toward 0 or toward infinity": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "createState accepts a do of something that isn't a clip": {
+    "unit": "packages/core/test/clips.test.ts"
   },
   "createState accepts a duplicate reaction in a pool": {
     "unit": "packages/core/test/selection.test.ts"
@@ -416,13 +526,10 @@
   "createState accepts a pool keyed by an undeclared moment": {
     "unit": "packages/core/test/selection.test.ts"
   },
-  "createState accepts a reaction that declares no reaction": {
+  "createState accepts a pool naming a behavior": {
     "unit": "packages/core/test/selection.test.ts"
   },
-  "createState accepts a reaction that isn't one of the creature's behaviors": {
-    "unit": "packages/core/test/selection.test.ts"
-  },
-  "createState accepts a reaction toward 0 or toward infinity": {
+  "createState accepts a pool naming something that isn't a clip": {
     "unit": "packages/core/test/selection.test.ts"
   },
   "createState accepts an empty pool": {
@@ -446,7 +553,7 @@
   "do is kept in the text": {
     "unit": "packages/agent-kit/test/parser.test.ts"
   },
-  "eligibility reads the claims held on the pick tick, not on the cue tick": {
+  "eligibility reads the claims held on the pick tick, not on the first tick of the play": {
     "unit": "packages/core/test/selection.test.ts"
   },
   "every event type writes a fact": {
@@ -523,11 +630,20 @@
   "runtime.send keeps the caller's event": {
     "unit": "packages/core/test/runtime.test.ts"
   },
+  "selection plays a clip that isn't eligible": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
   "selection plays at the chance it should stay silent": {
     "unit": "packages/core/test/selection.test.ts"
   },
   "selection plays while a reaction's pause is live": {
     "unit": "packages/core/test/selection.test.ts"
+  },
+  "selection plays while the player is busy, and the playing clip runs on": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "selection reads the do pause": {
+    "unit": "packages/core/test/clips.test.ts"
   },
   "session.start keeps a waiting look": {
     "unit": "packages/core/test/attention.test.ts"
@@ -651,14 +767,70 @@
   "the demo creature's success counts a little more": {
     "determinism": "tests/determinism/replay.test.ts"
   },
+  "the do pause holds only the same clip": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "the do stream is seeded like the player's": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "the engine applies an undeclared look": {
     "unit": "packages/core/test/attention.test.ts"
   },
   "the engine follows an undeclared look target": {
     "intents": "tests/intents/look.test.ts"
   },
+  "the engine plays an undeclared do": {
+    "intents": "tests/intents/do.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "the eye cap ignores the factor": {
+    "aliveness": "tests/aliveness/reactions.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "the eyes dart during a shift": {
     "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "the first passing do of a tick wins": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "the fox takes channels out of their range as they come": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox tilts its head down for an upward gaze": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox turns its head against the gaze": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox turns its head too far at full gaze": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's brows follow its smile": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's frown lifts its cheeks and lower lids": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's head turn lags behind the gaze": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's mouth keeps its dip in a smile or a frown": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's mouth snaps from its dip to one arc": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's open mouth closes its eyes": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's pupils swap the gaze's axes": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's upper lid closes as the eye opens": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's upper lid ignores eye openness": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
   },
   "the frame shows the impulses even when the mood is larger": {
     "unit": "packages/core/test/affect.test.ts"
@@ -707,7 +879,7 @@
     "unit": "packages/core/test/engine.test.ts"
   },
   "the mixer ignores blend modes: the last proposal wins": {
-    "aliveness": "tests/aliveness/affect.test.ts",
+    "aliveness": "tests/aliveness/creature.test.ts",
     "unit": "packages/behaviors/test/blink.test.ts"
   },
   "the mixer is quadratic per channel": {
@@ -744,10 +916,16 @@
   "the parser keeps an undeclared look target": {
     "unit": "packages/agent-kit/test/parser.test.ts"
   },
+  "the parser reads </do> as undeclared": {
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
   "the parser reads </look> as undeclared": {
     "unit": "packages/agent-kit/test/parser.test.ts"
   },
   "the parser reads <look at=\"user\"/>": {
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "the parser reads an undeclared do": {
     "unit": "packages/agent-kit/test/parser.test.ts"
   },
   "the parser reads any look target": {
@@ -755,6 +933,9 @@
   },
   "the parser releases a possible tag start before it can tell": {
     "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "the playing clip mixes after the behaviors instead of in name order": {
+    "unit": "packages/core/test/clips.test.ts"
   },
   "the rate cap widens over a skipped gap": {
     "unit": "packages/core/test/runtime.test.ts"
@@ -836,6 +1017,12 @@
   "the web demo sends an input a frame after its mark passes": {
     "demo": "tests/demo/web-marks.test.ts"
   },
+  "the web demo shows a view it doesn't have": {
+    "demo": "tests/demo/web-views.test.ts"
+  },
+  "the web demo swallows a view's failure, so the runtime never detaches it": {
+    "demo": "tests/demo/web-views.test.ts"
+  },
   "the web demo's URL forgets the replay": {
     "demo": "tests/demo/web-url.test.ts"
   },
@@ -854,11 +1041,23 @@
   "the web demo's clock never tells hours": {
     "demo": "tests/demo/web-marks.test.ts"
   },
+  "the web demo's do marks leave out the clip": {
+    "demo": "tests/demo/web-marks.test.ts"
+  },
   "the web demo's dropped tags lose their reason": {
     "demo": "tests/demo/web-play.test.ts"
   },
   "the web demo's feel marks leave out the level": {
     "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web demo's hidden view draws anyway": {
+    "demo": "tests/demo/web-views.test.ts"
+  },
+  "the web demo's hidden view gets no frames": {
+    "demo": "tests/demo/web-views.test.ts"
+  },
+  "the web demo's hidden view pauses, then restarts or catches up when shown": {
+    "demo": "tests/demo/web-views.test.ts"
   },
   "the web demo's look marks leave out the target": {
     "demo": "tests/demo/web-marks.test.ts"
