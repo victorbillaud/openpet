@@ -1,5 +1,5 @@
 import { prepareShader } from "@vgpu/wgsl/prepare"
-import { init, surface } from "vgpu"
+import { init, surface, type Gpu } from "vgpu"
 import type { Draw } from "../views.ts"
 import fox from "./fox.wgsl"
 import garden from "./garden.wgsl"
@@ -16,8 +16,8 @@ const unavailable = (reason: string): FoxSupport => ({
 })
 
 /**
- * Starts the fox on `canvas`. Never rejects: a browser or device that can't
- * draw it resolves to unavailable, with the reason in one line.
+ * Never rejects: a browser or device that can't draw the fox resolves to
+ * unavailable.
  */
 export async function startFox(canvas: HTMLCanvasElement): Promise<FoxSupport> {
   // TypeScript's DOM library has no WebGPU types yet.
@@ -25,14 +25,15 @@ export async function startFox(canvas: HTMLCanvasElement): Promise<FoxSupport> {
     readonly gpu?: { requestAdapter(): Promise<unknown> }
   }
   if (!webgpu) return unavailable("This browser has no WebGPU.")
+  let gpu: Gpu | undefined
   try {
     if (!(await webgpu.requestAdapter())) {
       return unavailable("WebGPU found no adapter.")
     }
     // init takes vgpu's own adapter type, not the browser's, so it asks again.
-    const gpu = await init()
+    gpu = await init()
     // With a listener, vgpu reports asynchronous errors here instead of the
-    // console. The next draw throws the first one, so the runtime detaches the fox.
+    // console.
     let failure: { readonly error: unknown } | undefined
     gpu.onError((error) => (failure ??= { error }))
     const view = surface(gpu, canvas, { dpr: [1, 2] })
@@ -53,6 +54,7 @@ export async function startFox(canvas: HTMLCanvasElement): Promise<FoxSupport> {
       },
     }
   } catch (error) {
+    gpu?.dispose()
     return unavailable(`The fox failed to start: ${messageOf(error)}.`)
   }
 }
