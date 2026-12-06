@@ -113,6 +113,14 @@ export interface Frame {
 }
 
 /**
+ * @experimental Every renderer presents engine time T this long after T, on
+ * its own clock, so what two renderers show meets at one moment. Provisional:
+ * it covers the canvas renderer's two-tick trail at 60 Hz plus one display
+ * frame. It is separate from the planning horizon.
+ */
+export const presentationDelayMs = 50
+
+/**
  * @experimental What a renderer can show: the channels it draws. It ignores
  * every other channel. Nothing reads capabilities yet.
  */

@@ -13,7 +13,6 @@ export function createViews(options: {
   readonly canvas: Draw
   readonly fox?: Draw
   readonly shown: ViewName
-  readonly tickHz: number
   readonly now?: () => number
   readonly requestFrame?: (play: () => void) => void
 }): {

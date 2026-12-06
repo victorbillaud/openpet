@@ -1,5 +1,6 @@
 import type { Frame } from "@openpet/contract"
 import { blink, breathing, gaze, sigh, yawn } from "@openpet/behaviors"
+import { presentationDelayMs } from "@openpet/contract"
 import { createRuntime } from "@openpet/core"
 import { createCanvasRenderer } from "@openpet/renderer-canvas"
 import { record } from "@openpet/testing"
@@ -12,6 +13,8 @@ import {
 
 const tickHz = 60
 const tickMs = 1000 / tickHz
+/** How far the playhead trails the present at steady state, in ticks. */
+const delayTicks = presentationDelayMs / tickMs
 const creature = {
   behaviors: [
     breathing(),
@@ -47,7 +50,6 @@ function show(
   const face = fakeContext()
   const ruler = fakeContext()
   const clock = {
-    tickHz,
     now: () => time,
     requestFrame: (draw: () => void) => pending.push(draw),
   }
@@ -201,44 +203,51 @@ describe.each([
     expect((blink.at(-1)! + 1) * tickMs).toBeLessThan(stall.from + stall.ms)
   })
 
-  test("still draws the eyes within a tick of closed", () => {
-    const nearest = Math.max(
-      eyesOf(frames[closed - 1]!),
-      eyesOf(frames[closed + 1]!)
-    )
+  test("jumps to the present after it and never draws the eyes shut", () => {
     const end = stall.from + stall.ms
-    const after = shown.filter(({ time }) => time >= end && time < end + 300)
-    expect(after.length).toBeGreaterThan(0)
-    const eyes = after.map((values) => values["face.eyeOpenness"])
-    expect(Math.min(...eyes)).toBeLessThanOrEqual(nearest)
+    const [first] = shown.filter(({ time }) => time >= end)
+    expect(first!.time / tickMs - first!.position).toBeCloseTo(delayTicks, 3)
+    const around = shown.filter(
+      ({ time }) => time >= stall.from - 100 && time < end + 300
+    )
+    expect(around.length).toBeGreaterThan(10)
+    for (const values of around) {
+      expect(values["face.eyeOpenness"]).toBeGreaterThan(0.3)
+    }
   })
 })
 
-describe.each([30, 60, 144])("a stall at %i Hz", (displayHz) => {
-  const stall = { from: 5000, ms: 400 }
+describe.each([
+  [30, 400],
+  [60, 400],
+  [144, 400],
+  [30, 1900],
+  [60, 1900],
+  [144, 1900],
+])("at %i Hz, a %i ms stall", (displayHz, ms) => {
+  const stall = { from: 5000, ms }
+  const end = stall.from + stall.ms
   let shown: ReturnType<typeof show>
   beforeAll(() => {
     shown = show(1, 10, displayHz, stall)
   })
+  const lagOf = ({ time, position }: (typeof shown)[number]) =>
+    time / tickMs - position
 
-  test("plays the backlog, then trails by at most two ticks again within the stall's length", () => {
-    const end = stall.from + stall.ms
-    const lagOf = ({ time, position }: (typeof shown)[number]) =>
-      time / tickMs - position
-    const replay = shown.filter(({ time }) => time >= end && time < end + 100)
-    expect(Math.max(...replay.map(lagOf))).toBeGreaterThan(10)
-    const caughtUp = shown.filter(({ time }) => time >= end + stall.ms)
-    expect(caughtUp.length).toBeGreaterThan(0)
-    for (const drawn of caughtUp) expect(lagOf(drawn)).toBeLessThanOrEqual(2.01)
+  test("is followed by a draw of the present, and none after it trails the present by more than the presentation delay", () => {
+    const after = shown.filter(({ time }) => time >= end)
+    expect(after.length).toBeGreaterThan(displayHz)
+    expect(lagOf(after[0]!)).toBeCloseTo(delayTicks, 3)
+    for (const drawn of after) {
+      expect(lagOf(drawn)).toBeLessThanOrEqual(delayTicks + 1e-3)
+    }
   })
 
-  test("moves at the display's pace again once it has caught up", () => {
-    const caughtUp = shown.filter(
-      ({ time }) => time >= stall.from + 2 * stall.ms
-    )
-    for (let i = 1; i < caughtUp.length; i++) {
-      const stride = caughtUp[i]!.position - caughtUp[i - 1]!.position
-      const elapsed = (caughtUp[i]!.time - caughtUp[i - 1]!.time) / tickMs
+  test("moves at the display's pace from the first draw after it", () => {
+    const after = shown.filter(({ time }) => time >= end)
+    for (let i = 1; i < after.length; i++) {
+      const stride = after[i]!.position - after[i - 1]!.position
+      const elapsed = (after[i]!.time - after[i - 1]!.time) / tickMs
       expect(stride).toBeCloseTo(elapsed, 3)
     }
   })
@@ -249,7 +258,6 @@ test("a failing canvas renderer is detached and everything else keeps running", 
   const { context } = fakeContext()
   const renderer = createCanvasRenderer({
     context,
-    tickHz,
     now: () => 0,
     requestFrame: (draw) => pending.push(draw),
   })
@@ -283,7 +291,6 @@ test("draws a smile, a neutral mouth and a frown as the frames send them", () =>
   const { context, calls } = fakeContext()
   const renderer = createCanvasRenderer({
     context,
-    tickHz,
     now: () => time,
     requestFrame: (draw) => pending.push(draw),
   })

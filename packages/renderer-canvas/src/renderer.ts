@@ -1,4 +1,9 @@
-import { faceProfile, type Frame, type Renderer } from "@openpet/contract"
+import {
+  faceProfile,
+  presentationDelayMs,
+  type Frame,
+  type Renderer,
+} from "@openpet/contract"
 import {
   drawFace,
   faceChannels,
@@ -7,18 +12,8 @@ import {
 } from "./face.ts"
 import { interpolate } from "./interpolate.ts"
 
-/** Provisional, no source: how much faster than real time it plays a backlog. */
-const catchUpSpeed = 2
-
-/**
- * Provisional, no source: the backlog, in ticks, past which it catches up. It
- * stops once the backlog is back to a tick. Steady playback trails by up to
- * two ticks, since the playhead can't know where in a tick it started.
- */
-const catchUpFrom = 3
-
-/** Provisional: the runtime's long gap, itself provisional. */
-const maxLagMs = 2000
+/** Provisional: neither a canvas nor the browser reports when a draw is seen. */
+const latencyMs = 0
 
 const rest: FaceValues = {
   "face.breath": 0,
@@ -35,7 +30,6 @@ const rest: FaceValues = {
  */
 export function createCanvasRenderer(options: {
   readonly context: FaceContext
-  readonly tickHz: number
   readonly now?: () => number
   readonly requestFrame?: (draw: () => void) => void
 }): Renderer & { stop(): void } {
@@ -47,74 +41,66 @@ export function createCanvasRenderer(options: {
 }
 
 /**
- * @experimental Plays the face profile on its own clock and gives `draw` its
- * values at the playhead. It keeps the frames it receives, interpolating
- * between two consecutive frames by each channel's interpolation. The
- * playhead moves at the display's pace and trails the newest frame by up to
- * two ticks. It plays a longer backlog at twice the speed until it is a tick
- * behind again. A draw that throws stops the drawing and is thrown again from
- * the next `render`, so the runtime detaches the renderer. `tickHz` is
- * provisional, since frames will carry engine time.
+ * @experimental Plays the face profile on frame time and gives `draw` its
+ * values at the playhead. The playhead presents engine time T at T plus the
+ * clock offset plus `presentationDelayMs`, never earlier, where the offset is
+ * the smallest difference it has seen between a frame's arrival on `now` and
+ * its time. It interpolates between the two frames around it by each
+ * channel's interpolation, and holds the newest frame once it has passed it.
+ * After a stall it jumps to the present. Across a skipped gap it holds the last
+ * frame, then cuts to the wake frame at that frame's time. A draw that throws
+ * stops the drawing and is thrown again from the next `render`, so the
+ * runtime detaches the renderer.
  */
 export function createPlayhead(options: {
-  readonly tickHz: number
   readonly draw: (values: FaceValues) => void
   readonly now?: () => number
   readonly requestFrame?: (draw: () => void) => void
 }): Renderer & { stop(): void } {
   const {
-    tickHz,
     draw,
     now = () => performance.now(),
     requestFrame = (callback) => requestAnimationFrame(callback),
   } = options
-  const maxLag = (maxLagMs * tickHz) / 1000
   let frames: Frame[] = []
-  let position = 0
-  let drawnAt: number | undefined
-  let interval = 0
-  let catchingUp = false
+  let offset = Infinity
+  let msPerTick = Infinity
   let failure: { readonly error: unknown } | undefined
   let drawing = false
   let stopped = false
 
+  const playheadAt = (time: number) =>
+    time - offset - presentationDelayMs + latencyMs
+
+  function dropBefore(playhead: number) {
+    let passed = 0
+    while (frames[passed + 1] && frames[passed + 1]!.timeMs <= playhead) {
+      passed++
+    }
+    if (passed > 0) frames = frames.slice(passed)
+  }
+
+  // Frame times are divisions, so two spans of one tick can differ in the
+  // last bit. Half a tick of margin keeps that from reading as a gap.
+  const skipped = (a: Frame, b: Frame) =>
+    b.timeMs - a.timeMs > (b.tick - a.tick + 0.5) * msPerTick
+
   function play() {
     if (stopped) return
     try {
-      const time = now()
-      const elapsed =
-        drawnAt === undefined ? 0 : ((time - drawnAt) * tickHz) / 1000
-      // A stall stalls the drawing too. The draw after one moves only as far
-      // as the draw before, so the backlog is played rather than skipped.
-      const stalled = interval > 0 && elapsed > 2 * interval
-      const step = stalled ? interval : elapsed
-      interval = stalled ? 2 * interval : elapsed
-      const newest = frames.at(-1)!.tick
-      if (drawnAt === undefined) position = newest - 1
-      drawnAt = time
-      if (newest - position - step > catchUpFrom) catchingUp = true
-      position = Math.min(
-        position + step * (catchingUp ? catchUpSpeed : 1),
-        catchingUp ? newest - 1 : newest
-      )
-      if (newest - position <= 1) catchingUp = false
-      const from = Math.max(Math.floor(position), frames[0]!.tick)
-      frames = frames.slice(from - frames[0]!.tick)
-      const [a, b = a] = frames as [Frame, Frame?]
+      const playhead = playheadAt(now())
+      dropBefore(playhead)
+      const [a, b] = frames as [Frame, Frame?]
+      const t =
+        !b || playhead <= a.timeMs || skipped(a, b)
+          ? 0
+          : (playhead - a.timeMs) / (b.timeMs - a.timeMs)
       const values = Object.fromEntries(
         faceChannels.map((channel) => {
           const start = a.channels[channel] ?? rest[channel]
-          const end = b.channels[channel] ?? start
+          const end = b?.channels[channel] ?? start
           const { interpolation } = faceProfile.channels[channel]
-          return [
-            channel,
-            interpolate(
-              interpolation,
-              start,
-              end,
-              Math.max(0, position - from)
-            ),
-          ]
+          return [channel, interpolate(interpolation, start, end, t)]
         })
       ) as FaceValues
       draw(values)
@@ -129,12 +115,17 @@ export function createPlayhead(options: {
     capabilities: { channels: faceChannels },
     render(frame) {
       if (failure) throw failure.error
-      if (frames.length === 0 || frame.tick - position > maxLag) {
-        frames = []
-        position = frame.tick - 1
-        catchingUp = false
+      const arrival = now()
+      offset = Math.min(offset, arrival - frame.timeMs)
+      const previous = frames.at(-1)
+      if (previous) {
+        msPerTick = Math.min(
+          msPerTick,
+          (frame.timeMs - previous.timeMs) / (frame.tick - previous.tick)
+        )
       }
       frames.push(frame)
+      dropBefore(playheadAt(arrival))
       if (drawing) return
       drawing = true
       requestFrame(play)

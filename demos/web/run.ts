@@ -16,7 +16,7 @@ export function startRun(options: {
   readonly onViewError: (view: ViewName, error: unknown) => void
 }): { show(view: ViewName): void; stop(): void } {
   const { draws, shown, seed, replay, onViewError } = options
-  const views = createViews({ ...draws, shown, tickHz: defaultTickHz })
+  const views = createViews({ ...draws, shown })
   const runtime = createRuntime({
     creature,
     seed,

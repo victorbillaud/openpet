@@ -33,7 +33,6 @@ function page(options: {
           }
         : options.fox && draw("fox"),
     shown: options.shown,
-    tickHz,
     now: () => time,
     requestFrame: (play) => pending.push(play),
   })
