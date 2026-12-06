@@ -4,6 +4,8 @@ import {
   errorOf,
   killersOf,
   killersText,
+  sharesOf,
+  spread,
   testsReaching,
   timedOutOnly,
   verdictOf,
@@ -268,5 +270,96 @@ describe("the test files a mutation runs", () => {
       "/src/b.ts": ["/src/a.ts", "/test/c.test.ts"],
     })
     expect(reached([cycle], ["/src/a.ts"])).toEqual(["/test/c.test.ts"])
+  })
+})
+
+describe("the instances a run starts", () => {
+  test.each([
+    [1, { jobs: 1, workers: 2 }],
+    [2, { jobs: 1, workers: 2 }],
+    [4, { jobs: 2, workers: 2 }],
+    [6, { jobs: 3, workers: 3 }],
+    [8, { jobs: 4, workers: 3 }],
+    [15, { jobs: 4, workers: 3 }],
+  ])("on %i cores are %j", (cores, shares) => {
+    expect(sharesOf(cores)).toEqual(shares)
+  })
+})
+
+describe("spreading mutations over instances", () => {
+  /** A lane that takes `ms` for each item and notes what it was given. */
+  const lane = (ms: number, given: string[] = []) => ({
+    given,
+    check: Promise.resolve(async (item: string) => {
+      given.push(item)
+      await new Promise((done) => setTimeout(done, ms))
+      return item.toUpperCase()
+    }),
+  })
+  const items = ["a", "b", "c", "d", "e", "f"]
+
+  test("checks every item once and reports each in the order of the list, whichever lane ends first", async () => {
+    const slow = lane(30)
+    const fast = lane(1)
+    const reported: string[] = []
+    const unchecked = await spread(
+      items,
+      [slow.check, fast.check],
+      (item, result) => {
+        reported.push(`${item}${result}`)
+        return true
+      }
+    )
+    expect(reported).toEqual(["aA", "bB", "cC", "dD", "eE", "fF"])
+    expect([...slow.given, ...fast.given].sort()).toEqual(items)
+    expect(slow.given.length).toBeGreaterThan(0)
+    expect(fast.given.length).toBeGreaterThan(slow.given.length)
+    expect(unchecked).toBe(0)
+  })
+
+  test("hands items to a lane only from when it is ready", async () => {
+    const early = lane(5)
+    const late = lane(5)
+    const ready = new Promise((done) => setTimeout(done, 12)).then(
+      () => late.check
+    )
+    await spread(items, [early.check, ready], () => true)
+    expect(early.given.slice(0, 2)).toEqual(["a", "b"])
+    expect(late.given.length).toBeGreaterThan(0)
+    expect(late.given).not.toContain("a")
+  })
+
+  test("hands out nothing more once a report says stop, and still reports what was being checked", async () => {
+    const one = lane(5)
+    const two = lane(20)
+    const reported: string[] = []
+    const unchecked = await spread(items, [one.check, two.check], (item) => {
+      reported.push(item)
+      return item !== "a"
+    })
+    expect(reported).toEqual(["a", "b"])
+    expect([...one.given, ...two.given].sort()).toEqual(["a", "b"])
+    expect(unchecked).toBe(4)
+  })
+
+  test("holds a result back until every earlier item has reported", async () => {
+    const reported: string[] = []
+    let release = () => {}
+    const held = new Promise<void>((done) => (release = done))
+    const waits = Promise.resolve(async (item: string) => {
+      if (item === "a") await held
+      return item
+    })
+    const other = lane(1)
+    const all = spread(["a", "b", "c"], [waits, other.check], (item) => {
+      reported.push(item)
+      return true
+    })
+    await new Promise((done) => setTimeout(done, 30))
+    expect(other.given).toEqual(["b", "c"])
+    expect(reported).toEqual([])
+    release()
+    expect(await all).toBe(0)
+    expect(reported).toEqual(["a", "b", "c"])
   })
 })

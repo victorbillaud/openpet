@@ -147,11 +147,61 @@ function killersText(checked) {
   return JSON.stringify(Object.fromEntries(entries), null, 2) + "\n"
 }
 
+/**
+ * How many instances check mutations side by side, and how many Vitest
+ * workers each one gets. Provisional.
+ * @param {number} cores
+ */
+function sharesOf(cores) {
+  return {
+    jobs: Math.max(1, Math.min(4, Math.floor(cores / 2))),
+    workers: cores <= 4 ? 2 : 3,
+  }
+}
+
+/**
+ * Checks every item, each on the first free lane, and reports each result
+ * once every earlier item has reported. When a report returns false, no
+ * further item is handed out.
+ * @template Item, Result
+ * @param {readonly Item[]} items
+ * @param {readonly Promise<(item: Item) => Promise<Result>>[]} lanes Each lane takes items from when it resolves.
+ * @param {(item: Item, result: Result) => boolean} report
+ * @returns {Promise<number>} How many items were never checked.
+ */
+async function spread(items, lanes, report) {
+  /** @type {Map<number, Result>} */
+  const results = new Map()
+  let next = 0
+  let reported = 0
+  let stopped = false
+  await Promise.all(
+    lanes.map(async (lane) => {
+      const check = await lane
+      while (!stopped && next < items.length) {
+        const index = next++
+        const item = items[index]
+        if (item === undefined) continue
+        results.set(index, await check(item))
+        for (; results.has(reported); reported++) {
+          const result = results.get(reported)
+          const earlier = items[reported]
+          if (earlier === undefined || result === undefined) continue
+          if (!report(earlier, result)) stopped = true
+        }
+      }
+    })
+  )
+  return items.length - results.size
+}
+
 export {
   applyEdits,
   errorOf,
   killersOf,
   killersText,
+  sharesOf,
+  spread,
   testsReaching,
   timedOutOnly,
   verdictOf,
