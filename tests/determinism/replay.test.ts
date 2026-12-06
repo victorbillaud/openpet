@@ -7,7 +7,7 @@ import {
   type StepInput,
 } from "@openpet/core"
 import { serializeTimeline } from "@openpet/testing"
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { firstDifference } from "../first-difference.ts"
 import {
@@ -16,13 +16,17 @@ import {
   replay,
   stepInputsOf,
   summarize,
+  type Replay,
 } from "../replay/replay.ts"
 
 const first = (name: string) => replay(creature, loadFixture(name), 7)
 
 describe.each(fixtureNames())("replaying %s with the demo creature", (name) => {
   const fixture = loadFixture(name)
-  const first = replay(creature, fixture, 7)
+  let first: Replay
+  beforeAll(() => {
+    first = replay(creature, fixture, 7)
+  })
 
   test("gives a byte-identical timeline twice", () => {
     expect(
