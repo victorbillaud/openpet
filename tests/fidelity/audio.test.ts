@@ -24,7 +24,7 @@ import {
 } from "../replay/replay.ts"
 
 const tickHz = 60
-const stall = { from: 10_000, ms: 500 }
+const stall = { from: 10_000, ms: 560 }
 const lateDropMs = 125
 
 /** Every sixth tick publishes a syllable a horizon after its frame, as babble does. */
@@ -144,6 +144,12 @@ describe.each<[number, Reports, number]>([
         ({ event, at }) => at - run.presentedAt(event.timeMs)! > lateDropMs
       )
       expect(stale.length).toBeGreaterThan(0)
+      expect(
+        run.published.some(({ event, at }) => {
+          const late = at - run.presentedAt(event.timeMs)!
+          return late > lateDropMs - 25 && late <= lateDropMs
+        })
+      ).toBe(true)
       expect(run.scheduled.map(({ syllable }) => syllable.pitchStep)).toEqual(
         run.published
           .filter((published) => !stale.includes(published))

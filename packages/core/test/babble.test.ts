@@ -214,6 +214,44 @@ describe("a text", () => {
     }
   )
 
+  test("streamed at 55 characters a second publishes each opening syllable on the first tick its voice time is earned and its previous syllable ends", () => {
+    const log = streamed(60, 0, 2 * cap)
+    const endTick = Math.max(...Object.keys(log).map(Number))
+    const shownBy = (tick: number) =>
+      sum(
+        Object.entries(log).flatMap(([at, { shown = [] }]) =>
+          Number(at) <= tick ? shown.map(({ units }) => units) : []
+        )
+      )
+    const earnedBy = (tick: number) =>
+      Math.floor((shownBy(tick) * tickHz) / perSecond)
+    const { published } = run(babbler, endTick + 3 * cap, log)
+    const opening = syllablesIn(published).filter(({ tick }) => tick < endTick)
+    expect(opening.length).toBeGreaterThan(2)
+    let spent = 0
+    let free = 0
+    for (const syllable of opening) {
+      spent += lengthOf(syllable)
+      let expected = Math.max(0, free - horizon)
+      while (earnedBy(expected) < spent) expected++
+      expect(syllable.tick).toBe(expected)
+      free = endOf(syllable)
+    }
+  })
+
+  test("that ends while its opening sounds starts its closing figure when the opening's last syllable ends", () => {
+    const { published } = run(babbler, 100, {
+      0: { shown: [show(500)] },
+      5: { shown: [end()] },
+    })
+    const [opening, passing, ending] = syllablesIn(published)
+    expect(opening!.tick).toBe(0)
+    expect(endOf(opening!)).toBeGreaterThan(5 + horizon)
+    expect(passing!.event.payload.role).toBe("passing")
+    expect(onsetOf(passing!)).toBe(endOf(opening!))
+    expect(onsetOf(ending!)).toBe(endOf(passing!))
+  })
+
   test("shown all at once gives no burst: one syllable after the other, each of its drawn length, up to the cap", () => {
     const { published } = run(babbler, 400, {
       0: { shown: [show(500)] },
@@ -275,6 +313,7 @@ describe("silence", () => {
   }
 
   test.each([
+    [-0.15, 0.95],
     [0, 0.95],
     [0.15, 0.725],
     [0.3, 0.5],
@@ -557,6 +596,19 @@ describe("a hard cut", () => {
         timeMs: timeOf(at + horizon),
       }),
     ])
+  })
+
+  test("session.start cancels a syllable timed on its own tick", () => {
+    const timed = syllablesIn(run(babbler, 60, busy).published)[1]!
+    const at = onsetOf(timed)
+    const { published } = run(babbler, at + 1, {
+      ...busy,
+      [at]: { events: [sessionStart] },
+    })
+    expect(cancelsIn(published)).toContainEqual({
+      tick: at,
+      target: timed.event.id,
+    })
   })
 
   // The runtime skips only a gap longer than any syllable, so every syllable

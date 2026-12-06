@@ -3990,6 +3990,769 @@ const mutations = [
     ],
     projects: ["demo"],
   },
+  {
+    name: "babble: session.start cancels nothing",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "if (!inGap && !(restarted && at >= now)) {",
+        "if (!inGap) {",
+      ],
+    ],
+    projects: ["unit", "babble", "fidelity"],
+  },
+  {
+    name: "babble: session.start spares a syllable timed on its own tick",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "if (!inGap && !(restarted && at >= now)) {",
+        "if (!inGap && !(restarted && at > now)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: session.start also cancels a syllable that has started",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "if (!inGap && !(restarted && at >= now)) {",
+        "if (!inGap && !(restarted && at + ticks > now)) {",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: a wake tick cancels nothing",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const inGap = skippedTicks > 0 && now - skippedTicks <= at && at < now",
+        "const inGap = false",
+      ],
+    ],
+    projects: ["unit", "babble", "fidelity"],
+  },
+  {
+    name: "babble: a wake tick spares a syllable timed on the gap's first tick",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const inGap = skippedTicks > 0 && now - skippedTicks <= at && at < now",
+        "const inGap = skippedTicks > 0 && now - skippedTicks < at && at < now",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: a wake tick cancels only syllables not over yet",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const inGap = skippedTicks > 0 && now - skippedTicks <= at && at < now",
+        "const inGap =\n      skippedTicks > 0 && now - skippedTicks <= at && at < now && at + ticks > now",
+      ],
+    ],
+    projects: ["unit", "babble", "fidelity"],
+  },
+  {
+    name: "babble: every tick cancels the syllables timed ahead, with no cut",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "if (!inGap && !(restarted && at >= now)) {",
+        "if (!inGap && !(at >= now)) {",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: a wake tick keeps the utterance",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "  if (skippedTicks > 0) {\n    utterance = undefined\n",
+        "  if (skippedTicks > 0) {\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: a text open across a gap still gets its closing figure",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "if (text) text = { shown: text.shown, speaks: false }",
+        "if (text) text = { shown: text.shown, speaks: text.speaks }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: a tick's cancels come after its syllable",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "    events.push(Object.freeze(syllable))",
+        "    events.unshift(Object.freeze(syllable))",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: a tick's cancels come in reverse order",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "    events.push(Object.freeze(cancel))",
+        "    events.unshift(Object.freeze(cancel))",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: session.start resets the id counter",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "    spoken = false\n",
+        "    spoken = false\n    ids = 0\n",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: a skipped gap resets the id counter",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "  if (skippedTicks > 0) {\n    utterance = undefined\n",
+        "  if (skippedTicks > 0) {\n    ids = 0\n    utterance = undefined\n",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: a cancel takes no id from the counter",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "    ids++\n    events.push(Object.freeze(cancel))",
+        "    events.push(Object.freeze(cancel))",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: the planning horizon is one tick longer",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const start = now + msToTicks(planningHorizonMs, tickHz)",
+        "const start = now + msToTicks(planningHorizonMs, tickHz) + 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: a syllable's time leaves out the planning horizon",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "      timeMs: (start * 1000) / tickHz,",
+        "      timeMs: (now * 1000) / tickHz,",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble counts frame ticks instead of lived time",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "        {\n          now,\n          skippedTicks,\n          restarted,",
+        "        {\n          now: state.tick,\n          skippedTicks,\n          restarted,",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: a syllable's length is rounded to whole ms",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "lengthMs: (ticks * 1000) / tickHz,",
+        "lengthMs: Math.round((ticks * 1000) / tickHz),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: the floor on a syllable's length rounds down",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "Math.ceil((babbleDefaults.minMs * tickHz) / 1000),",
+        "Math.floor((babbleDefaults.minMs * tickHz) / 1000),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: shown characters earn voice time at the inverse rate",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "(text!.shown * tickHz) / babbleDefaults.charactersPerSecond",
+        "(text!.shown * babbleDefaults.charactersPerSecond) / tickHz",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: an opening ignores the cap",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "    if (spent + next.ticks > cap) utterance = undefined\n    else if",
+        "    if",
+      ],
+      [
+        "packages/core/src/babble.ts",
+        "Math.min(earned, cap) - spent >= next.ticks",
+        "earned - spent >= next.ticks",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: text shown all at once gives a burst",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "else if (start >= from && Math.min(earned, cap)",
+        "else if (Math.min(earned, cap)",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: an opening's next syllable may start on the next tick",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "        spent: spent + next.ticks,\n        next: drawOpening(),\n        from: start + next.ticks,",
+        "        spent: spent + next.ticks,\n        next: drawOpening(),\n        from: start + 1,",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: no closing figure",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "      utterance = mouthFree\n",
+        "      utterance = false\n",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: the closing figure ends on a passing syllable",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        'left: [draw("passing"), draw("ending")],',
+        'left: [draw("passing"), draw("passing")],',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: the closing figure overlaps the opening's last syllable",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "from: Math.max(start, from),",
+        "from: start,",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: the chance of silence ignores the energy",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const reach = Math.min(1, Math.max(0, lift / babbleDefaults.energySpan))",
+        "const reach = 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: the chance of silence falls below its bottom bound",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const reach = Math.min(1, Math.max(0, lift / babbleDefaults.energySpan))",
+        "const reach = Math.max(0, lift / babbleDefaults.energySpan)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: the chance of silence rises above its top bound below the baseline",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const reach = Math.min(1, Math.max(0, lift / babbleDefaults.energySpan))",
+        "const reach = Math.min(1, lift / babbleDefaults.energySpan)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: the chance of silence falls over twice the span",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const reach = Math.min(1, Math.max(0, lift / babbleDefaults.energySpan))",
+        "const reach = Math.min(1, Math.max(0, lift / (2 * babbleDefaults.energySpan)))",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: each show of a text rolls again",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "      text = { shown: text.shown + units, speaks: text.speaks }",
+        "      seed = nextRandom(seed).seed\n      text = { shown: text.shown + units, speaks: text.speaks }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: the first text of a session rolls",
+    edits: [
+      ["packages/core/src/babble.ts", "    if (!spoken) return true\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: the pause never holds a text back",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "if (utterance !== undefined || paused || !mouthFree) return false",
+        "if (utterance !== undefined || !mouthFree) return false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: the pause counts from a syllable's start",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "until: start + ticks + msToTicks(babbleDefaults.pauseMs, tickHz),",
+        "until: start + msToTicks(babbleDefaults.pauseMs, tickHz),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: a reaction's pause silences a text",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        'const paused = facts.some(({ key }) => key.kind === "spoke")',
+        'const paused = facts.some(\n    ({ key }) => key.kind === "spoke" || key.kind === "reaction"\n  )',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble's pause stops a reaction",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        'if (facts.some(({ key }) => key.kind === "reaction")) continue',
+        'if (facts.some(({ key }) => key.kind === "reaction" || key.kind === "spoke")) continue',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble ignores a claim on the mouth",
+    edits: [
+      ["packages/core/src/engine.ts", "            !taken.has(mouth) &&\n", ""],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble ignores a clip on the mouth",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "!(held && Object.hasOwn(clips[held.clip]!.keys, mouth)),",
+        "true,",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: a blocked mouth still lets an opening speak",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "if (utterance !== undefined || paused || !mouthFree) return false",
+        "if (utterance !== undefined || paused) return false",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: a text the mouth holds back counts as spoken",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "      const speaks = opens()\n",
+        "      const speaks = opens()\n      if (!mouthFree) spoken = true\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: a creature that doesn't opt in babbles",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "const babbled = creature.babble\n",
+        "const babbled = true\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: behaviors see the plan from before a gap on the wake tick",
+    edits: [
+      ["packages/core/src/babble.ts", "  if (waking) return silent\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "lipsync opens the mouth a tick after a syllable starts",
+    edits: [
+      [
+        "packages/behaviors/src/lipsync.ts",
+        "smoothstep((k + 1) / open)",
+        "smoothstep(k / open)",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "lipsync rests the mouth between two syllables",
+    edits: [
+      [
+        "packages/behaviors/src/lipsync.ts",
+        "      let mouth = parted\n",
+        "      let mouth = 0\n",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "lipsync parts the mouth outside an utterance",
+    edits: [
+      [
+        "packages/behaviors/src/lipsync.ts",
+        'return { state, values: { "face.mouthOpenness": 0 } }',
+        'return { state, values: { "face.mouthOpenness": parted } }',
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "lipsync's energy scale has no clamp",
+    edits: [
+      [
+        "packages/behaviors/src/lipsync.ts",
+        "Math.min(1.5, Math.max(0.5, 1 + energyGain * affect.energy))",
+        "1 + energyGain * affect.energy",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "lipsync's energy shrinks the peak",
+    edits: [
+      [
+        "packages/behaviors/src/lipsync.ts",
+        "Math.min(1.5, Math.max(0.5, 1 + energyGain * affect.energy))",
+        "Math.min(1.5, Math.max(0.5, 1 - energyGain * affect.energy))",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the runtime doesn't sum the text shown between two ticks",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "      if (codeUnits === 0) return\n      const units = open() ? shown.pop()!.units : 0\n",
+        "      if (codeUnits === 0) return\n      const units = 0\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.endText drops the end",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "      shown.push(Object.freeze({ units, ended: true }))\n",
+        "",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "a session.start keeps the text shown before it",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        '      if (event.type === "session.start") {\n        expressed = []\n        shown = []\n',
+        '      if (event.type === "session.start") {\n        expressed = []\n',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the runtime keeps the text shown across a skipped gap",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "      if (skippedTicks > 0) {\n        expressed = []\n        shown = []\n",
+        "      if (skippedTicks > 0) {\n        expressed = []\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the runtime passes no events to renderers",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "renderer.render(next.frame, next.events)",
+        "renderer.render(next.frame, [])",
+      ],
+    ],
+    projects: ["unit", "determinism", "fidelity"],
+  },
+  {
+    name: "the runtime passes a tick's events reversed",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "renderer.render(next.frame, next.events)",
+        "renderer.render(next.frame, [...next.events].reverse())",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the runtime passes only the last tick's events of a catch-up",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "renderer.render(next.frame, next.events)",
+        "renderer.render(next.frame, state.tick > elapsed - skipped ? next.events : [])",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the recorder drops events",
+    edits: [
+      [
+        "packages/testing/src/index.ts",
+        "            events.push({ tick: frame.tick, event })\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "serializeEvents leaves out each event's tick",
+    edits: [
+      [
+        "packages/testing/src/index.ts",
+        'timeline.events.map((event) => JSON.stringify(event) + "\\n")',
+        'timeline.events.map(({ event }) => JSON.stringify(event) + "\\n")',
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the audio renderer counts the latency twice",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "return contextTime + (due - performanceTime) / 1000",
+        "return (\n        contextTime +\n        (due - performanceTime) / 1000 -\n        (output.outputLatency ?? 0)\n      )",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the audio renderer ignores the timestamp pair",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "if (performanceTime > 0 && contextTime !== undefined) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the audio renderer trusts a pair with no performance time",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "if (performanceTime > 0 && contextTime !== undefined) {",
+        "if (contextTime !== undefined) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer schedules a start in the past",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "const start = Math.max(toAudioClock(due, at), output.currentTime)",
+        "const start = toAudioClock(due, at)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer leaves out the presentation delay",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "const due = timeMs + offset + presentationDelayMs",
+        "const due = timeMs + offset",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the audio renderer learns the offset from the last frame",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "offset = Math.min(offset, now() - frame.timeMs)",
+        "offset = now() - frame.timeMs",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the audio renderer never drops a stale syllable",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "    if (at - due > lateDropMs) return\n",
+        "",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the audio renderer drops a syllable late by its output latency",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "if (at - due > lateDropMs) return",
+        "if (at - due + (output.outputLatency ?? 0) * 1000 > lateDropMs) return",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the audio renderer drops a syllable 100 ms late",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "const lateDropMs = 125",
+        "const lateDropMs = 100",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the audio renderer's cancel never stops its syllable",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "const scheduled = sounds.get(target)",
+        "const scheduled = sounds.get(target) && undefined",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the audio renderer fades a syllable cancelled before its start",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "if (output.currentTime < scheduled.start) scheduled.sound.stop()",
+        "if (false) scheduled.sound.stop()",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the audio renderer stops a syllable that has started instead of fading it",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "if (output.currentTime < scheduled.start) scheduled.sound.stop()",
+        "if (true) scheduled.sound.stop()",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer throws on a cancel of an id it doesn't know",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "    if (!scheduled) return\n",
+        "",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the audio renderer keeps the sounds that are over",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "if (end <= output.currentTime) sounds.delete(id)",
+        "if (end < output.currentTime - 1e9) sounds.delete(id)",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
 ]
 
 export { mutations }
