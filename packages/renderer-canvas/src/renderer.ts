@@ -1,7 +1,7 @@
 import { faceProfile, type Frame, type Renderer } from "@openpet/contract"
 import {
   drawFace,
-  type FaceChannel,
+  faceChannels,
   type FaceContext,
   type FaceValues,
 } from "./face.ts"
@@ -25,9 +25,9 @@ const rest: FaceValues = {
   "face.eyeOpenness": 1,
   "face.mouthCurve": 0,
   "face.mouthOpenness": 0,
+  "face.gazeX": 0,
+  "face.gazeY": 0,
 }
-
-const channels = Object.keys(faceProfile.channels) as FaceChannel[]
 
 /**
  * @experimental Draws the face profile on a 2D canvas, on its own clock, and
@@ -85,7 +85,7 @@ export function createCanvasRenderer(options: {
       frames = frames.slice(from - frames[0]!.tick)
       const [a, b = a] = frames as [Frame, Frame?]
       const values = Object.fromEntries(
-        channels.map((channel) => {
+        faceChannels.map((channel) => {
           const start = a.channels[channel] ?? rest[channel]
           const end = b.channels[channel] ?? start
           const { interpolation } = faceProfile.channels[channel]
@@ -109,7 +109,7 @@ export function createCanvasRenderer(options: {
   }
 
   return {
-    capabilities: { channels },
+    capabilities: { channels: faceChannels },
     render(frame) {
       if (failure) throw failure.error
       if (frames.length === 0 || frame.tick - position > maxLag) {

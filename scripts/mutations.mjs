@@ -29,36 +29,101 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "if (left === undefined || left <= 1) continue",
-        "if (left === undefined) continue",
+        "if (left <= 1) {",
+        "if (left <= 1 && false) {",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "no gap after a release",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "gaps.set(channel, now + gap)",
+        "gaps.set(channel, now)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the gap binds only the behavior that released",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "gaps.set(channel, now + gap)",
+        "gaps.set(`${name} ${channel}`, now + gap)",
+      ],
+      [
+        "packages/core/src/engine.ts",
+        "(gaps.get(channel) ?? now) <= now",
+        "(gaps.get(`${name} ${channel}`) ?? now) <= now",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the gap counts frame ticks instead of lived time",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (from > now) gaps.set(channel, from)",
+        "if (from > state.tick) gaps.set(channel, from)",
+      ],
+      [
+        "packages/core/src/engine.ts",
+        "gaps.set(channel, now + gap)",
+        "gaps.set(channel, state.tick + gap)",
+      ],
+      [
+        "packages/core/src/engine.ts",
+        "(gaps.get(channel) ?? now) <= now",
+        "(gaps.get(channel) ?? state.tick) <= state.tick",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a request on the claim's last held tick is granted",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "(gaps.get(channel) ?? now) <= now",
+        "(state.released[channel] ?? now) <= now",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a claim freezes a reflex",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "      !holding &&\n      !behavior.base &&\n",
+        "      !holding &&\n",
       ],
     ],
     projects: ["unit", "aliveness"],
   },
   {
-    name: "the yawn claims face.breath and the base layer check is bypassed",
+    name: "a held channel drops the reflex's proposal",
     edits: [
       [
-        "packages/behaviors/src/yawn.ts",
-        '"face.mouthOpenness": mouth,',
-        '"face.mouthOpenness": mouth,\n  "face.breath": 0,',
-      ],
-      [
-        "packages/behaviors/src/yawn.ts",
-        '"face.mouthOpenness": faceProfile.channels["face.mouthOpenness"],',
-        '"face.mouthOpenness": faceProfile.channels["face.mouthOpenness"],\n      "face.breath": faceProfile.channels["face.breath"],',
-      ],
-      [
-        "packages/behaviors/src/yawn.ts",
-        'claims: ["face.eyeOpenness", "face.mouthOpenness"]',
-        'claims: ["face.eyeOpenness", "face.mouthOpenness", "face.breath"]',
-      ],
-      [
         "packages/core/src/engine.ts",
-        "if (keeper !== undefined) {",
-        "if (keeper === undefined && keeper !== undefined) {",
+        "if (holder !== undefined && holder !== name && !behavior.base) continue",
+        "if (holder !== undefined && holder !== name) continue",
       ],
     ],
+    projects: ["unit", "aliveness"],
+  },
+  {
+    name: "a claim waits for a reflex to rest",
+    edits: [["packages/core/src/engine.ts", "          writer.base ||\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "blink is not a reflex",
+    edits: [["packages/behaviors/src/blink.ts", "    base: true,\n", ""]],
     projects: ["aliveness"],
   },
   {
@@ -342,12 +407,17 @@ const mutations = [
     projects: ["demo"],
   },
   {
+    name: "the web demo's look marks leave out the target",
+    edits: [["demos/web/marks.ts", "`look ${input.intent.target}`", '"look"']],
+    projects: ["demo"],
+  },
+  {
     name: "the web demo's feel marks leave out the level",
     edits: [
       [
         "demos/web/marks.ts",
-        "`${input.intent.verb} ${input.intent.emotion} ${input.intent.level}`",
-        "`${input.intent.verb} ${input.intent.emotion}`",
+        "`feel ${input.intent.emotion} ${input.intent.level}`",
+        "`feel ${input.intent.emotion}`",
       ],
     ],
     projects: ["demo"],
@@ -489,6 +559,39 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "face.gazeX keeps the smallest proposal",
+    edits: [
+      [
+        "packages/contract/src/index.ts",
+        '"face.gazeX": Object.freeze({\n      range: Object.freeze([-1, 1] as const),\n      blend: "add",',
+        '"face.gazeX": Object.freeze({\n      range: Object.freeze([-1, 1] as const),\n      blend: "min",',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "face.gazeY can't look down",
+    edits: [
+      [
+        "packages/contract/src/index.ts",
+        '"face.gazeY": Object.freeze({\n      range: Object.freeze([-1, 1] as const),',
+        '"face.gazeY": Object.freeze({\n      range: Object.freeze([0, 1] as const),',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the text face declares face.gazeY, which it doesn't draw",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        '  "face.eyeOpenness",\n',
+        '  "face.eyeOpenness",\n  "face.gazeY",\n',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "channel metadata may differ in where its range starts",
     edits: [
       [
@@ -522,12 +625,12 @@ const mutations = [
     projects: ["determinism"],
   },
   {
-    name: "the reaction holds half as long",
+    name: "the impulses hold half as long",
     edits: [["packages/core/src/affect.ts", "holdMs: 1000,", "holdMs: 500,"]],
     projects: ["unit"],
   },
   {
-    name: "the reaction reaches zero at 20 s",
+    name: "the impulses reach zero at 20 s",
     edits: [
       ["packages/core/src/affect.ts", "zeroAtMs: 15_000,", "zeroAtMs: 20_000,"],
     ],
@@ -549,8 +652,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "return mood[d] + clamp(clamp(reaction[d], 1) - mood[d], step)",
-        "return mood[d] + Math.max(-step / 4, Math.min(step, clamp(reaction[d], 1) - mood[d]))",
+        "return mood[d] + clamp(clamp(net[d], 1) - mood[d], step)",
+        "return mood[d] + Math.max(-step / 4, Math.min(step, clamp(net[d], 1) - mood[d]))",
       ],
     ],
     projects: ["unit"],
@@ -589,12 +692,12 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the reaction keeps only the newest impulse",
+    name: "the impulses keep only the newest one",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "reaction.pleasantness += impulse.pleasantness * left",
-        "reaction.pleasantness = impulse.pleasantness * left",
+        "net.pleasantness += impulse.pleasantness * left",
+        "net.pleasantness = impulse.pleasantness * left",
       ],
     ],
     projects: ["unit"],
@@ -642,8 +745,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "(entry.holdCapMs ?? affectDefaults.holdCapMs)",
-        "affectDefaults.holdCapMs",
+        "return entry?.holdCapMs ?? affectDefaults.holdCapMs",
+        "return affectDefaults.holdCapMs",
       ],
     ],
     projects: ["unit"],
@@ -653,8 +756,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "(entry.holdCapMs ?? affectDefaults.holdCapMs)",
-        "(entry.holdCapMs ?? affectDefaults.holdMs)",
+        "return entry?.holdCapMs ?? affectDefaults.holdCapMs",
+        "return entry?.holdCapMs ?? affectDefaults.holdMs",
       ],
     ],
     projects: ["unit"],
@@ -693,7 +796,7 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "session.start keeps the reaction and the mood",
+    name: "session.start keeps the impulses and the mood",
     edits: [
       [
         "packages/core/src/affect.ts",
@@ -956,6 +1059,11 @@ const mutations = [
         "of input.intents) {\n    work.count++\n",
         "of input.intents) {\n",
       ],
+      [
+        "packages/core/src/engine.ts",
+        "for (const intent of input.intents) {\n    work.count++\n",
+        "for (const intent of input.intents) {\n",
+      ],
     ],
     projects: ["unit"],
   },
@@ -1215,34 +1323,34 @@ const mutations = [
     projects: ["scripts"],
   },
   {
-    name: "the frame sums the mood and the reaction",
+    name: "the frame sums the mood and the impulses",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "  if (!sameSign) return mood + reaction\n  return size(reaction) >= size(mood) ? reaction : mood",
-        "  return mood + reaction",
+        "  if (!sameSign) return mood + net\n  return size(net) >= size(mood) ? net : mood",
+        "  return mood + net",
       ],
     ],
     projects: ["unit", "aliveness"],
   },
   {
-    name: "a mood and a reaction of opposite signs show the larger",
+    name: "a mood and impulses of opposite signs show the larger",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "  if (!sameSign) return mood + reaction\n",
+        "  if (!sameSign) return mood + net\n",
         "",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the frame shows the reaction even when the mood is larger",
+    name: "the frame shows the impulses even when the mood is larger",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "  return size(reaction) >= size(mood) ? reaction : mood",
-        "  return reaction",
+        "  return size(net) >= size(mood) ? net : mood",
+        "  return net",
       ],
     ],
     projects: ["unit"],
@@ -1571,8 +1679,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "    skippedTicks > 0,\n    now,\n",
-        "    skippedTicks > 0,\n    state.lived,\n",
+        "    input.events,\n    skippedTicks > 0,\n    now,\n    state.tickHz,\n    work\n  )\n  const feels",
+        "    input.events,\n    skippedTicks > 0,\n    state.lived,\n    state.tickHz,\n    work\n  )\n  const feels",
       ],
     ],
     projects: ["unit"],
@@ -1966,8 +2074,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        'if (named.has("selection")) {',
-        "if (false) {",
+        'for (const key of ["selection", "attention"]) {',
+        'for (const key of ["attention"]) {',
       ],
     ],
     projects: ["unit"],
@@ -2045,6 +2153,1001 @@ const mutations = [
         "packages/behaviors/src/reaction.ts",
         "const playing = state ?? (cue ? { tick: 0, size: cue.size } : null)",
         "const playing = cue ? { tick: 0, size: cue.size } : state",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an approval doesn't draw attention",
+    edits: [
+      ["packages/core/src/attention.ts", "? approvals.length > 0", "? false"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a working turn looks at the user instead of the work",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'const target = rule === 1 ? "user" : "work"',
+        'const target = "user"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "attention takes no breaks",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'look.target === target\n          ? [rule, "away", breakMs]',
+        'false\n          ? [rule, "away", breakMs]',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the look owed at the user never clears",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        '      owed = undefined\n      if (look.target !== "user") {',
+        '      if (look.target !== "user") {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "idle looks at the user",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        '"away",\n    holdMs,\n  ]',
+        '"user",\n    holdMs,\n  ]',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a tool event opens a turn",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        '      case "turn.started":\n',
+        '      case "tool.started":\n      case "turn.started":\n',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a look ignores the minimum hold",
+    edits: [["packages/core/src/attention.ts", "(held &&", "(true &&"]],
+    projects: ["unit"],
+  },
+  {
+    name: "a look never ends on its own",
+    edits: [
+      ["packages/core/src/attention.ts", "now >= look.until ||", "false ||"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an open turn never expires",
+    edits: [
+      ["packages/core/src/attention.ts", "return until > now", "return true"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "attention ignores the appraisal's cap",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "holdCapMsOf(appraisal, type)",
+        "holdCapMsOf({}, type)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a turn that ends on a wake tick owes a look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (turns.length === 0 && !wake) owed = true",
+        "if (turns.length === 0) owed = true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "session.start keeps open turns",
+    edits: [["packages/core/src/attention.ts", "        turns = []\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "a turn starting keeps the look owed at the user",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "        turns = opened(turns, event.id, event.type)\n        owed = undefined\n",
+        "        turns = opened(turns, event.id, event.type)\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a wake tick keeps the look owed before the gap",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "let owed = wake ? undefined : attention.owed",
+        "let owed = attention.owed",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts a behavior named attention",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'for (const key of ["selection", "attention"]) {',
+        'for (const key of ["selection"]) {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the parser keeps an undeclared look target",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "intents?.look?.find((declared) => declared === words[0])",
+        "words[0]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: 'the parser reads <look at="user"/>',
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        'if (words.length !== 1 || body.includes("=")) return "malformed"',
+        'if (words.length !== 1) return "malformed"',
+      ],
+      [
+        "packages/agent-kit/src/parser.ts",
+        "intents?.look?.find((declared) => declared === words[0])",
+        'intents?.look?.find((declared) => declared === words[0]?.replace(/^at="|"$/g, ""))',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the parser reads </look> as undeclared",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        '{ name: "/look", read: () => "malformed" }',
+        '{ name: "/look", read: () => "undeclared" }',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "do is kept in the text",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        '  { name: "do", read: () => "undeclared" },\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a look overrides a pending approval",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (approvals.length > 0 || !declared.includes(target)) continue",
+        "if (!declared.includes(target)) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a look's ask never clears",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "      next = [rule, asked!, holdMs]\n      asked = undefined\n",
+        "      next = [rule, asked!, holdMs]\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the oldest of two looks wins",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'asked = target !== "away" && target === look.target ? undefined : target',
+        'asked ??= target !== "away" && target === look.target ? undefined : target',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the engine applies an undeclared look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (approvals.length > 0 || !declared.includes(target)) continue",
+        "if (approvals.length > 0) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the owed look at the user starts while already looking at the user",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'if (look.target !== "user") {',
+        "if (true) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an approval arriving keeps a waiting look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "approvals = opened(approvals, event.id, event.type)\n        asked = undefined\n",
+        "approvals = opened(approvals, event.id, event.type)\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "session.start keeps a waiting look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "        owed = undefined\n        asked = undefined\n",
+        "        owed = undefined\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a wake tick keeps a waiting look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "let asked = wake ? undefined : attention.asked",
+        "let asked = attention.asked",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createState accepts any look target",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!isAttentionTarget(target)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "lookTargets misses away",
+    edits: [["packages/core/src/attention.ts", "  away: true,\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "a look target may be an inherited key",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "return Object.hasOwn(lookTargets, word)",
+        "return word in lookTargets",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a look at the place already looked at starts a new look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'asked = target !== "away" && target === look.target ? undefined : target',
+        "asked = target",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a look away while looking away is dropped",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'asked = target !== "away" && target === look.target ? undefined : target',
+        "asked = target === look.target ? undefined : target",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a look at the place already looked at keeps an older waiting look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'asked = target !== "away" && target === look.target ? undefined : target',
+        'if (target === "away" || target !== look.target) asked = target',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a waiting look waits for the running look to end",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "(asked !== undefined ||\n",
+        "(false ||\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift lasts twice its length",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "const length = msToTicks(shiftMs, tickHz)",
+        "const length = msToTicks(2 * shiftMs, tickHz)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift is linear",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "const eased = smoothstep(shifted / length)",
+        "const eased = shifted / length",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift starts a tick after the new spot",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "              shifted: 0,\n",
+        "              shifted: -1,\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift mid-shift restarts from the spot it was heading to",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "from: previous.eyes,",
+        "from: previous.to,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a dart lands twice as far",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "const scale = dartRadius /",
+        "const scale = (2 * dartRadius) /",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "darts come at half the shortest interval",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "msToTicks(minDartIntervalMs, tickHz),",
+        "msToTicks(minDartIntervalMs / 2, tickHz),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "darts may wait twice the longest interval",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "msToTicks(maxDartIntervalMs, tickHz)\n",
+        "msToTicks(2 * maxDartIntervalMs, tickHz)\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the eyes dart during a shift",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "if (state.shifted < length) {",
+        "if (state.shifted < length && state.sinceDart + 1 < state.dartInterval) {",
+      ],
+      [
+        "packages/behaviors/src/gaze.ts",
+        "          shifted,\n",
+        "          shifted,\n          sinceDart: state.sinceDart + 1,\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a dart adds to the last dart",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "eyes: { x: state.to.x + u * scale, y: state.to.y + v * scale },",
+        "eyes: { x: state.eyes.x + u * scale, y: state.eyes.y + v * scale },",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "gaze mirrors attention's spot",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "to: { x: attention.x, y: attention.y },",
+        "to: { x: -attention.x, y: attention.y },",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "gaze accepts any dart radius",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "if (!(dartRadius >= 0 && farthest + dartRadius <= edge)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "gaze accepts an instant shift",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "if (!(shiftMs > 0)) throw",
+        "if (false) throw",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift cues a blink when it is under the threshold",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "dx * dx + dy * dy > gazeShiftThreshold * gazeShiftThreshold &&",
+        "dx * dx + dy * dy < gazeShiftThreshold * gazeShiftThreshold &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "any gaze shift cues a blink",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "dx * dx + dy * dy > gazeShiftThreshold * gazeShiftThreshold &&",
+        "dx * dx + dy * dy > 0 &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift restarts a blink under way",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "previous.tick < start &&",
+        "true &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift cues a blink right after one",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "previous.tick >= msToTicks(doubleGapMinMs - closeMs - openMs, tickHz)",
+        "previous.tick >= 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a dropped gaze cue waits for the next tick",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "? { ...state, tick: state.tick + 1, spot }",
+        "? { ...state, tick: state.tick + 1, spot: cued || dx * dx + dy * dy <= gazeShiftThreshold * gazeShiftThreshold ? spot : previous.spot }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze cue draws an extra value",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "{ ...previous, tick: start, debt: start - previous.tick }",
+        "{ ...previous, tick: start, debt: start - previous.tick, seed: (previous.seed * 7 + 1) >>> 0 }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "blink accepts any gaze shift threshold",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "if (!(gazeShiftThreshold > 0)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a bare blink() cues on a gaze shift",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "gazeShiftThreshold: Infinity,",
+        "gazeShiftThreshold: 0.73,",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the demo creature leaves the gaze cue off",
+    edits: [
+      ["demos/creature.ts", "blink({ gazeShiftThreshold: 0.73 }),", "blink(),"],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "the canvas eyes look left for a gaze to the right",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        "x(0.5 + side * look.eye.dx) + gazeX,",
+        "x(0.5 + side * look.eye.dx) - gazeX,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas eyes look down for a gaze up",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        "y(look.eye.y) - gazeY,",
+        "y(look.eye.y) + gazeY,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas eyes never travel with gaze",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        "travel: { x: 0.06, y: 0.04 },",
+        "travel: { x: 0, y: 0 },",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "only the right canvas eye follows gaze",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        "x(0.5 + side * look.eye.dx) + gazeX,",
+        "x(0.5 + side * look.eye.dx) + (side > 0 ? gazeX : 0),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas eyes travel past the head",
+    edits: [
+      [
+        "packages/renderer-canvas/src/face.ts",
+        "travel: { x: 0.06, y: 0.04 },",
+        "travel: { x: 0.3, y: 0.3 },",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the text face glances only past half a gaze",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "const glances = { beyond: 0.33 } as const",
+        "const glances = { beyond: 0.5 } as const",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the text face glances the other way",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "const shift = gaze < -glances.beyond ? 0 : gaze > glances.beyond ? 2 : 1",
+        "const shift = gaze < -glances.beyond ? 2 : gaze > glances.beyond ? 0 : 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the text face narrows as it glances",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        'const after = " ".repeat(2 - shift)',
+        'const after = " ".repeat(1)',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the text face glances by gaze y",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        'const gaze = read("face.gazeX", 0)',
+        'const gaze = frame.channels["face.gazeY"] ?? 0',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "idle looks at the user, over the replays",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        '"away",\n    holdMs,\n  ]',
+        '"user",\n    holdMs,\n  ]',
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "an open turn is never needed to look at the work",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "? turns.length > 0",
+        "? turns.length >= 0",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "a pending approval looks at the work",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'const target = rule === 1 ? "user" : "work"',
+        'const target = "work"',
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "two looks at the same target come with no break",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'look.target === target\n          ? [rule, "away", breakMs]\n          : [rule, target, holdMs]',
+        "[rule, target, holdMs]",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "the oldest look of a tick wins",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'asked = target !== "away" && target === look.target ? undefined : target',
+        'asked ??= target !== "away" && target === look.target ? undefined : target',
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "a look waits out a pending approval",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (approvals.length > 0 || !declared.includes(target)) continue",
+        "if (!declared.includes(target)) continue",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "a turn ending in a skipped gap owes a look at the user",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (turns.length === 0 && !wake) owed = true",
+        "if (turns.length === 0) owed = true",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "a look may be replaced before its minimum hold",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "now - look.since >= msToTicks(attentionDefaults.minGazeHoldMs, tickHz)",
+        "now - look.since >= 0",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "the stare check allows one tick more",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "if (i - start > longest) {",
+        "if (i - start > longest + 1) {",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "the stare check's radius reaches the next spot",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "export const sameSpotRadius = attentionDefaults.minShift / 2",
+        "export const sameSpotRadius = attentionDefaults.minShift",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "the engine follows an undeclared look target",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (approvals.length > 0 || !declared.includes(target)) continue",
+        "if (approvals.length > 0) continue",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "the parser reads any look target",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "const target = intents?.look?.find((declared) => declared === words[0])",
+        'const target = words[0] as "user" | "work" | "away"',
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "no look reaches attention",
+    edits: [
+      ["packages/core/src/engine.ts", "    else looks.push(intent)\n", ""],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "the demo creature declares a look away",
+    edits: [
+      [
+        "demos/creature.ts",
+        'look: ["user", "work"]',
+        'look: ["user", "work", "away"]',
+      ],
+    ],
+    projects: ["attention", "intents"],
+  },
+  {
+    name: "a cued blink adds a blink: its debt is dropped",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "debt: start - previous.tick }",
+        "debt: 0 }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cued blink's debt stretches past the longest interval",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "Math.min(drawn + debt, ticks(maxIntervalMs))",
+        "drawn + debt",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cued blink's debt stretches a double's gap",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "interval: second ? drawn : Math.min(",
+        "interval: Math.min(",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a second cue adds to the first one's debt",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "debt: start - previous.tick }",
+        "debt: start - previous.tick + (previous.debt ?? 0) }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cued blink's debt is never cleared",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "...(second && debt > 0 ? { debt } : {}),",
+        "...(debt > 0 ? { debt } : {}),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a wake tick hands behaviors the look no frame showed",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "skippedTicks > 0 ? state.attention.given : { target, x, y }",
+        "{ target, x, y }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the look handed to behaviors is never kept",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "attention: { ...attention, given: looking },",
+        "attention,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an away spot may land next to the last one",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (dx * dx + dy * dy >= minShift * minShift) return",
+        "if (true) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a too-close away spot mirrors to the other side",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "return { seed: up.seed, x: sign * (out ? outward : inward), y }",
+        "return { seed: up.seed, x: -x, y }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a too-close away spot moves the way that doesn't fit",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "x: sign * (out ? outward : inward)",
+        "x: sign * (out ? inward : outward)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a too-close away spot may leave the away region",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "? outward <= farthest : inward < nearest",
+        "? true : false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a dropped tag leaks into the stripped text",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "dropped.push({ offset, tag: written, reason: reading })\n",
+        "dropped.push({ offset, tag: written, reason: reading }), (text += written)\n",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a look tag may carry an attribute",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        'if (words.length !== 1 || body.includes("=")) return "malformed"',
+        'if (words.length !== 1) return "malformed"',
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "an offset counts from its own chunk",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "const offset = start + text.length",
+        "const offset = text.length",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a turn.ended owes a look only when it closes an open turn",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "turns = closed(turns, event.id)\n        if (turns.length === 0 && !wake) owed = true",
+        "if (turns.some(({ id }) => id === event.id) && closed(turns, event.id).length === 0 && !wake) owed = true\n        turns = closed(turns, event.id)",
       ],
     ],
     projects: ["unit"],

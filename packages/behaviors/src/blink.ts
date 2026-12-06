@@ -16,6 +16,7 @@ export interface BlinkOptions {
   readonly doubleChance: number
   readonly doubleGapMinMs: number
   readonly doubleGapMaxMs: number
+  readonly gazeShiftThreshold: number
 }
 
 /**
@@ -33,6 +34,12 @@ export const blinkDefaults: BlinkOptions = {
   doubleChance: 0.1,
   doubleGapMinMs: 250,
   doubleGapMaxMs: 500,
+  /**
+   * How far attention's spot must jump, in straight-line distance, to bring
+   * the pending blink forward. The cue is off by default, so a creature
+   * without gaze blinks at its own rhythm.
+   */
+  gazeShiftThreshold: Infinity,
 }
 
 interface BlinkState {
@@ -40,6 +47,13 @@ interface BlinkState {
   readonly tick: number
   readonly interval: number
   readonly second: boolean
+  /**
+   * How many ticks early a cued blink came. The next interval that isn't a
+   * double's gap grows by it, so the blinks after a cued one keep their time.
+   */
+  readonly debt?: number
+  /** Where attention looked on the last step. */
+  readonly spot?: { readonly x: number; readonly y: number }
 }
 
 /**
@@ -58,9 +72,15 @@ function shorterOfTwo(
 }
 
 /**
- * @experimental `face.eyeOpenness` stays at 1 (open), then dips to 0 and back.
- * The interval from one blink's start to the next is drawn within bounds.
- * Sometimes a second blink follows after a short gap, never a third.
+ * @experimental A reflex: `face.eyeOpenness` stays at 1 (open), then dips to 0
+ * and back, also while another behavior holds the eyes. The interval from one
+ * blink's start to the next is drawn within bounds. Sometimes a second blink
+ * follows after a short gap, never a third. A large jump of attention's spot
+ * brings the pending blink forward to that tick, if the eyes are open and
+ * have rested since the last blink; otherwise the jump is ignored. The cued
+ * blink replaces the pending one: the next blink comes a drawn interval after
+ * the pending one was due, and never more than `maxIntervalMs` after the cued
+ * one.
  */
 export function blink(
   options: Partial<BlinkOptions> = {}
@@ -73,6 +93,7 @@ export function blink(
     doubleChance,
     doubleGapMinMs,
     doubleGapMaxMs,
+    gazeShiftThreshold,
   } = { ...blinkDefaults, ...options }
   if (!(closeMs > 0 && openMs > 0)) {
     throw new RangeError("Blink needs closeMs > 0 and openMs > 0.")
@@ -94,11 +115,15 @@ export function blink(
       "Blink needs closeMs + openMs < doubleGapMinMs <= doubleGapMaxMs < minIntervalMs."
     )
   }
+  if (!(gazeShiftThreshold > 0)) {
+    throw new RangeError("Blink needs gazeShiftThreshold > 0.")
+  }
 
   function nextBlink(
     seed: number,
     tickHz: number,
-    canDouble: boolean
+    canDouble: boolean,
+    debt = 0
   ): BlinkState {
     const ticks = (ms: number) => msToTicks(ms, tickHz)
     const roll = nextRandom(seed)
@@ -107,22 +132,38 @@ export function blink(
       ? randomInt(roll.seed, ticks(doubleGapMinMs), ticks(doubleGapMaxMs))
       : shorterOfTwo(roll.seed, ticks(minIntervalMs), ticks(maxIntervalMs))
     const length = ticks(closeMs) + ticks(openMs)
+    const drawn = Math.max(interval.value, length + 1)
     return {
       seed: interval.seed,
       tick: 0,
-      interval: Math.max(interval.value, length + 1),
+      interval: second ? drawn : Math.min(drawn + debt, ticks(maxIntervalMs)),
       second,
+      ...(second && debt > 0 ? { debt } : {}),
     }
   }
 
   return {
     name: "blink",
     channels: { "face.eyeOpenness": faceProfile.channels["face.eyeOpenness"] },
+    base: true,
     init: (seed, tickHz) => nextBlink(seed, tickHz, false),
-    step(state, { tickHz }) {
+    step(previous, { tickHz, attention }) {
       const close = msToTicks(closeMs, tickHz)
       const open = msToTicks(openMs, tickHz)
-      const inBlink = state.tick - (state.interval - close - open)
+      const start = previous.interval - close - open
+      const spot = { x: attention.x, y: attention.y }
+      const dx = spot.x - (previous.spot?.x ?? spot.x)
+      const dy = spot.y - (previous.spot?.y ?? spot.y)
+      const cued =
+        dx * dx + dy * dy > gazeShiftThreshold * gazeShiftThreshold &&
+        previous.tick < start &&
+        // Rested: the shortest time a double keeps the eyes open, reused with
+        // no source of its own.
+        previous.tick >= msToTicks(doubleGapMinMs - closeMs - openMs, tickHz)
+      const state = cued
+        ? { ...previous, tick: start, debt: start - previous.tick }
+        : previous
+      const inBlink = state.tick - start
       const openness =
         inBlink < 0
           ? 1
@@ -132,8 +173,11 @@ export function blink(
       return {
         state:
           state.tick + 1 < state.interval
-            ? { ...state, tick: state.tick + 1 }
-            : nextBlink(state.seed, tickHz, !state.second),
+            ? { ...state, tick: state.tick + 1, spot }
+            : {
+                ...nextBlink(state.seed, tickHz, !state.second, state.debt),
+                spot,
+              },
         values: { "face.eyeOpenness": openness },
       }
     },

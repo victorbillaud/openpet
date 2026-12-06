@@ -2,6 +2,7 @@ import {
   blink,
   breathing,
   brighten,
+  gaze,
   relief,
   sigh,
   smile,
@@ -20,7 +21,16 @@ import type { Creature } from "@openpet/core"
 export const creature: Creature = {
   behaviors: [
     breathing(),
-    blink(),
+    /**
+     * Provisional: Evinger et al. (verified, motion-and-feel knowledge) found
+     * lid activity with 97% of gaze shifts larger than 33°. The gaze channels
+     * have no degree scale, so this is a maintainer's choice in their units,
+     * set just above the user to work distance, 0.71, so user to work and
+     * back never blinks. Crossing from one side to the other always blinks,
+     * at 1.0 or more.
+     */
+    blink({ gazeShiftThreshold: 0.73 }),
+    gaze(),
     sigh(),
     smile(),
     yawn(),
@@ -50,19 +60,19 @@ export const creature: Creature = {
     },
     /** Provisional: the work settles. Half of Vector's median event. */
     "turn.ended": { energy: -0.1 },
-    /** Provisional: a few calls within a reaction's 15 s add up to about the median event. */
+    /** Provisional: a few calls within an impulse's 15 s add up to about the median event. */
     "tool.started": {
       energy: 0.05,
-      /** Provisional: Vector's unscaled 10 s repetition penalty. A recovery longer than the gap between events makes the reaction independent of the rate. */
+      /** Provisional: Vector's unscaled 10 s repetition penalty. A recovery longer than the gap between events makes the impulses independent of the rate. */
       recoveryMs: 10_000,
     },
     /** Provisional: a weak signal, since 41% of shell calls only inspect. */
     "tool.succeeded": {
       pleasantness: 0.05,
-      /** Provisional: Vector's unscaled 10 s repetition penalty. A recovery longer than the gap between events makes the reaction independent of the rate. */
+      /** Provisional: Vector's unscaled 10 s repetition penalty. A recovery longer than the gap between events makes the impulses independent of the rate. */
       recoveryMs: 10_000,
     },
-    /** Provisional: one failure reaches neutral from the baseline, and a second within the reaction crosses it. Streaks are the signal (agent-integration rates). */
+    /** Provisional: one failure reaches neutral from the baseline, and a second within the first impulse's 15 s crosses it. Streaks are the signal (agent-integration rates). */
     "tool.failed": { pleasantness: -0.1, energy: 0.1 },
     /** Provisional: waiting on the user is not bad news, so energy only. */
     "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
@@ -91,6 +101,10 @@ export const creature: Creature = {
     failingRepeatedly: { reactions: ["wince"] },
     recovered: { reactions: ["relief", "brighten"] },
   },
-  /** Every emotion but hesitant, so a replay shows an undeclared one dropped. */
-  intents: { feel: ["pleased", "curious", "puzzled", "concerned", "calm"] },
+  intents: {
+    /** Every emotion but hesitant, so a replay shows an undeclared one dropped. */
+    feel: ["pleased", "curious", "puzzled", "concerned", "calm"],
+    /** Not away, so a replay shows an undeclared target dropped. */
+    look: ["user", "work"],
+  },
 }

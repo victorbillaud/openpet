@@ -3,10 +3,11 @@ import {
   blink,
   blinkDefaults,
   breathing,
+  gaze,
+  gazeDefaults,
   sigh,
   sighDefaults,
   yawn,
-  yawnDefaults,
 } from "@openpet/behaviors"
 import type { ChannelMeta, Frame } from "@openpet/contract"
 import {
@@ -26,11 +27,7 @@ const tickHz = 60
 const ticks = (ms: number) => msToTicks(ms, tickHz)
 const neutral = { pleasantness: 0, energy: 0 }
 const sighLength = ticks(sighDefaults.riseMs) + ticks(sighDefaults.fallMs)
-const yawnLength =
-  ticks(yawnDefaults.fadeInMs) +
-  ticks(yawnDefaults.holdMs) +
-  ticks(yawnDefaults.fadeOutMs)
-const longestBlinkGap = ticks(blinkDefaults.maxIntervalMs) + yawnLength
+const longestBlinkGap = ticks(blinkDefaults.maxIntervalMs)
 
 const lowest = (values: number[]) => values.reduce((a, b) => Math.min(a, b))
 
@@ -44,7 +41,7 @@ function runsWhere(values: readonly number[], hit: (value: number) => boolean) {
   return runs
 }
 
-function longestStill(values: readonly number[]) {
+function longestStill(values: readonly (number | string)[]) {
   let longest = 0
   let current = 0
   values.forEach((value, i) => {
@@ -62,6 +59,7 @@ function playLength(behavior: Behavior): number {
     const next = behavior.step(state, {
       tickHz,
       holding: false,
+      attention: { target: "user", x: 0, y: 0 },
       affect: neutral,
       ...(tick === 0 ? { cue: { size: 1 } } : {}),
     })
@@ -157,7 +155,13 @@ function expectBlinking(eyes: readonly number[]) {
 }
 
 const creature = {
-  behaviors: [breathing(), blink(), sigh(), yawn()].map(traced),
+  behaviors: [
+    breathing(),
+    blink({ gazeShiftThreshold: 0.73 }),
+    gaze(),
+    sigh(),
+    yawn(),
+  ].map(traced),
 }
 
 describe.each([
@@ -201,8 +205,24 @@ describe.each([
     expect(longestStill(breath)).toBeLessThan(ticks(100))
   })
 
-  test("blinking never stops: the eyes shut fully within every longest interval plus a yawn", () => {
+  test("blinking never stops: the eyes shut fully within every longest interval", () => {
     expectBlinking(channel("face.eyeOpenness"))
+  })
+
+  test("the gaze never holds still longer than the longest dart interval and a shift", () => {
+    const x = channel("face.gazeX")
+    const y = channel("face.gazeY")
+    expect(
+      longestStill(x.map((value, tick) => `${value},${y[tick]}`))
+    ).toBeLessThanOrEqual(
+      ticks(gazeDefaults.maxDartIntervalMs) + ticks(gazeDefaults.shiftMs)
+    )
+  })
+
+  test.runIf(seconds === 3600)("blinking goes on under a yawn", () => {
+    const eyes = channel("face.eyeOpenness")
+    const underYawn = yawns.flat().filter((tick) => eyes[tick] === 0)
+    expect(underYawn.length).toBeGreaterThan(0)
   })
 })
 
@@ -247,6 +267,16 @@ describe.each(fixtureNames())(
 
     test("blinking never stops, and no reaction counts as a blink", () => {
       expectBlinking(channel("face.eyeOpenness"))
+    })
+
+    test("the gaze never holds still longer than the longest dart interval and a shift", () => {
+      const x = channel("face.gazeX")
+      const y = channel("face.gazeY")
+      expect(
+        longestStill(x.map((value, tick) => `${value},${y[tick]}`))
+      ).toBeLessThanOrEqual(
+        ticks(gazeDefaults.maxDartIntervalMs) + ticks(gazeDefaults.shiftMs)
+      )
     })
   }
 )

@@ -3,27 +3,40 @@ import {
   blinkDefaults,
   breathing,
   breathingDefaults,
+  gaze,
+  gazeDefaults,
   sigh,
   yawn,
 } from "@openpet/behaviors"
-import { msToTicks } from "@openpet/core"
+import { attentionDefaults, msToTicks } from "@openpet/core"
 import { textFace } from "@openpet/renderer-text-face"
 import { record } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 
 const tickHz = 60
 const shortestReadable = msToTicks(100, tickHz)
-const creature = { behaviors: [breathing(), blink(), sigh(), yawn()] }
+const creature = {
+  behaviors: [
+    breathing(),
+    blink({ gazeShiftThreshold: 0.73 }),
+    gaze(),
+    sigh(),
+    yawn(),
+  ],
+}
 
 const faceAt = (breath: number) =>
   textFace({ tick: 0, channels: { "face.breath": breath } })
 const maxDoubleGap = msToTicks(blinkDefaults.doubleGapMaxMs, tickHz)
-const blinkLength =
-  msToTicks(blinkDefaults.closeMs, tickHz) +
-  msToTicks(blinkDefaults.openMs, tickHz)
+const closeTicks = msToTicks(blinkDefaults.closeMs, tickHz)
+const openTicks = msToTicks(blinkDefaults.openMs, tickHz)
+const blinkLength = closeTicks + openTicks
 
 /** Shut eyes over a closed mouth, whatever its curve: a yawn's mouth is open. */
 const blinking = (face: string) => /-[‿_⁀]-/.test(face)
+
+/** A yawn already shows the eyes shut, so a blink inside it shows as the yawn. */
+const yawning = (face: string) => /-[oO]-/.test(face)
 
 function runsWhere<T>(items: readonly T[], hit: (item: T) => boolean) {
   const runs: number[][] = []
@@ -47,7 +60,8 @@ describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
   ).slice(0, -1)
 
   // Only a blink reaches 0; a sigh droops the eyes and a yawn stops short of shut.
-  const blinks = faces.flatMap((_, tick) => (eyesAt(tick) === 0 ? [tick] : []))
+  const shut = faces.flatMap((_, tick) => (eyesAt(tick) === 0 ? [tick] : []))
+  const blinks = shut.filter((tick) => !yawning(faces[tick]!))
   const runAround = (tick: number, runs: number[][]) =>
     runs.find((run) => run.includes(tick))!
   const notOpen = runsWhere(faces, (face) => !face.includes("◕"))
@@ -58,10 +72,17 @@ describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
   const duringSigh = (tick: number) =>
     runAround(tick, engineRuns).length >= blinkLength
   const shownBlinks = runsWhere(faces, blinking)
+  /** A blink that ends after a yawn's mouth closes shows as the yawn, then as a blink. */
+  const showingABlink = shut.filter((tick) =>
+    faces.slice(tick - closeTicks + 1, tick + openTicks + 1).some(blinking)
+  )
 
-  test("shows every blink the engine sends, including during a sigh", () => {
+  test("shows every blink the engine sends, including during a sigh, and inside a yawn as the yawn", () => {
     expect(blinks.some(duringSigh)).toBe(true)
-    expect(shownBlinks).toHaveLength(blinks.length)
+    for (const tick of shut.filter((tick) => yawning(faces[tick]!))) {
+      expect(frames[tick]!.channels["face.mouthOpenness"]).toBeGreaterThan(0)
+    }
+    expect(shownBlinks).toHaveLength(showingABlink.length)
     for (const tick of blinks) expect(blinking(faces[tick]!)).toBe(true)
   })
 
@@ -164,7 +185,7 @@ test("shows the mouth curve the frames send on every closed mouth", () => {
       const mouth = textFace({
         tick: 0,
         channels: { "face.mouthCurve": curve, "face.mouthOpenness": openness },
-      })[5]
+      })[6]
       const expected =
         openness >= 0.3
           ? openness >= 0.7
@@ -177,5 +198,16 @@ test("shows the mouth curve the frames send on every closed mouth", () => {
               : "_"
       expect(mouth, `curve ${curve}, openness ${openness}`).toBe(expected)
     }
+  }
+})
+
+test("never flickers while a look is held: around every place attention uses, a dart keeps the face in one position", () => {
+  const { user, work, away } = attentionDefaults
+  const places = [user.x, work.x, -work.x, ...away.x, ...away.x.map((x) => -x)]
+  for (const x of places) {
+    const at = (dx: number) =>
+      textFace({ tick: 0, channels: { "face.gazeX": x + dx } })
+    expect(at(-gazeDefaults.dartRadius)).toBe(at(0))
+    expect(at(gazeDefaults.dartRadius)).toBe(at(0))
   }
 })

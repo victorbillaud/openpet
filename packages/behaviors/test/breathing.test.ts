@@ -21,6 +21,7 @@ function breaths(
     const next = behavior.step(state, {
       tickHz,
       holding: false,
+      attention: { target: "user", x: 0, y: 0 },
       affect: { pleasantness: 0.5, energy: energyAt(tick) },
     })
     if (next.values["face.breath"] === 0) starts.push(tick)

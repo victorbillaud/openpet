@@ -7,6 +7,8 @@ const rest: FaceValues = {
   "face.eyeOpenness": 1,
   "face.mouthCurve": 0,
   "face.mouthOpenness": 0,
+  "face.gazeX": 0,
+  "face.gazeY": 0,
 }
 
 function draw(values: Partial<FaceValues>, width = 200, height = 200) {
@@ -99,6 +101,8 @@ describe("the canvas face", () => {
       "face.eyeOpenness": 0.26,
       "face.mouthCurve": -0.35,
       "face.mouthOpenness": 0.85,
+      "face.gazeX": -0.7,
+      "face.gazeY": 0.3,
     }
     const read = valuesOf(draw(values))
     for (const [channel, value] of Object.entries(values)) {
@@ -112,6 +116,57 @@ describe("the canvas face", () => {
     expect(wide.head.x).toBe(200)
     expect(wide.head.rx).toBe(square.head.rx)
     expect(wide.head.y).toBe(square.head.y)
+  })
+
+  test.each([-1, -0.4, 0.4, 1])(
+    "moves both eyes together by gaze x %d, to the viewer's right when positive",
+    (gaze) => {
+      const before = shapes({}).eyes
+      const after = shapes({ "face.gazeX": gaze }).eyes
+      const moved = after[0].x - before[0].x
+      expect(Math.sign(moved)).toBe(Math.sign(gaze))
+      expect(after[1].x - before[1].x).toBeCloseTo(moved, 12)
+      expect(after[0].y).toBe(before[0].y)
+      expect(after[1].y).toBe(before[1].y)
+    }
+  )
+
+  test.each([-1, -0.4, 0.4, 1])(
+    "moves both eyes together by gaze y %d, up when positive",
+    (gaze) => {
+      const before = shapes({}).eyes
+      const after = shapes({ "face.gazeY": gaze }).eyes
+      const moved = after[0].y - before[0].y
+      expect(Math.sign(moved)).toBe(-Math.sign(gaze))
+      expect(after[1].y - before[1].y).toBeCloseTo(moved, 12)
+      expect(after[0].x).toBe(before[0].x)
+    }
+  )
+
+  test("keeps an eye at full gaze inside the head at every breath", () => {
+    for (const breath of [0, 0.5, 1, 1.5]) {
+      for (const gazeX of [-1, 1]) {
+        for (const gazeY of [-1, 1]) {
+          const calls = draw({
+            "face.breath": breath,
+            "face.gazeX": gazeX,
+            "face.gazeY": gazeY,
+          })
+          const { head, eyes } = shapesOf(calls)
+          const line = calls.find((call) => call.name === "stroke")!.lineWidth
+          for (const eye of eyes) {
+            for (let step = 0; step < 64; step++) {
+              const angle = (step / 64) * 2 * Math.PI
+              const px = eye.x + (eye.rx + line / 2) * Math.cos(angle)
+              const py = eye.y + (eye.ry + line / 2) * Math.sin(angle)
+              const inside =
+                ((px - head.x) / head.rx) ** 2 + ((py - head.y) / head.ry) ** 2
+              expect(inside).toBeLessThan(1)
+            }
+          }
+        }
+      }
+    }
   })
 
   test("clears the canvas before each face", () => {

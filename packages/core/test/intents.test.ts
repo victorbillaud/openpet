@@ -62,7 +62,7 @@ const pleasantness = (tick: Tick) => tick.frame.channels["affect.pleasantness"]!
 const energy = (tick: Tick) => tick.frame.channels["affect.energy"]!
 
 describe("a feel intent", () => {
-  test("moves the reaction by its emotion's point times its level", () => {
+  test("moves the affect by its emotion's point times its level", () => {
     const [tick] = run(feeling(), at(0.5), {
       0: { intents: [feel("calm", "strongly")] },
     }).slice(-1)
@@ -185,7 +185,7 @@ describe("feels combine", () => {
 })
 
 describe("session.start", () => {
-  test("clears the feelings with the reaction and the mood", () => {
+  test("clears the feelings with the impulses and the mood", () => {
     const ticks = run(feeling(), at(1), {
       0: { intents: [feel("pleased", "clearly")] },
       [at(0.5)]: { events: [{ type: "session.start" }] },

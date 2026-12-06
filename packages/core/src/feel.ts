@@ -48,11 +48,3 @@ export interface FeelIntent {
   readonly emotion: Emotion
   readonly level: FeelLevel
 }
-
-/** @experimental What the mind expresses. `look` and `do` come later. */
-export type Intent = FeelIntent
-
-/** @experimental The intents a creature declares. Any other is dropped. */
-export interface Intents {
-  readonly feel?: readonly Emotion[]
-}

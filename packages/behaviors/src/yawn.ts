@@ -47,7 +47,8 @@ const face = (eyes: number, mouth: number) => ({
 /**
  * @experimental Now and then, the eyes nearly close and the mouth opens wide,
  * then both return to rest. It claims both channels for the whole yawn, so
- * other behaviors that write them wait.
+ * other behaviors that write them wait. Blink is a reflex, so it goes on
+ * blinking.
  */
 export function yawn(options: Partial<YawnOptions> = {}): Behavior<YawnState> {
   const {

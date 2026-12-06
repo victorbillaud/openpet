@@ -50,8 +50,8 @@ const levels = {
 const tags: readonly Tag[] = [
   { name: "feel", read: readFeel },
   { name: "/feel", read: () => "malformed" },
-  { name: "look", read: () => "undeclared" },
-  { name: "/look", read: () => "undeclared" },
+  { name: "look", read: readLook },
+  { name: "/look", read: () => "malformed" },
   { name: "do", read: () => "undeclared" },
   { name: "/do", read: () => "undeclared" },
 ]
@@ -157,17 +157,28 @@ function opening(
   return undefined
 }
 
-function readFeel(body: string, intents?: Intents): Reading {
-  const words = body
+const wordsOf = (body: string) =>
+  body
     .replace(/\/$/, "")
     .split(/\s+/)
     .filter((word) => word !== "")
+
+function readFeel(body: string, intents?: Intents): Reading {
+  const words = wordsOf(body)
   if (words.length !== 2 || body.includes("=")) return "malformed"
   const [word, level = ""] = words
   const emotion = intents?.feel?.find((declared) => declared === word)
   if (emotion === undefined) return "undeclared"
   if (!isLevel(level)) return "unknown level"
   return { verb: "feel", emotion, level }
+}
+
+function readLook(body: string, intents?: Intents): Reading {
+  const words = wordsOf(body)
+  if (words.length !== 1 || body.includes("=")) return "malformed"
+  const target = intents?.look?.find((declared) => declared === words[0])
+  if (target === undefined) return "undeclared"
+  return { verb: "look", target }
 }
 
 function isLevel(word: string): word is FeelLevel {

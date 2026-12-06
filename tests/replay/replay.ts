@@ -8,6 +8,7 @@ import {
   defaultTickHz,
   msToTicks,
   step,
+  type AttentionTarget,
   type Creature,
   type Intent,
   type LifecycleEvent,
@@ -136,6 +137,51 @@ export function momentsOf(
     state = next.state
   }
   return fired
+}
+
+/** A look attention started, read from the engine state. */
+export interface Started {
+  readonly tick: number
+  /** The lived tick it started on. */
+  readonly lived: number
+  readonly target: AttentionTarget
+  readonly x: number
+  readonly y: number
+  /** 1: an approval, 2: a look intent, 3: a turn, 4: a turn just ended, 5: idle. */
+  readonly rule: number
+  /** The turns open and the approvals pending as it starts. */
+  readonly turns: number
+  readonly approvals: number
+}
+
+/** Each look attention starts over a fixture, in order. */
+export function looksOf(
+  creature: Creature,
+  fixture: Fixture,
+  seed = 7,
+  tickHz = defaultTickHz
+): Started[] {
+  const started: Started[] = []
+  let state = createState(creature, { seed, tickHz })
+  for (const input of stepInputsOf(creature, fixture, tickHz)) {
+    const next = step(creature, state, input)
+    const { look, turns, approvals } = next.state.attention
+    if (look !== state.attention.look) {
+      const { target, x, y, since, rule } = look
+      started.push({
+        tick: next.frame.tick,
+        lived: since,
+        target,
+        x,
+        y,
+        rule,
+        turns: turns.length,
+        approvals: approvals.length,
+      })
+    }
+    state = next.state
+  }
+  return started
 }
 
 /** A reaction selection played, read from the engine state. */

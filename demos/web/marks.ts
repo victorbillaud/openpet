@@ -17,7 +17,9 @@ export function marksOf(creature: Creature, fixture: Fixture): Mark[] {
       ? [input.event.type, input.event.type]
       : [
           input.intent.verb,
-          `${input.intent.verb} ${input.intent.emotion} ${input.intent.level}`,
+          input.intent.verb === "feel"
+            ? `feel ${input.intent.emotion} ${input.intent.level}`
+            : `look ${input.intent.target}`,
         ]
     const row = lanes.indexOf(type)
     return row === -1 ? [] : [{ atMs, row, label }]

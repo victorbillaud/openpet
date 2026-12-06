@@ -27,3 +27,14 @@ test("the mouth curve runs from a frown at −1 to a smile at 1, adds and rests 
     interpolation: "linear",
   })
 })
+
+test.each(["face.gazeX", "face.gazeY"] as const)(
+  "%s runs from −1 to 1, adds and rests at 0, straight ahead",
+  (channel) => {
+    expect(faceProfile.channels[channel]).toEqual({
+      range: [-1, 1],
+      blend: "add",
+      interpolation: "linear",
+    })
+  }
+)

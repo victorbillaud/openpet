@@ -57,7 +57,7 @@ const shown = (tick: Tick, dimension: Dimension) =>
 
 /**
  * The frame without its baseline, once the rate cap has caught up: the
- * reaction while it outweighs a mood of the same sign, then the mood.
+ * impulses while they outweigh a mood of the same sign, then the mood.
  */
 const offset = (tick: Tick, dimension: Dimension, baseline = 0) =>
   shown(tick, dimension) - baseline
@@ -96,7 +96,7 @@ const waiting = creatureWith({
   "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
 })
 
-describe("the reaction", () => {
+describe("the impulses", () => {
   const ticks = run(failing, at(16), { 0: [failed("t1")] })
   const steps = (dimension: Dimension, of: Tick[]) =>
     of
@@ -289,8 +289,12 @@ describe("holds", () => {
 })
 
 describe("events that do nothing", () => {
+  /** Attention follows turns whatever the appraisal, so it is left out. */
   const seen = (ticks: Tick[]) =>
-    ticks.map(({ frame, state }) => ({ frame, state }))
+    ticks.map(({ frame, state }) => ({
+      frame,
+      state: { ...state, attention: undefined },
+    }))
   const quiet = seen(run(waiting, at(20)))
 
   test("an event type with no appraisal entry", () => {
@@ -332,13 +336,13 @@ describe("the mood", () => {
     expect(mood[at(120)]).toBeCloseTo(0.4, 3)
   })
 
-  test("drifts back to baseline within 5 min of the reaction ending", () => {
+  test("drifts back to baseline within 5 min of the impulses ending", () => {
     expect(mood[at(134)]).toBeGreaterThan(0)
     expect(mood[at(134 + 5 * 60)]).toBe(0)
   })
 })
 
-describe("how the mood and the reaction combine", () => {
+describe("how the mood and the impulses combine", () => {
   test("a held impulse alone shows its size and leaves the mood", () => {
     const ticks = run(waiting, at(120), { 0: [requested("a")] })
     for (const tick of ticks) {
@@ -354,7 +358,7 @@ describe("how the mood and the reaction combine", () => {
     { ...busyFor(60), [at(80)]: [failed("x")] }
   )
 
-  test("after the reaction ends, the mood shows and fades at the mood rate", () => {
+  test("after the impulses end, the mood shows and fades at the mood rate", () => {
     const after = ticks.slice(at(75), at(80))
     for (const tick of after) {
       expect(offset(tick, "energy")).toBeCloseTo(mood(tick, "energy"), 12)
@@ -367,7 +371,7 @@ describe("how the mood and the reaction combine", () => {
     })
   })
 
-  test("a mood and a reaction of opposite signs sum", () => {
+  test("a mood and impulses of opposite signs sum", () => {
     const tick = ticks[at(80.5)]!
     expect(mood(tick, "energy")).toBeGreaterThan(0.1)
     expect(offset(tick, "energy")).toBeCloseTo(mood(tick, "energy") - 0.3, 12)
@@ -440,7 +444,7 @@ describe("session.start", () => {
   )
   const reset = ticks[at(5)]!
 
-  test("clears the reaction and the mood", () => {
+  test("clears the impulses and the mood", () => {
     expect(ticks[at(5) - 1]!.state.affect.mood.pleasantness).toBeLessThan(0)
     expect(reset.state.affect.mood.pleasantness).toBe(0)
     expect(reset.state.affect.impulses).toEqual([])
@@ -524,7 +528,7 @@ describe("a skipped gap", () => {
     expect(skip(at(600)).work).toBe(skip(1).work)
   })
 
-  test("moves the mood toward the aged reaction by its rate over the whole gap", () => {
+  test("moves the mood toward the aged impulses by its rate over the whole gap", () => {
     const stream = creatureWith(busy)
     const built = run(stream, at(30), busyFor(30)).at(-1)!.state
     const mood = built.affect.mood.energy

@@ -26,6 +26,7 @@ function setup() {
   return {
     renderer,
     context,
+    calls,
     display,
     started,
     drawn,
@@ -42,15 +43,30 @@ const positionOf = (values: { "face.breath": number }) =>
   Math.round(values["face.breath"] * 1000 * 1e6) / 1e6
 
 describe("the canvas renderer", () => {
-  test("declares the face profile's channels as its capabilities", () => {
+  test("declares the face channels it draws, gaze included", () => {
     expect(setup().renderer.capabilities).toEqual({
       channels: [
         "face.breath",
         "face.eyeOpenness",
         "face.mouthCurve",
         "face.mouthOpenness",
+        "face.gazeX",
+        "face.gazeY",
       ],
     })
+  })
+
+  test("draws a frame without gaze exactly as one looking straight ahead", () => {
+    const channels = { "face.breath": 0.4, "face.eyeOpenness": 0.7 }
+    const drawnFor = (extra: Record<string, number>) => {
+      const { renderer, display, calls } = setup()
+      renderer.render({ tick: 0, channels: { ...channels, ...extra } })
+      renderer.render({ tick: 1, channels: { ...channels, ...extra } })
+      display()
+      display()
+      return calls
+    }
+    expect(drawnFor({})).toEqual(drawnFor({ "face.gazeX": 0, "face.gazeY": 0 }))
   })
 
   test("draws nothing before its first frame, then draws it", () => {

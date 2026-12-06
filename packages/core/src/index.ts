@@ -1,6 +1,15 @@
 export { faceProfile } from "@openpet/contract"
 export type { Affect, AffectState, Appraisal, Character } from "./affect.ts"
 export {
+  attentionDefaults,
+  lookTargets,
+  type Attention,
+  type AttentionState,
+  type AttentionTarget,
+  type LookIntent,
+} from "./attention.ts"
+export {
+  claimDefaults,
   createState,
   step,
   type Behavior,
@@ -15,9 +24,8 @@ export {
   type Emotion,
   type FeelIntent,
   type FeelLevel,
-  type Intent,
-  type Intents,
 } from "./feel.ts"
+export type { Intent, Intents } from "./intents.ts"
 export type { Fact, FactKey, Moment, Moments } from "./moments.ts"
 export { nextRandom, randomInt } from "./random.ts"
 export {

@@ -56,7 +56,7 @@ interface Paced extends Drawn {
 type BreathState = Drawn | Paced
 
 /**
- * @experimental Always on, on the base layer: `face.breath` rises from 0
+ * @experimental A reflex, always on: `face.breath` rises from 0
  * (exhaled) to its depth and back. Each breath draws its own period, and a
  * depth from `minDepth` to 1. When it starts, it reads the shown energy once
  * and breathes faster when it is higher, never changing speed partway.

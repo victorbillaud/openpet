@@ -33,8 +33,9 @@ export interface BodyProfile {
 }
 
 /**
- * @experimental A face: breath, eyes and a mouth that opens and curves.
- * Frozen, since the engine reads it and renderers can reach it.
+ * @experimental A face: breath, eyes that open and look around, and a mouth
+ * that opens and curves. Gaze at 0, 0 looks straight ahead. Frozen, since the
+ * engine reads it and renderers can reach it.
  */
 export const faceProfile = Object.freeze({
   name: "face",
@@ -52,6 +53,18 @@ export const faceProfile = Object.freeze({
     "face.eyeOpenness": Object.freeze({
       range: Object.freeze([0, 1] as const),
       blend: "min",
+      interpolation: "linear",
+    } as const),
+    /** −1 is the viewer's left, 1 the viewer's right. */
+    "face.gazeX": Object.freeze({
+      range: Object.freeze([-1, 1] as const),
+      blend: "add",
+      interpolation: "linear",
+    } as const),
+    /** −1 is down, 1 is up. */
+    "face.gazeY": Object.freeze({
+      range: Object.freeze([-1, 1] as const),
+      blend: "add",
       interpolation: "linear",
     } as const),
     /** −1 is a frown, 1 a smile. */

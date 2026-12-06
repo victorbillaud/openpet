@@ -14,8 +14,17 @@ import {
   type Appraisal,
   type Character,
 } from "./affect.ts"
+import {
+  initialAttention,
+  isAttentionTarget,
+  stepAttention,
+  type Attention,
+  type AttentionState,
+  type LookIntent,
+} from "./attention.ts"
 import type { LifecycleEvent } from "./events.ts"
-import { emotions, type Intent, type Intents } from "./feel.ts"
+import { emotions, type FeelIntent } from "./feel.ts"
+import type { Intent, Intents } from "./intents.ts"
 import { stepMemory, type Fact, type Moments } from "./moments.ts"
 import { streamSeed } from "./random.ts"
 import {
@@ -26,6 +35,18 @@ import {
 } from "./selection.ts"
 import { msToTicks } from "./time.ts"
 
+/** @experimental */
+export const claimDefaults = Object.freeze({
+  /**
+   * Provisional: Half-Life 2 allies keep 2.8 to 3.2 s of silence after a line
+   * (game data, motion-and-feel knowledge), an analogy only. It lets the base
+   * expressions a takeover froze, such as the smile, show between two
+   * takeovers. No shipped claim freezes one today, since the yawn takes the
+   * eyes and the mouth's openness, so the gap doesn't bind yet.
+   */
+  gapMs: 3000,
+})
+
 /**
  * @experimental One aspect of aliveness. `step` turns the behavior's state at
  * one tick into its state at the next tick and its channel values. The seed it
@@ -34,7 +55,10 @@ import { msToTicks } from "./time.ts"
 export interface Behavior<State = unknown> {
   readonly name: string
   readonly channels: Readonly<Record<string, ChannelMeta>>
-  /** On the base layer: no behavior may claim a channel it writes. */
+  /**
+   * A reflex: no claim freezes it. On a held channel its proposal combines
+   * with the holder's by the channel's blend mode.
+   */
   readonly base?: true
   /** The channels it may take over, all among its own. */
   readonly claims?: readonly string[]
@@ -48,6 +72,8 @@ export interface Behavior<State = unknown> {
       readonly holding: boolean
       /** What the previous frame showed, the same for every behavior. */
       readonly affect: Affect
+      /** Where the creature looked on the previous tick, the same for every behavior. */
+      readonly attention: Attention
       /**
        * Only on the tick after selection picked it. `size`, from 0.5 to 1.5,
        * scales how large it plays, never its timing.
@@ -59,9 +85,11 @@ export interface Behavior<State = unknown> {
     readonly values: Readonly<Record<string, number>>
     /**
      * Asks to hold its claimed channels for this many whole ticks, from the
-     * next tick. Granted only if nobody holds them and every behavior that
-     * writes one of them, this one included, proposed the rest value on every
-     * channel it writes this tick. A refused request is dropped: ask again
+     * next tick. Granted only if nobody holds them, no claim released one of
+     * them within `claimDefaults.gapMs` of lived time, and every behavior that
+     * writes one of them and isn't a reflex, this one included, proposed the
+     * rest value on every channel it writes this tick. It freezes every other
+     * writer of them but reflexes. A refused request is dropped: ask again
      * next tick.
      */
     readonly claim?: number
@@ -96,9 +124,15 @@ export interface EngineState {
   readonly behaviors: Readonly<Record<string, unknown>>
   /** Ticks left on each claim, keyed by the name of the behavior holding it. */
   readonly claims: Readonly<Record<string, number>>
+  /**
+   * For each channel a claim released, the lived tick from which it may be
+   * claimed again.
+   */
+  readonly released: Readonly<Record<string, number>>
   readonly affect: AffectState
   readonly memory: readonly Fact[]
   readonly selection: SelectionState
+  readonly attention: AttentionState
 }
 
 /** @experimental What reaches the engine at one tick boundary. */
@@ -279,31 +313,30 @@ export function createState(
       )
     }
   }
+  for (const target of creature.intents?.look ?? []) {
+    if (!isAttentionTarget(target)) {
+      throw new RangeError(
+        `The creature declares the look target ${target}, which isn't user, work or away.`
+      )
+    }
+  }
   const work = { count: 0 }
   const behaviors = inNameOrder(creature.behaviors, work)
   channelsOf(behaviors, work)
-  const keepers = new Map<string, string>()
-  for (const { name, channels, base } of behaviors) {
-    if (base) for (const channel in channels) keepers.set(channel, name)
-  }
   for (const { name, channels, claims = [] } of behaviors) {
     for (const channel of claims) {
       if (!Object.hasOwn(channels, channel)) {
         throw new Error(`${name} claims ${channel}, which it doesn't write.`)
       }
-      const keeper = keepers.get(channel)
-      if (keeper !== undefined) {
-        throw new Error(
-          `${name} claims ${channel}, which ${keeper} keeps on the base layer.`
-        )
-      }
     }
   }
   const named = new Map(behaviors.map((behavior) => [behavior.name, behavior]))
-  if (named.has("selection")) {
-    throw new Error(
-      "No behavior may be named selection, the key of selection's random stream."
-    )
+  for (const key of ["selection", "attention"]) {
+    if (named.has(key)) {
+      throw new Error(
+        `No behavior may be named ${key}, the key of ${key}'s random stream.`
+      )
+    }
   }
   for (const { name, reaction } of behaviors) {
     if (!reaction) continue
@@ -359,18 +392,24 @@ export function createState(
       ])
     ),
     claims: {},
+    released: {},
     affect: initialAffect(characterOf(creature)),
     memory: [],
     selection: { seed: streamSeed(options.seed, "selection"), pools: {} },
+    attention: initialAttention(
+      streamSeed(options.seed, "attention"),
+      options.tickHz
+    ),
   }
 }
 
 /**
  * @experimental One pure, synchronous tick. A behavior that writes a channel
- * another behavior holds isn't stepped and keeps its state. A held channel
- * takes its holder's value. Claim requests are granted in name order. The
- * frame lists channels in name order and is frozen. `work` counts the loop
- * iterations the step ran, for the tick budget.
+ * another behavior holds isn't stepped and keeps its state, unless it is a
+ * reflex. A held channel combines its holder's value with every reflex's.
+ * Claim requests are granted in name order. The frame lists channels in name
+ * order and is frozen. `work` counts the loop iterations the step ran, for the
+ * tick budget.
  */
 export function step(
   creature: Creature,
@@ -399,6 +438,10 @@ export function step(
   }
 
   const shown: Affect = Object.freeze({ ...state.affect.shown })
+  const { target, x, y } = state.attention.look
+  const looking: Attention = Object.freeze(
+    skippedTicks > 0 ? state.attention.given : { target, x, y }
+  )
   const cue = skippedTicks > 0 ? undefined : state.selection.cue
   const proposals = new Map<string, number[]>()
   const resting = new Set<string>()
@@ -413,6 +456,7 @@ export function step(
     const writes = Object.keys(behavior.channels)
     const frozen =
       !holding &&
+      !behavior.base &&
       writes.some((channel) => {
         work.count++
         return holders.has(channel)
@@ -422,6 +466,7 @@ export function step(
       tickHz: state.tickHz,
       holding,
       affect: shown,
+      attention: looking,
       ...(cue?.reaction === name ? { cue: { size: cue.size } } : {}),
     })
     for (const channel of Object.keys(next.values)) {
@@ -439,7 +484,7 @@ export function step(
       }
       if (value !== restOf(metas.get(channel)!)) atRest = false
       const holder = holders.get(channel)
-      if (holder !== undefined && holder !== name) continue
+      if (holder !== undefined && holder !== name && !behavior.base) continue
       const list = proposals.get(channel)
       if (list) list.push(value as number)
       else proposals.set(channel, [value as number])
@@ -471,13 +516,20 @@ export function step(
     state.tickHz,
     work
   )
+  const feels: FeelIntent[] = []
+  const looks: LookIntent[] = []
+  for (const intent of input.intents) {
+    work.count++
+    if (intent.verb === "feel") feels.push(intent)
+    else looks.push(intent)
+  }
   const { state: affect, felt } = stepAffect(
     state.affect,
     characterOf(creature),
     creature.appraisal ?? {},
-    creature.intents ?? {},
+    creature.intents?.feel ?? [],
     released,
-    input,
+    { ...input, intents: feels },
     now,
     state.tickHz,
     work
@@ -505,6 +557,12 @@ export function step(
     channels[channel] = mixed.get(channel)!
   }
 
+  const gap = msToTicks(claimDefaults.gapMs, state.tickHz)
+  const gaps = new Map<string, number>()
+  for (const [channel, from] of Object.entries(state.released)) {
+    work.count++
+    if (from > now) gaps.set(channel, from)
+  }
   const claims: [string, number][] = []
   const taken = new Set<string>()
   for (const { name, claims: group = [] } of behaviors) {
@@ -512,7 +570,14 @@ export function step(
     const left = Object.hasOwn(state.claims, name)
       ? state.claims[name]
       : undefined
-    if (left === undefined || left <= 1) continue
+    if (left === undefined) continue
+    if (left <= 1) {
+      for (const channel of group) {
+        work.count++
+        gaps.set(channel, now + gap)
+      }
+      continue
+    }
     claims.push([name, left - 1])
     for (const channel of group) {
       work.count++
@@ -524,11 +589,12 @@ export function step(
     const free =
       group.every((channel) => {
         work.count++
-        return !taken.has(channel)
+        return !taken.has(channel) && (gaps.get(channel) ?? now) <= now
       }) &&
       behaviors.every((writer) => {
         work.count++
         return (
+          writer.base ||
           resting.has(writer.name) ||
           !group.some((channel) => {
             work.count++
@@ -570,6 +636,18 @@ export function step(
     work
   )
 
+  const attention = stepAttention(
+    state.attention,
+    creature.appraisal ?? {},
+    input.events,
+    looks,
+    creature.intents?.look ?? [],
+    skippedTicks > 0,
+    now,
+    state.tickHz,
+    work
+  )
+
   return {
     state: {
       ...state,
@@ -577,9 +655,11 @@ export function step(
       lived: now + 1,
       behaviors: Object.fromEntries(states),
       claims: Object.fromEntries(claims),
+      released: Object.fromEntries(gaps),
       affect,
       memory: selected.memory,
       selection: selected.selection,
+      attention: { ...attention, given: looking },
     },
     frame: Object.freeze({
       tick: state.tick,

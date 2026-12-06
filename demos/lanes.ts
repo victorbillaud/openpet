@@ -9,4 +9,5 @@ export const lanes: readonly string[] = [
   "approval.requested",
   "approval.resolved",
   "feel",
+  "look",
 ]

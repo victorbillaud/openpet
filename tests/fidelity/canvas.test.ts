@@ -1,5 +1,5 @@
 import type { Frame } from "@openpet/contract"
-import { blink, breathing, sigh, yawn } from "@openpet/behaviors"
+import { blink, breathing, gaze, sigh, yawn } from "@openpet/behaviors"
 import { createRuntime } from "@openpet/core"
 import { createCanvasRenderer } from "@openpet/renderer-canvas"
 import { record } from "@openpet/testing"
@@ -12,11 +12,21 @@ import {
 
 const tickHz = 60
 const tickMs = 1000 / tickHz
-const creature = { behaviors: [breathing(), blink(), sigh(), yawn()] }
+const creature = {
+  behaviors: [
+    breathing(),
+    blink({ gazeShiftThreshold: 0.73 }),
+    gaze(),
+    sigh(),
+    yawn(),
+  ],
+}
 const faceChannels = [
   "face.breath",
   "face.eyeOpenness",
   "face.mouthOpenness",
+  "face.gazeX",
+  "face.gazeY",
 ] as const
 
 /**
@@ -112,6 +122,12 @@ describe.each([
         expect(drawn[channel]).toBeCloseTo(a * (1 - t) + b * t, 4)
       }
     }
+  })
+
+  test("draws the eyes where gaze sends them, to either side", () => {
+    const xs = shown.map((values) => values["face.gazeX"])
+    expect(Math.min(...xs)).toBeLessThan(-0.4)
+    expect(Math.max(...xs)).toBeGreaterThan(0.4)
   })
 
   test("moves the playhead at the display's pace, never holding or rushing", () => {
