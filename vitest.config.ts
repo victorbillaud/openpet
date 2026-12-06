@@ -25,7 +25,13 @@ export default defineConfig({
           ...replays,
         },
       },
-      { test: { name: "fidelity", include: ["tests/fidelity/**/*.test.ts"] } },
+      {
+        test: {
+          name: "fidelity",
+          include: ["tests/fidelity/**/*.test.ts"],
+          hookTimeout: replayTimeout,
+        },
+      },
       {
         test: {
           name: "budget",
