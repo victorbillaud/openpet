@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 import { affectDefaults } from "../src/affect.ts"
 import {
   attentionDefaults,
@@ -27,6 +27,7 @@ import {
   tickHz,
   ticks,
   within,
+  type Look,
   type Tick,
 } from "./attention-probe.ts"
 
@@ -34,10 +35,13 @@ const minBreak = ticks(attentionDefaults.minBreakMs)
 const maxBreak = ticks(attentionDefaults.maxBreakMs)
 
 describe("an approval pending", () => {
-  const received = seen(creatureWith(), 3600, {
-    0: { events: [at("approval.requested")] },
+  let rest: Look[]
+  beforeAll(() => {
+    const received = seen(creatureWith(), 3600, {
+      0: { events: [at("approval.requested")] },
+    })
+    rest = looks(received).slice(1)
   })
-  const rest = looks(received).slice(1)
 
   test("looks at the user, never past the longest hold, with breaks away between", () => {
     expect(
@@ -57,8 +61,11 @@ describe("an approval pending", () => {
 
 describe("a turn open", () => {
   const log = { 0: { events: [at("turn.started")] } }
-  const received = seen(creatureWith(), 3600, log)
-  const rest = looks(received).slice(1)
+  let rest: Look[]
+  beforeAll(() => {
+    const received = seen(creatureWith(), 3600, log)
+    rest = looks(received).slice(1)
+  })
 
   test("looks at the work, never past the longest hold, with breaks away between", () => {
     expect(
@@ -539,12 +546,17 @@ describe("the look intent", () => {
 
 describe("a wake tick", () => {
   const creature = creatureWith()
-  const plain = run(creature, 1200)
-  const starts = plain.states.flatMap((state, tick) =>
-    tick > 0 && state.attention.look !== plain.states[tick - 1]!.attention.look
-      ? [tick]
-      : []
-  )
+  let plain: ReturnType<typeof run>
+  let starts: number[]
+  beforeAll(() => {
+    plain = run(creature, 1200)
+    starts = plain.states.flatMap((state, tick) =>
+      tick > 0 &&
+      state.attention.look !== plain.states[tick - 1]!.attention.look
+        ? [tick]
+        : []
+    )
+  })
   const gap = ticks(600_000)
 
   test("hands behaviors the look they were last handed when a look started on the last tick before the gap", () => {

@@ -80,7 +80,7 @@ export function run(
 
 export const seen = (...args: Parameters<typeof run>) => run(...args).received
 
-interface Look extends Attention {
+export interface Look extends Attention {
   readonly start: number
   readonly length: number
 }
