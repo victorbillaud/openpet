@@ -1,13 +1,11 @@
-import type { Affect } from "./affect.ts"
-import { feelLevels } from "./feel.ts"
 import type { Fact } from "./moments.ts"
 import { nextRandom, randomInt } from "./random.ts"
 import { msToTicks } from "./time.ts"
 
 /**
  * @experimental The reactions selection may play when a moment fires, by
- * behavior name, and the chance it stays silent once the pool has played
- * this session.
+ * clip name, and the chance it stays silent once the pool has played this
+ * session.
  */
 export interface Pool {
   readonly reactions: readonly string[]
@@ -38,22 +36,6 @@ export interface SelectionState {
   readonly seed: number
   /** A pool has an entry once it has played this session. */
   readonly pools: Readonly<Record<string, PoolState>>
-  /** Picked this tick, cued on the next. */
-  readonly cue?: { readonly reaction: string; readonly size: number }
-}
-
-const clamp = (value: number, limit: number) =>
-  Math.min(limit, Math.max(-limit, value))
-
-/** From 0.5 to 1.5: how far the feel pulls along `toward`, against "strongly". */
-function sizeOf(felt: Affect, toward: Affect): number {
-  const length = Math.sqrt(
-    toward.pleasantness * toward.pleasantness + toward.energy * toward.energy
-  )
-  const pull =
-    (felt.pleasantness * toward.pleasantness + felt.energy * toward.energy) /
-    length
-  return 1 + 0.5 * clamp(pull / feelLevels.strongly, 1)
 }
 
 /**
@@ -63,8 +45,9 @@ function sizeOf(felt: Affect, toward: Affect): number {
  * advances. Otherwise it plays on its first firing in a session, and after
  * that stays silent at its chance. It plays every reaction once before
  * repeating, and a new bag never starts with the last one played. A play
- * writes the pause to memory, so at most one reaction plays per tick.
- * `restarted` means a session.start this tick: every pool starts over.
+ * writes the pause to memory, so at most one reaction plays per tick, and
+ * returns it as `pick`, for the engine to play. `restarted` means a
+ * session.start this tick: every pool starts over.
  */
 export function stepSelection(
   selection: SelectionState,
@@ -72,16 +55,15 @@ export function stepSelection(
   pools: Pools,
   fired: readonly string[],
   restarted: boolean,
-  eligible: (reaction: string) => Affect | undefined,
-  felt: Affect,
+  eligible: (reaction: string) => boolean,
   now: number,
   tickHz: number,
   work: { count: number }
-): { selection: SelectionState; memory: readonly Fact[] } {
+): { selection: SelectionState; memory: readonly Fact[]; pick?: string } {
   let { seed } = selection
   let played = restarted ? {} : selection.pools
   let facts = memory
-  let cue: SelectionState["cue"]
+  let picked: string | undefined
   work.count += fired.length
   for (const name of [...fired].sort()) {
     work.count++
@@ -97,9 +79,7 @@ export function stepSelection(
         )
       : bag.left
     work.count += reactions.length * 2
-    const candidates = drawable.filter(
-      (reaction) => eligible(reaction) !== undefined
-    )
+    const candidates = drawable.filter(eligible)
     if (candidates.length === 0) continue
     if (bag) {
       const roll = nextRandom(seed)
@@ -126,10 +106,11 @@ export function stepSelection(
         until: now + msToTicks(selectionDefaults.pauseMs, tickHz),
       },
     ]
-    cue = { reaction: pick, size: sizeOf(felt, eligible(pick)!) }
+    picked = pick
   }
   return {
-    selection: { seed, pools: played, ...(cue ? { cue } : {}) },
+    selection: { seed, pools: played },
     memory: facts,
+    ...(picked === undefined ? {} : { pick: picked }),
   }
 }

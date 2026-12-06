@@ -36,7 +36,7 @@ test("while a yawn holds the eyes and mouth, a recovery plays nothing and its po
   advance([{ type: "tool.failed", id: "t1" }])
   advance([{ type: "tool.succeeded", id: "t2" }])
   expect(yawning()).toBe(true)
-  expect(state.selection.cue).toBeUndefined()
+  expect(state.player.play).toBeUndefined()
   expect(state.selection.pools).toEqual({})
   expect(state.memory.some(({ key }) => key.kind === "reaction")).toBe(false)
 
@@ -44,5 +44,5 @@ test("while a yawn holds the eyes and mouth, a recovery plays nothing and its po
   advance([{ type: "tool.failed", id: "t3" }])
   advance([{ type: "tool.succeeded", id: "t4" }])
   expect(yawning()).toBe(false)
-  expect(state.selection.cue?.reaction).toMatch(/^(relief|brighten)$/)
+  expect(state.player.play?.clip).toMatch(/^(relief|brighten)$/)
 })

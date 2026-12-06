@@ -1,11 +1,14 @@
 import { describe, expect, test } from "vitest"
 import {
   createState,
+  faceProfile,
   msToTicks,
   selectionDefaults,
   step,
   type Affect,
   type Behavior,
+  type Clip,
+  type Clips,
   type Creature,
   type EngineState,
   type Intent,
@@ -24,25 +27,35 @@ const succeeded = (id: string): LifecycleEvent => ({
 })
 const sessionStart: LifecycleEvent = { type: "session.start" }
 
-/** Writes its cue's size to its channel, and rest on every other tick. */
-function reactionNamed(
-  name: string,
-  toward: Affect = pleasant,
-  channel = `body.${name}`
-): Behavior<null> {
-  return {
-    name,
-    channels: {
-      [channel]: { range: [0, 2], blend: "add", interpolation: "linear" },
-    },
-    reaction: { toward },
-    init: () => null,
-    step: (state, { cue }) => ({
-      state,
-      values: { [channel]: cue?.size ?? 0 },
-    }),
-  }
-}
+const channelOf = {
+  a: "face.mouthCurve",
+  b: "face.mouthOpenness",
+  c: "face.breath",
+} as const
+
+/** Moves its channel by 0.5 times the play's size on its first shown tick, and is back at rest on its second. */
+const clipOn = (channel: string, toward: Affect = pleasant): Clip => ({
+  toward,
+  keys: {
+    [channel]: [
+      [1000 / tickHz, 0.5],
+      [2000 / tickHz, 0],
+    ],
+  },
+})
+
+const abc: Clips = Object.fromEntries(
+  Object.entries(channelOf).map(([name, channel]) => [name, clipOn(channel)])
+)
+
+const plain = (name: string): Behavior<null> => ({
+  name,
+  channels: {
+    [`body.${name}`]: { range: [0, 1], blend: "add", interpolation: "linear" },
+  },
+  init: () => null,
+  step: (state) => ({ state, values: { [`body.${name}`]: 0 } }),
+})
 
 const moments = {
   oops: { on: "tool.failed", counts: "tool.failed", atLeast: 1, cooldownMs: 0 },
@@ -56,10 +69,9 @@ const moments = {
 
 const creatureWith = (
   pools: Pools,
-  behaviors: readonly Behavior[] = ["a", "b", "c"].map((name) =>
-    reactionNamed(name)
-  )
-): Creature => ({ behaviors, moments, pools })
+  behaviors: readonly Behavior[] = [],
+  clips: Clips = abc
+): Creature => ({ behaviors, moments, clips, pools })
 
 interface Tick {
   readonly events?: readonly LifecycleEvent[]
@@ -79,7 +91,8 @@ function run(
   })
 }
 
-const picked = (state: EngineState) => state.selection.cue?.reaction
+const picked = (state: EngineState) =>
+  state.player.play?.tick === 0 ? state.player.play.clip : undefined
 
 /** Fires oops `count` times, each once the pause before it has ended. */
 function firings(creature: Creature, count: number, seed: number) {
@@ -205,12 +218,16 @@ describe("session.start", () => {
     for (const seed of seeds(100)) {
       const states = run(
         creature,
-        [{ events: [failed("t1")] }, { events: [sessionStart, failed("t2")] }],
+        [
+          { events: [failed("t1")] },
+          {},
+          { events: [sessionStart, failed("t2")] },
+        ],
         seed
       )
-      const pick = picked(states[1]!)
+      const pick = picked(states[2]!)
       expect(pick).toBeDefined()
-      expect(states[1]!.selection.pools).toEqual({
+      expect(states[2]!.selection.pools).toEqual({
         oops: {
           left: ["a", "b", "c"].filter((name) => name !== pick),
           last: pick,
@@ -236,7 +253,20 @@ test("events on the tick after a skipped gap fire no moment and pick nothing", (
   expect(state!.selection.pools).toEqual({})
 })
 
-describe("the cue", () => {
+test("while a clip plays, selection plays nothing and no bag advances, even once session.start clears the pause", () => {
+  const creature = creatureWith({ oops: { reactions: ["a"] } })
+  const [first, second] = run(creature, [
+    { events: [failed("t1")] },
+    { events: [sessionStart, failed("t2")] },
+  ])
+  expect(picked(first!)).toBe("a")
+  expect(second!.player.play).toEqual({ clip: "a", size: 1, tick: 1 })
+  expect(second!.selection.pools).toEqual({})
+  expect(second!.selection.seed).toBe(first!.selection.seed)
+  expect(second!.memory.some(({ key }) => key.kind === "reaction")).toBe(false)
+})
+
+describe("a pick", () => {
   const creature = creatureWith({ oops: { reactions: ["a"] } })
   const frames = (log: Readonly<Record<number, Tick>>, ticks: number) => {
     let state = createState(creature, { seed: 1, tickHz })
@@ -244,13 +274,13 @@ describe("the cue", () => {
       const { events = [], intents = [] } = log[i] ?? {}
       const next = step(creature, state, { events, intents, skippedTicks: 0 })
       state = next.state
-      return next.frame.channels["body.a"]
+      return next.frame.channels[channelOf.a]
     })
   }
 
-  test("reaches the picked reaction on the next tick only", () => {
+  test("starts playing on the next tick", () => {
     expect(frames({ 2: { events: [failed("t1")] } }, 6)).toEqual([
-      0, 0, 0, 1, 0, 0,
+      0, 0, 0, 0.5, 0, 0,
     ])
   })
 
@@ -269,8 +299,8 @@ describe("the cue", () => {
     })
     const pick = picked(pickedFirst!.state)!
     expect(pick).toBeDefined()
-    expect(woken!.frame.channels["body.a"]).toBe(0)
-    expect(woken!.frame.channels["body.b"]).toBe(0)
+    expect(woken!.frame.channels[channelOf.a]).toBe(0)
+    expect(woken!.frame.channels[channelOf.b]).toBe(0)
     expect(picked(later!.state)).toBeUndefined()
     expect(later!.state.selection.pools).toEqual({
       oops: { left: ["a", "b"].filter((name) => name !== pick), last: pick },
@@ -280,14 +310,14 @@ describe("the cue", () => {
 
 describe("the size", () => {
   const feeling = (expressiveness: number): Creature => ({
-    ...creatureWith({
-      oops: { reactions: ["a"] },
-      phew: { reactions: ["b"] },
-    }),
-    behaviors: [
-      reactionNamed("a", pleasant),
-      reactionNamed("b", { pleasantness: -2, energy: 0 }),
-    ],
+    ...creatureWith(
+      { oops: { reactions: ["a"] }, phew: { reactions: ["b"] } },
+      [],
+      {
+        a: clipOn(channelOf.a, pleasant),
+        b: clipOn(channelOf.b, { pleasantness: -2, energy: 0 }),
+      }
+    ),
     character: { baseline: { pleasantness: 0, energy: 0 }, expressiveness },
     intents: { feel: ["pleased", "concerned"] },
   })
@@ -300,7 +330,7 @@ describe("the size", () => {
       { intents },
       ...Array.from({ length: 30 }, () => ({})),
       { events: [fire] },
-    ]).at(-1)!.selection.cue!.size
+    ]).at(-1)!.player.play!.size
   const pleased: Intent = {
     verb: "feel",
     emotion: "pleased",
@@ -324,23 +354,20 @@ describe("the size", () => {
   })
 })
 
-describe("a reaction whose channel a claim holds on the cue tick", () => {
-  /** Holds body.a for `ticks` ticks, asking on tick `at`. */
+describe("a clip whose channel a claim holds on the tick it would start", () => {
+  /** Holds clip a's channel for `ticks` ticks, asking on tick `at`. */
   const hog = (at: number, ticks: number): Behavior<number> => ({
     name: "hog",
-    channels: {
-      "body.a": { range: [0, 2], blend: "add", interpolation: "linear" },
-    },
-    claims: ["body.a"],
+    channels: { [channelOf.a]: faceProfile.channels[channelOf.a] },
+    claims: [channelOf.a],
     init: () => 0,
     step: (tick) => ({
       state: tick + 1,
-      values: { "body.a": 0 },
+      values: { [channelOf.a]: 0 },
       ...(tick === at ? { claim: ticks } : {}),
     }),
   })
-  const creature = (pools: Pools) =>
-    creatureWith(pools, [reactionNamed("a"), reactionNamed("b"), hog(2, 10)])
+  const creature = (pools: Pools) => creatureWith(pools, [hog(2, 10)])
 
   test("isn't eligible: with nothing else to play, nothing plays and nothing advances", () => {
     const fire = (at: number) =>
@@ -389,13 +416,11 @@ describe("a reaction whose channel a claim holds on the cue tick", () => {
 
 test("adding an unrelated behavior never changes the picks", () => {
   const pools = { oops: { reactions: ["a", "b", "c"] } }
-  const plain = creatureWith(pools)
-  const crowded = creatureWith(pools, [
-    ...plain.behaviors,
-    reactionNamed("other"),
-  ])
+  const crowded = creatureWith(pools, [plain("other")])
   for (const seed of seeds(20)) {
-    expect(firings(crowded, 12, seed)).toEqual(firings(plain, 12, seed))
+    expect(firings(crowded, 12, seed)).toEqual(
+      firings(creatureWith(pools), 12, seed)
+    )
   }
 })
 
@@ -407,13 +432,12 @@ describe("createState rejects", () => {
     reject(creatureWith({ nope: { reactions: ["a"] } }))
   })
 
-  test("a reaction that isn't one of the creature's behaviors", () => {
+  test("a reaction that isn't one of the creature's clips", () => {
     reject(creatureWith({ oops: { reactions: ["a", "zzz"] } }))
   })
 
-  test("a reaction that doesn't declare reaction", () => {
-    const plain = { ...reactionNamed("a"), reaction: undefined }
-    reject(creatureWith({ oops: { reactions: ["a"] } }, [plain]))
+  test("a reaction that is a behavior, not a clip", () => {
+    reject(creatureWith({ oops: { reactions: ["a", "d"] } }, [plain("d")]))
   })
 
   test("an empty pool", () => {
@@ -429,15 +453,7 @@ describe("createState rejects", () => {
   })
 
   test("a behavior named selection", () => {
-    reject(creatureWith({}, [reactionNamed("selection")]))
-  })
-
-  test.each([
-    { pleasantness: 0, energy: 0 },
-    { pleasantness: Number.NaN, energy: 1 },
-    { pleasantness: 1, energy: Number.POSITIVE_INFINITY },
-  ])("a reaction toward %o", (toward) => {
-    reject(creatureWith({}, [reactionNamed("a", toward)]))
+    reject(creatureWith({}, [plain("selection")]))
   })
 
   test.each([0.5, 0.67, 0.95])("but accepts a silence of %d", (silence) => {

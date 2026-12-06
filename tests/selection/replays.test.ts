@@ -12,7 +12,7 @@ import {
   fixtureNames,
   loadFixture,
   momentsOf,
-  reactionsOf,
+  playsOf,
   type Fixture,
   type Played,
 } from "../replay/replay.ts"
@@ -21,7 +21,7 @@ import { brokenRecord, reReacting } from "./anti-patterns.ts"
 const tickHz = defaultTickHz
 const pauseTicks = msToTicks(selectionDefaults.pauseMs, tickHz)
 const played = Object.fromEntries(
-  fixtureNames().map((name) => [name, reactionsOf(creature, loadFixture(name))])
+  fixtureNames().map((name) => [name, playsOf(creature, loadFixture(name))])
 )
 const picks = (log: readonly Played[]) =>
   log.map(({ tick, reaction }) => [tick, reaction])
@@ -50,7 +50,7 @@ describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
   (name) => {
     test("plays the same reactions on the same ticks: a feel changes only their size", () => {
       const silent = { ...loadFixture(name), text: [] }
-      expect(picks(reactionsOf(creature, silent))).toEqual(picks(played[name]!))
+      expect(picks(playsOf(creature, silent))).toEqual(picks(played[name]!))
     })
   }
 )
@@ -64,8 +64,8 @@ describe("a feel before a recovery", () => {
   const plain = played["one-failure-recovers"]!
 
   test("grows the reaction when it pulls along it, and shrinks it but never stops it when it pulls against", () => {
-    const along = reactionsOf(creature, feeling("pleased"))
-    const against = reactionsOf(creature, feeling("concerned"))
+    const along = playsOf(creature, feeling("pleased"))
+    const against = playsOf(creature, feeling("concerned"))
     expect(plain).toHaveLength(1)
     expect(picks(along)).toEqual(picks(plain))
     expect(picks(against)).toEqual(picks(plain))
@@ -79,7 +79,7 @@ test("a seed change can change the pick", () => {
   const recovery = loadFixture("one-failure-recovers")
   const first = Array.from(
     { length: 12 },
-    (_, i) => reactionsOf(creature, recovery, i + 1)[0]!.reaction
+    (_, i) => playsOf(creature, recovery, i + 1)[0]!.reaction
   )
   expect(new Set(first)).toEqual(new Set(["relief", "brighten"]))
 })
@@ -101,7 +101,7 @@ test("adding an unrelated behavior changes no pick", () => {
     behaviors: [...creature.behaviors, noise],
   }
   for (const name of fixtureNames()) {
-    expect(reactionsOf(crowded, loadFixture(name))).toEqual(played[name])
+    expect(playsOf(crowded, loadFixture(name))).toEqual(played[name])
   }
 }, 60_000)
 

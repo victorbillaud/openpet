@@ -1,4 +1,3 @@
-import * as official from "@openpet/behaviors"
 import {
   blink,
   blinkDefaults,
@@ -12,20 +11,25 @@ import {
 import type { ChannelMeta, Frame } from "@openpet/contract"
 import {
   createState,
-  faceProfile,
   msToTicks,
   step,
   type Behavior,
+  type Clip,
   type Creature,
+  type EngineState,
 } from "@openpet/core"
 import { record } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
-import { fixtureNames, loadFixture, replay } from "../replay/replay.ts"
+import {
+  fixtureNames,
+  loadFixture,
+  stepInputsOf,
+  type Fixture,
+} from "../replay/replay.ts"
 
 const tickHz = 60
 const ticks = (ms: number) => msToTicks(ms, tickHz)
-const neutral = { pleasantness: 0, energy: 0 }
 const sighLength = ticks(sighDefaults.riseMs) + ticks(sighDefaults.fallMs)
 const longestBlinkGap = ticks(blinkDefaults.maxIntervalMs)
 
@@ -51,33 +55,8 @@ function longestStill(values: readonly (number | string)[]) {
   return longest
 }
 
-/** Ticks a reaction cued on tick 0 adds to the breath, alone. */
-function playLength(behavior: Behavior): number {
-  let state = behavior.init(1, tickHz)
-  let last = -1
-  for (let tick = 0; tick < 10 * tickHz; tick++) {
-    const next = behavior.step(state, {
-      tickHz,
-      holding: false,
-      attention: { target: "user", x: 0, y: 0 },
-      affect: neutral,
-      ...(tick === 0 ? { cue: { size: 1 } } : {}),
-    })
-    if (next.values["face.breath"] !== 0) last = tick
-    state = next.state
-  }
-  return last + 1
-}
-
 /** The most ticks in a row each writer adds to the breath. */
-const longestAdded: Readonly<Record<string, number>> = {
-  sigh: sighLength - 1,
-  ...Object.fromEntries(
-    demo.behaviors.flatMap((behavior) =>
-      behavior.reaction ? [[behavior.name, playLength(behavior)]] : []
-    )
-  ),
-}
+const longestAdded: Readonly<Record<string, number>> = { sigh: sighLength - 1 }
 
 const traceOf = (name: string, channel = "face.breath") =>
   `body.${channel.slice("face.".length)}.${name}`
@@ -226,34 +205,39 @@ describe.each([
   })
 })
 
-/** Plays every cue at the largest size selection gives. */
-function loudest(behavior: Behavior): Behavior {
-  if (!behavior.reaction) return behavior
-  return {
-    ...behavior,
-    step: (state, input) =>
-      behavior.step(
-        state,
-        input.cue ? { ...input, cue: { size: 1.5 } } : input
-      ),
+/** `state` with `clip` cued at `size`, to play from the next tick. */
+const cue = (state: EngineState, clip: string, size: number): EngineState => ({
+  ...state,
+  player: { play: { clip, size, tick: 0 } },
+})
+
+/**
+ * Replays `fixture` with every play at the largest size selection gives, and
+ * reads which clip, if any, the player held as each frame was stepped.
+ */
+function loudly(creature: Creature, fixture: Fixture) {
+  let state = createState(creature, { seed: 7, tickHz })
+  const frames: Frame[] = []
+  const clips: (string | undefined)[] = []
+  for (const input of stepInputsOf(creature, fixture, tickHz)) {
+    clips.push(state.player.play?.clip)
+    const next = step(creature, state, input)
+    frames.push(next.frame)
+    const { play } = next.state.player
+    state = play?.tick === 0 ? cue(next.state, play.clip, 1.5) : next.state
   }
+  return { frames, clips }
 }
 
-const loud = {
-  ...demo,
-  behaviors: demo.behaviors.map((behavior) => traced(loudest(behavior))),
-}
+const loud = { ...demo, behaviors: demo.behaviors.map(traced) }
 const replayed = Object.fromEntries(
-  fixtureNames().map((name) => [
-    name,
-    replay(loud, loadFixture(name), 7).frames,
-  ])
+  fixtureNames().map((name) => [name, loudly(loud, loadFixture(name))])
 )
 
 describe.each(fixtureNames())(
   "the demo creature replaying %s, every reaction at size 1.5",
   (name) => {
-    const frames = replayed[name]!
+    const { frames } = replayed[name]!
     const channel = (channel: string) =>
       frames.map((frame) => frame.channels[channel]!)
 
@@ -282,10 +266,8 @@ describe.each(fixtureNames())(
 )
 
 test("a wince at size 1.5 never pushes the mouth into its clamp", () => {
-  const wincing = Object.values(replayed).flatMap((frames) =>
-    frames.filter(
-      ({ channels }) => channels[traceOf("wince", "face.mouthCurve")] !== 0
-    )
+  const wincing = Object.values(replayed).flatMap(({ frames, clips }) =>
+    frames.filter((_, tick) => clips[tick] === "wince")
   )
   expect(wincing.length).toBeGreaterThan(0)
   const pushed = wincing.filter(
@@ -294,95 +276,50 @@ test("a wince at size 1.5 never pushes the mouth into its clamp", () => {
   expect(pushed).toEqual([])
 })
 
-/** Cues `behavior` once, at `size`, on tick `at`. */
-function cuedAt(
-  behavior: Behavior,
-  at: number,
-  size: number
-): Behavior<{ readonly tick: number; readonly inner: unknown }> {
-  return {
-    ...behavior,
-    init: (seed, hz) => ({ tick: 0, inner: behavior.init(seed, hz) }),
-    step({ tick, inner }, input) {
-      const next = behavior.step(
-        inner,
-        tick === at ? { ...input, cue: { size } } : input
-      )
-      return {
-        state: { tick: tick + 1, inner: next.state },
-        values: next.values,
-      }
-    },
-  }
-}
+const writesBreath = ([, clip]: readonly [string, Clip]) =>
+  Object.hasOwn(clip.keys, "face.breath")
 
-const writesBreath = (behavior: Behavior) =>
-  Object.hasOwn(behavior.channels, "face.breath")
+/** Test only: a breath that swells to `peak` times the size and back. */
+const swell = (peak: number): Clip => ({
+  toward: { pleasantness: 1, energy: 0 },
+  keys: {
+    "face.breath": [
+      [450, peak],
+      [900, 0],
+    ],
+  },
+})
 
-const officialReactions = Object.values(official)
-  .flatMap((value) =>
-    typeof value === "function" ? [(value as () => Behavior)()] : []
-  )
-  .filter((behavior) => behavior.reaction)
-
-/** Test only: once cued, a breath that swells to `peak` times the size and back. */
-function swell(peak: number): Behavior<{
-  readonly tick: number
-  readonly size: number
-} | null> {
-  const length = ticks(900)
-  return {
-    name: "swell",
-    channels: { "face.breath": faceProfile.channels["face.breath"] },
-    reaction: { toward: { pleasantness: 1, energy: 0 } },
-    init: () => null,
-    step(state, { cue }) {
-      const playing = state ?? (cue ? { tick: 0, size: cue.size } : null)
-      if (!playing) return { state: null, values: { "face.breath": 0 } }
-      const x = (playing.tick + 1) / length
-      return {
-        state:
-          playing.tick + 1 < length
-            ? { ...playing, tick: playing.tick + 1 }
-            : null,
-        values: { "face.breath": playing.size * peak * 4 * x * (1 - x) },
-      }
-    },
-  }
-}
-
-/** The longest the breath holds still with `reaction`, at size 1.5, cued on any tick of a deep sigh. */
-function stillestOverSigh(reaction: Behavior): number {
+/** The longest the breath holds still with `clip`, at size 1.5, cued on any tick of a deep sigh. */
+function stillestOverSigh(clip: Clip): number {
   const sighMs = sighDefaults.riseMs + sighDefaults.fallMs
   const intervalMs = sighMs + 1000
   const sighStart = ticks(intervalMs - sighMs)
   const length = ticks(intervalMs) + ticks(sighMs)
+  const playLength = Math.max(
+    ...Object.values(clip.keys).map((keys) => ticks(keys.at(-1)![0]))
+  )
+  const creature: Creature = {
+    behaviors: [
+      breathing(),
+      sigh({
+        minIntervalMs: intervalMs,
+        maxIntervalMs: intervalMs,
+        minDepth: 0.99,
+      }),
+    ],
+    clips: { clip },
+  }
   let worst = 0
   for (const seed of [1, 2, 3, 4, 5]) {
-    for (
-      let at = sighStart - playLength(reaction);
-      at < sighStart + sighLength;
-      at++
-    ) {
-      const creature: Creature = {
-        behaviors: [
-          breathing(),
-          sigh({
-            minIntervalMs: intervalMs,
-            maxIntervalMs: intervalMs,
-            minDepth: 0.99,
-          }),
-          cuedAt(reaction, at, 1.5),
-        ],
-      }
+    for (let at = sighStart - playLength; at < sighStart + sighLength; at++) {
       let state = createState(creature, { seed, tickHz })
       const breath: number[] = []
       for (let tick = 0; tick < length; tick++) {
-        const next = step(creature, state, {
-          events: [],
-          intents: [],
-          skippedTicks: 0,
-        })
+        const next = step(
+          creature,
+          tick === at ? cue(state, "clip", 1.5) : state
+        )
         breath.push(next.frame.channels["face.breath"]!)
         state = next.state
       }
@@ -392,19 +329,16 @@ function stillestOverSigh(reaction: Behavior): number {
   return worst
 }
 
-test("the sigh sweep reads every official reaction", () => {
-  expect(officialReactions.map(({ name }) => name)).toEqual(
-    expect.arrayContaining(["wince", "relief", "brighten"])
-  )
-})
-
-test.each([...officialReactions.filter(writesBreath), swell(0.04)])(
-  "the breath never holds still when $name, at size 1.5, lands anywhere on a deep sigh",
-  (reaction) => {
-    expect(stillestOverSigh(reaction)).toBeLessThan(ticks(100))
+test.each([
+  ...Object.entries(demo.clips ?? {}).filter(writesBreath),
+  ["swell", swell(0.04)] as const,
+])(
+  "the breath never holds still when %s, at size 1.5, lands anywhere on a deep sigh",
+  (_, clip) => {
+    expect(stillestOverSigh(clip)).toBeLessThan(ticks(100))
   }
 )
 
-test("the sigh sweep catches a reaction whose breath pins the mix", () => {
+test("the sigh sweep catches a clip whose breath pins the mix", () => {
   expect(stillestOverSigh(swell(0.5))).toBeGreaterThanOrEqual(ticks(100))
 })

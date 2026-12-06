@@ -184,7 +184,7 @@ export function looksOf(
   return started
 }
 
-/** A reaction selection played, read from the engine state. */
+/** A clip selection played, read from the engine state. */
 export interface Played {
   readonly tick: number
   readonly lived: number
@@ -198,8 +198,8 @@ export interface Played {
   readonly eligible: readonly string[]
 }
 
-/** Each reaction the creature plays over a fixture, in order. */
-export function reactionsOf(
+/** Each clip selection plays over a fixture, in order. */
+export function playsOf(
   creature: Creature,
   fixture: Fixture,
   seed = 7,
@@ -210,15 +210,15 @@ export function reactionsOf(
   let state = createState(creature, { seed, tickHz })
   for (const input of stepInputsOf(creature, fixture, tickHz)) {
     const next = step(creature, state, input)
-    const { cue } = next.state.selection
-    if (cue) {
+    const { play } = next.state.player
+    if (play?.tick === 0) {
       const fresh = next.state.memory.filter(
         (fact) => !state.memory.includes(fact)
       )
       const moment = fresh
         .flatMap(({ key }) => (key.kind === "moment" ? [key.name] : []))
         .sort()
-        .find((name) => pools[name]?.reactions.includes(cue.reaction))!
+        .find((name) => pools[name]?.reactions.includes(play.clip))!
       const pause = fresh.find(({ key }) => key.kind === "reaction")!
       const held = new Set(
         creature.behaviors.flatMap(({ name, claims = [] }) =>
@@ -226,16 +226,16 @@ export function reactionsOf(
         )
       )
       const eligible = pools[moment]!.reactions.filter((reaction) =>
-        Object.keys(
-          creature.behaviors.find(({ name }) => name === reaction)!.channels
-        ).every((channel) => !held.has(channel))
+        Object.keys(creature.clips![reaction]!.keys).every(
+          (channel) => !held.has(channel)
+        )
       )
       played.push({
         tick: next.frame.tick,
         lived: next.state.lived - 1,
         moment,
-        reaction: cue.reaction,
-        size: cue.size,
+        reaction: play.clip,
+        size: play.size,
         ...(pause.cause === undefined ? {} : { cause: pause.cause }),
         eligible,
       })

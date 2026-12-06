@@ -8,6 +8,7 @@ export {
   type AttentionTarget,
   type LookIntent,
 } from "./attention.ts"
+export { clipDefaults, type Clip, type ClipKey, type Clips } from "./clips.ts"
 export {
   claimDefaults,
   createState,
@@ -17,6 +18,7 @@ export {
   type EngineState,
   type StepInput,
 } from "./engine.ts"
+export { smoothstep } from "./ease.ts"
 export type { LifecycleEvent } from "./events.ts"
 export {
   emotions,
