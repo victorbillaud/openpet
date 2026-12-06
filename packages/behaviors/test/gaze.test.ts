@@ -236,7 +236,9 @@ describe("in the engine", () => {
   })
 
   test("on a wake tick after a look started unseen, neither gaze nor blink follows the unseen look", () => {
-    const creature = { behaviors: [blink(), gaze()] }
+    const creature = {
+      behaviors: [blink({ gazeShiftThreshold: 0.73 }), gaze()],
+    }
     let state = createState(creature, { seed: 1, tickHz })
     let started = false
     for (let tick = 0; !started && tick < 3600; tick++) {

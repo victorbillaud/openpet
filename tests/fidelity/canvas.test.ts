@@ -12,7 +12,15 @@ import {
 
 const tickHz = 60
 const tickMs = 1000 / tickHz
-const creature = { behaviors: [breathing(), blink(), gaze(), sigh(), yawn()] }
+const creature = {
+  behaviors: [
+    breathing(),
+    blink({ gazeShiftThreshold: 0.73 }),
+    gaze(),
+    sigh(),
+    yawn(),
+  ],
+}
 const faceChannels = [
   "face.breath",
   "face.eyeOpenness",

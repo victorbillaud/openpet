@@ -15,7 +15,15 @@ import { describe, expect, test } from "vitest"
 
 const tickHz = 60
 const shortestReadable = msToTicks(100, tickHz)
-const creature = { behaviors: [breathing(), blink(), gaze(), sigh(), yawn()] }
+const creature = {
+  behaviors: [
+    breathing(),
+    blink({ gazeShiftThreshold: 0.73 }),
+    gaze(),
+    sigh(),
+    yawn(),
+  ],
+}
 
 const faceAt = (breath: number) =>
   textFace({ tick: 0, channels: { "face.breath": breath } })

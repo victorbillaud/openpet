@@ -2721,6 +2721,24 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "a bare blink() cues on a gaze shift",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "gazeShiftThreshold: Infinity,",
+        "gazeShiftThreshold: 0.73,",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the demo creature leaves the gaze cue off",
+    edits: [
+      ["demos/creature.ts", "blink({ gazeShiftThreshold: 0.73 }),", "blink(),"],
+    ],
+    projects: ["determinism"],
+  },
+  {
     name: "the canvas eyes look left for a gaze to the right",
     edits: [
       [

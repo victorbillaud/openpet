@@ -4,7 +4,9 @@ import { blink, blinkDefaults, yawn, type BlinkOptions } from "../src/index.ts"
 
 const tickHz = 60
 const ticks = (ms: number) => msToTicks(ms, tickHz)
-const { closeMs, openMs, doubleGapMinMs, gazeShiftThreshold } = blinkDefaults
+const { closeMs, openMs, doubleGapMinMs } = blinkDefaults
+/** The demo creature's threshold, which turns the cue on. */
+const gazeShiftThreshold = 0.73
 const blinkLength = ticks(closeMs) + ticks(openMs)
 const rested = ticks(doubleGapMinMs - closeMs - openMs)
 const neutral = { pleasantness: 0, energy: 0 }
@@ -46,7 +48,7 @@ const calm = first + blinkLength + rested + 5
 
 /** The timeline with attention moving from `from` to `to` on `tick`. */
 const shifted = (from: Attention, to: Attention, tick: number) =>
-  drive((at) => (at < tick ? from : to), 3600)
+  drive((at) => (at < tick ? from : to), 3600, { gazeShiftThreshold })
 
 describe("blink's bounds can be tuned, not switched off", () => {
   test.each([
@@ -112,16 +114,17 @@ describe("a large gaze shift", () => {
   })
 
   test("on the first step cues nothing: it is only recorded", () => {
-    expect(drive(() => spot(0.9, 0.3), 3600).eyes).toEqual(still.eyes)
+    expect(
+      drive(() => spot(0.9, 0.3), 3600, { gazeShiftThreshold }).eyes
+    ).toEqual(still.eyes)
   })
 
-  test("cues nothing when the threshold is out of reach", () => {
-    const far = drive(
-      (at) => (at < calm ? spot(-0.9, 0) : spot(0.9, 0)),
-      3600,
-      { gazeShiftThreshold: Infinity }
+  test("cues nothing from a bare blink(), whose cue is off", () => {
+    const crossing = drive(
+      (at) => (Math.floor(at / 300) % 2 === 0 ? spot(-0.9, 0) : spot(0.9, 0)),
+      3600
     )
-    expect(far.eyes).toEqual(still.eyes)
+    expect(crossing.eyes).toEqual(still.eyes)
   })
 
   test("cues a blink under a yawn's claim too", () => {
@@ -159,7 +162,7 @@ const cuedStarts = (seed: number, cues: readonly number[]) =>
           ? spot(-0.9, 0)
           : spot(0.9, 0),
       3600,
-      {},
+      { gazeShiftThreshold },
       seed
     ).eyes
   )

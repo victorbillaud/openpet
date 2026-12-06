@@ -12,8 +12,6 @@ const minGap = ticks(blinkDefaults.doubleGapMinMs)
 const maxGap = ticks(blinkDefaults.doubleGapMaxMs)
 const blinkLength = ticks(blinkDefaults.closeMs) + ticks(blinkDefaults.openMs)
 const isDoubleGap = (interval: number) => interval <= maxGap
-/** The spontaneous rhythm: attention moves under every creature, and no gaze shift may cue a blink here. */
-const spontaneous = () => blink({ gazeShiftThreshold: Infinity })
 
 function blinksIn(eyes: number[]) {
   const blinks: { start: number; values: number[] }[] = []
@@ -31,7 +29,7 @@ function blinksIn(eyes: number[]) {
 
 describe.each([1, 2, 3])("blinking over an hour, seed %i", (seed) => {
   const eyes = record(
-    { behaviors: [spontaneous()] },
+    { behaviors: [blink()] },
     { seed, seconds: 3600, tickHz }
   ).frames.map((frame) => frame.channels["face.eyeOpenness"]!)
   const blinks = blinksIn(eyes)
@@ -118,7 +116,7 @@ describe.each([1, 2, 3])("blinking over an hour, seed %i", (seed) => {
 
 describe.each([1, 2, 3])("blinking while breathing, seed %i", (seed) => {
   const { frames } = record(
-    { behaviors: [breathing(), spontaneous()] },
+    { behaviors: [breathing(), blink()] },
     { seed, seconds: 3600, tickHz }
   )
   const breathStarts = frames.flatMap((frame, tick) =>

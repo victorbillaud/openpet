@@ -35,15 +35,11 @@ export const blinkDefaults: BlinkOptions = {
   doubleGapMinMs: 250,
   doubleGapMaxMs: 500,
   /**
-   * Provisional: Evinger et al. (verified, motion-and-feel knowledge) found
-   * lid activity with 97% of gaze shifts larger than 33°. The gaze channels
-   * have no degree scale, so this is a maintainer's choice in their units,
-   * the straight-line distance between the last spot and the new one, set
-   * just above the user to work distance, 0.71, so user to work and back
-   * never blinks. Crossing from one side to the other always blinks, at 1.0
-   * or more.
+   * How far attention's spot must jump, in straight-line distance, to bring
+   * the pending blink forward. The cue is off by default, so a creature
+   * without gaze blinks at its own rhythm.
    */
-  gazeShiftThreshold: 0.73,
+  gazeShiftThreshold: Infinity,
 }
 
 interface BlinkState {

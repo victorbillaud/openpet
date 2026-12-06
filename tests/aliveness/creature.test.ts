@@ -155,7 +155,13 @@ function expectBlinking(eyes: readonly number[]) {
 }
 
 const creature = {
-  behaviors: [breathing(), blink(), gaze(), sigh(), yawn()].map(traced),
+  behaviors: [
+    breathing(),
+    blink({ gazeShiftThreshold: 0.73 }),
+    gaze(),
+    sigh(),
+    yawn(),
+  ].map(traced),
 }
 
 describe.each([

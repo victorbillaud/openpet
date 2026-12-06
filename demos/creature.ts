@@ -21,7 +21,15 @@ import type { Creature } from "@openpet/core"
 export const creature: Creature = {
   behaviors: [
     breathing(),
-    blink(),
+    /**
+     * Provisional: Evinger et al. (verified, motion-and-feel knowledge) found
+     * lid activity with 97% of gaze shifts larger than 33°. The gaze channels
+     * have no degree scale, so this is a maintainer's choice in their units,
+     * set just above the user to work distance, 0.71, so user to work and
+     * back never blinks. Crossing from one side to the other always blinks,
+     * at 1.0 or more.
+     */
+    blink({ gazeShiftThreshold: 0.73 }),
     gaze(),
     sigh(),
     smile(),
