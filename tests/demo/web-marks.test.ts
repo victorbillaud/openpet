@@ -59,6 +59,22 @@ describe("the web demo's timeline marks", () => {
     ])
   })
 
+  test("mark a declared do intent on its own row, and no undeclared one", () => {
+    expect(
+      marksOf(creature, {
+        seconds: 10,
+        events: [],
+        text: [[0, "a<do brighten/><do wince/>"]],
+      })
+    ).toEqual([
+      {
+        atMs: expect.closeTo(1000 / 55, 6),
+        row: row("do"),
+        label: "do brighten",
+      },
+    ])
+  })
+
   test("leave out inputs that have no row", () => {
     const marks = marksOf(creature, {
       seconds: 10,

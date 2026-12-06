@@ -1,4 +1,5 @@
 import {
+  clipDefaults,
   defaultTickHz,
   msToTicks,
   nextRandom,
@@ -12,7 +13,7 @@ import {
   fixtureNames,
   loadFixture,
   momentsOf,
-  reactionsOf,
+  playsOf,
   type Fixture,
   type Played,
 } from "../replay/replay.ts"
@@ -21,7 +22,7 @@ import { brokenRecord, reReacting } from "./anti-patterns.ts"
 const tickHz = defaultTickHz
 const pauseTicks = msToTicks(selectionDefaults.pauseMs, tickHz)
 const played = Object.fromEntries(
-  fixtureNames().map((name) => [name, reactionsOf(creature, loadFixture(name))])
+  fixtureNames().map((name) => [name, playsOf(creature, loadFixture(name))])
 )
 const picks = (log: readonly Played[]) =>
   log.map(({ tick, reaction }) => [tick, reaction])
@@ -43,17 +44,86 @@ describe.each(fixtureNames())("replaying %s", (name) => {
       expect(size).toBeLessThanOrEqual(1.5)
     }
   })
+
+  test("every factor lies within its bounds", () => {
+    const [low, high] = clipDefaults.factorBounds
+    for (const { factor } of log) {
+      expect(factor).toBeGreaterThanOrEqual(low)
+      expect(factor).toBeLessThanOrEqual(high)
+    }
+  })
 })
+
+test("every play of one clip shows for the same number of ticks", () => {
+  const lengths = new Map<string, Set<number>>()
+  for (const log of Object.values(played)) {
+    for (const { reaction, length } of log) {
+      lengths.set(reaction, (lengths.get(reaction) ?? new Set()).add(length))
+    }
+  }
+  expect([...lengths.keys()].sort()).toEqual(["brighten", "relief", "wince"])
+  for (const [clip, each] of lengths) expect([...each], clip).toHaveLength(1)
+})
+
+test("no two plays of one clip in a session show the same motion, over several seeds", () => {
+  let repeats = 0
+  for (const seed of [7, 1, 2, 3]) {
+    for (const name of fixtureNames()) {
+      const log =
+        seed === 7 ? played[name]! : playsOf(creature, loadFixture(name), seed)
+      const scales = new Map<string, number[]>()
+      for (const { reaction, size, factor } of log) {
+        scales.set(reaction, [...(scales.get(reaction) ?? []), size * factor])
+      }
+      for (const [clip, each] of scales) {
+        repeats += each.length - 1
+        expect(new Set(each).size, `${name} at seed ${seed}, ${clip}`).toBe(
+          each.length
+        )
+      }
+    }
+  }
+  expect(repeats).toBeGreaterThan(0)
+}, 120_000)
 
 describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
   "%s without its text",
   (name) => {
     test("plays the same reactions on the same ticks: a feel changes only their size", () => {
       const silent = { ...loadFixture(name), text: [] }
-      expect(picks(reactionsOf(creature, silent))).toEqual(picks(played[name]!))
+      expect(picks(playsOf(creature, silent))).toEqual(picks(played[name]!))
     })
   }
 )
+
+const withoutDos = (fixture: Fixture): Fixture => ({
+  ...fixture,
+  text: fixture.text?.map(([atMs, text]) => [
+    atMs,
+    text.replace(/<\/?do\b[^>]*>/g, ""),
+  ]),
+})
+
+describe.each(
+  fixtureNames().filter((name) =>
+    loadFixture(name).text?.some(([, text]) => text.includes("<do"))
+  )
+)("%s without its do tags", (name) => {
+  test("plays the same reactions on the same ticks, at the same size and factor", () => {
+    const fixture = loadFixture(name)
+    expect(withoutDos(fixture)).not.toEqual(fixture)
+    const shown = (log: readonly Played[]) =>
+      log.map(({ tick, reaction, size, factor }) => ({
+        tick,
+        reaction,
+        size,
+        factor,
+      }))
+    expect(shown(playsOf(creature, withoutDos(fixture)))).toEqual(
+      shown(played[name]!)
+    )
+  })
+})
 
 describe("a feel before a recovery", () => {
   const recovery = loadFixture("one-failure-recovers")
@@ -64,8 +134,8 @@ describe("a feel before a recovery", () => {
   const plain = played["one-failure-recovers"]!
 
   test("grows the reaction when it pulls along it, and shrinks it but never stops it when it pulls against", () => {
-    const along = reactionsOf(creature, feeling("pleased"))
-    const against = reactionsOf(creature, feeling("concerned"))
+    const along = playsOf(creature, feeling("pleased"))
+    const against = playsOf(creature, feeling("concerned"))
     expect(plain).toHaveLength(1)
     expect(picks(along)).toEqual(picks(plain))
     expect(picks(against)).toEqual(picks(plain))
@@ -79,12 +149,12 @@ test("a seed change can change the pick", () => {
   const recovery = loadFixture("one-failure-recovers")
   const first = Array.from(
     { length: 12 },
-    (_, i) => reactionsOf(creature, recovery, i + 1)[0]!.reaction
+    (_, i) => playsOf(creature, recovery, i + 1)[0]!.reaction
   )
   expect(new Set(first)).toEqual(new Set(["relief", "brighten"]))
 })
 
-test("adding an unrelated behavior changes no pick", () => {
+test("adding an unrelated behavior changes no pick and no factor", () => {
   const noise: Behavior<number> = {
     name: "noise",
     channels: {
@@ -101,7 +171,23 @@ test("adding an unrelated behavior changes no pick", () => {
     behaviors: [...creature.behaviors, noise],
   }
   for (const name of fixtureNames()) {
-    expect(reactionsOf(crowded, loadFixture(name))).toEqual(played[name])
+    expect(playsOf(crowded, loadFixture(name))).toEqual(played[name])
+  }
+}, 60_000)
+
+test("removing sigh changes no factor, while the same clips play on the same ticks", () => {
+  const calmer: Creature = {
+    ...creature,
+    behaviors: creature.behaviors.filter(({ name }) => name !== "sigh"),
+  }
+  expect(calmer.behaviors).toHaveLength(creature.behaviors.length - 1)
+  for (const name of fixtureNames()) {
+    const log = playsOf(calmer, loadFixture(name))
+    expect(picks(log), name).toEqual(picks(played[name]!))
+    expect(
+      log.map(({ factor }) => factor),
+      name
+    ).toEqual(played[name]!.map(({ factor }) => factor))
   }
 }, 60_000)
 
@@ -139,6 +225,8 @@ describe("the anti-pattern checks", () => {
     moment: "recovered",
     reaction,
     size: 1,
+    factor: 1,
+    length: 1,
     cause,
     eligible,
   })

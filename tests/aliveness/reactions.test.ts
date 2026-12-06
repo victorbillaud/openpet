@@ -1,15 +1,37 @@
-import { brighten, relief, wince } from "@openpet/behaviors"
-import { createState, step, type Creature } from "@openpet/core"
-import { expect, test } from "vitest"
+import {
+  clipDefaults,
+  createState,
+  step,
+  type Clip,
+  type Creature,
+  type EngineState,
+} from "@openpet/core"
+import { describe, expect, test } from "vitest"
+import { creature as demo } from "../../demos/creature.ts"
 
 const tickHz = 60
+const clips = demo.clips!
 const rest = (channel: string) => (channel === "face.eyeOpenness" ? 1 : 0)
 
-test.each([wince(), relief(), brighten()])(
-  "$name, picked once, returns to rest on its own within 2 s and stays there",
-  (reaction) => {
+/** Every frame's channels, with `clip` cued at `size` and `factor` before the first tick. */
+function played(clip: Clip, size: number, factor: number, ticks: number) {
+  const creature: Creature = { behaviors: [], clips: { clip } }
+  const state = createState(creature, { seed: 1, tickHz })
+  let current: EngineState = {
+    ...state,
+    player: { ...state.player, play: { clip: "clip", size, factor, tick: 0 } },
+  }
+  return Array.from({ length: ticks }, () => {
+    const next = step(creature, current)
+    current = next.state
+    return next.frame.channels
+  })
+}
+
+describe.each(Object.entries(clips))("the demo's %s", (name, clip) => {
+  test("picked once, returns to rest on its own within 2 s and stays there", () => {
     const creature: Creature = {
-      behaviors: [reaction],
+      behaviors: [],
       moments: {
         oops: {
           on: "tool.failed",
@@ -18,7 +40,8 @@ test.each([wince(), relief(), brighten()])(
           cooldownMs: 0,
         },
       },
-      pools: { oops: { reactions: [reaction.name] } },
+      clips: { [name]: clip },
+      pools: { oops: { reactions: [name] } },
     }
     let state = createState(creature, { seed: 1, tickHz })
     const away: number[] = []
@@ -28,7 +51,7 @@ test.each([wince(), relief(), brighten()])(
         intents: [],
         skippedTicks: 0,
       })
-      const atRest = Object.keys(reaction.channels).every(
+      const atRest = Object.keys(clip.keys).every(
         (channel) => next.frame.channels[channel] === rest(channel)
       )
       if (!atRest) away.push(tick)
@@ -37,5 +60,46 @@ test.each([wince(), relief(), brighten()])(
     expect(away[0]).toBe(1)
     expect(away.at(-1)).toBeLessThan(2 * tickHz)
     expect(away).toHaveLength(away.at(-1)!)
-  }
-)
+  })
+
+  test("never takes the eyes below the floor, at size 1.5 and the largest factor", () => {
+    const largest = clipDefaults.factorBounds[1]
+    for (const channels of played(clip, 1.5, largest, 2 * tickHz)) {
+      expect(channels["face.eyeOpenness"] ?? 1).toBeGreaterThanOrEqual(
+        clipDefaults.eyeFloor
+      )
+    }
+  })
+
+  test.runIf("face.eyeOpenness" in clip.keys)(
+    "keeps its eyes moving until they are back open, at any size and factor",
+    () => {
+      for (const size of [0.5, 1, 1.5]) {
+        for (const factor of clipDefaults.factorBounds) {
+          const eyes = played(clip, size, factor, 2 * tickHz).map(
+            (channels) => channels["face.eyeOpenness"]!
+          )
+          const back = eyes.indexOf(1)
+          expect(back).toBeGreaterThan(0)
+          for (let tick = 1; tick <= back; tick++) {
+            expect(eyes[tick]).not.toBe(eyes[tick - 1])
+          }
+        }
+      }
+    }
+  )
+
+  test("leaves the breath alone, which breathing and a sigh can fill", () => {
+    expect(clip.keys).not.toHaveProperty("face.breath")
+  })
+})
+
+test("brighten leaves the eyes alone", () => {
+  expect(clips.brighten!.keys).not.toHaveProperty("face.eyeOpenness")
+})
+
+test("each demo clip expresses its direction", () => {
+  expect(clips.wince!.toward.pleasantness).toBeLessThan(0)
+  expect(clips.relief!.toward.pleasantness).toBeGreaterThan(0)
+  expect(clips.brighten!.toward.pleasantness).toBeGreaterThan(0)
+})

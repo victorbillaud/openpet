@@ -1,0 +1,23 @@
+{
+  "seconds": 60,
+  "events": [
+    [0, "session.start"],
+    [1000, "turn.started", "turn1"],
+    [25000, "tool.started", "t1"],
+    [25500, "tool.failed", "t1"],
+    [26000, "tool.started", "t2"],
+    [26500, "tool.failed", "t2"],
+    [30000, "tool.started", "t3"],
+    [31000, "tool.succeeded", "t3"],
+    [40000, "turn.ended", "turn1"]
+  ],
+  "text": [
+    [2000, "On it. <do brighten/>Let me look."],
+    [2600, "<do relief/>Hmm."],
+    [6000, "Reading the tests. <do relief/>"],
+    [9000, "<do wave/>Hi. <do wince/>Ouch."],
+    [27000, "Two failures. <do relief/>"],
+    [35000, "Fixed. <do brighten/>"],
+    [56000, "All done. <do relief/>"]
+  ]
+}

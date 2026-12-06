@@ -20,10 +20,20 @@ import {
   stepAttention,
   type Attention,
   type AttentionState,
-  type LookIntent,
 } from "./attention.ts"
+import {
+  checkClip,
+  cue,
+  sizeOf,
+  stepDo,
+  stepPlay,
+  type Clip,
+  type Clips,
+  type Play,
+  type Player,
+} from "./clips.ts"
 import type { LifecycleEvent } from "./events.ts"
-import { emotions, type FeelIntent } from "./feel.ts"
+import { emotions } from "./feel.ts"
 import type { Intent, Intents } from "./intents.ts"
 import { stepMemory, type Fact, type Moments } from "./moments.ts"
 import { streamSeed } from "./random.ts"
@@ -62,8 +72,6 @@ export interface Behavior<State = unknown> {
   readonly base?: true
   /** The channels it may take over, all among its own. */
   readonly claims?: readonly string[]
-  /** Selection may play it from a pool. `toward` is the affect it expresses. */
-  readonly reaction?: { readonly toward: Affect }
   init(seed: number, tickHz: number): State
   step(
     state: State,
@@ -74,11 +82,6 @@ export interface Behavior<State = unknown> {
       readonly affect: Affect
       /** Where the creature looked on the previous tick, the same for every behavior. */
       readonly attention: Attention
-      /**
-       * Only on the tick after selection picked it. `size`, from 0.5 to 1.5,
-       * scales how large it plays, never its timing.
-       */
-      readonly cue?: { readonly size: number }
     }
   ): {
     readonly state: State
@@ -108,6 +111,7 @@ export interface Creature {
   readonly appraisal?: Appraisal
   readonly intents?: Intents
   readonly moments?: Moments
+  readonly clips?: Clips
   readonly pools?: Pools
 }
 
@@ -132,6 +136,7 @@ export interface EngineState {
   readonly affect: AffectState
   readonly memory: readonly Fact[]
   readonly selection: SelectionState
+  readonly player: Player
   readonly attention: AttentionState
 }
 
@@ -207,8 +212,10 @@ const sameMeta = (a: ChannelMeta, b: ChannelMeta) =>
   a.range[0] === b.range[0] &&
   a.range[1] === b.range[1]
 
+/** Every channel a behavior or a clip writes, with its metadata. */
 function channelsOf(
   behaviors: readonly Behavior[],
+  clips: Clips,
   work: Work
 ): Map<string, ChannelMeta> {
   const metas = new Map<string, ChannelMeta>()
@@ -243,7 +250,51 @@ function channelsOf(
       writers.set(channel, name)
     }
   }
+  for (const [name, clip] of Object.entries(clips)) {
+    work.count++
+    for (const channel of Object.keys(clip.keys)) {
+      work.count++
+      const standard = profileOf.get(channel)
+      if (!standard) {
+        throw new Error(
+          `The clip ${name} moves ${channel}, which is in no body profile.`
+        )
+      }
+      metas.set(channel, standard.meta)
+    }
+  }
   return metas
+}
+
+/** The playing clip, as a writer under its own name. */
+function clipWriter(
+  play: Play,
+  clip: Clip,
+  work: Work
+): Behavior<Play | undefined> {
+  const channels = Object.fromEntries(
+    Object.keys(clip.keys).map((channel) => [
+      channel,
+      profileOf.get(channel)!.meta,
+    ])
+  )
+  return {
+    name: play.clip,
+    channels,
+    init: () => play,
+    step(current, { tickHz }) {
+      const { next, offsets } = stepPlay(current!, clip, tickHz, work)
+      return {
+        state: next,
+        values: Object.fromEntries(
+          Object.entries(offsets).map(([channel, offset]) => [
+            channel,
+            restOf(channels[channel]!) + offset,
+          ])
+        ),
+      }
+    },
+  }
 }
 
 /** @experimental */
@@ -322,7 +373,15 @@ export function createState(
   }
   const work = { count: 0 }
   const behaviors = inNameOrder(creature.behaviors, work)
-  channelsOf(behaviors, work)
+  const clips = creature.clips ?? {}
+  channelsOf(behaviors, clips, work)
+  for (const clip of creature.intents?.do ?? []) {
+    if (!Object.hasOwn(clips, clip)) {
+      throw new RangeError(
+        `The creature declares the do ${clip}, which isn't one of its clips.`
+      )
+    }
+  }
   for (const { name, channels, claims = [] } of behaviors) {
     for (const channel of claims) {
       if (!Object.hasOwn(channels, channel)) {
@@ -330,23 +389,25 @@ export function createState(
       }
     }
   }
-  const named = new Map(behaviors.map((behavior) => [behavior.name, behavior]))
-  for (const key of ["selection", "attention"]) {
+  const named = new Set(behaviors.map(({ name }) => name))
+  const streams = ["selection", "attention", "player", "do"]
+  for (const key of streams) {
     if (named.has(key)) {
       throw new Error(
         `No behavior may be named ${key}, the key of ${key}'s random stream.`
       )
     }
   }
-  for (const { name, reaction } of behaviors) {
-    if (!reaction) continue
-    const { pleasantness, energy } = reaction.toward
-    const length = Math.sqrt(pleasantness * pleasantness + energy * energy)
-    if (!(length > 0 && Number.isFinite(length))) {
-      throw new RangeError(
-        `${name} must react toward a finite direction, not ${pleasantness}, ${energy}.`
+  for (const [name, clip] of Object.entries(clips)) {
+    if (named.has(name)) {
+      throw new Error(`A clip and a behavior are both named ${name}.`)
+    }
+    if (streams.includes(name)) {
+      throw new Error(
+        `No clip may be named ${name}, the key of ${name}'s random stream.`
       )
     }
+    checkClip(name, clip, options.tickHz)
   }
   const [fewest, most] = selectionDefaults.silenceBounds
   for (const [moment, pool] of Object.entries(creature.pools ?? {})) {
@@ -363,15 +424,9 @@ export function createState(
       throw new Error(`The pool of ${moment} lists a reaction twice.`)
     }
     for (const reaction of reactions) {
-      const behavior = named.get(reaction)
-      if (!behavior) {
+      if (!Object.hasOwn(clips, reaction)) {
         throw new Error(
-          `The pool of ${moment} lists ${reaction}, which isn't one of the creature's behaviors.`
-        )
-      }
-      if (!behavior.reaction) {
-        throw new Error(
-          `The pool of ${moment} lists ${reaction}, which declares no reaction.`
+          `The pool of ${moment} lists ${reaction}, which isn't one of the creature's clips.`
         )
       }
     }
@@ -396,6 +451,10 @@ export function createState(
     affect: initialAffect(characterOf(creature)),
     memory: [],
     selection: { seed: streamSeed(options.seed, "selection"), pools: {} },
+    player: {
+      seed: streamSeed(options.seed, "player"),
+      doSeed: streamSeed(options.seed, "do"),
+    },
     attention: initialAttention(
       streamSeed(options.seed, "attention"),
       options.tickHz
@@ -404,12 +463,14 @@ export function createState(
 }
 
 /**
- * @experimental One pure, synchronous tick. A behavior that writes a channel
- * another behavior holds isn't stepped and keeps its state, unless it is a
- * reflex. A held channel combines its holder's value with every reflex's.
- * Claim requests are granted in name order. The frame lists channels in name
- * order and is frozen. `work` counts the loop iterations the step ran, for the
- * tick budget.
+ * @experimental One pure, synchronous tick. The playing clip writes under its
+ * own name, like a behavior. A writer of a channel another behavior holds
+ * isn't stepped and keeps its state, unless it is a reflex. A held channel
+ * combines its holder's value with every reflex's. Claim requests are granted
+ * in name order. The tick's `do`s are judged after selection, against what it
+ * left. A clip picked this tick plays from the next, unless that is a wake
+ * tick. The frame lists channels in name order and is frozen. `work`
+ * counts the loop iterations the step ran, for the tick budget.
  */
 export function step(
   creature: Creature,
@@ -424,10 +485,18 @@ export function step(
   }
   const now = state.lived + skippedTicks
   const work = { count: 0 }
-  const behaviors = inNameOrder(creature.behaviors, work)
-  const metas = channelsOf(behaviors, work)
+  const clips = creature.clips ?? {}
+  const cued = state.player.play
+  const play = skippedTicks > 0 && cued?.tick === 0 ? undefined : cued
+  const writers = inNameOrder(
+    play
+      ? [...creature.behaviors, clipWriter(play, clips[play.clip]!, work)]
+      : creature.behaviors,
+    work
+  )
+  const metas = channelsOf(writers, clips, work)
   const holders = new Map<string, string>()
-  for (const { name, claims = [] } of behaviors) {
+  for (const { name, claims = [] } of writers) {
     work.count++
     if (Object.hasOwn(state.claims, name)) {
       for (const channel of claims) {
@@ -442,16 +511,17 @@ export function step(
   const looking: Attention = Object.freeze(
     skippedTicks > 0 ? state.attention.given : { target, x, y }
   )
-  const cue = skippedTicks > 0 ? undefined : state.selection.cue
   const proposals = new Map<string, number[]>()
   const resting = new Set<string>()
   const requests: [Behavior, number][] = []
-  const states = behaviors.map((behavior) => {
+  const states = writers.map((behavior) => {
     work.count++
     const { name } = behavior
-    if (!Object.hasOwn(state.behaviors, name)) {
+    const playing = name === play?.clip
+    if (!playing && !Object.hasOwn(state.behaviors, name)) {
       throw new Error(`The state has no entry for ${name}.`)
     }
+    const before = playing ? play : state.behaviors[name]
     const holding = Object.hasOwn(state.claims, name)
     const writes = Object.keys(behavior.channels)
     const frozen =
@@ -461,13 +531,12 @@ export function step(
         work.count++
         return holders.has(channel)
       })
-    if (frozen) return [name, state.behaviors[name]] as const
-    const next = behavior.step(state.behaviors[name], {
+    if (frozen) return [name, before] as const
+    const next = behavior.step(before, {
       tickHz: state.tickHz,
       holding,
       affect: shown,
       attention: looking,
-      ...(cue?.reaction === name ? { cue: { size: cue.size } } : {}),
     })
     for (const channel of Object.keys(next.values)) {
       work.count++
@@ -507,6 +576,11 @@ export function step(
     return [name, next.state] as const
   })
 
+  // Finds the play here, and leaves it out of the behaviors' states below.
+  work.count += 2 * states.length
+  const played = states.find(([name]) => name === play?.clip)?.[1] as
+    Play | undefined
+
   const { memory, released, fired } = stepMemory(
     state.memory,
     creature.moments ?? {},
@@ -516,20 +590,28 @@ export function step(
     state.tickHz,
     work
   )
-  const feels: FeelIntent[] = []
-  const looks: LookIntent[] = []
+  const intents: { [V in Intent["verb"]]: Extract<Intent, { verb: V }>[] } = {
+    feel: [],
+    look: [],
+    do: [],
+  }
   for (const intent of input.intents) {
     work.count++
-    if (intent.verb === "feel") feels.push(intent)
-    else looks.push(intent)
+    if (!Object.hasOwn(intents, intent.verb)) continue
+    const ofVerb: Intent[] = intents[intent.verb]
+    ofVerb.push(intent)
   }
-  const { state: affect, felt } = stepAffect(
+  const {
+    state: affect,
+    felt,
+    observed,
+  } = stepAffect(
     state.affect,
     characterOf(creature),
     creature.appraisal ?? {},
     creature.intents?.feel ?? [],
     released,
-    { ...input, intents: feels },
+    { ...input, intents: intents.feel },
     now,
     state.tickHz,
     work
@@ -565,7 +647,7 @@ export function step(
   }
   const claims: [string, number][] = []
   const taken = new Set<string>()
-  for (const { name, claims: group = [] } of behaviors) {
+  for (const { name, claims: group = [] } of writers) {
     work.count++
     const left = Object.hasOwn(state.claims, name)
       ? state.claims[name]
@@ -591,7 +673,7 @@ export function step(
         work.count++
         return !taken.has(channel) && (gaps.get(channel) ?? now) <= now
       }) &&
-      behaviors.every((writer) => {
+      writers.every((writer) => {
         work.count++
         return (
           writer.base ||
@@ -610,6 +692,11 @@ export function step(
     }
   }
 
+  const free = (clip: string) =>
+    Object.keys(clips[clip]!.keys).every((channel) => {
+      work.count++
+      return !taken.has(channel)
+    })
   const selected = stepSelection(
     state.selection,
     memory,
@@ -619,18 +706,28 @@ export function step(
       work.count++
       return type === "session.start"
     }),
-    (reaction) => {
-      const behavior = behaviors.find(({ name }) => {
-        work.count++
-        return name === reaction
-      })!
-      const free = Object.keys(behavior.channels).every((channel) => {
-        work.count++
-        return !taken.has(channel)
-      })
-      return free ? behavior.reaction?.toward : undefined
-    },
-    felt,
+    (clip) => played === undefined && free(clip),
+    now,
+    state.tickHz,
+    work
+  )
+  const { pick } = selected
+  const reacting =
+    pick === undefined
+      ? {
+          seed: state.player.seed,
+          ...(played === undefined ? {} : { play: played }),
+        }
+      : cue(state.player.seed, pick, sizeOf(felt, clips[pick]!.toward))
+  const done = stepDo(
+    { ...reacting, doSeed: state.player.doSeed },
+    selected.memory,
+    intents.do,
+    creature.intents?.do ?? [],
+    clips,
+    free,
+    { observed, felt },
+    characterOf(creature).expressiveness,
     now,
     state.tickHz,
     work
@@ -640,7 +737,7 @@ export function step(
     state.attention,
     creature.appraisal ?? {},
     input.events,
-    looks,
+    intents.look,
     creature.intents?.look ?? [],
     skippedTicks > 0,
     now,
@@ -653,12 +750,15 @@ export function step(
       ...state,
       tick: state.tick + 1,
       lived: now + 1,
-      behaviors: Object.fromEntries(states),
+      behaviors: Object.fromEntries(
+        states.filter(([name]) => name !== play?.clip)
+      ),
       claims: Object.fromEntries(claims),
       released: Object.fromEntries(gaps),
       affect,
-      memory: selected.memory,
+      memory: done.memory,
       selection: selected.selection,
+      player: done.player,
       attention: { ...attention, given: looking },
     },
     frame: Object.freeze({

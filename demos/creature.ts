@@ -1,14 +1,4 @@
-import {
-  blink,
-  breathing,
-  brighten,
-  gaze,
-  relief,
-  sigh,
-  smile,
-  wince,
-  yawn,
-} from "@openpet/behaviors"
+import { blink, breathing, gaze, sigh, smile, yawn } from "@openpet/behaviors"
 import type { Creature } from "@openpet/core"
 
 /**
@@ -34,9 +24,6 @@ export const creature: Creature = {
     sigh(),
     smile(),
     yawn(),
-    wince(),
-    relief(),
-    brighten(),
   ],
   character: {
     /** Provisional: content at rest, since being left alone is normal. */
@@ -97,6 +84,78 @@ export const creature: Creature = {
       releases: true,
     },
   },
+  clips: {
+    /**
+     * A flinch toward unpleasant: the eyes squeeze half shut at once and keep
+     * closing a little, and the mouth turns down with them. 0.8 s.
+     * Provisional: every number has no source. It starts on the tick after
+     * its pick, without anticipation, as reactions land within frames
+     * (PF.Magic, motion-and-feel knowledge), and the closed eyes keep moving,
+     * Lasseter's moving hold (verified). The mouth stays shallow, so at size
+     * 1.5, before the play's factor, it never pushes a frown into the
+     * channel's clamp. It leaves the breath alone: breathing and a full sigh
+     * already reach the top of `face.breath`, so any more pins it still.
+     */
+    wince: {
+      toward: { pleasantness: -1, energy: 0 },
+      keys: {
+        "face.eyeOpenness": [
+          [100, -0.5],
+          [300, -0.55],
+          [800, 0],
+        ],
+        "face.mouthCurve": [
+          [100, -0.2],
+          [300, -0.2],
+          [800, 0],
+        ],
+      },
+    },
+    /**
+     * Relief toward pleasant: a slow blink, with a small smile only while the
+     * lids are down, falling as they open. It leaves the breath alone, so it
+     * never reads as a sigh. 1.5 s. Provisional: every number has no source.
+     * The changing expression on a closed lid is Lasseter's (verified).
+     */
+    relief: {
+      toward: { pleasantness: 1, energy: 0 },
+      keys: {
+        "face.eyeOpenness": [
+          [450, -0.6],
+          [850, -0.66],
+          [1500, 0],
+        ],
+        "face.mouthCurve": [
+          [450, 0],
+          [850, 0.25],
+          [1500, 0],
+        ],
+      },
+    },
+    /**
+     * A lift toward pleasant and lively: the mouth opens and curves up, keeps
+     * rising a little, then settles. The eyes and the breath stay as they
+     * are, the breath for the same reason as wince's. 1.2 s. It leans toward
+     * energy, so a calm feel shrinks it and a curious one grows it, while
+     * relief, a slow blink, doesn't. Provisional: every number has no source;
+     * higher energy reads as larger motion (motion-and-feel knowledge).
+     */
+    brighten: {
+      toward: { pleasantness: 1, energy: 0.5 },
+      keys: {
+        "face.mouthCurve": [
+          [200, 0.27],
+          [500, 0.3],
+          [1200, 0],
+        ],
+        "face.mouthOpenness": [
+          [200, 0.27],
+          [500, 0.3],
+          [1200, 0],
+        ],
+      },
+    },
+  },
   pools: {
     failingRepeatedly: { reactions: ["wince"] },
     recovered: { reactions: ["relief", "brighten"] },
@@ -106,5 +165,7 @@ export const creature: Creature = {
     feel: ["pleased", "curious", "puzzled", "concerned", "calm"],
     /** Not away, so a replay shows an undeclared target dropped. */
     look: ["user", "work"],
+    /** Not wince, so a replay shows a clip the mind may not do dropped. */
+    do: ["brighten", "relief"],
   },
 }

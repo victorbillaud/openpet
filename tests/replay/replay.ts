@@ -184,7 +184,7 @@ export function looksOf(
   return started
 }
 
-/** A reaction selection played, read from the engine state. */
+/** A clip selection played, read from the engine state. */
 export interface Played {
   readonly tick: number
   readonly lived: number
@@ -192,33 +192,45 @@ export interface Played {
   readonly moment: string
   readonly reaction: string
   readonly size: number
+  readonly factor: number
+  /** How many ticks of it showed: 0 when a wake tick dropped it. */
+  readonly length: number
   /** The id of the event that fired the moment, when it has one. */
   readonly cause?: string
   /** The pool's reactions no claim held on the cue tick, itself included. */
   readonly eligible: readonly string[]
 }
 
-/** Each reaction the creature plays over a fixture, in order. */
-export function reactionsOf(
+/** Each clip selection plays over a fixture, in order, leaving out the clips a `do` plays. */
+export function playsOf(
   creature: Creature,
   fixture: Fixture,
   seed = 7,
   tickHz = defaultTickHz
 ): Played[] {
-  const played: Played[] = []
+  const played: Omit<Played, "length">[] = []
+  const lengths: number[] = []
   const pools = creature.pools ?? {}
   let state = createState(creature, { seed, tickHz })
+  let reacting = false
   for (const input of stepInputsOf(creature, fixture, tickHz)) {
     const next = step(creature, state, input)
-    const { cue } = next.state.selection
-    if (cue) {
+    const before = state.player.play
+    const { play } = next.state.player
+    const dropped = input.skippedTicks > 0 && before?.tick === 0
+    if (reacting && before && play !== before && !dropped) {
+      lengths[lengths.length - 1]!++
+    }
+    const cued = play?.tick === 0
+    if (cued) reacting = next.state.player.seed !== state.player.seed
+    if (cued && reacting) {
       const fresh = next.state.memory.filter(
         (fact) => !state.memory.includes(fact)
       )
       const moment = fresh
         .flatMap(({ key }) => (key.kind === "moment" ? [key.name] : []))
         .sort()
-        .find((name) => pools[name]?.reactions.includes(cue.reaction))!
+        .find((name) => pools[name]?.reactions.includes(play.clip))!
       const pause = fresh.find(({ key }) => key.kind === "reaction")!
       const held = new Set(
         creature.behaviors.flatMap(({ name, claims = [] }) =>
@@ -226,23 +238,25 @@ export function reactionsOf(
         )
       )
       const eligible = pools[moment]!.reactions.filter((reaction) =>
-        Object.keys(
-          creature.behaviors.find(({ name }) => name === reaction)!.channels
-        ).every((channel) => !held.has(channel))
+        Object.keys(creature.clips![reaction]!.keys).every(
+          (channel) => !held.has(channel)
+        )
       )
       played.push({
         tick: next.frame.tick,
         lived: next.state.lived - 1,
         moment,
-        reaction: cue.reaction,
-        size: cue.size,
+        reaction: play.clip,
+        size: play.size,
+        factor: play.factor,
         ...(pause.cause === undefined ? {} : { cause: pause.cause }),
         eligible,
       })
+      lengths.push(0)
     }
     state = next.state
   }
-  return played
+  return played.map((play, i) => ({ ...play, length: lengths[i]! }))
 }
 
 /**

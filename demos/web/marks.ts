@@ -1,6 +1,6 @@
 import type { Creature } from "@openpet/core"
 import { inputsOf, type Fixture } from "../../tests/replay/inputs.ts"
-import { lanes } from "../lanes.ts"
+import { labelOf, lanes } from "../lanes.ts"
 import { isDue } from "./play.ts"
 
 export interface Mark {
@@ -15,12 +15,7 @@ export function marksOf(creature: Creature, fixture: Fixture): Mark[] {
   return inputsOf(creature, fixture).inputs.flatMap(({ atMs, input }) => {
     const [type, label] = input.event
       ? [input.event.type, input.event.type]
-      : [
-          input.intent.verb,
-          input.intent.verb === "feel"
-            ? `feel ${input.intent.emotion} ${input.intent.level}`
-            : `look ${input.intent.target}`,
-        ]
+      : [input.intent.verb, labelOf(input.intent)]
     const row = lanes.indexOf(type)
     return row === -1 ? [] : [{ atMs, row, label }]
   })

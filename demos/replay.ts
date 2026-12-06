@@ -7,7 +7,7 @@ import {
   replay,
 } from "../tests/replay/replay.ts"
 import { creature } from "./creature.ts"
-import { lanes } from "./lanes.ts"
+import { labelOf, lanes } from "./lanes.ts"
 
 const out = new URL("../plots/", import.meta.url)
 const width = 1200
@@ -81,7 +81,7 @@ for (const name of names.length ? names : known) {
       .map(({ tick, intent }) => {
         const mark = `<line x1="${x(tick).toFixed(1)}" x2="${x(tick).toFixed(1)}" y1="${rowY}" y2="${rowY + laneHeight - 3}" stroke="${type === "tool.failed" ? "#b3261e" : "#555"}"/>`
         return intent
-          ? `${mark}<text x="${(x(tick) + 2).toFixed(1)}" y="${rowY + 9}" font-size="8">${intent.verb === "feel" ? `${intent.emotion} ${intent.level}` : `look ${intent.target}`}</text>`
+          ? `${mark}<text x="${(x(tick) + 2).toFixed(1)}" y="${rowY + 9}" font-size="8">${labelOf(intent)}</text>`
           : mark
       })
     return `<text x="${left - 8}" y="${rowY + 10}" text-anchor="end">${type}</text>${marks.join("")}`

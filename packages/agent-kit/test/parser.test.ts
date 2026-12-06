@@ -9,6 +9,7 @@ import {
 const declared: Intents = {
   feel: ["curious", "pleased", "calm"],
   look: ["user", "work"],
+  do: ["brighten"],
 }
 
 type Part =
@@ -23,6 +24,8 @@ function feel(
 }
 
 const look = (target: "user" | "work"): Intent => ({ verb: "look", target })
+
+const doing = (clip: string): Intent => ({ verb: "do", clip })
 
 function expectFrom(parts: readonly Part[]) {
   let stripped = ""
@@ -70,6 +73,8 @@ const sample = expectFrom([
   { tag: "<look  work >", gives: look("work") },
   { tag: "<look sky/>", gives: "undeclared" },
   { tag: "<do wave/>", gives: "undeclared" },
+  "and ",
+  { tag: "<do brighten/>", gives: doing("brighten") },
   { tag: "</feel>", gives: "malformed" },
   "Done",
   { tag: "<feel  pleased   strongly  >", gives: feel("pleased", "strongly") },
@@ -186,8 +191,32 @@ describe("a tag that gives no intent is dropped with its reason", () => {
       parts: ["a", { tag: "<look user/>", gives: "undeclared" }],
       intents: { feel: ["curious"] },
     },
-    { name: "do", parts: ["a", { tag: "<do/>", gives: "undeclared" }, "b"] },
-    { name: "a closing do", parts: [{ tag: "</do>", gives: "undeclared" }] },
+    {
+      name: "a do with no clip",
+      parts: ["a", { tag: "<do/>", gives: "malformed" }, "b"],
+    },
+    {
+      name: "a do with two clips",
+      parts: ["a", { tag: "<do brighten wave/>", gives: "malformed" }],
+    },
+    {
+      name: "a do with an attribute",
+      parts: ["a", { tag: '<do clip="brighten"/>', gives: "malformed" }],
+    },
+    { name: "a closing do", parts: [{ tag: "</do>", gives: "malformed" }] },
+    {
+      name: "a do of a clip the creature doesn't declare",
+      parts: ["a", { tag: "<do wave/>", gives: "undeclared" }],
+    },
+    {
+      name: "any do tag when the creature declares no clip for do",
+      parts: ["a", { tag: "<do brighten/>", gives: "undeclared" }],
+      intents: { feel: ["curious"], look: ["user"] },
+    },
+    {
+      name: "an unclosed do",
+      parts: ["a ", { tag: "<do brighten", gives: "unclosed" }],
+    },
     {
       name: "an unclosed look",
       parts: ["a", { tag: "<look at user", gives: "unclosed" }],
