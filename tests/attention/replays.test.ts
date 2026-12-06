@@ -10,6 +10,7 @@ import {
   fixtureNames,
   loadFixture,
   looksOf,
+  perFixture,
   replay,
   stepInputsOf,
   type Started,
@@ -19,25 +20,13 @@ import { unblinkingStares } from "./anti-patterns.ts"
 const tickHz = defaultTickHz
 const ticks = (ms: number) => msToTicks(ms, tickHz)
 
-interface Run {
-  readonly looks: Started[]
-  readonly inputs: StepInput[]
-}
-
-const runs = new Map<string, Run>()
-
-/** A fixture's looks and step inputs, replayed on first use. */
-const runOf = (name: string): Run => {
-  const known = runs.get(name)
-  if (known) return known
+const runOf = perFixture((name) => {
   const fixture = loadFixture(name)
-  const run = {
+  return {
     looks: looksOf(creature, fixture),
     inputs: [...stepInputsOf(creature, fixture, tickHz)],
   }
-  runs.set(name, run)
-  return run
-}
+})
 
 const looksAt = (input: StepInput, target: string) =>
   input.intents.some(

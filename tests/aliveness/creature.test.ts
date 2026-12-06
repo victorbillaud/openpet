@@ -25,6 +25,7 @@ import { creature as demo } from "../../demos/creature.ts"
 import {
   fixtureNames,
   loadFixture,
+  perFixture,
   stepInputsOf,
   type Fixture,
 } from "../replay/replay.ts"
@@ -248,16 +249,7 @@ function loudly(
 }
 
 const loud = { ...demo, behaviors: demo.behaviors.map(traced) }
-const replayed = new Map<string, readonly Frame[]>()
-
-/** A fixture's frames from the loud creature, replayed on first use. */
-const replayedOf = (name: string): readonly Frame[] => {
-  const known = replayed.get(name)
-  if (known) return known
-  const { frames } = loudly(loud, loadFixture(name))
-  replayed.set(name, frames)
-  return frames
-}
+const replayedOf = perFixture((name) => loudly(loud, loadFixture(name)).frames)
 
 describe.each(fixtureNames())(
   "the demo creature replaying %s, every reaction at size 1.5 and the largest factor",
