@@ -549,7 +549,13 @@
     "babble": "tests/babble/mouth.test.ts",
     "unit": "packages/core/test/babble.test.ts"
   },
+  "babble: behaviors see an utterance on a session.start tick": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
   "babble: behaviors see the plan from before a gap on the wake tick": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: behaviors see the syllables a session.start tick cancels": {
     "unit": "packages/core/test/babble.test.ts"
   },
   "babble: each show of a text rolls again": {
