@@ -20,7 +20,7 @@ import {
   type EngineState,
 } from "@openpet/core"
 import { record } from "@openpet/testing"
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
 import {
   fixtureNames,
@@ -155,16 +155,23 @@ describe.each([
     baseline: { pleasantness: 0, energy },
     expressiveness: 1,
   }
-  const { frames } = record(
-    { behaviors: creature.behaviors, character },
-    { seed, seconds, tickHz }
-  )
+  let frames: readonly Frame[]
   const channel = (name: string) => frames.map((frame) => frame.channels[name]!)
-  const breath = channel("face.breath")
-  const sighs = runsWhere(channel(traceOf("sigh")), (value) => value !== 0)
-  const yawns = runsWhere(channel("face.mouthOpenness"), (value) => value > 0)
-  const breathAlone = channel(traceOf("breathing"))
-  const added = breath.map((value, tick) => value - breathAlone[tick]!)
+  let breath: number[]
+  let sighs: number[][]
+  let yawns: number[][]
+  let added: number[]
+  beforeAll(() => {
+    frames = record(
+      { behaviors: creature.behaviors, character },
+      { seed, seconds, tickHz }
+    ).frames
+    breath = channel("face.breath")
+    sighs = runsWhere(channel(traceOf("sigh")), (value) => value !== 0)
+    yawns = runsWhere(channel("face.mouthOpenness"), (value) => value > 0)
+    const breathAlone = channel(traceOf("breathing"))
+    added = breath.map((value, tick) => value - breathAlone[tick]!)
+  })
 
   test("breathing is never overridden: only a sigh adds to it, never for longer than a sigh", () => {
     expectBreathingKept(frames, ["sigh"])
@@ -241,14 +248,24 @@ function loudly(
 }
 
 const loud = { ...demo, behaviors: demo.behaviors.map(traced) }
-const replayed = Object.fromEntries(
-  fixtureNames().map((name) => [name, loudly(loud, loadFixture(name))])
-)
+const replayed = new Map<string, readonly Frame[]>()
+
+/** A fixture's frames from the loud creature, replayed on first use. */
+const replayedOf = (name: string): readonly Frame[] => {
+  const known = replayed.get(name)
+  if (known) return known
+  const { frames } = loudly(loud, loadFixture(name))
+  replayed.set(name, frames)
+  return frames
+}
 
 describe.each(fixtureNames())(
   "the demo creature replaying %s, every reaction at size 1.5 and the largest factor",
   (name) => {
-    const { frames } = replayed[name]!
+    let frames: readonly Frame[]
+    beforeAll(() => {
+      frames = replayedOf(name)
+    })
     const channel = (channel: string) =>
       frames.map((frame) => frame.channels[channel]!)
 
