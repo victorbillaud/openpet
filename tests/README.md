@@ -88,7 +88,7 @@ How the engine plays a clip has unit tests in `packages/core/test/clips.test.ts`
 
 ## Attention
 
-`tests/attention/`. Where the demo creature looks over every replay fixture. `looksOf` in `tests/replay/replay.ts` reads each look attention starts from the engine state. Attention's rules are unit tests in `packages/core/test/attention.test.ts`, read through a probe behavior.
+`tests/attention/`. Where the demo creature looks over every replay fixture. `looksOf` in `tests/replay/replay.ts` reads each look attention starts from the engine state. Attention's rules are unit tests in `packages/core/test/attention.test.ts`, read through a probe behavior. The ones that run 10 lived minutes or more are in `tests/attention/long-runs.test.ts`, under this project's longer timeout.
 
 - **The rules hold over real sessions.** A look at the user starts only under a pending approval, a `look` at the user, or the end of the last open turn. A look at the work starts only while a turn is open or a `look` asked for it, and never while an approval is pending.
 - **The approval wait alternates.** On `approval-wait`, looks at the user alternate with breaks away while the approval counts as pending. The demo creature leaves the approval at the default 2 min cap, so after it the eyes go back to the open turn's work.
