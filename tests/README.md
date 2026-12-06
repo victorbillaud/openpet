@@ -121,11 +121,27 @@ How the engine plays a clip has unit tests in `packages/core/test/clips.test.ts`
 
 ## Mutation checks
 
-`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, memory and moments, selection and its pools, clips and how the engine plays them, attention, gaze and the stare check, `feel` and its bound by the observed affect, `look`, `do` and its drops, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers, the web host, and the web demo's playback, timeline marks, playhead, URL and views, and the fox's pose in ways a careless change would, one at a time, and checks that the tests catch each one. A mutation is caught when every project it lists fails. Run it after changing any of them or their tests. CI doesn't run it. `pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
+`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents and skipped ticks, memory and moments, selection and its pools, clips and how the engine plays them, attention, gaze and the stare check, `feel` and its bound by the observed affect, `look`, `do` and its drops, the intent parser, the demo creature's replay, the purity lint, the canvas and text-face renderers, the web host, and the web demo's playback, timeline marks, playhead, URL and views, and the fox's pose in ways a careless change would, one at a time, and checks that the tests catch each one. A mutation is caught when every project it lists fails. The list is [scripts/mutations.mjs](../scripts/mutations.mjs).
 
-It prints each mutation as caught or survived, and exits 1 if one survives. It also exits 1 when a mutation can't be checked: a test run reports an error, or gives no verdict in time. Neither ever counts as caught.
+| When                                                                                        | Command               |
+| ------------------------------------------------------------------------------------------- | --------------------- |
+| After each commit                                                                           | `pnpm mutate --since` |
+| Before every pull request, and after changing the Vitest config, the lockfile or the runner | `pnpm mutate`         |
+| While you work on one part                                                                  | `pnpm mutate <part>…` |
 
-It works in a scratch copy of your checkout, uncommitted changes included, so a run never writes to your files, even when you interrupt it. One Vitest stays running for the whole run. For each mutation it first runs only the test files that import a mutated file, and it reruns the whole projects before it reports a survivor.
+CI runs `pnpm mutate` on every pull request.
+
+**`pnpm mutate --since` is not a verdict on the list.** It checks the mutations that edit a file changed since `origin/main`, those whose remembered killer changed, and those that are new, changed or without a killer. A change in one file can free a mutation in another, so run `pnpm mutate` whole before every pull request. `pnpm mutate --since <ref>` counts from another commit, uncommitted changes included. When the Vitest config, the lockfile or the runner changed, it checks every mutation.
+
+`pnpm mutate <part>…` runs only the mutations whose name contains one of the parts.
+
+It prints each mutation as caught or survived, in the order of the list, and exits 1 if one survives. It also exits 1 when a mutation can't be checked: a test run reports an error, or gives no verdict in time. Neither ever counts as caught.
+
+**A test timeout is not a failure.** A busy machine can time a test out. A project whose only failures are timeouts has its test files run once more. If they only time out again, the mutation's verdict is an error.
+
+**Killers.** [scripts/mutation-killers.json](../scripts/mutation-killers.json) remembers, for each mutation, the test file that failed first in each project it lists. Those files run first. If they no longer catch the mutation, the run goes on with the test files that import a mutated file, and it reruns the whole projects before it reports a survivor. So a stale entry only costs time. Only `pnpm mutate` on the whole list rewrites the file. Commit it when it changes.
+
+It works in scratch copies of your checkout, uncommitted changes included. Several instances check mutations side by side, each with its own copy and its own Vitest, and `--jobs <n>` sets how many. A run never writes to your files, even when you interrupt it, except the killers file at the end of a run of the whole list.
 
 Compare long texts such as timelines with `firstDifference` from [first-difference.ts](first-difference.ts), not `toBe`. Vitest's diff of a long failing text can take hours, so the mutation would time out instead of being caught.
 
