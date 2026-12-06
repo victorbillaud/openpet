@@ -1,0 +1,14 @@
+{
+  "seconds": 15,
+  "events": [
+    [0, "session.start"],
+    [1000, "turn.started", "turn1"],
+    [12000, "turn.ended", "turn1"]
+  ],
+  "text": [
+    [
+      1500,
+      "Here is what I found. The tests fail because the parser drops the last chunk of a stream when it ends on a partial tag. It holds back the characters that could still start a tag, which is right, but when the stream ends it never flushes them, so the final word of the message disappears. The fix is to flush what it held back in end, as plain text, unless it is a complete tag. I added a test that ends a stream on a lone angle bracket, and one that ends it halfway through a feel tag. Both fail before the change and pass after it."
+    ]
+  ]
+}

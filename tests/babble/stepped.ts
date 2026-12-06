@@ -1,4 +1,9 @@
-import type { ChannelMeta, Frame, TimedEvent } from "@openpet/contract"
+import type {
+  ChannelMeta,
+  Frame,
+  SyllableEvent,
+  TimedEvent,
+} from "@openpet/contract"
 import {
   createState,
   defaultTickHz,
@@ -9,6 +14,7 @@ import {
   type StepInput,
 } from "@openpet/core"
 import { stepInputsOf, type Fixture } from "../replay/replay.ts"
+import type { SpokenText } from "./anti-patterns.ts"
 
 /** One tick of a fixture, stepped by hand so the engine state shows. */
 export interface Stepped {
@@ -98,3 +104,46 @@ export const cancelledOf = (ticks: readonly Stepped[]) =>
       )
     )
   )
+
+/**
+ * Each text over `ticks`, as the engine reads `StepInput.shown`, with the
+ * syllables of its utterances that weren't cancelled. A `session.start`
+ * ends the open text. A syllable belongs to the last text that spoke: a new
+ * text speaks only once the last one's utterances are planned.
+ */
+export function textsOf(ticks: readonly Stepped[]): SpokenText[] {
+  const cancelled = cancelledOf(ticks)
+  const texts: { endedMs?: number; syllables: SyllableEvent[] }[] = []
+  let open: number | undefined
+  let speaking: number | undefined
+  for (const { input, after, frame, events } of ticks) {
+    if (
+      open !== undefined &&
+      input.events.some(({ type }) => type === "session.start")
+    ) {
+      texts[open]!.endedMs = frame.timeMs
+      open = undefined
+    }
+    let started: number | undefined
+    for (const { units, ended } of input.shown) {
+      if (units > 0 && open === undefined) {
+        started = open = texts.push({ syllables: [] }) - 1
+      }
+      if (ended && open !== undefined) {
+        texts[open]!.endedMs = frame.timeMs
+        open = undefined
+      }
+    }
+    const spoke =
+      started === open
+        ? after.babble.text?.speaks
+        : after.babble.utterance?.kind === "closing"
+    if (started !== undefined && spoke) speaking = started
+    for (const event of events) {
+      if (event.kind === "syllable" && !cancelled.has(event.id)) {
+        texts[speaking!]!.syllables.push(event)
+      }
+    }
+  }
+  return texts
+}
