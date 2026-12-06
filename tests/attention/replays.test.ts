@@ -4,12 +4,13 @@ import {
   msToTicks,
   type StepInput,
 } from "@openpet/core"
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import {
   fixtureNames,
   loadFixture,
   looksOf,
+  perFixture,
   replay,
   stepInputsOf,
   type Started,
@@ -19,18 +20,13 @@ import { unblinkingStares } from "./anti-patterns.ts"
 const tickHz = defaultTickHz
 const ticks = (ms: number) => msToTicks(ms, tickHz)
 
-const runs = Object.fromEntries(
-  fixtureNames().map((name) => {
-    const fixture = loadFixture(name)
-    return [
-      name,
-      {
-        looks: looksOf(creature, fixture),
-        inputs: [...stepInputsOf(creature, fixture, tickHz)],
-      },
-    ]
-  })
-)
+const runOf = perFixture((name) => {
+  const fixture = loadFixture(name)
+  return {
+    looks: looksOf(creature, fixture),
+    inputs: [...stepInputsOf(creature, fixture, tickHz)],
+  }
+})
 
 const looksAt = (input: StepInput, target: string) =>
   input.intents.some(
@@ -46,7 +42,13 @@ const arrived = (
 ) => inputs.slice(after + 1, upTo + 1).some(test)
 
 describe.each(fixtureNames())("replaying %s", (name) => {
-  const { looks, inputs } = runs[name]!
+  let looks: Started[]
+  let inputs: StepInput[]
+  beforeAll(() => {
+    const run = runOf(name)
+    looks = run.looks
+    inputs = run.inputs
+  })
 
   test("a look at the user starts only under an approval, a look intent at the user, or the end of the last open turn", () => {
     let lastAtUser = -1
@@ -104,13 +106,21 @@ const tickOf = (inputs: readonly StepInput[], type: string, from = 0) =>
   )
 
 describe("approval-wait", () => {
-  const { looks, inputs } = runs["approval-wait"]!
-  const requested = tickOf(inputs, "approval.requested")
-  const resolved = tickOf(inputs, "approval.resolved")
-  // The demo creature leaves approval.requested at the default cap of
-  // 2 min, so attention counts the approval pending for only that long.
-  const capped = requested + ticks(120_000)
-  const waiting = looks.filter(({ tick }) => tick >= requested && tick < capped)
+  let looks: Started[]
+  let resolved: number
+  let capped: number
+  let waiting: Started[]
+  beforeAll(() => {
+    const run = runOf("approval-wait")
+    looks = run.looks
+    const { inputs } = run
+    const requested = tickOf(inputs, "approval.requested")
+    resolved = tickOf(inputs, "approval.resolved")
+    // The demo creature leaves approval.requested at the default cap of
+    // 2 min, so attention counts the approval pending for only that long.
+    capped = requested + ticks(120_000)
+    waiting = looks.filter(({ tick }) => tick >= requested && tick < capped)
+  })
 
   test("alternates looks at the user with breaks away while the approval is pending", () => {
     expect(waiting.length).toBeGreaterThan(20)
@@ -137,15 +147,24 @@ describe("approval-wait", () => {
 })
 
 describe("look-tags", () => {
-  const { looks, inputs } = runs["look-tags"]!
-  const asked = looks.filter(({ rule }) => rule === 2)
-  const intents = inputs.flatMap((input, tick) =>
-    input.intents.flatMap((intent) =>
-      intent.verb === "look" ? [{ tick, target: intent.target }] : []
+  let looks: Started[]
+  let asked: Started[]
+  let intents: { tick: number; target: string }[]
+  let requested: number
+  let resolved: number
+  beforeAll(() => {
+    const run = runOf("look-tags")
+    looks = run.looks
+    const { inputs } = run
+    asked = looks.filter(({ rule }) => rule === 2)
+    intents = inputs.flatMap((input, tick) =>
+      input.intents.flatMap((intent) =>
+        intent.verb === "look" ? [{ tick, target: intent.target }] : []
+      )
     )
-  )
-  const requested = tickOf(inputs, "approval.requested")
-  const resolved = tickOf(inputs, "approval.resolved")
+    requested = tickOf(inputs, "approval.requested")
+    resolved = tickOf(inputs, "approval.resolved")
+  })
 
   test("each declared look shows as exactly one look at its target, the newest of one tick's", () => {
     expect(asked.map(({ target }) => target)).toEqual([
@@ -209,7 +228,7 @@ describe("hidden-tab", () => {
   }
 
   test("the tick after the hidden range starts no look at the user owed from before it", () => {
-    const { looks, inputs } = runs["hidden-tab"]!
+    const { looks, inputs } = runOf("hidden-tab")
     expect(noLookAtUserAfterWaking(looks, inputs)).toEqual([])
   })
 
@@ -229,7 +248,7 @@ describe("hidden-tab", () => {
 })
 
 test("session-c: no look is replaced before it has lasted the minimum hold", () => {
-  const { looks } = runs["session-c"]!
+  const { looks } = runOf("session-c")
   // Each look is measured up to the next one's start, so the last, which the
   // fixture's end cuts, is left out.
   const replaced: Started[] = looks

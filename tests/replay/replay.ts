@@ -40,6 +40,15 @@ export const fixtureNames = (): string[] =>
 export const loadFixture = (name: string): Fixture =>
   JSON.parse(readFileSync(new URL(`${name}.json`, sessions), "utf8"))
 
+/** `of` a fixture's name, computed on first use and kept. */
+export function perFixture<T>(of: (name: string) => T): (name: string) => T {
+  const known = new Map<string, T>()
+  return (name) => {
+    if (!known.has(name)) known.set(name, of(name))
+    return known.get(name)!
+  }
+}
+
 /** Runs a fixture on a virtual host clock, the way `record` does. */
 export function replay(
   creature: Creature,

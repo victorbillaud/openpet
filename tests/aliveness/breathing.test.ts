@@ -1,7 +1,7 @@
 import { breathing, breathingDefaults } from "@openpet/behaviors"
 import { msToTicks } from "@openpet/core"
 import { record } from "@openpet/testing"
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 
 const tickHz = 60
 const {
@@ -37,12 +37,17 @@ function longestStretchWithout(values: number[], hit: (v: number) => boolean) {
 }
 
 describe.each([1, 2, 3])("breathing over an hour, seed %i", (seed) => {
-  const breath = record(
-    { behaviors: [breathing()] },
-    { seed, seconds: 3600, tickHz }
-  ).frames.map((frame) => frame.channels["face.breath"]!)
-  const peaks = peaksOf(breath)
-  const depths = peaks.map((i) => breath[i]!)
+  let breath: number[]
+  let peaks: number[]
+  let depths: number[]
+  beforeAll(() => {
+    breath = record(
+      { behaviors: [breathing()] },
+      { seed, seconds: 3600, tickHz }
+    ).frames.map((frame) => frame.channels["face.breath"]!)
+    peaks = peaksOf(breath)
+    depths = peaks.map((i) => breath[i]!)
+  })
 
   test("stays within the channel's range", () => {
     expect(lowest(breath)).toBeGreaterThanOrEqual(0)
@@ -92,13 +97,16 @@ describe.each([1, 2, 3])("breathing over an hour, seed %i", (seed) => {
 })
 
 describe.each([-1, 1])("breathing at energy %d, seed 1", (energy) => {
-  const breath = record(
-    {
-      behaviors: [breathing()],
-      character: { baseline: { pleasantness: 0, energy }, expressiveness: 1 },
-    },
-    { seed: 1, seconds: 600, tickHz }
-  ).frames.map((frame) => frame.channels["face.breath"]!)
+  let breath: number[]
+  beforeAll(() => {
+    breath = record(
+      {
+        behaviors: [breathing()],
+        character: { baseline: { pleasantness: 0, energy }, expressiveness: 1 },
+      },
+      { seed: 1, seconds: 600, tickHz }
+    ).frames.map((frame) => frame.channels["face.breath"]!)
+  })
   const longest = msToTicks(longestPeriodMs, tickHz)
   const shortest = msToTicks(shortestPeriodMs, tickHz)
 

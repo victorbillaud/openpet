@@ -1,14 +1,17 @@
 import type { Creature } from "@openpet/core"
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
-import { allEmotions, declaring, farthest, feel, run } from "./log.ts"
+import { allEmotions, declaring, farthest, feel, run, type Run } from "./log.ts"
 
 describe.each([0.5, 2])("at expressiveness %d", (expressiveness) => {
   const subject: Creature = declaring(allEmotions, {
     ...creature,
     character: { ...creature.character!, expressiveness },
   })
-  const quiet = run(subject, 4)
+  let quiet: Run
+  beforeAll(() => {
+    quiet = run(subject, 4)
+  })
 
   test.each(allEmotions)(
     "%s moves the affect less slightly than clearly, and less clearly than strongly",

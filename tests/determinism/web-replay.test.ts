@@ -1,12 +1,17 @@
 import type { Frame } from "@openpet/contract"
 import { createRuntime } from "@openpet/core"
 import { serializeTimeline } from "@openpet/testing"
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { play } from "../../demos/web/play.ts"
 import { firstDifference } from "../first-difference.ts"
 import { inputsOf } from "../replay/inputs.ts"
-import { fixtureNames, loadFixture, replay } from "../replay/replay.ts"
+import {
+  fixtureNames,
+  loadFixture,
+  replay,
+  type Replay,
+} from "../replay/replay.ts"
 
 const unhidden = fixtureNames().filter((name) => !loadFixture(name).hidden)
 
@@ -14,16 +19,21 @@ describe.each(unhidden)("the web demo playing %s", (name) => {
   const fixture = loadFixture(name)
   const frames: Frame[] = []
   const shown: (readonly string[])[] = []
-  const runtime = createRuntime({
-    creature,
-    seed: 7,
-    renderers: [{ render: (frame) => frames.push(frame) }],
+  let replayed: Replay
+  beforeAll(() => {
+    const runtime = createRuntime({
+      creature,
+      seed: 7,
+      renderers: [{ render: (frame) => frames.push(frame) }],
+    })
+    const player = play(runtime, creature, fixture, (lines) =>
+      shown.push(lines)
+    )
+    for (let now = 0; now <= fixture.seconds * 1000 + 1000; now += 50) {
+      player.advance(now)
+    }
+    replayed = replay(creature, fixture, 7)
   })
-  const player = play(runtime, creature, fixture, (lines) => shown.push(lines))
-  for (let now = 0; now <= fixture.seconds * 1000 + 1000; now += 50) {
-    player.advance(now)
-  }
-  const replayed = replay(creature, fixture, 7)
 
   test("gives the replay's timeline on the replay's host clock", () => {
     expect(

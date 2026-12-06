@@ -3634,7 +3634,7 @@ const mutations = [
         "if (true) return",
       ],
     ],
-    projects: ["unit"],
+    projects: ["attention"],
   },
   {
     name: "a too-close away spot mirrors to the other side",
@@ -3645,7 +3645,7 @@ const mutations = [
         "return { seed: up.seed, x: -x, y }",
       ],
     ],
-    projects: ["unit"],
+    projects: ["attention"],
   },
   {
     name: "a too-close away spot moves the way that doesn't fit",

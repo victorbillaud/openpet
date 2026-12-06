@@ -1,0 +1,1113 @@
+{
+  "a bag never empties: each play refills it but for the pick": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "a bare blink() cues on a gaze shift": {
+    "determinism": "tests/determinism/heartbeat.test.ts",
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a behavior may declare an affect.* channel": {
+    "unit": "packages/core/test/engine.test.ts"
+  },
+  "a canvas that failed to draw is never detached": {
+    "fidelity": "tests/fidelity/canvas.test.ts",
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
+  },
+  "a channel may sit outside body.* and every profile": {
+    "unit": "packages/core/test/engine.test.ts"
+  },
+  "a channel no writer writes leaves the frame, though a clip declares it": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a claim freezes a reflex": {
+    "aliveness": "tests/aliveness/creature.test.ts",
+    "unit": "packages/core/test/mixer.test.ts"
+  },
+  "a claim never releases": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "a claim waits for a reflex to rest": {
+    "unit": "packages/core/test/mixer.test.ts"
+  },
+  "a clip channel may have no key": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip clips its eyes flat at the floor": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip ignores its size": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip key may be infinite or NaN": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip key may share a tick with the key before": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip key may sit at or before the cue": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip may end a channel away from rest": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip may move a channel outside every body profile": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip may move no channel": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip may move the gaze": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip moves linearly instead of with smoothstep": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip picked before a skipped gap plays on the wake tick": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "a clip picked while another plays replaces it": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip takes the eyes below the floor": {
+    "aliveness": "tests/aliveness/reactions.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a compact summary is reduced like any entry": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "a cued blink adds a blink: its debt is dropped": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a cued blink's debt is never cleared": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a cued blink's debt stretches a double's gap": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a cued blink's debt stretches past the longest interval": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a dart adds to the last dart": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "a dart lands twice as far": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "a do draws its factor from the player's stream": {
+    "selection": "tests/selection/replays.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do plays against the affect": {
+    "intents": "tests/intents/do.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do plays under a reaction's pause": {
+    "intents": "tests/intents/do.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do plays while a claim holds one of its channels": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do plays while a clip plays": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do rolls a silence chance": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do starts every bag over": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do writes the reaction pause": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do's drop against the affect ignores expressiveness": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a dropped gaze cue waits for the next tick": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a dropped tag leaks into the stripped text": {
+    "intents": "tests/intents/look.test.ts"
+  },
+  "a fact still counts on its expiry tick": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "a factor ignores its bounds": {
+    "selection": "tests/selection/replays.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a factor is drawn from selection's seed": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a factor is drawn when its play starts, so a cue a wake tick drops spends no draw": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a feel moves the mood": {
+    "intents": "tests/intents/repeats.test.ts",
+    "unit": "packages/core/test/intents.test.ts"
+  },
+  "a feel overrides an observed affect of any size": {
+    "intents": "tests/intents/observed.test.ts"
+  },
+  "a frame leaves out affect.energy": {
+    "unit": "packages/core/test/engine.test.ts"
+  },
+  "a frozen clip loses its play": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a gaze cue draws an extra value": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a gaze shift cues a blink right after one": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a gaze shift cues a blink when it is under the threshold": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a gaze shift is linear": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "a gaze shift lasts twice its length": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "a gaze shift mid-shift restarts from the spot it was heading to": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "a gaze shift restarts a blink under way": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a gaze shift starts a tick after the new spot": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "a held channel drops the reflex's proposal": {
+    "aliveness": "tests/aliveness/creature.test.ts",
+    "unit": "packages/core/test/mixer.test.ts"
+  },
+  "a held impulse jumps in with no rate cap": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a held impulse never falls until released, stored as Infinity": {
+    "determinism": "tests/determinism/replay.test.ts"
+  },
+  "a hold cap needs nothing to hold until": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a hold ignores its entry's cap": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a hold lasts up to 4 min": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a hold with no cap of its own lasts 1 s": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a look at the place already looked at keeps an older waiting look": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a look at the place already looked at starts a new look": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a look away while looking away is dropped": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a look ignores the minimum hold": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a look may be replaced before its minimum hold": {
+    "attention": "tests/attention/replays.test.ts"
+  },
+  "a look never ends on its own": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a look overrides a pending approval": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a look tag may carry an attribute": {
+    "intents": "tests/intents/look.test.ts"
+  },
+  "a look target may be an inherited key": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a look waits out a pending approval": {
+    "attention": "tests/attention/replays.test.ts"
+  },
+  "a look's ask never clears": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a moment ignores its cooldown": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a moment that fires again keeps its older fact": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a moment's cooldown is its fact that it fired recently": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a moment's fact that it fired recently lasts only its cooldown": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a mood and impulses of opposite signs show the larger": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a new bag may start with the last reaction played": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "a pending approval looks at the work": {
+    "attention": "tests/attention/replays.test.ts"
+  },
+  "a play ends at its shortest channel's last key": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a play ignores its factor": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a playing clip doesn't count as a writer for the claim rule": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a playing clip stops at a skipped gap": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a playing clip's keys cost no work": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a pool draws silence before it checks eligibility": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "a pool's first firing in a session draws silence too": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "a pool's own silence is ignored": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "a profile channel may carry other metadata than its profile's": {
+    "unit": "packages/core/test/engine.test.ts"
+  },
+  "a prompt after a dead turn doesn't end it": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "a prompt with an image or a document starts no turn": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "a reaction's pause ends a tick early": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "a rejection needs no interrupt after it": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "a release falls in one tick": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a release ignores the event type": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a releasing moment keeps the facts it counted": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a renderer can widen the breath's range": {
+    "unit": "packages/contract/test/profile.test.ts"
+  },
+  "a repeat counts in full however soon it comes": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a repeated feel stacks": {
+    "intents": "tests/intents/repeats.test.ts",
+    "unit": "packages/core/test/intents.test.ts"
+  },
+  "a request on the claim's last held tick is granted": {
+    "unit": "packages/core/test/mixer.test.ts"
+  },
+  "a second cue adds to the first one's debt": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a session.start keeps the intents expressed before it": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "a skipped gap ages nothing": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a skipped gap doesn't age facts": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a skipped gap is simulated tick by tick": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a step accepts any number of skipped ticks": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a threshold fires only past its count": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a threshold's comparison is flipped": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a too-close away spot may leave the away region": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "a too-close away spot mirrors to the other side": {
+    "attention": "tests/attention/long-runs.test.ts"
+  },
+  "a too-close away spot moves the way that doesn't fit": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "a tool event opens a turn": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a transcript with no turn_duration is accepted": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "a turn can end twice": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "a turn ending in a skipped gap owes a look at the user": {
+    "attention": "tests/attention/replays.test.ts"
+  },
+  "a turn starting keeps the look owed at the user": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a turn that ends on a wake tick owes a look": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a turn.ended owes a look only when it closes an open turn": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a turn.ended releases no hold": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a user rejection counts as a failure": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "a waiting look waits for the running look to end": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a wake tick hands behaviors the look no frame showed": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "a wake tick keeps a waiting look": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a wake tick keeps the look owed before the gap": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a wake tick's events write facts and fire moments": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a working turn looks at the user instead of the work": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "an appraisal may move the affect by any amount": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "an appraisal may not recover at once": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "an appraisal may recover in any time": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "an appraisal's own recovery time is ignored": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "an approval arriving keeps a waiting look": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "an approval doesn't draw attention": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "an away spot may land next to the last one": {
+    "attention": "tests/attention/replays.test.ts"
+  },
+  "an end event never releases its hold": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "an end event releases holds of any id": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "an event with no appraisal entry gets a default impulse": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "an impulse jumps to its peak": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "an impulse rises over 1 s": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "an intent costs no work": {
+    "unit": "packages/core/test/intents.test.ts"
+  },
+  "an intent with an unknown verb stops the step": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "an interrupt notice doesn't end the turn": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "an observed affect under the creature's slightly still binds": {
+    "intents": "tests/intents/observed.test.ts"
+  },
+  "an offset counts from its own chunk": {
+    "intents": "tests/intents/look.test.ts"
+  },
+  "an open turn is never needed to look at the work": {
+    "attention": "tests/attention/replays.test.ts"
+  },
+  "an open turn never expires": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "any failure before an interrupt counts as a rejection": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "any gaze shift cues a blink": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "appraisal entries are looked up through the prototype": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "attention ignores the appraisal's cap": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "attention takes no breaks": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "behaviors share the live shown affect instead of a frozen copy": {
+    "unit": "packages/core/test/engine.test.ts"
+  },
+  "blink accepts any gaze shift threshold": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "blink is not a reflex": {
+    "aliveness": "tests/aliveness/creature.test.ts"
+  },
+  "breathing changes speed mid-breath": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/behaviors/test/breathing.test.ts"
+  },
+  "breathing ignores energy": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/behaviors/test/breathing.test.ts"
+  },
+  "breathing's rate has no floor, so low energy breathes fastest": {
+    "unit": "packages/behaviors/test/breathing.test.ts"
+  },
+  "channel metadata may differ in where its range starts": {
+    "unit": "packages/core/test/engine.test.ts"
+  },
+  "createState accepts a behavior named attention": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "createState accepts a behavior named player": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "createState accepts a behavior named selection": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "createState accepts a behavior or a clip named do": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "createState accepts a clip named like a behavior": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "createState accepts a clip named player": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "createState accepts a clip named selection, attention or player": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "createState accepts a clip toward 0 or toward infinity": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "createState accepts a do of something that isn't a clip": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "createState accepts a duplicate reaction in a pool": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "createState accepts a moment that counts to 0": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "createState accepts a pool keyed by an undeclared moment": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "createState accepts a pool naming a behavior": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "createState accepts a pool naming something that isn't a clip": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "createState accepts an empty pool": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "createState accepts any hold cap": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "createState accepts any look target": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "createState accepts any silence from 0 to 1": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "darts come at half the shortest interval": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "darts may wait twice the longest interval": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "do is kept in the text": {
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "eligibility reads the claims held on the pick tick, not on the first tick of the play": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "every event type writes a fact": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "every turn gets the same id": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "expressiveness doesn't scale impulses": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "face.gazeX keeps the smallest proposal": {
+    "unit": "packages/contract/test/profile.test.ts"
+  },
+  "face.gazeY can't look down": {
+    "unit": "packages/contract/test/profile.test.ts"
+  },
+  "gaze accepts an instant shift": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "gaze accepts any dart radius": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "gaze mirrors attention's spot": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "held impulses feed the mood": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "idle looks at the user": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "idle looks at the user, over the replays": {
+    "attention": "tests/attention/replays.test.ts"
+  },
+  "linear interpolation ignores where it is between the frames": {
+    "unit": "packages/renderer-canvas/test/interpolate.test.ts"
+  },
+  "lookTargets misses away": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "memory reports the moments fired in name order": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "memory survives session.start": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "moments fired by one event apply in declaration order": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "no gap after a release": {
+    "unit": "packages/core/test/mixer.test.ts"
+  },
+  "no look reaches attention": {
+    "intents": "tests/intents/look.test.ts"
+  },
+  "only the right canvas eye follows gaze": {
+    "unit": "packages/renderer-canvas/test/face.test.ts"
+  },
+  "opposite feels sum instead of the newest winning": {
+    "unit": "packages/core/test/intents.test.ts"
+  },
+  "recovered releases nothing": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "runtime.express drops the intent": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "runtime.send drops the event": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "runtime.send keeps the caller's event": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "selection plays a clip that isn't eligible": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "selection plays at the chance it should stay silent": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "selection plays while a reaction's pause is live": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "selection plays while the player is busy, and the playing clip runs on": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "selection reads the do pause": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "session.start keeps a waiting look": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "session.start keeps every pool's bag and first play": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "session.start keeps open turns": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "session.start keeps the impulses and the mood": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "session.start keeps the moments fired before it": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "session.start keeps the releases before it": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "smile ignores the affect": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/behaviors/test/smile.test.ts"
+  },
+  "strongly moves the affect less than clearly": {
+    "intents": "tests/intents/observed.test.ts",
+    "unit": "packages/core/test/intents.test.ts"
+  },
+  "the affect drifts with a counter shared across runs": {
+    "determinism": "tests/determinism/heartbeat.test.ts"
+  },
+  "the affect keeps its repeat memory in a Map": {
+    "determinism": "tests/determinism/replay.test.ts"
+  },
+  "the affect keeps its repeat memory in a module object shared across runs": {
+    "determinism": "tests/determinism/replay.test.ts"
+  },
+  "the affect moves at twice the rate cap": {
+    "aliveness": "tests/aliveness/affect.test.ts",
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the bound ignores the net of the observed affect": {
+    "intents": "tests/intents/observed.test.ts"
+  },
+  "the bound weighs only the net of the observed affect, not its strongest single part": {
+    "intents": "tests/intents/observed.test.ts"
+  },
+  "the canvas catches up as soon as it trails by more than a tick": {
+    "fidelity": "tests/fidelity/canvas.test.ts",
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
+  },
+  "the canvas counts every draw of a slower display as a stall": {
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
+  },
+  "the canvas eases the breath toward each new value": {
+    "fidelity": "tests/fidelity/canvas.test.ts"
+  },
+  "the canvas eyes ignore their openness": {
+    "unit": "packages/renderer-canvas/test/face.test.ts"
+  },
+  "the canvas eyes look down for a gaze up": {
+    "unit": "packages/renderer-canvas/test/face.test.ts"
+  },
+  "the canvas eyes look left for a gaze to the right": {
+    "unit": "packages/renderer-canvas/test/face.test.ts"
+  },
+  "the canvas eyes never travel with gaze": {
+    "fidelity": "tests/fidelity/canvas.test.ts",
+    "unit": "packages/renderer-canvas/test/face.test.ts"
+  },
+  "the canvas eyes travel past the head": {
+    "unit": "packages/renderer-canvas/test/face.test.ts"
+  },
+  "the canvas face ignores the breath": {
+    "unit": "packages/renderer-canvas/test/face.test.ts"
+  },
+  "the canvas ignores face.mouthCurve": {
+    "fidelity": "tests/fidelity/canvas.test.ts",
+    "unit": "packages/renderer-canvas/test/face.test.ts"
+  },
+  "the canvas jumps to the newest frame, as if only the latest mattered": {
+    "fidelity": "tests/fidelity/canvas.test.ts",
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
+  },
+  "the canvas keeps drawing after stop": {
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
+  },
+  "the canvas mouth ignores its openness": {
+    "unit": "packages/renderer-canvas/test/face.test.ts"
+  },
+  "the canvas moves as far as its clock says after a stall": {
+    "fidelity": "tests/fidelity/canvas.test.ts",
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
+  },
+  "the canvas never plays a backlog faster than real time": {
+    "fidelity": "tests/fidelity/canvas.test.ts",
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
+  },
+  "the canvas never stops catching up": {
+    "fidelity": "tests/fidelity/canvas.test.ts"
+  },
+  "the canvas playhead starts on the newest frame": {
+    "fidelity": "tests/fidelity/canvas.test.ts",
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
+  },
+  "the canvas trails without bound": {
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
+  },
+  "the character's baseline isn't checked": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the character's expressiveness isn't checked": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the demo creature declares a look away": {
+    "attention": "tests/attention/replays.test.ts",
+    "intents": "tests/intents/look.test.ts"
+  },
+  "the demo creature leaves the gaze cue off": {
+    "determinism": "tests/determinism/replay.test.ts"
+  },
+  "the demo creature's success counts a little more": {
+    "determinism": "tests/determinism/replay.test.ts"
+  },
+  "the do pause holds only the same clip": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "the do stream is seeded like the player's": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "the engine applies an undeclared look": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "the engine follows an undeclared look target": {
+    "intents": "tests/intents/look.test.ts"
+  },
+  "the engine plays an undeclared do": {
+    "intents": "tests/intents/do.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "the eye cap ignores the factor": {
+    "aliveness": "tests/aliveness/reactions.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "the eyes dart during a shift": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "the first passing do of a tick wins": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "the fox takes channels out of their range as they come": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox tilts its head down for an upward gaze": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox turns its head against the gaze": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox turns its head too far at full gaze": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's brows follow its smile": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's frown lifts its cheeks and lower lids": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's head turn lags behind the gaze": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's mouth keeps its dip in a smile or a frown": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's mouth snaps from its dip to one arc": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's open mouth closes its eyes": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's pupils swap the gaze's axes": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's upper lid closes as the eye opens": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the fox's upper lid ignores eye openness": {
+    "demo": "tests/demo/web-fox-pose.test.ts"
+  },
+  "the frame shows the impulses even when the mood is larger": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the frame sums the mood and the impulses": {
+    "aliveness": "tests/aliveness/affect.test.ts",
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the gap binds only the behavior that released": {
+    "unit": "packages/core/test/mixer.test.ts"
+  },
+  "the gap counts frame ticks instead of lived time": {
+    "unit": "packages/core/test/mixer.test.ts"
+  },
+  "the impulses hold half as long": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the impulses keep only the newest one": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the impulses reach zero at 20 s": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the lint bans Math.random in place of every approximated function": {
+    "scripts": "scripts/test/purity.test.ts"
+  },
+  "the lint bans Math.sqrt too": {
+    "scripts": "scripts/test/purity.test.ts"
+  },
+  "the lint lets ** and **= through": {
+    "scripts": "scripts/test/purity.test.ts"
+  },
+  "the lint lets an alias of Math through": {
+    "scripts": "scripts/test/purity.test.ts"
+  },
+  "the lint's message doesn't point to the floating point notes": {
+    "scripts": "scripts/test/purity.test.ts"
+  },
+  "the look handed to behaviors is never kept": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "the look owed at the user never clears": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "the mixer counts every proposal again for each one it combines": {
+    "unit": "packages/core/test/engine.test.ts"
+  },
+  "the mixer ignores blend modes: the last proposal wins": {
+    "aliveness": "tests/aliveness/creature.test.ts",
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "the mixer is quadratic per channel": {
+    "budget": "tests/budget/tick.test.ts"
+  },
+  "the mood decays slower than it rises": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the mood moves one tick's worth over a skipped gap": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the mood moves the whole gap after the tick's events": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the mood moves twice as fast": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the oldest look of a tick wins": {
+    "attention": "tests/attention/replays.test.ts"
+  },
+  "the oldest of two looks wins": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "the owed look at the user starts while already looking at the user": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "the parser anchors each tag one code unit late": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "the parser keeps an intent for an undeclared emotion": {
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "the parser keeps an undeclared look target": {
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "the parser reads </do> as undeclared": {
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "the parser reads </look> as undeclared": {
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "the parser reads <look at=\"user\"/>": {
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "the parser reads an undeclared do": {
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "the parser reads any look target": {
+    "intents": "tests/intents/look.test.ts"
+  },
+  "the parser releases a possible tag start before it can tell": {
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "the playing clip mixes after the behaviors instead of in name order": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "the rate cap widens over a skipped gap": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime keeps intents queued across a skipped gap": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime never passes the skipped ticks": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime sends each event again at every tick": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the shown affect isn't clamped to ±1": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the shown affect starts at neutral, not at the baseline": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the shown affect stops short of ±1": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "the size ignores how far the feel pulls": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "the size isn't clamped": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "the smallest observed affect that binds ignores expressiveness": {
+    "intents": "tests/intents/observed.test.ts"
+  },
+  "the stare check allows one tick more": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "the stare check's radius reaches the next spot": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "the step ignores intents": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "intents": "tests/intents/observed.test.ts",
+    "unit": "packages/core/test/intents.test.ts"
+  },
+  "the step keeps a feel for an emotion the creature doesn't declare": {
+    "intents": "tests/intents/dropped.test.ts",
+    "unit": "packages/core/test/intents.test.ts"
+  },
+  "the step passes the current tick's affect instead of the previous one": {
+    "determinism": "tests/determinism/web-host.test.ts",
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the text face declares face.gazeY, which it doesn't draw": {
+    "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
+  "the text face glances by gaze y": {
+    "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
+  "the text face glances only past half a gaze": {
+    "fidelity": "tests/fidelity/text-face.test.ts",
+    "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
+  "the text face glances the other way": {
+    "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
+  "the text face ignores face.mouthCurve": {
+    "fidelity": "tests/fidelity/text-face.test.ts",
+    "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
+  "the text face narrows as it glances": {
+    "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
+  "the web demo marks inputs that have no row": {
+    "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web demo passes a mark only after its time": {
+    "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web demo sends an input a frame after its mark passes": {
+    "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web demo shows a view it doesn't have": {
+    "demo": "tests/demo/web-views.test.ts"
+  },
+  "the web demo swallows a view's failure, so the runtime never detaches it": {
+    "demo": "tests/demo/web-views.test.ts"
+  },
+  "the web demo's URL forgets the replay": {
+    "demo": "tests/demo/web-url.test.ts"
+  },
+  "the web demo's URL plays a replay at a random seed by default": {
+    "demo": "tests/demo/web-url.test.ts"
+  },
+  "the web demo's URL plays an unknown replay": {
+    "demo": "tests/demo/web-url.test.ts"
+  },
+  "the web demo's URL takes a seed past 32 bits": {
+    "demo": "tests/demo/web-url.test.ts"
+  },
+  "the web demo's URL takes any number as a seed": {
+    "demo": "tests/demo/web-url.test.ts"
+  },
+  "the web demo's clock never tells hours": {
+    "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web demo's do marks leave out the clip": {
+    "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web demo's dropped tags lose their reason": {
+    "demo": "tests/demo/web-play.test.ts"
+  },
+  "the web demo's feel marks leave out the level": {
+    "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web demo's hidden view draws anyway": {
+    "demo": "tests/demo/web-views.test.ts"
+  },
+  "the web demo's hidden view gets no frames": {
+    "demo": "tests/demo/web-views.test.ts"
+  },
+  "the web demo's hidden view pauses, then restarts or catches up when shown": {
+    "demo": "tests/demo/web-views.test.ts"
+  },
+  "the web demo's look marks leave out the target": {
+    "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web demo's playback calls show on every advance": {
+    "demo": "tests/demo/web-play.test.ts"
+  },
+  "the web demo's playback counts time from zero, not its first advance": {
+    "demo": "tests/demo/web-play.test.ts"
+  },
+  "the web demo's playback gives watch a new stream on every advance": {
+    "demo": "tests/demo/web-play.test.ts"
+  },
+  "the web demo's playback orders the lines of one time backwards": {
+    "demo": "tests/demo/web-play.test.ts"
+  },
+  "the web demo's playhead runs past the end": {
+    "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web host advances before requesting the next frame": {
+    "unit": "packages/host-web/test/host.test.ts"
+  },
+  "the web host keeps ticking a runtime that throws": {
+    "unit": "packages/host-web/test/host.test.ts"
+  },
+  "the web host passes its clock in microseconds": {
+    "determinism": "tests/determinism/web-host.test.ts"
+  },
+  "the web host reads the real clock, not its own": {
+    "unit": "packages/host-web/test/host.test.ts"
+  },
+  "the web host waits for a display frame before tick zero": {
+    "unit": "packages/host-web/test/host.test.ts"
+  },
+  "the web host's clock runs twice as fast": {
+    "determinism": "tests/determinism/web-host.test.ts"
+  },
+  "the web host's stop cancels a stale frame id": {
+    "unit": "packages/host-web/test/host.test.ts"
+  },
+  "the web host's stop cancels nothing": {
+    "unit": "packages/host-web/test/host.test.ts"
+  },
+  "times count from the first line's timestamp": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "two looks at the same target come with no break": {
+    "attention": "tests/attention/replays.test.ts"
+  },
+  "two reactions play in one tick: the pause reads only the memory before selection": {
+    "unit": "packages/core/test/selection.test.ts"
+  }
+}

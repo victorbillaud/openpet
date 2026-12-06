@@ -1,7 +1,7 @@
 import { blink, blinkDefaults, breathing } from "@openpet/behaviors"
 import { msToTicks } from "@openpet/core"
 import { record } from "@openpet/testing"
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 
 const tickHz = 60
 const ticks = (ms: number) => msToTicks(ms, tickHz)
@@ -28,14 +28,21 @@ function blinksIn(eyes: number[]) {
 }
 
 describe.each([1, 2, 3])("blinking over an hour, seed %i", (seed) => {
-  const eyes = record(
-    { behaviors: [blink()] },
-    { seed, seconds: 3600, tickHz }
-  ).frames.map((frame) => frame.channels["face.eyeOpenness"]!)
-  const blinks = blinksIn(eyes)
-  const starts = blinks.map((b) => b.start)
-  const intervals = starts.slice(1).map((start, i) => start - starts[i]!)
-  const ordinary = intervals.filter((interval) => !isDoubleGap(interval))
+  let eyes: number[]
+  let blinks: ReturnType<typeof blinksIn>
+  let starts: number[]
+  let intervals: number[]
+  let ordinary: number[]
+  beforeAll(() => {
+    eyes = record(
+      { behaviors: [blink()] },
+      { seed, seconds: 3600, tickHz }
+    ).frames.map((frame) => frame.channels["face.eyeOpenness"]!)
+    blinks = blinksIn(eyes)
+    starts = blinks.map((b) => b.start)
+    intervals = starts.slice(1).map((start, i) => start - starts[i]!)
+    ordinary = intervals.filter((interval) => !isDoubleGap(interval))
+  })
 
   test("stays within the channel's range", () => {
     expect(eyes.every((v) => v >= 0 && v <= 1)).toBe(true)
@@ -115,19 +122,23 @@ describe.each([1, 2, 3])("blinking over an hour, seed %i", (seed) => {
 })
 
 describe.each([1, 2, 3])("blinking while breathing, seed %i", (seed) => {
-  const { frames } = record(
-    { behaviors: [breathing(), blink()] },
-    { seed, seconds: 3600, tickHz }
-  )
-  const breathStarts = frames.flatMap((frame, tick) =>
-    frame.channels["face.breath"] === 0 ? [tick] : []
-  )
-  const blinks = blinksIn(
-    frames.map((frame) => frame.channels["face.eyeOpenness"]!)
-  )
-  const ordinaryStarts = blinks
-    .filter((b, i) => i === 0 || b.start - blinks[i - 1]!.start > maxGap)
-    .map((b) => b.start)
+  let breathStarts: number[]
+  let ordinaryStarts: number[]
+  beforeAll(() => {
+    const { frames } = record(
+      { behaviors: [breathing(), blink()] },
+      { seed, seconds: 3600, tickHz }
+    )
+    breathStarts = frames.flatMap((frame, tick) =>
+      frame.channels["face.breath"] === 0 ? [tick] : []
+    )
+    const blinks = blinksIn(
+      frames.map((frame) => frame.channels["face.eyeOpenness"]!)
+    )
+    ordinaryStarts = blinks
+      .filter((b, i) => i === 0 || b.start - blinks[i - 1]!.start > maxGap)
+      .map((b) => b.start)
+  })
 
   function breathPhase(tick: number) {
     const next = breathStarts.findIndex((start) => start > tick)

@@ -1,3 +1,4 @@
+import type { Frame } from "@openpet/contract"
 import {
   blink,
   blinkDefaults,
@@ -11,7 +12,7 @@ import {
 import { attentionDefaults, msToTicks } from "@openpet/core"
 import { textFace } from "@openpet/renderer-text-face"
 import { record } from "@openpet/testing"
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 
 const tickHz = 60
 const shortestReadable = msToTicks(100, tickHz)
@@ -49,33 +50,44 @@ function runsWhere<T>(items: readonly T[], hit: (item: T) => boolean) {
 }
 
 describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
-  const { frames } = record(creature, { seed, seconds: 600, tickHz })
-  const faces = frames.map(textFace)
+  let frames: readonly Frame[]
+  let faces: string[]
   const eyesAt = (tick: number) => frames[tick]!.channels["face.eyeOpenness"]!
   const breathAt = (tick: number) => frames[tick]!.channels["face.breath"]!
-  // The recording can end a few ticks into a breath.
-  const breaths = runsWhere(
-    frames,
-    (frame) => frame.channels["face.breath"]! > 0
-  ).slice(0, -1)
-
-  // Only a blink reaches 0; a sigh droops the eyes and a yawn stops short of shut.
-  const shut = faces.flatMap((_, tick) => (eyesAt(tick) === 0 ? [tick] : []))
-  const blinks = shut.filter((tick) => !yawning(faces[tick]!))
+  let breaths: number[][]
+  let shut: number[]
+  let blinks: number[]
   const runAround = (tick: number, runs: number[][]) =>
     runs.find((run) => run.includes(tick))!
-  const notOpen = runsWhere(faces, (face) => !face.includes("◕"))
-  const engineRuns = runsWhere(
-    frames,
-    (frame) => frame.channels["face.eyeOpenness"]! < 1
-  )
+  let notOpen: number[][]
+  let engineRuns: number[][]
   const duringSigh = (tick: number) =>
     runAround(tick, engineRuns).length >= blinkLength
-  const shownBlinks = runsWhere(faces, blinking)
-  /** A blink that ends after a yawn's mouth closes shows as the yawn, then as a blink. */
-  const showingABlink = shut.filter((tick) =>
-    faces.slice(tick - closeTicks + 1, tick + openTicks + 1).some(blinking)
-  )
+  let shownBlinks: number[][]
+  let showingABlink: number[]
+  beforeAll(() => {
+    frames = record(creature, { seed, seconds: 600, tickHz }).frames
+    faces = frames.map(textFace)
+    // The recording can end a few ticks into a breath.
+    breaths = runsWhere(
+      frames,
+      (frame) => frame.channels["face.breath"]! > 0
+    ).slice(0, -1)
+
+    // Only a blink reaches 0; a sigh droops the eyes and a yawn stops short of shut.
+    shut = faces.flatMap((_, tick) => (eyesAt(tick) === 0 ? [tick] : []))
+    blinks = shut.filter((tick) => !yawning(faces[tick]!))
+    notOpen = runsWhere(faces, (face) => !face.includes("◕"))
+    engineRuns = runsWhere(
+      frames,
+      (frame) => frame.channels["face.eyeOpenness"]! < 1
+    )
+    shownBlinks = runsWhere(faces, blinking)
+    /** A blink that ends after a yawn's mouth closes shows as the yawn, then as a blink. */
+    showingABlink = shut.filter((tick) =>
+      faces.slice(tick - closeTicks + 1, tick + openTicks + 1).some(blinking)
+    )
+  })
 
   test("shows every blink the engine sends, including during a sigh, and inside a yawn as the yawn", () => {
     expect(blinks.some(duringSigh)).toBe(true)
@@ -146,15 +158,21 @@ describe.each([1, 2, 3])(
   (seed) => {
     const hour = (behaviors: typeof creature.behaviors) =>
       record({ behaviors }, { seed, seconds: 3600, tickHz }).frames
-    const frames = hour(creature.behaviors)
-    const breathAlone = hour([breathing()]).map(
-      (frame) => frame.channels["face.breath"]!
-    )
-    const breath = frames.map((frame) => frame.channels["face.breath"]!)
-    const sighs = runsWhere(
-      breath.map((value, tick) => value - breathAlone[tick]!),
-      (added) => added !== 0
-    )
+    let frames: readonly Frame[]
+    let breathAlone: number[]
+    let breath: number[]
+    let sighs: number[][]
+    beforeAll(() => {
+      frames = hour(creature.behaviors)
+      breathAlone = hour([breathing()]).map(
+        (frame) => frame.channels["face.breath"]!
+      )
+      breath = frames.map((frame) => frame.channels["face.breath"]!)
+      sighs = runsWhere(
+        breath.map((value, tick) => value - breathAlone[tick]!),
+        (added) => added !== 0
+      )
+    })
     const topSwell = faceAt(2)
 
     test("shows every sigh with the eyes drooping, long enough to read", () => {

@@ -1,6 +1,6 @@
 import type { Creature } from "@openpet/core"
 import { serializeTimeline } from "@openpet/testing"
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
 import { firstDifference } from "../first-difference.ts"
 import {
@@ -9,6 +9,7 @@ import {
   momentsOf,
   replay,
   type Fixture,
+  type Replay,
 } from "../replay/replay.ts"
 
 /** Reactions change the face too, so both creatures leave them out. */
@@ -59,12 +60,17 @@ test("failures with no later success move the affect as without moments", () => 
 
 describe.each(fixtureNames())("replaying %s", (name) => {
   const fixture = loadFixture(name)
-  const first = momentsOf(creature, fixture).find(
-    (fired) => fired.name === "recovered"
-  )
-  const withMoments = replay(creature, fixture, 7)
-  const without = replay(forgetful, fixture, 7)
-  const upTo = (timeline: typeof withMoments, end: number) =>
+  let first: ReturnType<typeof momentsOf>[number] | undefined
+  let withMoments: Replay
+  let without: Replay
+  beforeAll(() => {
+    first = momentsOf(creature, fixture).find(
+      (fired) => fired.name === "recovered"
+    )
+    withMoments = replay(creature, fixture, 7)
+    without = replay(forgetful, fixture, 7)
+  })
+  const upTo = (timeline: Replay, end: number) =>
     serializeTimeline({
       ...timeline,
       frames: timeline.frames.filter((frame) => frame.tick < end),

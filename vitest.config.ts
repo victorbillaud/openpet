@@ -1,7 +1,12 @@
 import { defineConfig } from "vitest/config"
 
-// These projects replay whole fixtures: session-c's resume test takes ~4 s against the 5 s default.
+// These projects replay whole fixtures, in tests and in `beforeAll`:
+// session-c's resume test takes ~4 s against the 5 s default.
 const replayTimeout = 30_000
+// A `beforeAll` may replay a long fixture several times: about 7 s on a fast
+// machine, and a describe body, where this ran before, had no limit.
+const setupTimeout = 120_000
+const replays = { testTimeout: replayTimeout, hookTimeout: setupTimeout }
 
 export default defineConfig({
   test: {
@@ -13,22 +18,28 @@ export default defineConfig({
         test: {
           name: "determinism",
           include: ["tests/determinism/**/*.test.ts"],
-          testTimeout: replayTimeout,
+          ...replays,
         },
       },
       {
         test: {
           name: "aliveness",
           include: ["tests/aliveness/**/*.test.ts"],
-          testTimeout: replayTimeout,
+          ...replays,
         },
       },
-      { test: { name: "fidelity", include: ["tests/fidelity/**/*.test.ts"] } },
+      {
+        test: {
+          name: "fidelity",
+          include: ["tests/fidelity/**/*.test.ts"],
+          hookTimeout: setupTimeout,
+        },
+      },
       {
         test: {
           name: "budget",
           include: ["tests/budget/**/*.test.ts"],
-          testTimeout: replayTimeout,
+          ...replays,
         },
       },
       { test: { name: "intents", include: ["tests/intents/**/*.test.ts"] } },
@@ -37,21 +48,21 @@ export default defineConfig({
         test: {
           name: "selection",
           include: ["tests/selection/**/*.test.ts"],
-          testTimeout: replayTimeout,
+          ...replays,
         },
       },
       {
         test: {
           name: "attention",
           include: ["tests/attention/**/*.test.ts"],
-          testTimeout: replayTimeout,
+          ...replays,
         },
       },
       {
         test: {
           name: "moments",
           include: ["tests/moments/**/*.test.ts"],
-          testTimeout: replayTimeout,
+          ...replays,
         },
       },
     ],
