@@ -646,6 +646,72 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "the text face writes every frame of a burst",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "const newest = queued[count - 1]",
+        "for (const frame of queued.slice(0, count - 1)) write(textFace(frame))\n    const newest = queued[count - 1]",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the text face writes the oldest frame due",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "const newest = queued[count - 1]",
+        "const newest = count > 0 ? queued[0] : undefined",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the text face presents on arrival with no delay",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "frame.timeMs + offset + presentationDelayMs - latencyMs - time",
+        "frame.timeMs + offset - latencyMs - time",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the text face keeps its first offset",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "offset = Math.min(offset, arrival - frame.timeMs)",
+        "offset = offset === Infinity ? arrival - frame.timeMs : offset",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a text face that failed to write is never detached",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "if (failure) throw failure.error",
+        "if (failure) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the terminal host writes after stop",
+    edits: [
+      [
+        "packages/host-terminal/src/index.ts",
+        "      if (stopped) return\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "the text face declares face.gazeY, which it doesn't draw",
     edits: [
       [

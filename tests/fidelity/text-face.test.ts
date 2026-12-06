@@ -1,4 +1,4 @@
-import type { Frame } from "@openpet/contract"
+import { presentationDelayMs, type Frame } from "@openpet/contract"
 import {
   blink,
   blinkDefaults,
@@ -9,12 +9,13 @@ import {
   sigh,
   yawn,
 } from "@openpet/behaviors"
-import { attentionDefaults, msToTicks } from "@openpet/core"
-import { textFace } from "@openpet/renderer-text-face"
+import { attentionDefaults, createRuntime, msToTicks } from "@openpet/core"
+import { createTextFaceRenderer, textFace } from "@openpet/renderer-text-face"
 import { record } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
 
 const tickHz = 60
+const tickMs = 1000 / tickHz
 const shortestReadable = msToTicks(100, tickHz)
 const creature = {
   behaviors: [
@@ -193,6 +194,131 @@ describe.each([1, 2, 3])(
         run.some((tick) => faceAt(breath[tick]!) === topSwell)
       )
       expect(topped.length).toBeGreaterThan(sighs.length / 2)
+    })
+  }
+)
+
+type Logged =
+  | { readonly at: number; readonly frame: Frame }
+  | { readonly at: number; readonly face: string }
+
+/**
+ * Runs the creature the way the terminal host does, on a virtual clock: the
+ * runtime advances once a tick on a timer, and the text face presents on its
+ * own timers. Nothing runs during the stall. After it, every overdue timer
+ * runs in the order it fell due, and a timeout under 1 ms waits 1 ms, as in
+ * Node. Gives each frame as it arrives and each face as it is written, in
+ * order.
+ */
+function runInTerminal(
+  seed: number,
+  seconds: number,
+  stall: { readonly from: number; readonly ms: number }
+): Logged[] {
+  let time = 0
+  const timers: { at: number; run: () => void }[] = []
+  const schedule = (run: () => void, delayMs: number) =>
+    timers.push({ at: time + Math.max(1, delayMs), run })
+  const logged: Logged[] = []
+  const renderer = createTextFaceRenderer(
+    (face) => logged.push({ at: time, face }),
+    { now: () => time, schedule }
+  )
+  const runtime = createRuntime({
+    creature,
+    seed,
+    renderers: [
+      {
+        render(frame) {
+          logged.push({ at: time, frame })
+          renderer.render(frame)
+        },
+      },
+    ],
+  })
+  const advance = () => {
+    runtime.advance(time)
+    schedule(advance, tickMs)
+  }
+  advance()
+  const stallEnd = stall.from + stall.ms
+  for (;;) {
+    const next = timers.reduce((first, timer) =>
+      timer.at < first.at ? timer : first
+    )
+    if (next.at > seconds * 1000) break
+    timers.splice(timers.indexOf(next), 1)
+    const stalled = next.at > stall.from && next.at < stallEnd
+    time = Math.max(time, stalled ? stallEnd : next.at)
+    next.run()
+  }
+  return logged
+}
+
+describe.each([1, 2, 3])(
+  "a stall over a whole blink in the terminal, seed %i",
+  (seed) => {
+    let frames: readonly Frame[]
+    let blink: number[]
+    let stall: { from: number; ms: number }
+    let logged: Logged[]
+    beforeAll(() => {
+      frames = record(creature, { seed, seconds: 30, tickHz }).frames
+      const eyes = frames.map((frame) => frame.channels["face.eyeOpenness"]!)
+      const closedTicks = eyes.flatMap((open, tick) =>
+        open === 0 ? [tick] : []
+      )
+      // A blink with no other blink for a second after it.
+      const closed = closedTicks.find(
+        (tick, i) => (closedTicks[i + 1] ?? Infinity) - tick > tickHz
+      )!
+      blink = runsWhere(eyes, (open) => open < 1).find((run) =>
+        run.includes(closed)
+      )!
+      stall = { from: (closed - 12) * tickMs, ms: 400 }
+      logged = runInTerminal(seed, 30, stall)
+    })
+
+    test("the stall spans the whole blink", () => {
+      expect(blink[0]! * tickMs).toBeGreaterThan(stall.from)
+      expect((blink.at(-1)! + 1) * tickMs).toBeLessThan(stall.from + stall.ms)
+    })
+
+    test("writes one face for the burst, the newest due, and never the blink's shut eyes", () => {
+      const end = stall.from + stall.ms
+      const arrivals = logged.flatMap((entry) =>
+        "frame" in entry ? [entry] : []
+      )
+      const offset = Math.min(
+        ...arrivals.map(({ at, frame }) => at - frame.timeMs)
+      )
+      const burstAt = logged.findIndex(
+        (entry) => "frame" in entry && entry.at === end
+      )
+      const burst = arrivals
+        .filter(({ at }) => at === end)
+        .map(({ frame }) => frame)
+      expect(burst.some((frame) => blink.includes(frame.tick))).toBe(true)
+      // The burst arrives at the stall's end and is presented within a 1 ms timeout.
+      const presented = end + 1
+      const due = burst.filter(
+        (frame) => frame.timeMs + offset + presentationDelayMs <= presented
+      )
+      const facesOf = (entries: readonly Logged[]) =>
+        entries.flatMap((entry) => ("face" in entry ? [entry.face] : []))
+      const before = facesOf(logged.slice(0, burstAt)).at(-1)
+      const newest = textFace(due.at(-1)!)
+      const written = facesOf(
+        logged.filter((entry, i) => i > burstAt && entry.at <= presented)
+      )
+      expect(written).toEqual(newest === before ? [] : [newest])
+      const faces = logged.flatMap((entry) =>
+        "face" in entry && entry.at >= stall.from && entry.at < end + 300
+          ? [entry.face]
+          : []
+      )
+      expect(faces.length).toBeGreaterThan(0)
+      expect(faces.filter(blinking)).toEqual([])
     })
   }
 )
