@@ -43,7 +43,7 @@ Every number in the shaders and in `pose.ts` is provisional, and a comment besid
 
 ```bash
 pnpm fox:board               # writes plots/fox-board.png. Takes --out and --size, one expression's size
-pnpm fox:board --check       # fails unless the board renders the same twice and the brows never move
+pnpm fox:board --check       # fails unless the board renders the same twice, the brows never move and the lids close evenly
 pnpm exec vgpu check demos/web/fox/fox.wgsl --require-validation   # validates a shader
 ```
 

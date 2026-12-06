@@ -4,7 +4,7 @@
 // about the neck; the face is drawn as 2D decals in that frame.
 
 struct Pose {
-  lidUpper: f32,    // 0 open, 1 closed. Share of the eye the cream upper lid covers
+  lidUpper: f32,    // 0 open, 1 closed. The share of the eye the lids hide
   lidLower: f32,    // 0 rest, 1 the lower lid's rise at a full smile
   cheekLift: f32,   // 0 rest, 1 the cheeks' lift at a full smile
   mouthCorner: f32, // -1 frown, 0 rest, 1 smile. Height of the mouth's corners
@@ -77,11 +77,12 @@ const BIB = vec4f(-0.5, -1.06, 0.14, 0.04); // top, bottom, their half widths
 // Provisional, from the expression sheet: the morphs, at full strength. Lid
 // heights are in eye radii from the eye's centre.
 const LID_OPEN = 1.15;                // the upper lid's edge, out of sight above the eye
-const LID_CLOSED = vec2f(0.0, 0.35);  // the closed line's corner height, its sag in the middle
+const LID_CLOSED = vec2f(-0.15, 0.35); // the closed line's corner height, its sag in the middle
 const LID_SPAN = 1.05;                // half the lid line's length
 const LID_LASH_TAPER = 0.6;           // how much thinner the lash gets toward the corners
-const LID_LASH_HANDOFF = 0.1;         // the lid's share by which the lash rides its edge
-const LID_SHUT_OVERLAP = 0.1;         // how far the lower lid passes the closed line
+const LID_LASH_HANDOFF = 0.05;        // the lid's share by which the lid and its lash leave their rest place
+const LID_REST_COVER = 0.1;           // the share of the eye the lash hides at rest
+const LID_RIM_MARGIN = 0.15;          // how much wider than the eye the lower lid's waiting circle is
 const LOWER_LID_RISE = 0.5;
 const CHEEK_LIFT = 0.03;              // scene units, for the cheek tufts and the blush
 const MOUTH_CORNER_DROP = 0.025;      // a full frown's corners, below the middle
@@ -270,20 +271,27 @@ fn mouthOpening(f: vec2f) -> vec2f {
   return vec2f(opening, max(tongue, opening));
 }
 
-// The upper lid's edge in eye radii, at eye-radius x: a flat line that comes
-// down from above the eye to its middle, then sags into the closed line.
+// The upper lid's edge in eye radii, at eye-radius x. Up to half shut it is a
+// flat line placed so the eye it covers grows with the lid's share; then it
+// sags into the closed line while the lower lid rises from the eye's rim to
+// meet it, which shrinks what shows in step.
 fn lidEdge(x: f32) -> vec2f {
-  let sag = LID_CLOSED.y * max(2.0 * pose.lidUpper - 1.0, 0.0);
-  let y = mix(LID_OPEN, LID_CLOSED.x, min(2.0 * pose.lidUpper, 1.0)) - sag * (1.0 - x * x);
-  return vec2f(y, sag * 2.0 * x); // height, slope
+  let t = pose.lidUpper;
+  let covered = LID_REST_COVER + (1.0 - LID_REST_COVER) * min(t, 0.5);
+  // Where a flat line covers `covered` of a circle, near enough.
+  let flat = cos(1.5707963 * pow(2.0 * covered, 1.0 / 3.0));
+  let top = mix(LID_OPEN, flat, smoothstep(0.0, LID_LASH_HANDOFF, t));
+  let closing = max(2.0 * t - 1.0, 0.0);
+  let y = mix(top, LID_CLOSED.x - LID_CLOSED.y * (1.0 - x * x), closing);
+  return vec2f(y, closing * LID_CLOSED.y * 2.0 * x); // height, slope
 }
 
-// The lower lid's edge, out of sight below the eye at rest. A smile raises
-// it, and it meets the upper lid as the eye shuts.
 fn lowerLidEdge(x: f32) -> f32 {
-  let rest = -LID_OPEN + LOWER_LID_RISE * pose.lidLower;
-  let shut = LID_CLOSED.x - LID_CLOSED.y * (1.0 - x * x) + LID_SHUT_OVERLAP;
-  return mix(rest, shut, smoothstep(0.5, 1.0, pose.lidUpper));
+  let rim = 1.0 + LID_RIM_MARGIN * max(1.0 - 2.0 * pose.lidUpper, 0.0);
+  let waiting = -sqrt(max(rim * rim - x * x, 0.0));
+  let closed = LID_CLOSED.x - LID_CLOSED.y * (1.0 - x * x);
+  let closing = max(2.0 * pose.lidUpper - 1.0, 0.0);
+  return max(-LID_OPEN + LOWER_LID_RISE * pose.lidLower, mix(waiting, closed, closing));
 }
 
 // The fur and face colour at a head-frame point seen from the front. The
@@ -323,7 +331,10 @@ fn face(f: vec2f, px: f32) -> vec3f {
 
   let lashArc = abs(length(e) - LASH.x) - LASH.y * smoothstep(-0.06, 0.05, e.y + 0.03 * side * e.x / EYE.z);
   let along = max(abs(u.x) - LID_SPAN, 0.0) * EYE.z;
-  let lidLash = length(vec2f(below, along)) - LASH.y * (1.0 - LID_LASH_TAPER * min(u.x * u.x, 1.0));
+  // The lash lies on the lid, its lower edge half a pixel over the eye so
+  // nothing shows through the closed line.
+  let lashWidth = LASH.y * (1.0 - LID_LASH_TAPER * min(u.x * u.x, 1.0));
+  let lidLash = length(vec2f(below + lashWidth - 0.5 * px, along)) - lashWidth;
   let lash = mix(max(lashArc, -e.y - 0.02), lidLash, smoothstep(0.0, LID_LASH_HANDOFF, pose.lidUpper));
   c = mix(c, LASH_INK, fill(lash, px));
 

@@ -36,6 +36,8 @@ const gazes: Partial<FaceValues>[] = [
   { "face.gazeY": -1 },
 ]
 const columns = 3
+const lidSize = 512
+const lidSteps = 20
 
 const { values } = parseArgs({
   options: {
@@ -68,7 +70,11 @@ if (values.check) {
   }
   const moved = browsMoved(board)
   if (moved) fail(moved)
-  console.log("The board renders the same twice, and the brows never move.")
+  const uneven = lidsUneven(await eyeShown(gpu))
+  if (uneven) fail(uneven)
+  console.log(
+    "The board renders the same twice, the brows never move, and the lids close evenly."
+  )
 } else {
   const perFrame = await timeFrame(gpu)
   mkdirSync(dirname(values.out), { recursive: true })
@@ -141,18 +147,8 @@ async function timeFrame(gpu: Gpu): Promise<number> {
  * is the shader's `BROW` ellipse, padded, on the +x side, which mirrors.
  */
 function browsMoved(pixels: Buffer): string | undefined {
-  const brow = /const BROW = vec4f\(([^)]*)\)/.exec(source("fox.wgsl"))?.[1]
-  const [x, y, rx, ry] = (brow ?? "").split(",").map(Number)
-  if (
-    x === undefined ||
-    y === undefined ||
-    rx === undefined ||
-    ry === undefined
-  ) {
-    return "fox.wgsl has no BROW = vec4f(x, y, rx, ry)."
-  }
-  // Scene units span -1 to 1 across a cell, +y up.
-  const toPixel = (unit: number) => Math.round(((unit + 1) / 2) * size)
+  const [x, y, rx, ry] = constant("BROW", 4)
+  const toPixel = (unit: number) => scenePixel(unit, size)
   const left = toPixel(x - rx * 1.5)
   const right = toPixel(x + rx * 1.5)
   const top = size - toPixel(y + ry * 2)
@@ -174,6 +170,117 @@ function browsMoved(pixels: Buffer): string | undefined {
     }
   }
   return undefined
+}
+
+/**
+ * The share of the +x eye that shows at each eyeOpenness from 0 to 1, in
+ * steps of 1 / lidSteps, against the open eye. Each pixel counts in part, by
+ * how much nearer its colour is to the sclera's or the iris's than to the
+ * lid's: the cream, the lash, or the shut eye's colour there.
+ */
+async function eyeShown(gpu: Gpu): Promise<number[]> {
+  const renders = await drawCells(
+    gpu,
+    lidSize,
+    Array.from({ length: lidSteps + 1 }, (_, k) => ({
+      "face.eyeOpenness": k / lidSteps,
+    }))
+  )
+  const [eyeX, eyeY, radius] = constant("EYE", 3)
+  const eye = ["SCLERA", "IRIS_TOP", "IRIS_BOTTOM"].map((name) =>
+    constant(name, 3).map((channel) => channel * 255)
+  )
+  const lid = ["LASH_INK", "CREAM"].map((name) =>
+    constant(name, 3).map((channel) => channel * 255)
+  )
+  const shut = renders[0] ?? new Uint8Array()
+  const distance = (pixels: Uint8Array, i: number, colour: ArrayLike<number>) =>
+    Math.hypot(...[0, 1, 2].map((c) => (pixels[i + c] ?? 0) - (colour[c] ?? 0)))
+  const count = (pixels: Uint8Array) => {
+    let shown = 0
+    for (
+      let row = lidSize - scenePixel(eyeY + radius, lidSize);
+      row < lidSize - scenePixel(eyeY - radius, lidSize);
+      row++
+    ) {
+      for (
+        let column = scenePixel(eyeX - radius, lidSize);
+        column < scenePixel(eyeX + radius, lidSize);
+        column++
+      ) {
+        const i = (row * lidSize + column) * 4
+        const toEye = Math.min(
+          ...eye.map((colour) => distance(pixels, i, colour))
+        )
+        const toLid = Math.min(
+          distance(pixels, i, shut.subarray(i, i + 3)),
+          ...lid.map((colour) => distance(pixels, i, colour))
+        )
+        shown += toLid / (toEye + toLid || 1)
+      }
+    }
+    return shown
+  }
+  const counts = renders.map(count)
+  const open = counts[lidSteps] ?? 1
+  return counts.map((shown) => shown / open)
+}
+
+/**
+ * Why the lids don't close evenly, or nothing. `shown` is eyeShown's
+ * answer.
+ */
+function lidsUneven(shown: number[]): string | undefined {
+  const a = (k: number) => shown[k] ?? 0
+  const at = (k: number) => `eyeOpenness ${(k / lidSteps).toFixed(2)}`
+  if (a(0) !== 0) {
+    return `The eye shows ${a(0).toFixed(3)} of itself at ${at(0)}.`
+  }
+  for (let k = 1; k <= lidSteps; k++) {
+    if (a(k) < a(k - 1)) {
+      return `The eye shows less at ${at(k)} than at ${at(k - 1)}.`
+    }
+  }
+  const slit = lidSteps / 10
+  if (a(slit) < 0.04) {
+    return `The eye shows ${a(slit).toFixed(3)} at ${at(slit)}, under the 0.04 of a slit.`
+  }
+  const half = lidSteps / 2
+  if (a(half) < 0.4 || a(half) > 0.55) {
+    return `The eye shows ${a(half).toFixed(3)} at ${at(half)}, outside 0.40 to 0.55.`
+  }
+  for (let k = 2; k < lidSteps; k++) {
+    const step = a(k) - a(k - 1)
+    if (step < 0.02 || step > 0.1) {
+      return `The eye changes by ${step.toFixed(3)} from ${at(k - 1)} to ${at(k)}, outside 0.02 to 0.10.`
+    }
+  }
+  return undefined
+}
+
+type Vector<Length extends 3 | 4> = Length extends 3
+  ? [number, number, number]
+  : [number, number, number, number]
+
+/** The components of the vector constant `name` in fox.wgsl. */
+function constant<Length extends 3 | 4>(
+  name: string,
+  length: Length
+): Vector<Length> {
+  const pattern = new RegExp(`const ${name} = vec${length}f\\(([^)]*)\\)`)
+  const components = pattern
+    .exec(source("fox.wgsl"))?.[1]
+    ?.split(",")
+    .map(Number)
+  if (components?.length !== length || components.some(Number.isNaN)) {
+    fail(`fox.wgsl has no ${name} = vec${length}f(...).`)
+  }
+  return components as Vector<Length>
+}
+
+/** The pixel column of scene x in a cell `cell` pixels wide. Scene units span -1 to 1, +y up. */
+function scenePixel(unit: number, cell: number): number {
+  return Math.round(((unit + 1) / 2) * cell)
 }
 
 function fail(reason: string): never {
