@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process"
 import {
   copyFileSync,
+  existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -8,22 +9,25 @@ import {
   readFileSync,
   readlinkSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs"
 import { constants, tmpdir } from "node:os"
-import { dirname, join, sep } from "node:path"
+import { dirname, join, relative, sep } from "node:path"
 import { fileURLToPath } from "node:url"
-import { applyEdits, errorOf, verdictOf } from "./check-mutation.mjs"
+import {
+  errorOf,
+  killersOf,
+  killersText,
+  verdictOf,
+} from "./check-mutation.mjs"
 import { openVitest } from "./mutate-vitest.mjs"
 import { mutations } from "./mutations.mjs"
 
 /** @typedef {import("./check-mutation.mjs").Outcome} Outcome */
-/** @typedef {import("./check-mutation.mjs").Run} Run */
 /** @typedef {import("./check-mutation.mjs").Verdict} Verdict */
-/** @typedef {import("./mutations.mjs").Edit} Edit */
-/** @typedef {import("vitest/node").TestSpecification} TestSpecification */
 
 const started = performance.now()
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
@@ -38,6 +42,13 @@ for (const part of only) {
     process.exit(1)
   }
 }
+const killersFile = join(root, "scripts/mutation-killers.json")
+const remembered = existsSync(killersFile)
+  ? readFileSync(killersFile, "utf8")
+  : "{}"
+/** @type {import("./check-mutation.mjs").Killers} */
+const killers = JSON.parse(remembered)
+
 const selected = only.length
   ? mutations.filter(({ name }) => only.some((part) => name.includes(part)))
   : mutations
@@ -134,43 +145,6 @@ if (warm.failed.size || warm.timedOut.size || warm.errors.length) {
   process.exit(1)
 }
 
-/** @param {Map<string, string>} sources */
-function write(sources) {
-  for (const [file, source] of sources) {
-    const path = join(copy, file)
-    writeFileSync(path, source)
-    if (readFileSync(path, "utf8") !== source) {
-      throw new Error(`${file} could not be written.`)
-    }
-    vitest.changed(path)
-  }
-}
-
-/**
- * A test file failing among a few fails among all of its project's, since
- * Vitest isolates each file, so only "survived" needs the whole projects.
- * @param {{ edits: Edit[], projects: string[] }} mutation
- * @returns {Promise<Outcome>}
- */
-async function check({ edits, projects }) {
-  const originals = new Map(
-    edits.map(([file]) => [file, readFileSync(join(copy, file), "utf8")])
-  )
-  const paths = [...originals.keys()].map((file) => join(copy, file))
-  write(applyEdits(edits, originals))
-  try {
-    const whole = projects.flatMap(vitest.specsOf)
-    const reached = projects.flatMap((name) => vitest.reaching(name, paths))
-    const outcome = await vitest.test(reached, projects)
-    return verdictOf(projects, outcome) === "survived" &&
-      reached.length < whole.length
-      ? await vitest.test(whole, projects)
-      : outcome
-  } finally {
-    write(originals)
-  }
-}
-
 /** @param {Promise<Outcome>} checking */
 async function withTimeout(checking) {
   /** @type {NodeJS.Timeout | undefined} */
@@ -188,9 +162,14 @@ async function withTimeout(checking) {
 
 /** @type {Verdict[]} */
 const verdicts = []
+/** @type {{ name: string, projects: string[], outcome: Outcome }[]} */
+const checked = []
 for (const [index, mutation] of selected.entries()) {
   const { name, projects } = mutation
-  const outcome = await withTimeout(check(mutation))
+  const outcome = await withTimeout(
+    vitest.check(mutation, killersOf(killers, mutation))
+  )
+  checked.push({ name, projects, outcome })
   const verdict = verdictOf(projects, outcome)
   verdicts.push(verdict)
   const failed =
@@ -222,4 +201,14 @@ console.log(
   `${verdicts.length} mutations in ${seconds} s: ${counts.join(", ")}.`
 )
 await vitest.close()
+// The one file of the checkout a run writes, and only when it checked the
+// whole list.
+if (selected === mutations) {
+  const text = killersText(checked)
+  if (text !== remembered) {
+    writeFileSync(`${killersFile}.new`, text)
+    renameSync(`${killersFile}.new`, killersFile)
+    console.log(`Wrote ${relative(root, killersFile)}.`)
+  }
+}
 process.exit(verdicts.every((verdict) => verdict === "caught") ? 0 : 1)

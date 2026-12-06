@@ -2,11 +2,12 @@
 /** @typedef {"caught" | "survived" | "error" | "timed out"} Verdict */
 /**
  * @typedef {object} Run
- * @property {ReadonlySet<string>} failed The projects with a failure that is not a test timeout.
+ * @property {ReadonlyMap<string, string>} failed The projects with a failure that is not a test timeout, each with the test file that failed first.
  * @property {ReadonlySet<string>} timedOut The projects with a test or a hook that timed out.
  * @property {readonly string[]} errors
  */
 /** @typedef {Run | "timed out"} Outcome */
+/** @typedef {Record<string, Record<string, string>>} Killers For each mutation's name, the test file that caught it in each project it lists. */
 /** @typedef {{ id: string | null, file: string | null, importers: Set<ModuleNode> }} ModuleNode */
 /** @typedef {{ getModulesByFile(file: string): Set<ModuleNode> | undefined }} ModuleGraph */
 
@@ -78,7 +79,7 @@ function timedOutOnly(projects, run) {
  */
 function withRerun(run, rerun) {
   return {
-    failed: new Set([...run.failed, ...rerun.failed]),
+    failed: new Map([...run.failed, ...rerun.failed]),
     timedOut: rerun.timedOut,
     errors: rerun.errors,
   }
@@ -108,9 +109,49 @@ function errorOf(projects, run) {
   )
 }
 
+/**
+ * The remembered test files of a mutation, one for each project it lists.
+ * None when one is missing, since only all of them together can catch it.
+ * @param {Killers} killers
+ * @param {{ name: string, projects: readonly string[] }} mutation
+ * @returns {[project: string, file: string][]}
+ */
+function killersOf(killers, { name, projects }) {
+  const known = killers[name]
+  const files = projects.flatMap((project) => {
+    const file = known && Object.hasOwn(known, project) && known[project]
+    return file ? [/** @type {[string, string]} */ ([project, file])] : []
+  })
+  return files.length === projects.length ? files : []
+}
+
+/**
+ * What a full run remembers, as the text of its file: for each mutation
+ * caught, the test file that failed first in each project it lists. Sorted,
+ * so the file changes only where a killer does.
+ * @param {readonly { name: string, projects: readonly string[], outcome: Outcome }[]} checked
+ */
+function killersText(checked) {
+  /** @type {[string, Record<string, string>][]} */
+  const entries = []
+  for (const { name, projects, outcome } of checked) {
+    if (verdictOf(projects, outcome) !== "caught" || outcome === "timed out") {
+      continue
+    }
+    const files = [...projects].sort().map((project) => {
+      return [project, outcome.failed.get(project) ?? ""]
+    })
+    entries.push([name, Object.fromEntries(files)])
+  }
+  entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  return JSON.stringify(Object.fromEntries(entries), null, 2) + "\n"
+}
+
 export {
   applyEdits,
   errorOf,
+  killersOf,
+  killersText,
   testsReaching,
   timedOutOnly,
   verdictOf,

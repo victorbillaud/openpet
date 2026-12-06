@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest"
 import {
   applyEdits,
   errorOf,
+  killersOf,
+  killersText,
   testsReaching,
   timedOutOnly,
   verdictOf,
@@ -67,7 +69,7 @@ const run = (
   timedOut: string[] = [],
   errors: string[] = []
 ) => ({
-  failed: new Set(failed),
+  failed: new Map(failed.map((project) => [project, `${project}.test.ts`])),
   timedOut: new Set(timedOut),
   errors,
 })
@@ -139,6 +141,95 @@ describe("the projects whose tests only timed out", () => {
     const rerun = withRerun(run([], ["unit"]), run(["unit"], [], ["boom"]))
     expect(verdictOf(["unit"], rerun)).toBe("error")
     expect(errorOf(["unit"], rerun)).toBe("boom")
+  })
+})
+
+describe("the remembered killers of a mutation", () => {
+  const killers = {
+    "a claim never releases": { unit: "a.test.ts", determinism: "b.test.ts" },
+    toString: { unit: "c.test.ts" },
+  }
+
+  test("are the test file of each project it lists, in the order it lists them", () => {
+    expect(
+      killersOf(killers, {
+        name: "a claim never releases",
+        projects: ["determinism", "unit"],
+      })
+    ).toEqual([
+      ["determinism", "b.test.ts"],
+      ["unit", "a.test.ts"],
+    ])
+  })
+
+  test.each([
+    [
+      "one of its projects has none",
+      "a claim never releases",
+      ["unit", "budget"],
+    ],
+    ["the mutation is new", "no gap after a release", ["unit"]],
+    ["its name is a property of every object", "constructor", ["unit"]],
+    ["a project is a property of every object", "toString", ["constructor"]],
+  ])("are none when %s", (_, name, projects) => {
+    expect(killersOf(killers, { name, projects })).toEqual([])
+  })
+
+  test("are found for a mutation named like a property of every object", () => {
+    expect(
+      killersOf(killers, { name: "toString", projects: ["unit"] })
+    ).toEqual([["unit", "c.test.ts"]])
+  })
+})
+
+describe("what a full run remembers", () => {
+  const checked = [
+    {
+      name: "b",
+      projects: ["unit", "budget"],
+      outcome: run(["unit", "budget"]),
+    },
+    { name: "a", projects: ["unit"], outcome: run(["unit", "demo"]) },
+    { name: "survives", projects: ["unit", "budget"], outcome: run(["unit"]) },
+    {
+      name: "errors",
+      projects: ["unit"],
+      outcome: run(["unit"], [], ["boom"]),
+    },
+    { name: "times out", projects: ["unit"], outcome: "timed out" as const },
+  ]
+
+  test("is the first failing test file of each listed project, for the mutations caught, sorted by name then project", () => {
+    expect(killersText(checked)).toBe(
+      [
+        "{",
+        '  "a": {',
+        '    "unit": "unit.test.ts"',
+        "  },",
+        '  "b": {',
+        '    "budget": "budget.test.ts",',
+        '    "unit": "unit.test.ts"',
+        "  }",
+        "}",
+        "",
+      ].join("\n")
+    )
+  })
+
+  test("is the same text whatever the order of the mutations", () => {
+    expect(killersText([...checked].reverse())).toBe(killersText(checked))
+  })
+
+  test("reads back as the killers it holds", () => {
+    expect(
+      killersOf(JSON.parse(killersText(checked)), {
+        name: "b",
+        projects: ["unit", "budget"],
+      })
+    ).toEqual([
+      ["unit", "unit.test.ts"],
+      ["budget", "budget.test.ts"],
+    ])
   })
 })
 

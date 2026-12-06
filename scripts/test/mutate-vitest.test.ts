@@ -1,6 +1,7 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -15,7 +16,7 @@ import { openVitest } from "../mutate-vitest.mjs"
 // These tests start a real Vitest on a few test files written here, so they
 // also fail when a Vitest upgrade changes what the runner relies on.
 const imports = `
-  import { existsSync, writeFileSync } from "node:fs"
+  import { existsSync, readFileSync, writeFileSync } from "node:fs"
   import { beforeAll, describe, expect, test } from "vitest"
   const ran = new URL("ran", import.meta.url)
 `
@@ -58,11 +59,35 @@ const files: Record<string, string> = {
       const end = Date.now() + 40_000
       while (Date.now() < end);
     })`,
+  "src/value.js": `export const value = 1\n`,
+  "src/text.txt": `one\n`,
+  "uses/a.test.js": `
+    import { value } from "../src/value.js"
+    test("is 1, checked late", async () => {
+      await new Promise((done) => setTimeout(done, 300))
+      expect(value).toBe(1)
+    })`,
+  "uses/b.test.js": `
+    import { value } from "../src/value.js"
+    test("is 1", () => { expect(value).toBe(1) })
+    test("is not 3", () => { expect(value).not.toBe(3) })`,
+  "uses/c.test.js": `test("passes", () => {})`,
+  "uses/d.test.js": `
+    test("reads no decimal", () => {
+      expect(readFileSync(new URL("../src/value.js", import.meta.url), "utf8")).not.toContain("1.0")
+    })`,
+  "reads/a.test.js": `test("passes", () => {})`,
+  "reads/b.test.js": `
+    test("reads one", () => {
+      expect(readFileSync(new URL("../src/text.txt", import.meta.url), "utf8")).toBe("one\\n")
+    })`,
   "rejects/a.test.js": `test("passes", () => { void Promise.reject(new Error("later")) })`,
 }
 const quick = { testTimeout: 50, hookTimeout: 50 }
-const patient = new Set(["fails-late", "stuck"])
-const projects = [...new Set(Object.keys(files).map(dirname))]
+const patient = new Set(["fails-late", "stuck", "uses", "reads"])
+const projects = [...new Set(Object.keys(files).map(dirname))].filter(
+  (name) => name !== "src"
+)
 
 let root: string
 let vitest: Awaited<ReturnType<typeof openVitest>>
@@ -71,13 +96,17 @@ beforeAll(async () => {
   root = realpathSync(mkdtempSync(join(tmpdir(), "openpet-mutate-test-")))
   for (const [file, source] of Object.entries(files)) {
     mkdirSync(dirname(join(root, file)), { recursive: true })
-    writeFileSync(join(root, file), imports + source)
+    const test = file.endsWith(".test.js")
+    writeFileSync(join(root, file), test ? imports + source : source)
   }
   const repo = join(dirname(fileURLToPath(import.meta.url)), "../..")
   symlinkSync(join(repo, "node_modules"), join(root, "node_modules"))
+  // Some tests need their files to start together, whatever cap the outer
+  // run was given.
+  delete process.env["VITEST_MAX_WORKERS"]
   vitest = await openVitest(root, {
     config: false,
-    maxWorkers: 2,
+    maxWorkers: 4,
     projects: projects.map((name) => ({
       test: {
         name,
@@ -98,7 +127,7 @@ const run = async (...projects: string[]) => {
     projects.flatMap(vitest.specsOf),
     projects
   )
-  return { failed: [...failed], timedOut: [...timedOut], errors }
+  return { failed: [...failed.keys()], timedOut: [...timedOut], errors }
 }
 
 describe("a run of test files", { timeout: 60_000 }, () => {
@@ -197,5 +226,107 @@ describe("a run of test files", { timeout: 60_000 }, () => {
     const { failed, errors } = await run("rejects")
     expect(failed).toEqual([])
     expect(errors).toEqual(["later"])
+  })
+})
+
+describe("checking a mutation", { timeout: 60_000 }, () => {
+  type Mutation = Parameters<typeof vitest.check>[0]
+  const edit = (
+    file: string,
+    from: string,
+    to: string,
+    ...projects: string[]
+  ): Mutation => ({ edits: [[file, from, to]], projects })
+  const two = edit("src/value.js", "= 1", "= 2", "uses")
+  const check = async (
+    mutation: Mutation,
+    killers?: Parameters<typeof vitest.check>[1]
+  ) => {
+    const { failed, timedOut, errors } = await vitest.check(mutation, killers)
+    return {
+      failed: Object.fromEntries(failed),
+      timedOut: [...timedOut],
+      errors,
+    }
+  }
+  const source = (file: string) => readFileSync(join(root, file), "utf8")
+
+  test("runs the test files that import the edited file, and names the one that fails first", async () => {
+    expect(await check(two)).toEqual({
+      failed: { uses: "uses/b.test.js" },
+      timedOut: [],
+      errors: [],
+    })
+  })
+
+  test("leaves the edited file as it was, caught or not", async () => {
+    await check(two)
+    await check(edit("src/value.js", "= 1", "= 4", "reads"))
+    expect(source("src/value.js")).toBe("export const value = 1\n")
+  })
+
+  test("runs the remembered killers first, and stops when they catch it", async () => {
+    expect((await check(two, [["uses", "uses/a.test.js"]])).failed).toEqual({
+      uses: "uses/a.test.js",
+    })
+  })
+
+  test.each([
+    ["no longer catches it", "uses/c.test.js"],
+    ["no longer exists", "uses/gone.test.js"],
+  ])(
+    "goes on with the files that import the edited file when a remembered killer %s",
+    async (_, killer) => {
+      expect((await check(two, [["uses", killer]])).failed).toEqual({
+        uses: "uses/b.test.js",
+      })
+    }
+  )
+
+  test("runs the whole project when no test file imports the edited file", async () => {
+    const mutation = edit("src/text.txt", "one", "two", "reads")
+    expect((await check(mutation)).failed).toEqual({ reads: "reads/b.test.js" })
+    expect(source("src/text.txt")).toBe("one\n")
+  })
+
+  test("runs the whole projects before it calls a mutation survived, so a test file that only reads the edited file catches it", async () => {
+    const decimal = edit("src/value.js", "= 1", "= 1.0", "uses")
+    expect((await check(decimal)).failed).toEqual({ uses: "uses/d.test.js" })
+  })
+
+  test("names the first test file to fail in a project, not a later one", async () => {
+    const both = { ...two, projects: ["uses", "fails-late"] }
+    expect((await check(both)).failed).toEqual({
+      uses: "uses/b.test.js",
+      "fails-late": "fails-late/a.test.js",
+    })
+  })
+
+  test("fails no project for a mutation no test catches", async () => {
+    const mutation = edit(
+      "src/value.js",
+      "export const",
+      "export  const",
+      "uses",
+      "reads"
+    )
+    expect(await check(mutation)).toEqual({
+      failed: {},
+      timedOut: [],
+      errors: [],
+    })
+  })
+
+  test("is not caught when only one of the listed projects fails", async () => {
+    expect(
+      (await check({ ...two, projects: ["uses", "reads"] })).failed
+    ).toEqual({ uses: "uses/b.test.js" })
+  })
+
+  test("throws, and writes nothing, when an edit doesn't apply once", async () => {
+    await expect(
+      check(edit("src/value.js", "= 5", "= 6", "uses"))
+    ).rejects.toThrow('src/value.js must contain exactly one "= 5".')
+    expect(source("src/value.js")).toBe("export const value = 1\n")
   })
 })

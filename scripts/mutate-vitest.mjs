@@ -1,7 +1,16 @@
+import { readFileSync, writeFileSync } from "node:fs"
+import { join, relative } from "node:path"
 import { createVitest } from "vitest/node"
-import { testsReaching, timedOutOnly, withRerun } from "./check-mutation.mjs"
+import {
+  applyEdits,
+  testsReaching,
+  timedOutOnly,
+  verdictOf,
+  withRerun,
+} from "./check-mutation.mjs"
 
 /** @typedef {import("./check-mutation.mjs").Run} Run */
+/** @typedef {import("./mutations.mjs").Edit} Edit */
 /** @typedef {import("vitest/node").TestSpecification} TestSpecification */
 /** @typedef {import("vitest/node").TestModule} TestModule */
 /** @typedef {import("vitest/node").CliOptions} Options */
@@ -21,8 +30,9 @@ const onlyTimeouts = (errors) =>
 /** @param {TestModule} module */
 function errorsOf(module) {
   const errors = [...module.errors()]
-  for (const suite of module.children.allSuites())
+  for (const suite of module.children.allSuites()) {
     errors.push(...suite.errors())
+  }
   for (const test of module.children.allTests("failed")) {
     errors.push(...(test.result().errors ?? []))
   }
@@ -30,22 +40,26 @@ function errorsOf(module) {
 }
 
 /**
- * One Vitest that stays running.
+ * One Vitest that stays running on the files under `root`, which `check`
+ * mutates and restores.
  * @param {string} root
  * @param {Options} [options]
  */
 async function openVitest(root, options = {}) {
-  /** @type {{ projects: readonly string[], failed: Set<string>, timedOut: Set<string>, cancelled: boolean }} */
+  /** @type {{ projects: readonly string[], failed: Map<string, string>, timedOut: Set<string>, cancelled: boolean }} */
   let running = {
     projects: [],
-    failed: new Set(),
+    failed: new Map(),
     timedOut: new Set(),
     cancelled: false,
   }
 
-  /** @param {string} project */
-  function fail(project) {
-    running.failed.add(project)
+  /** @param {TestModule} module */
+  function fail(module) {
+    const project = module.project.name
+    if (!running.failed.has(project)) {
+      running.failed.set(project, relative(root, module.moduleId))
+    }
     const decided = running.projects.every((p) => running.failed.has(p))
     if (decided && !running.cancelled) {
       running.cancelled = true
@@ -67,7 +81,7 @@ async function openVitest(root, options = {}) {
           if (state !== "failed") return
           if (onlyTimeouts(errors ?? [])) {
             running.timedOut.add(test.project.name)
-          } else fail(test.project.name)
+          } else fail(test.module)
         },
         // A hook that throws inside a `describe` fails the module without
         // failing a test.
@@ -75,7 +89,7 @@ async function openVitest(root, options = {}) {
           if (module.state() !== "failed") return
           if (onlyTimeouts(errorsOf(module))) {
             running.timedOut.add(module.project.name)
-          } else fail(module.project.name)
+          } else fail(module)
         },
       },
     ],
@@ -98,7 +112,7 @@ async function openVitest(root, options = {}) {
    * @returns {Promise<Run>}
    */
   async function once(files, listed) {
-    const run = { projects: listed, failed: new Set(), timedOut: new Set() }
+    const run = { projects: listed, failed: new Map(), timedOut: new Set() }
     running = { ...run, cancelled: false }
     /** @type {string[]} */
     let errors
@@ -111,39 +125,86 @@ async function openVitest(root, options = {}) {
     return { failed: run.failed, timedOut: run.timedOut, errors }
   }
 
+  /**
+   * Runs the test files until every listed project has failed. A project
+   * whose only failures are timeouts gets its files run once more.
+   * @param {TestSpecification[]} files
+   * @param {readonly string[]} listed
+   * @returns {Promise<Run>}
+   */
+  async function test(files, listed) {
+    const run = await once(files, listed)
+    const again = timedOutOnly(listed, run)
+    if (run.errors.length || !again.length) return run
+    const theirs = files.filter((file) => again.includes(file.project.name))
+    return withRerun(run, await once(theirs, again))
+  }
+
+  /** @param {Map<string, string>} sources */
+  function write(sources) {
+    for (const [file, source] of sources) {
+      const path = join(root, file)
+      writeFileSync(path, source)
+      if (readFileSync(path, "utf8") !== source) {
+        throw new Error(`${file} could not be written.`)
+      }
+      vitest.invalidateFile(path)
+    }
+  }
+
+  /**
+   * The test files that import an edited file, or the whole project when
+   * none does.
+   * @param {string} project
+   * @param {string[]} edited
+   */
+  function reaching(project, edited) {
+    const environments = projects.get(project)?.vite.environments ?? {}
+    const graphs = Object.values(environments).map((e) => e.moduleGraph)
+    return testsReaching(graphs, edited, specsOf(project))
+  }
+
   return {
     projects: [...projects.keys()],
     specsOf,
+    test,
 
     /**
-     * Runs the test files until every listed project has failed. A project
-     * whose only failures are timeouts gets its files run once more.
-     * @param {TestSpecification[]} files
-     * @param {readonly string[]} listed
+     * Runs a mutation's test files with its edits applied. A test file
+     * failing among a few fails among all of its project's, since Vitest
+     * isolates each file. So the remembered killers run first, then the files
+     * that import an edited file, and only "survived" needs the whole
+     * projects.
+     * @param {{ edits: Edit[], projects: string[] }} mutation
+     * @param {readonly (readonly [project: string, file: string])[]} [killers]
      * @returns {Promise<Run>}
      */
-    async test(files, listed) {
-      const run = await once(files, listed)
-      const again = timedOutOnly(listed, run)
-      if (run.errors.length || !again.length) return run
-      const theirs = files.filter((file) => again.includes(file.project.name))
-      return withRerun(run, await once(theirs, again))
-    },
-
-    /**
-     * The test files of a project that import one of the files.
-     * @param {string} project
-     * @param {string[]} files
-     */
-    reaching(project, files) {
-      const environments = projects.get(project)?.vite.environments ?? {}
-      const graphs = Object.values(environments).map((e) => e.moduleGraph)
-      return testsReaching(graphs, files, specsOf(project))
-    },
-
-    /** @param {string} file */
-    changed(file) {
-      vitest.invalidateFile(file)
+    async check({ edits, projects: listed }, killers = []) {
+      const originals = new Map(
+        edits.map(([file]) => [file, readFileSync(join(root, file), "utf8")])
+      )
+      write(applyEdits(edits, originals))
+      try {
+        const known = killers.flatMap(([project, file]) =>
+          specsOf(project).filter(
+            (spec) => relative(root, spec.moduleId) === file
+          )
+        )
+        if (known.length) {
+          const run = await test(known, listed)
+          if (verdictOf(listed, run) === "caught") return run
+        }
+        const edited = [...originals.keys()].map((file) => join(root, file))
+        const whole = listed.flatMap(specsOf)
+        const reached = listed.flatMap((name) => reaching(name, edited))
+        const run = await test(reached, listed)
+        return verdictOf(listed, run) === "survived" &&
+          reached.length < whole.length
+          ? await test(whole, listed)
+          : run
+      } finally {
+        write(originals)
+      }
     },
 
     close: () => vitest.close(),
