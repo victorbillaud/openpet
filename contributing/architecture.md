@@ -123,7 +123,10 @@ Success and failure come from observed events, such as exit codes and test resul
 - **Exists:** the canvas renderer keeps the frames it receives and plays them with a **playhead**. The playhead interpolates between two consecutive frames by each channel's interpolation, moves at the display's pace and trails the newest frame by up to two ticks. A stall stops the drawing too, so the first draw after one moves only as far as the draw before. The playhead then plays the backlog at 2× until it is a tick behind again, so a blink inside the stall is still drawn. The package exports the playhead on its own, and the web demo's fox draws through it.
 - **Planned:** a frame carries its engine time in ms, on [lived time](#the-engine-step): its lived tick times the tick duration, computed for each frame and never accumulated, so it is rarely a whole number. Engine time and the host's clock then differ by one constant for the creature's whole life, a skipped gap included, and a renderer reads its timing from the frames instead of taking a tick rate. The frame keeps its tick, which orders frames.
 - **Exists:** a renderer may declare its **capabilities**, the channels it draws, and it ignores every other channel. A renderer that declares none says nothing about what it shows, like the recorder, which keeps every channel. Nothing reads capabilities yet.
-- **Planned:** an **event** happens at a precise moment, such as a syllable or a startle. Events are ordered and never dropped. Events that must line up across renderers carry a presentation time and an id, so they can be cancelled until presented.
+- **Planned:** an **event** happens at a precise moment, such as a syllable or a startle. Every event has one shape: a kind from a set the contract owns, an id, a presentation time and a payload fixed by its kind. The presentation time is engine time in ms on the frame's timeline, derived from a lived tick by the same rule as a frame's time. A synced event's is a planning horizon after the tick that planned it. An unplanned event's, such as a startle's, is its own tick's time.
+  - _Delivery:_ a tick's events reach a renderer with that tick's frame, in one call, next to the frame and not inside it. The runtime gives every event to every attached renderer, in order, a catch-up included, so none is dropped. Presenting is the renderer's part, and it ignores a kind it doesn't present.
+  - _Order:_ a tick's events come out in an order that depends only on the state and the inputs, never on the order a manifest declares things in. A renderer handles events in the order it receives them, so two events with the same presentation time keep that order.
+  - _Ids:_ an id is unique for the creature's life and never reused. A renderer compares ids for equality only and never sorts by them. A producer's ids depend only on that producer, so another producer never changes them, and none is drawn from a random stream. A synced event can be cancelled by its id until it is presented.
 
 ## Time
 
@@ -178,7 +181,7 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 | Character         | The creature's fixed parameters, such as its baseline and how strongly it expresses                                                                      |
 | Claim             | A behavior taking over some of its channels for a while, freezing their other writers except reflexes                                                    |
 | Clip              | An authored motion, data only, that a manifest declares: keys per channel and a direction on the affect. Selection or `do` plays it, one at a time       |
-| Event             | Something at a precise moment, such as a syllable. Ordered, never dropped, cancellable while planned                                                     |
+| Event             | Something at a precise moment, such as a syllable. Delivered in order, none dropped, cancellable while planned                                           |
 | Fact              | Something the creature remembers, with an expiry, kept in the engine state                                                                               |
 | Moment            | A named situation the creature recognizes from observed events, such as failing repeatedly. It fires at a threshold, then cools down                     |
 | Frame             | Every channel's value at one tick. Each renderer decides on its own clock which frames to draw                                                           |
@@ -212,6 +215,7 @@ Nobody has decided these. Don't pick one in passing. Settle it in code with a ma
 - **Lifecycle port.** The list of events and their payloads, which observed events count as success or failure, whether subagents drive the same creature, and whether turns may overlap.
 - **Presence.** How the engine learns that the user is present, and from which input.
 - **Babble.** Whether a babble is drawn from its text or fresh from the seed.
+- **Events.** The order of two producers' events on one tick, and whether anyone but the SDK may add a kind.
 - **Renderer timing.** For the events slice: how the canvas renderer's playhead, which trails engine time by up to two ticks and by more after a stall, lines up with presentation time.
 - **Runtime.** Whether any part of the runtime needs an exception to the purity rules. Today it has none, and gets its clock and scheduler from the host adapter.
 - **Testing kit.** The recorder's input log and plot formats, the report a renderer gives for fidelity, the standard scenarios, and whether conformance tests replay whole recorded sessions, and from which corpus.
