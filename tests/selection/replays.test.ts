@@ -7,12 +7,13 @@ import {
   type Behavior,
   type Creature,
 } from "@openpet/core"
-import { describe, expect, test } from "vitest"
+import { beforeAll, describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import {
   fixtureNames,
   loadFixture,
   momentsOf,
+  perFixture,
   playsOf,
   type Fixture,
   type Played,
@@ -21,14 +22,15 @@ import { brokenRecord, reReacting } from "./anti-patterns.ts"
 
 const tickHz = defaultTickHz
 const pauseTicks = msToTicks(selectionDefaults.pauseMs, tickHz)
-const played = Object.fromEntries(
-  fixtureNames().map((name) => [name, playsOf(creature, loadFixture(name))])
-)
+const played = perFixture((name) => playsOf(creature, loadFixture(name)))
 const picks = (log: readonly Played[]) =>
   log.map(({ tick, reaction }) => [tick, reaction])
 
 describe.each(fixtureNames())("replaying %s", (name) => {
-  const log = played[name]!
+  let log: Played[]
+  beforeAll(() => {
+    log = played(name)
+  })
 
   test("no reaction plays like a broken record", () => {
     expect(brokenRecord(log, tickHz)).toEqual([])
@@ -56,7 +58,7 @@ describe.each(fixtureNames())("replaying %s", (name) => {
 
 test("every play of one clip shows for the same number of ticks", () => {
   const lengths = new Map<string, Set<number>>()
-  for (const log of Object.values(played)) {
+  for (const log of fixtureNames().map(played)) {
     for (const { reaction, length } of log) {
       lengths.set(reaction, (lengths.get(reaction) ?? new Set()).add(length))
     }
@@ -70,7 +72,7 @@ test("no two plays of one clip in a session show the same motion, over several s
   for (const seed of [7, 1, 2, 3]) {
     for (const name of fixtureNames()) {
       const log =
-        seed === 7 ? played[name]! : playsOf(creature, loadFixture(name), seed)
+        seed === 7 ? played(name) : playsOf(creature, loadFixture(name), seed)
       const scales = new Map<string, number[]>()
       for (const { reaction, size, factor } of log) {
         scales.set(reaction, [...(scales.get(reaction) ?? []), size * factor])
@@ -91,7 +93,7 @@ describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
   (name) => {
     test("plays the same reactions on the same ticks: a feel changes only their size", () => {
       const silent = { ...loadFixture(name), text: [] }
-      expect(picks(playsOf(creature, silent))).toEqual(picks(played[name]!))
+      expect(picks(playsOf(creature, silent))).toEqual(picks(played(name)))
     })
   }
 )
@@ -120,7 +122,7 @@ describe.each(
         factor,
       }))
     expect(shown(playsOf(creature, withoutDos(fixture)))).toEqual(
-      shown(played[name]!)
+      shown(played(name))
     )
   })
 })
@@ -131,7 +133,10 @@ describe("a feel before a recovery", () => {
     ...recovery,
     text: [[6800, `<feel ${emotion} strongly/>Nice.`]],
   })
-  const plain = played["one-failure-recovers"]!
+  let plain: Played[]
+  beforeAll(() => {
+    plain = played("one-failure-recovers")
+  })
 
   test("grows the reaction when it pulls along it, and shrinks it but never stops it when it pulls against", () => {
     const along = playsOf(creature, feeling("pleased"))
@@ -171,7 +176,7 @@ test("adding an unrelated behavior changes no pick and no factor", () => {
     behaviors: [...creature.behaviors, noise],
   }
   for (const name of fixtureNames()) {
-    expect(playsOf(crowded, loadFixture(name))).toEqual(played[name])
+    expect(playsOf(crowded, loadFixture(name))).toEqual(played(name))
   }
 }, 60_000)
 
@@ -183,11 +188,11 @@ test("removing sigh changes no factor, while the same clips play on the same tic
   expect(calmer.behaviors).toHaveLength(creature.behaviors.length - 1)
   for (const name of fixtureNames()) {
     const log = playsOf(calmer, loadFixture(name))
-    expect(picks(log), name).toEqual(picks(played[name]!))
+    expect(picks(log), name).toEqual(picks(played(name)))
     expect(
       log.map(({ factor }) => factor),
       name
-    ).toEqual(played[name]!.map(({ factor }) => factor))
+    ).toEqual(played(name).map(({ factor }) => factor))
   }
 }, 60_000)
 
@@ -205,7 +210,7 @@ test("session-c fires recovered at least 3 times outside the pause", () => {
 // Seed 7 is the snapshot seed, and there session-a plays recovered twice,
 // 35 s apart, so the bag and the broken-record check run on real timing.
 test("session-a at seed 7 plays recovered twice, a different reaction each time", () => {
-  const recovered = played["session-a"]!.filter(
+  const recovered = played("session-a").filter(
     ({ moment }) => moment === "recovered"
   )
   expect(recovered).toHaveLength(2)
