@@ -2447,6 +2447,22 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "lookTargets misses away",
+    edits: [["packages/core/src/attention.ts", "  away: true,\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "a look target may be an inherited key",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "return Object.hasOwn(lookTargets, word)",
+        "return word in lookTargets",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "a look at the place already looked at starts a new look",
     edits: [
       [

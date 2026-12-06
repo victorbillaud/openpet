@@ -3,13 +3,18 @@ import type { LifecycleEvent } from "./events.ts"
 import { nextRandom, randomInt } from "./random.ts"
 import { msToTicks } from "./time.ts"
 
-const targets = { user: true, work: true, away: true } as const
+/** @experimental What the creature can look at, the words of a look intent. */
+export const lookTargets = Object.freeze({
+  user: true,
+  work: true,
+  away: true,
+} as const)
 
-/** @experimental What the creature can look at. */
-export type AttentionTarget = keyof typeof targets
+/** @experimental One of the look targets. */
+export type AttentionTarget = keyof typeof lookTargets
 
 export function isAttentionTarget(word: string): word is AttentionTarget {
-  return Object.hasOwn(targets, word)
+  return Object.hasOwn(lookTargets, word)
 }
 
 /** @experimental The mind asks for one look at a target. It carries no timing. */

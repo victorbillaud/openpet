@@ -4,6 +4,7 @@ import { affectDefaults } from "../src/affect.ts"
 import {
   attentionDefaults,
   createState,
+  lookTargets,
   msToTicks,
   nextRandom,
   step,
@@ -646,14 +647,33 @@ describe("the look intent", () => {
     ).toEqual(affect({ 100: { intents: [feel] } }))
   })
 
-  test("createState rejects a target outside user, work and away", () => {
+  test("lookTargets lists exactly user, work and away, frozen", () => {
+    expect(Object.keys(lookTargets)).toEqual(["user", "work", "away"])
+    expect(Object.isFrozen(lookTargets)).toBe(true)
+  })
+
+  test("createState accepts every target in lookTargets", () => {
+    const look = Object.keys(lookTargets) as AttentionTarget[]
     expect(() =>
       createState(
-        { behaviors: [probe], intents: { look: ["sky" as AttentionTarget] } },
+        { behaviors: [probe], intents: { look } },
         { seed: 1, tickHz }
       )
-    ).toThrow(/sky/)
+    ).not.toThrow()
   })
+
+  test.each(["sky", "User", "", "toString", "__proto__"])(
+    "createState rejects %j, a word outside lookTargets",
+    (word) => {
+      expect(Object.hasOwn(lookTargets, word)).toBe(false)
+      expect(() =>
+        createState(
+          { behaviors: [probe], intents: { look: [word as AttentionTarget] } },
+          { seed: 1, tickHz }
+        )
+      ).toThrow(RangeError)
+    }
+  )
 })
 
 describe("a wake tick", () => {
