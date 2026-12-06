@@ -75,10 +75,11 @@ function show(
     time = refresh * refreshMs + (refresh % 5) * 0.05
     if (stall && time > stall.from && time < stall.from + stall.ms) continue
     runtime.advance(time)
+    const before = face.calls.length
     const due = pending
     pending = []
     for (const draw of due) draw()
-    if (due.length > 0) times.push(time)
+    if (face.calls.length > before) times.push(time)
   }
   const positions = drawings(ruler.calls).map(
     (drawn) => valuesOf(drawn)["face.breath"] * 1e5

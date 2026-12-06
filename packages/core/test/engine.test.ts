@@ -259,7 +259,7 @@ describe("frame time", () => {
   }
 
   test.each([60, 30, 144])(
-    "is each frame's lived tick times the tick duration at %i Hz",
+    "is each frame's lived tick times 1000 over the tick rate at %i Hz",
     (tickHz) => {
       const skips = [0, 0, 0, 7, 0, 0, 250_000, 0, 1, 0]
       let lived = -1

@@ -271,12 +271,24 @@ const mutations = [
   {
     name: "the canvas blends across a skipped gap",
     edits: [
+      ["packages/renderer-canvas/src/renderer.ts", "!b || skipped(a, b)", "!b"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas draws its first frame on arrival, before it is due",
+    edits: [
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "!b || playhead <= a.timeMs || skipped(a, b)",
-        "!b || playhead <= a.timeMs",
+        "if (playhead >= a.timeMs) {",
+        "if (true) {",
       ],
     ],
+    projects: ["unit", "demo"],
+  },
+  {
+    name: "the canvas takes its first span for a tick, though it may be a gap",
+    edits: [["packages/renderer-canvas/src/renderer.ts", "spans < 2 || ", ""]],
     projects: ["unit"],
   },
   {
@@ -707,6 +719,17 @@ const mutations = [
         "packages/host-terminal/src/index.ts",
         "      if (stopped) return\n",
         "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the terminal host goes silent when an earlier run's stop is called again",
+    edits: [
+      [
+        "packages/host-terminal/src/index.ts",
+        "if (run === runs) stopped = true",
+        "stopped = true",
       ],
     ],
     projects: ["unit"],

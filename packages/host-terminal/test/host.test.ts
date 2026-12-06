@@ -60,6 +60,17 @@ describe("the terminal host", () => {
     expect(written).toHaveLength(count)
   })
 
+  test("keeps writing when an earlier run's stop is called during a later run", () => {
+    const { host, runtime, written } = setup()
+    const first = host.run(runtime)
+    first.stop()
+    const second = host.run(runtime)
+    first.stop()
+    host.write("(◕‿◕)")
+    expect(written.at(-1)).toBe("\r(◕‿◕)\x1b[K")
+    second.stop()
+  })
+
   test("writes again once it runs again", () => {
     const { host, runtime, written } = setup()
     host.run(runtime).stop()

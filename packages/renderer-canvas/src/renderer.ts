@@ -45,7 +45,7 @@ export function createCanvasRenderer(options: {
  * values at the playhead. The playhead presents engine time T at T plus the
  * clock offset plus `presentationDelayMs`, never earlier, where the offset is
  * the smallest difference it has seen between a frame's arrival on `now` and
- * its time. It interpolates between the two frames around it by each
+ * its time. It draws nothing until its first frame is due. It interpolates between the two frames around it by each
  * channel's interpolation, and holds the newest frame once it has passed it.
  * After a stall it jumps to the present. Across a skipped gap it holds the last
  * frame, then cuts to the wake frame at that frame's time. A draw that throws
@@ -65,6 +65,7 @@ export function createPlayhead(options: {
   let frames: Frame[] = []
   let offset = Infinity
   let msPerTick = Infinity
+  let spans = 0
   let failure: { readonly error: unknown } | undefined
   let drawing = false
   let stopped = false
@@ -81,9 +82,10 @@ export function createPlayhead(options: {
   }
 
   // Frame times are divisions, so two spans of one tick can differ in the
-  // last bit. Half a tick of margin keeps that from reading as a gap.
+  // last bit. Half a tick of margin keeps that from reading as a gap. One
+  // span alone can't tell a tick from a gap, so the first pair is held.
   const skipped = (a: Frame, b: Frame) =>
-    b.timeMs - a.timeMs > (b.tick - a.tick + 0.5) * msPerTick
+    spans < 2 || b.timeMs - a.timeMs > (b.tick - a.tick + 0.5) * msPerTick
 
   function play() {
     if (stopped) return
@@ -91,19 +93,21 @@ export function createPlayhead(options: {
       const playhead = playheadAt(now())
       dropBefore(playhead)
       const [a, b] = frames as [Frame, Frame?]
-      const t =
-        !b || playhead <= a.timeMs || skipped(a, b)
-          ? 0
-          : (playhead - a.timeMs) / (b.timeMs - a.timeMs)
-      const values = Object.fromEntries(
-        faceChannels.map((channel) => {
-          const start = a.channels[channel] ?? rest[channel]
-          const end = b?.channels[channel] ?? start
-          const { interpolation } = faceProfile.channels[channel]
-          return [channel, interpolate(interpolation, start, end, t)]
-        })
-      ) as FaceValues
-      draw(values)
+      if (playhead >= a.timeMs) {
+        const t =
+          !b || skipped(a, b)
+            ? 0
+            : (playhead - a.timeMs) / (b.timeMs - a.timeMs)
+        const values = Object.fromEntries(
+          faceChannels.map((channel) => {
+            const start = a.channels[channel] ?? rest[channel]
+            const end = b?.channels[channel] ?? start
+            const { interpolation } = faceProfile.channels[channel]
+            return [channel, interpolate(interpolation, start, end, t)]
+          })
+        ) as FaceValues
+        draw(values)
+      }
     } catch (error) {
       failure = { error }
       return
@@ -119,6 +123,7 @@ export function createPlayhead(options: {
       offset = Math.min(offset, arrival - frame.timeMs)
       const previous = frames.at(-1)
       if (previous) {
+        spans++
         msPerTick = Math.min(
           msPerTick,
           (frame.timeMs - previous.timeMs) / (frame.tick - previous.tick)

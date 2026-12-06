@@ -20,12 +20,15 @@ function setup() {
     time = at
     renderer.render(frame)
   }
+  const drawnAt: number[] = []
   /** Runs the draws the renderer asked for, at `at` on its clock. */
   function display(at: number) {
     time = at
+    const before = calls.length
     const due = pending
     pending = []
     for (const draw of due) draw()
+    if (calls.length > before) drawnAt.push(at)
   }
   const started = () => drawings(calls).length
   const drawn = () => drawings(calls).map(valuesOf)
@@ -37,6 +40,8 @@ function setup() {
     display,
     started,
     drawn,
+    /** The clock time of each draw, since nothing is drawn before it is due. */
+    drawnAt: () => drawnAt,
     pending: () => pending.length,
   }
 }
@@ -76,11 +81,13 @@ describe("the canvas renderer", () => {
     expect(drawnFor({})).toEqual(drawnFor({ "face.gazeX": 0, "face.gazeY": 0 }))
   })
 
-  test("draws nothing before its first frame, then draws it", () => {
+  test("draws nothing before its first frame is due, then draws it", () => {
     const { send, display, drawn, pending } = setup()
     expect(pending()).toBe(0)
     send({ tick: 0, timeMs: 0, channels: { "face.eyeOpenness": 0.4 } })
-    display(tickMs)
+    display(delay - 1)
+    expect(drawn()).toEqual([])
+    display(delay)
     const [values, ...rest] = drawn()
     expect(rest).toEqual([])
     expect(values!["face.breath"]).toBeCloseTo(0, 9)
@@ -93,6 +100,7 @@ describe("the canvas renderer", () => {
     const { send, display, drawn } = setup()
     send({ tick: 0, timeMs: 0, channels: { "face.eyeOpenness": 1 } })
     send({ tick: 1, timeMs: tickMs, channels: { "face.eyeOpenness": 0 } })
+    send({ tick: 2, timeMs: 2 * tickMs, channels: { "face.eyeOpenness": 0 } })
     for (const t of [0, 0.25, 0.5, 1]) display(delay + t * tickMs)
     const eyes = drawn().map((values) => values["face.eyeOpenness"])
     expect(eyes[0]).toBeCloseTo(1, 9)
@@ -105,23 +113,22 @@ describe("the canvas renderer", () => {
     const face = { "face.breath": 0.7, "face.mouthOpenness": 0.2 }
     const plain = setup()
     plain.send({ tick: 0, timeMs: 0, channels: face })
-    plain.display(tickMs)
+    plain.display(delay)
     const crowded = setup()
     crowded.send({
       tick: 0,
       timeMs: 0,
       channels: { ...face, "body.tail": 0.9, "affect.pleasantness": -1 },
     })
-    crowded.display(tickMs)
+    crowded.display(delay)
     expect(crowded.drawn()).toEqual(plain.drawn())
     expect(plain.drawn()[0]!["face.eyeOpenness"]).toBe(1)
   })
 
   test("presents each frame's time at that time plus its offset plus the presentation delay, never earlier, while frames arrive unevenly", () => {
-    const { send, display, drawn } = setup()
+    const { send, display, drawn, drawnAt } = setup()
     const offset = 7
     const lateness = (tick: number) => offset + ((tick * 37) % 31)
-    const times: number[] = []
     let arrived = 0
     let tick = 0
     for (let refresh = 1; refresh <= 600; refresh++) {
@@ -132,18 +139,18 @@ describe("the canvas renderer", () => {
         send(ramp(tick++), (arrived = arrival))
       }
       display(at)
-      times.push(at)
     }
+    expect(drawnAt().length).toBeGreaterThan(590)
+    expect(drawnAt()[0]).toBeGreaterThanOrEqual(offset + delay)
     drawn().forEach((values, i) => {
-      const playhead = Math.max(0, times[i]! - offset - delay)
-      expect(timeOf(values)).toBeCloseTo(playhead, 4)
+      expect(timeOf(values)).toBeCloseTo(drawnAt()[i]! - offset - delay, 4)
     })
   })
 
   test("lowers its offset when a frame arrives sooner after its time than the first did", () => {
     const { send, display, drawn } = setup()
     send(ramp(0), 30)
-    display(40)
+    display(30 + delay)
     for (let tick = 1; tick <= 12; tick++) {
       send(ramp(tick), tick * tickMs + 20 + (tick % 3) * 5)
     }
@@ -170,16 +177,15 @@ describe("the canvas renderer", () => {
   test.each([30, 60, 144])(
     "moves at the display's pace at %i Hz, never holding or rushing",
     (displayHz) => {
-      const { send, display, drawn } = setup()
-      const times: number[] = []
+      const { send, display, drawn, drawnAt } = setup()
       let at = 0
       let tick = 0
       for (let refresh = 0; refresh < 600; refresh++) {
         at += 1000 / displayHz + ((refresh % 5) - 2) * 0.05
         while (tick * tickMs <= at) send(ramp(tick++), at)
         display(at)
-        times.push(at)
       }
+      const times = drawnAt()
       const drawnTimes = drawn().map(timeOf)
       for (let i = 101; i < drawnTimes.length; i++) {
         expect(drawnTimes[i]! - drawnTimes[i - 1]!).toBeCloseTo(
@@ -216,7 +222,7 @@ describe("the canvas renderer", () => {
   test.each([400, 1900])(
     "after a %i ms stall, draws the present at once and never the blink that fell inside it",
     (stallMs) => {
-      const { send, display, drawn } = setup()
+      const { send, display, drawn, drawnAt } = setup()
       const from = 1000
       const end = from + stallMs
       const blink = { from: from + 100, to: from + 250 }
@@ -228,14 +234,13 @@ describe("the canvas renderer", () => {
           channels: { ...channels, "face.eyeOpenness": shut ? 0 : 1 },
         }
       }
-      const times: number[] = []
       let tick = 0
       for (let at = 0; at <= end + 1000; at += tickMs) {
         if (at > from && at < end) continue
         while (tick * tickMs <= at) send(frame(tick++), at)
         display(at)
-        times.push(at)
       }
+      const times = drawnAt()
       const after = drawn().filter((_, i) => times[i]! >= end)
       expect(timeOf(after[0]!)).toBeCloseTo(
         times.find((at) => at >= end)! - delay,
@@ -270,11 +275,14 @@ describe("the canvas renderer", () => {
         }
         display(at)
         const playhead = at - delay
-        expected.push(
-          playhead > last && playhead < wake
-            ? last
-            : Math.max(0, Math.min(playhead, newest))
-        )
+        if (playhead < 0) continue
+        const held =
+          tick < 3 && playhead < timeMsOf(1)
+            ? 0
+            : playhead > last && playhead < wake
+              ? last
+              : undefined
+        expected.push(held ?? Math.min(playhead, newest))
       }
       const drawnTimes = drawn().map(timeOf)
       expect(drawnTimes).toHaveLength(expected.length)
@@ -286,28 +294,44 @@ describe("the canvas renderer", () => {
     }
   )
 
+  test("holds the first frame when the first two frames span a skipped gap", () => {
+    const { send, display, drawn } = setup()
+    const wake = 5000
+    send(ramp(0, 0), 0)
+    display(60)
+    send(ramp(1, wake), wake)
+    display(wake)
+    send(ramp(2, wake + tickMs), wake + tickMs)
+    display(wake + tickMs)
+    display(wake + delay)
+    const times = drawn().map(timeOf)
+    expect(times).toHaveLength(4)
+    for (const held of times.slice(0, 3)) expect(held).toBe(0)
+    expect(times[3]).toBeCloseTo(wake, 6)
+  })
+
   test("stops drawing when stopped", () => {
     const { renderer, send, display, drawn } = setup()
     send(ramp(0))
-    display(tickMs)
+    display(delay)
     renderer.stop()
     send(ramp(1))
-    display(2 * tickMs)
-    display(3 * tickMs)
+    display(delay + tickMs)
+    display(delay + 2 * tickMs)
     expect(drawn()).toHaveLength(1)
   })
 
   test("a draw that throws stops the drawing and is thrown from the next render", () => {
     const { send, context, display, started } = setup()
     send(ramp(0))
-    display(tickMs)
+    display(delay)
     const broken = new Error("lost context")
     context.ellipse = () => {
       throw broken
     }
     send(ramp(1))
-    display(2 * tickMs)
-    display(3 * tickMs)
+    display(delay + tickMs)
+    display(delay + 2 * tickMs)
     expect(started()).toBe(2)
     expect(() => send(ramp(2))).toThrow(broken)
   })
