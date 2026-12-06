@@ -49,6 +49,9 @@ async function openVitest(root, options = {}) {
     const decided = running.projects.every((p) => running.failed.has(p))
     if (decided && !running.cancelled) {
       running.cancelled = true
+      // The first cancel lets each worker finish the test it is in. A second
+      // one while the first waits stops the workers at once.
+      void vitest.cancelCurrentRun("test-failure")
       void vitest.cancelCurrentRun("test-failure")
     }
   }

@@ -47,9 +47,22 @@ const files: Record<string, string> = {
       writeFileSync(ran, "")
       await new Promise((done) => setTimeout(done, 2000))
     })`,
+  "fails-late/a.test.js": `
+    test("fails late", async () => {
+      await new Promise((done) => setTimeout(done, 500))
+      expect(1).toBe(2)
+    })`,
+  "stuck/a.test.js": `test("fails", () => { expect(1).toBe(2) })`,
+  "stuck/b.test.js": `
+    test("computes for 40 s", () => {
+      const end = Date.now() + 40_000
+      while (Date.now() < end);
+    })`,
   "rejects/a.test.js": `test("passes", () => { void Promise.reject(new Error("later")) })`,
 }
 const quick = { testTimeout: 50, hookTimeout: 50 }
+const patient = new Set(["fails-late", "stuck"])
+const projects = [...new Set(Object.keys(files).map(dirname))]
 
 let root: string
 let vitest: Awaited<ReturnType<typeof openVitest>>
@@ -64,10 +77,14 @@ beforeAll(async () => {
   symlinkSync(join(repo, "node_modules"), join(root, "node_modules"))
   vitest = await openVitest(root, {
     config: false,
-    projects: Object.keys(files).map((file) => {
-      const name = dirname(file)
-      return { test: { name, include: [`${name}/*.test.js`], ...quick } }
-    }),
+    maxWorkers: 2,
+    projects: projects.map((name) => ({
+      test: {
+        name,
+        include: [`${name}/*.test.js`],
+        ...(patient.has(name) ? {} : quick),
+      },
+    })),
   })
 }, 60_000)
 
@@ -86,9 +103,7 @@ const run = async (...projects: string[]) => {
 
 describe("a run of test files", { timeout: 60_000 }, () => {
   test("lists the projects and their test files", () => {
-    expect(vitest.projects.sort()).toEqual(
-      Object.keys(files).map(dirname).sort()
-    )
+    expect(vitest.projects.sort()).toEqual([...projects].sort())
     expect(vitest.specsOf("fails").map((spec) => spec.moduleId)).toEqual([
       join(root, "fails/a.test.js"),
     ])
@@ -151,6 +166,32 @@ describe("a run of test files", { timeout: 60_000 }, () => {
       })
     }
   )
+
+  test("goes on until every listed project has failed", async () => {
+    expect((await run("fails", "fails-late")).failed.sort()).toEqual([
+      "fails",
+      "fails-late",
+    ])
+  })
+
+  test("stops at once when every listed project has failed, without waiting for a test that is still computing", async () => {
+    const started = Date.now()
+    expect(await run("stuck")).toEqual({
+      failed: ["stuck"],
+      timedOut: [],
+      errors: [],
+    })
+    expect(Date.now() - started).toBeLessThan(20_000)
+  })
+
+  test("runs again after it stopped at once", async () => {
+    await run("stuck")
+    expect(await run("passes", "fails")).toEqual({
+      failed: ["fails"],
+      timedOut: [],
+      errors: [],
+    })
+  })
 
   test("reports an unhandled error", async () => {
     const { failed, errors } = await run("rejects")
