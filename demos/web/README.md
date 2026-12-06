@@ -23,15 +23,16 @@ The page is React with UI SDK parts (`@ui-sdk/react`), root dev dependencies tha
 
 ## The fox
 
-[`fox/`](fox/) holds a toon fox close-up, drawn on the GPU with `vgpu`. The page doesn't show it yet, and only its rest pose is drawn.
+[`fox/`](fox/) holds a toon fox close-up, drawn on the GPU with `vgpu`. The page doesn't show it yet.
 
 - `fox.wgsl` raymarches the fox in one fragment shader, over the garden that `garden.wgsl` draws once.
-- `pose.ts` is the fox shader's `Pose` uniform as a TypeScript type, with the rest pose.
+- `pose.ts` is the fox shader's `Pose` uniform as a TypeScript type, the rest pose, and `foxPose`, which maps face channel values to a pose.
 - `scene.ts` sets both shaders up and draws a pose into a vgpu target. It imports nothing from Node.
-- `board.ts` renders the rest pose to a PNG in Node.
+- `board.ts` renders the pose board to a PNG in Node: six expressions in two rows of three, then a row of four gazes, each from channel values through `foxPose`.
 
 ```bash
-pnpm fox:board               # writes plots/fox-board.png. Takes --out and --size
+pnpm fox:board               # writes plots/fox-board.png. Takes --out and --size, one expression's size
+pnpm fox:board --check       # fails unless the board renders the same twice and the brows never move
 ```
 
-It prints the GPU adapter and the mean time per frame. `vgpu` and `@vgpu/wgsl` are root dev dependencies that no package ships.
+It prints the GPU adapter and the mean time per frame at 512x512. `vgpu` and `@vgpu/wgsl` are root dev dependencies that no package ships.

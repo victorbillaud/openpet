@@ -74,6 +74,26 @@ const BLUSH_SOFTNESS = 0.05;
 const BLUSH_STRENGTH = 0.65;
 const BIB = vec4f(-0.5, -1.06, 0.14, 0.04); // top, bottom, their half widths
 
+// Provisional, from the expression sheet: the morphs, at full strength. Lid
+// heights are in eye radii from the eye's centre.
+const LID_OPEN = 1.15;                // the upper lid's edge, out of sight above the eye
+const LID_CLOSED = vec2f(0.0, 0.35);  // the closed line's corner height, its sag in the middle
+const LID_SPAN = 1.05;                // half the lid line's length
+const LID_LASH_TAPER = 0.6;           // how much thinner the lash gets toward the corners
+const LID_LASH_HANDOFF = 0.1;         // the lid's share by which the lash rides its edge
+const LID_SHUT_OVERLAP = 0.1;         // how far the lower lid passes the closed line
+const LOWER_LID_RISE = 0.5;
+const CHEEK_LIFT = 0.03;              // scene units, for the cheek tufts and the blush
+const MOUTH_CORNER_DROP = 0.025;      // a full frown's corners, below the middle
+const SMILE_WIDEN = 0.7;              // the smile's extra half width, as a share of the mouth's
+const MOUTH_LINE_BOLD = 0.25;         // the line's extra thickness in a full smile or frown
+const MOUTH_OPEN = vec2f(0.095, 0.115); // radii of the fully open mouth
+const MOUTH_OPEN_SHOWN = 0.08;        // the openness by which the opening is fully drawn
+const MOUTH_LINE_GONE = 0.5;          // the openness by which the closed line is gone
+const TONGUE = vec4f(0.0, -0.9, 0.6, 0.55); // centre and radii, as shares of the opening's radii
+const MOUTH_INSIDE = vec3f(0.2, 0.07, 0.06);
+const TONGUE_PINK = vec3f(0.84, 0.42, 0.38);
+
 // Provisional, from the reference image: colours sampled from it, and the light.
 const FUR = vec3f(0.796, 0.435, 0.263);
 const BODY_FUR = vec3f(0.75, 0.37, 0.2);
@@ -185,7 +205,8 @@ fn ear(m: vec3f) -> f32 {
 // x is the distance, y the material: 0 fur, 1 ear.
 fn head(q: vec3f) -> vec2f {
   let m = vec3f(abs(q.x), q.y, q.z);
-  let skull = smin(ellipsoid(q - HEAD, HEAD_RADII), length(m - CHEEK) - CHEEK_RADIUS, CHEEK_BLEND);
+  let cheek = CHEEK + vec3f(0.0, CHEEK_LIFT * pose.cheekLift, 0.0);
+  let skull = smin(ellipsoid(q - HEAD, HEAD_RADII), length(m - cheek) - CHEEK_RADIUS, CHEEK_BLEND);
   let ears = ear(m);
   return vec2f(smin(skull, ears, EAR_BLEND), select(0.0, 1.0, ears < skull));
 }
@@ -226,14 +247,43 @@ fn fill(d: f32, width: f32) -> f32 {
 }
 
 fn mouthLine(f: vec2f) -> f32 {
-  let x = clamp(f.x - MOUTH.x, -MOUTH.z, MOUTH.z);
-  let u = 2.0 * abs(x) / MOUTH.z - 1.0;
-  let s = x / MOUTH.z;
-  let y = MOUTH.y - pose.mouthDip * MOUTH.w * (1.0 - u * u) + pose.mouthCorner * MOUTH_CORNER_LIFT * s * s;
-  let slope = (pose.mouthDip * MOUTH.w * 4.0 * u * sign(x) + pose.mouthCorner * MOUTH_CORNER_LIFT * 2.0 * s) / MOUTH.z;
+  let halfWidth = MOUTH.z * (1.0 + SMILE_WIDEN * max(pose.mouthCorner, 0.0));
+  let x = clamp(f.x - MOUTH.x, -halfWidth, halfWidth);
+  let u = 2.0 * abs(x) / halfWidth - 1.0;
+  let s = x / halfWidth;
+  let corner = pose.mouthCorner * select(MOUTH_CORNER_LIFT, MOUTH_CORNER_DROP, pose.mouthCorner < 0.0);
+  let y = MOUTH.y - pose.mouthDip * MOUTH.w * (1.0 - u * u) + corner * s * s;
+  let slope = (pose.mouthDip * MOUTH.w * 4.0 * u * sign(x) + corner * 2.0 * s) / halfWidth;
   let across = abs(f.y - y) / sqrt(1.0 + slope * slope);
-  let beyond = max(abs(f.x - MOUTH.x) - MOUTH.z, 0.0);
-  return length(vec2f(across, beyond)) - MOUTH_LINE;
+  let beyond = max(abs(f.x - MOUTH.x) - halfWidth, 0.0);
+  return length(vec2f(across, beyond)) - MOUTH_LINE * (1.0 + MOUTH_LINE_BOLD * abs(pose.mouthCorner));
+}
+
+// The open mouth, an ellipse that grows down from a slit as wide as half the
+// closed mouth. x is its distance, y the tongue's.
+fn mouthOpening(f: vec2f) -> vec2f {
+  let radii = vec2f(mix(0.5 * MOUTH.z, MOUTH_OPEN.x, pose.mouthOpen), max(MOUTH_OPEN.y * pose.mouthOpen, 1e-4));
+  let o = f - vec2f(MOUTH.x, MOUTH.y - radii.y);
+  let opening = (length(o / radii) - 1.0) * min(radii.x, radii.y);
+  let t = (o - TONGUE.xy * radii) / (TONGUE.zw * radii);
+  let tongue = (length(t) - 1.0) * min(TONGUE.z * radii.x, TONGUE.w * radii.y);
+  return vec2f(opening, max(tongue, opening));
+}
+
+// The upper lid's edge in eye radii, at eye-radius x: a flat line that comes
+// down from above the eye to its middle, then sags into the closed line.
+fn lidEdge(x: f32) -> vec2f {
+  let sag = LID_CLOSED.y * max(2.0 * pose.lidUpper - 1.0, 0.0);
+  let y = mix(LID_OPEN, LID_CLOSED.x, min(2.0 * pose.lidUpper, 1.0)) - sag * (1.0 - x * x);
+  return vec2f(y, sag * 2.0 * x); // height, slope
+}
+
+// The lower lid's edge, out of sight below the eye at rest. A smile raises
+// it, and it meets the upper lid as the eye shuts.
+fn lowerLidEdge(x: f32) -> f32 {
+  let rest = -LID_OPEN + LOWER_LID_RISE * pose.lidLower;
+  let shut = LID_CLOSED.x - LID_CLOSED.y * (1.0 - x * x) + LID_SHUT_OVERLAP;
+  return mix(rest, shut, smoothstep(0.5, 1.0, pose.lidUpper));
 }
 
 // The fur and face colour at a head-frame point seen from the front. The
@@ -248,11 +298,13 @@ fn face(f: vec2f, px: f32) -> vec3f {
   let mask = -smin(-smin(eyePatch, f.y - MASK_CHIN, MASK_BLEND), wedge, MASK_APEX_ROUNDING);
   var c = mix(FUR, CREAM, fill(mask, max(px, MASK_SOFTNESS)));
 
-  c = mix(c, BLUSH_TINT, BLUSH_STRENGTH * fill(length(m - BLUSH.xy) - BLUSH.z, BLUSH_SOFTNESS));
+  let blush = BLUSH.xy + vec2f(0.0, CHEEK_LIFT * pose.cheekLift);
+  c = mix(c, BLUSH_TINT, BLUSH_STRENGTH * fill(length(m - blush) - BLUSH.z, BLUSH_SOFTNESS));
   c = mix(c, BROW_FUR, fill(length((m - BROW.xy) / BROW.zw) - 1.0, px / BROW.w));
 
-  // The iris stays inside the white, so a lid drawn over the white later
-  // covers it too.
+  // Everything in the eye stays inside the white, so the lids, drawn as the
+  // skin around it, cover all of it.
+  let skin = c;
   let e = f - vec2f(side * EYE.x, EYE.y);
   let white = length(e) - EYE.z;
   c = mix(c, SCLERA, fill(white, px));
@@ -260,16 +312,32 @@ fn face(f: vec2f, px: f32) -> vec3f {
   let irisShade = mix(IRIS_BOTTOM, IRIS_TOP, smoothstep(IRIS_CRESCENT.x, IRIS_CRESCENT.y, iris.y));
   c = mix(c, LASH_INK, fill(max(length(iris) - IRIS.z - IRIS_RING, white), px));
   c = mix(c, irisShade, fill(max(length(iris) - IRIS.z, white), px));
+  c = mix(c, SHINE, fill(max(length(iris - HIGHLIGHT_BIG.xy) - HIGHLIGHT_BIG.z, white), px));
+  c = mix(c, SHINE, fill(max(length(iris - HIGHLIGHT_SMALL.xy) - HIGHLIGHT_SMALL.z, white), px));
+
+  let u = e / EYE.z;
+  let lid = lidEdge(clamp(u.x, -LID_SPAN, LID_SPAN));
+  let below = (lid.x - u.y) * EYE.z / sqrt(1.0 + lid.y * lid.y);
+  let above = (u.y - lowerLidEdge(u.x)) * EYE.z;
+  c = mix(skin, c, fill(-min(below, above), px));
+
   let lashArc = abs(length(e) - LASH.x) - LASH.y * smoothstep(-0.06, 0.05, e.y + 0.03 * side * e.x / EYE.z);
-  c = mix(c, LASH_INK, fill(max(lashArc, -e.y - 0.02), px));
-  c = mix(c, SHINE, fill(length(iris - HIGHLIGHT_BIG.xy) - HIGHLIGHT_BIG.z, px));
-  c = mix(c, SHINE, fill(length(iris - HIGHLIGHT_SMALL.xy) - HIGHLIGHT_SMALL.z, px));
+  let along = max(abs(u.x) - LID_SPAN, 0.0) * EYE.z;
+  let lidLash = length(vec2f(below, along)) - LASH.y * (1.0 - LID_LASH_TAPER * min(u.x * u.x, 1.0));
+  let lash = mix(max(lashArc, -e.y - 0.02), lidLash, smoothstep(0.0, LID_LASH_HANDOFF, pose.lidUpper));
+  c = mix(c, LASH_INK, fill(lash, px));
 
   let n = (f - NOSE.xy) / NOSE.zw;
   let nose = length(vec2f(n.x * (1.0 + NOSE_TAPER * clamp(-n.y, 0.0, 1.0)), n.y)) - 1.0;
   c = mix(c, NOSE_INK, fill(nose, px / NOSE.w));
 
-  return mix(c, MOUTH_INK, MOUTH_STRENGTH * fill(mouthLine(f), max(px, MOUTH_LINE)));
+  let bold = abs(pose.mouthCorner);
+  let lineStrength = mix(MOUTH_STRENGTH, 1.0, bold) * (1.0 - smoothstep(0.0, MOUTH_LINE_GONE, pose.mouthOpen));
+  c = mix(c, mix(MOUTH_INK, LASH_INK, bold), lineStrength * fill(mouthLine(f), max(px, MOUTH_LINE)));
+  let opening = mouthOpening(f);
+  let shown = smoothstep(0.0, MOUTH_OPEN_SHOWN, pose.mouthOpen);
+  c = mix(c, MOUTH_INSIDE, shown * fill(opening.x, px));
+  return mix(c, TONGUE_PINK, shown * fill(opening.y, px));
 }
 
 fn earColor(m: vec2f, px: f32) -> vec3f {
