@@ -30,14 +30,8 @@ const rest: FaceValues = {
 }
 
 /**
- * @experimental Draws the face profile on a 2D canvas, on its own clock, and
- * ignores every other channel. It keeps the frames it receives and plays them
- * with a playhead, interpolating between two consecutive frames by each
- * channel's interpolation. The playhead moves at the display's pace and
- * trails the newest frame by up to two ticks. It plays a longer backlog at
- * twice the speed until it is a tick behind again. A draw that throws stops
- * the drawing and is thrown again from the next `render`, so the runtime
- * detaches the renderer.
+ * @experimental Draws the face profile on a 2D canvas with
+ * {@link createPlayhead}, and ignores every other channel.
  */
 export function createCanvasRenderer(options: {
   readonly context: FaceContext
@@ -45,11 +39,34 @@ export function createCanvasRenderer(options: {
   readonly now?: () => number
   readonly requestFrame?: (draw: () => void) => void
 }): Renderer & { stop(): void } {
+  const { context, ...clock } = options
+  return createPlayhead({
+    ...clock,
+    draw: (values) => drawFace(context, values),
+  })
+}
+
+/**
+ * @experimental Plays the face profile on its own clock and gives `draw` its
+ * values at the playhead. It keeps the frames it receives, interpolating
+ * between two consecutive frames by each channel's interpolation. The
+ * playhead moves at the display's pace and trails the newest frame by up to
+ * two ticks. It plays a longer backlog at twice the speed until it is a tick
+ * behind again. A draw that throws stops the drawing and is thrown again from
+ * the next `render`, so the runtime detaches the renderer. `tickHz` is
+ * provisional, since frames will carry engine time.
+ */
+export function createPlayhead(options: {
+  readonly tickHz: number
+  readonly draw: (values: FaceValues) => void
+  readonly now?: () => number
+  readonly requestFrame?: (draw: () => void) => void
+}): Renderer & { stop(): void } {
   const {
-    context,
     tickHz,
+    draw,
     now = () => performance.now(),
-    requestFrame = (draw) => requestAnimationFrame(draw),
+    requestFrame = (callback) => requestAnimationFrame(callback),
   } = options
   const maxLag = (maxLagMs * tickHz) / 1000
   let frames: Frame[] = []
@@ -61,7 +78,7 @@ export function createCanvasRenderer(options: {
   let drawing = false
   let stopped = false
 
-  function draw() {
+  function play() {
     if (stopped) return
     try {
       const time = now()
@@ -100,12 +117,12 @@ export function createCanvasRenderer(options: {
           ]
         })
       ) as FaceValues
-      drawFace(context, values)
+      draw(values)
     } catch (error) {
       failure = { error }
       return
     }
-    requestFrame(draw)
+    requestFrame(play)
   }
 
   return {
@@ -120,7 +137,7 @@ export function createCanvasRenderer(options: {
       frames.push(frame)
       if (drawing) return
       drawing = true
-      requestFrame(draw)
+      requestFrame(play)
     },
     stop() {
       stopped = true

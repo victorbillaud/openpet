@@ -279,8 +279,8 @@ const mutations = [
       ],
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "drawFace(context, values)",
-        'drawFace(context, { ...values, "face.breath": (eased += (values["face.breath"] - eased) * 0.15) })',
+        "draw(values)",
+        'draw({ ...values, "face.breath": (eased += (values["face.breath"] - eased) * 0.15) })',
       ],
     ],
     projects: ["fidelity"],
