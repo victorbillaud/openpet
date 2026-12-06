@@ -129,7 +129,7 @@ How the engine plays a clip has unit tests in `packages/core/test/clips.test.ts`
 | Before every pull request, and after changing the Vitest config, the lockfile or the runner | `pnpm mutate`         |
 | While you work on one part                                                                  | `pnpm mutate <part>…` |
 
-CI runs `pnpm mutate` on every pull request.
+CI doesn't run it.
 
 **`pnpm mutate --since` is not a verdict on the list.** It checks the mutations that edit a file changed since `origin/main`, those whose remembered killer changed, and those that are new, changed or without a killer. A change in one file can free a mutation in another, so run `pnpm mutate` whole before every pull request. `pnpm mutate --since <ref>` counts from another commit, uncommitted changes included. When the Vitest config, the lockfile or the runner changed, it checks every mutation.
 

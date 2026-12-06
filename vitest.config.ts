@@ -3,7 +3,10 @@ import { defineConfig } from "vitest/config"
 // These projects replay whole fixtures, in tests and in `beforeAll`:
 // session-c's resume test takes ~4 s against the 5 s default.
 const replayTimeout = 30_000
-const replays = { testTimeout: replayTimeout, hookTimeout: replayTimeout }
+// A `beforeAll` may replay a long fixture several times: about 7 s on a fast
+// machine, and a describe body, where this ran before, had no limit.
+const setupTimeout = 120_000
+const replays = { testTimeout: replayTimeout, hookTimeout: setupTimeout }
 
 export default defineConfig({
   test: {
@@ -29,7 +32,7 @@ export default defineConfig({
         test: {
           name: "fidelity",
           include: ["tests/fidelity/**/*.test.ts"],
-          hookTimeout: replayTimeout,
+          hookTimeout: setupTimeout,
         },
       },
       {
