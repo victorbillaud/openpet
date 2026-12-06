@@ -60,8 +60,8 @@ const BLUSH_ALPHA: f32 = 0.55;
 const FEATURE_SOFT: f32 = 0.0012;
 
 const CREAM: vec3f = vec3f(0.99, 0.94, 0.87);
-const PEACH: vec3f = vec3f(0.99, 0.76, 0.66);
-const BODY_PEACH: f32 = 0.25;
+const PEACH: vec3f = vec3f(1.0, 0.73, 0.6);
+const BODY_PEACH: f32 = 0.5;
 const EAR_INNER_SHIFT: vec2f = vec2f(0.006, 0.01);
 const EAR_INNER_R: f32 = 0.042;
 const EAR_INNER_SOFT: f32 = 0.01;
@@ -82,43 +82,84 @@ const CHIN_SHADOW_W: f32 = 0.06;
 const LIGHT_DIR: vec3f = vec3f(-0.55, 0.5, 0.67);
 const LIGHT_NEUTRAL: vec3f = vec3f(1.0, 0.98, 0.95);
 const LIGHT_GOLDEN: vec3f = vec3f(1.0, 0.9, 0.74);
-const KEY: f32 = 1.0;
+const KEY: f32 = 0.92;
 const GLOW_SWING: f32 = 0.15;
 const WRAP: f32 = 0.6;
-const SHADOW_TINT: vec3f = vec3f(0.78, 0.6, 0.54);
+const SHADOW_TINT: vec3f = vec3f(0.9, 0.68, 0.55);
 const SSS_TINT: vec3f = vec3f(1.0, 0.55, 0.42);
 const SSS: f32 = 0.12;
-const RIM_POWER: f32 = 3.0;
+const RIM_POWER: f32 = 2.5;
 const RIM_WRAP: f32 = 0.25;
-const RIM_STRENGTH: f32 = 0.25;
+const RIM_AMBIENT: f32 = 0.35;
+const RIM_WHITEN: f32 = 0.5;
+const RIM_STRENGTH: f32 = 0.35;
 const RIM_FIBRE: f32 = 0.6;
+const BODY_CONTACT: f32 = 0.25;
+const BODY_CONTACT_W: f32 = 0.06;
 
-const WALL_TOP: vec3f = vec3f(0.15, 0.1, 0.08);
-const WALL_LOW: vec3f = vec3f(0.26, 0.17, 0.12);
-const GROUND: vec3f = vec3f(0.34, 0.22, 0.15);
-const HORIZON_Y: f32 = -0.32;
-const HORIZON_BLUR: f32 = 0.08;
-const WALL_GLOW_AT: vec2f = vec2f(-0.9, 0.3);
-const WALL_GLOW_R: f32 = 0.7;
-const WALL_GLOW: f32 = 0.22;
-const WALL_GLOW_TINT: vec3f = vec3f(1.0, 0.72, 0.45);
-const BOKEH_COUNT: u32 = 12u;
-const BOKEH_SEED: u32 = 7u;
-const BOKEH_R: vec2f = vec2f(0.025, 0.085);
-const BOKEH_SOFT: f32 = 0.5;
-const BOKEH_CORE: f32 = 0.6;
-const BOKEH_DIM: f32 = 0.04;
-const BOKEH_BRIGHT: f32 = 0.14;
-const BOKEH_AMBER: vec3f = vec3f(1.0, 0.7, 0.38);
-const BOKEH_ROSE: vec3f = vec3f(1.0, 0.62, 0.52);
-const BOKEH_SPREAD: f32 = 0.95;
-const BOKEH_Y: vec2f = vec2f(-0.35, 0.95);
-const BOKEH_LIGHT_BIAS: f32 = 1.4;
-const VIGNETTE: f32 = 0.35;
+const WALL_TOP: vec3f = vec3f(0.56, 0.48, 0.41);
+const WALL_LOW: vec3f = vec3f(0.67, 0.58, 0.49);
+const ROOM_BLUR: f32 = 0.02;
+const SIDE_BASE: f32 = 0.25;
+const SIDE_SPAN: f32 = 0.5;
+const WINDOW_Y: f32 = 0.1;
+const WINDOW_HALF: vec2f = vec2f(0.15, 0.17);
+const WINDOW_FRAME_W: f32 = 0.022;
+const WINDOW_FRAME: vec3f = vec3f(0.93, 0.87, 0.78);
+const WINDOW_BAR_Y: f32 = 0.06;
+const WINDOW_BAR_HALF: f32 = 0.008;
+const SKY_LOW: vec3f = vec3f(1.0, 0.96, 0.86);
+const SKY_HIGH: vec3f = vec3f(0.8, 0.9, 0.97);
+const SPILL_R: f32 = 0.5;
+const SPILL: f32 = 0.16;
+const SPILL_TINT: vec3f = vec3f(1.0, 0.86, 0.66);
+const SHELF_Y: f32 = 0.17;
+const SHELF_HALF: vec2f = vec2f(0.2, 0.012);
+const SHELF: vec3f = vec3f(0.5, 0.33, 0.23);
+const SHELF_SHADOW_OFFSET: vec2f = vec2f(0.015, -0.035);
+const SHELF_SHADOW_BLUR: f32 = 0.035;
+const SHELF_SHADOW: f32 = 0.2;
+const BOOK_X: vec3f = vec3f(-0.14, -0.1, -0.06);
+const BOOK_H: vec3f = vec3f(0.07, 0.085, 0.06);
+const BOOK_HALF_W: f32 = 0.018;
+const BOOK_ROUND: f32 = 0.006;
+const BOOK_A: vec3f = vec3f(0.36, 0.6, 0.58);
+const BOOK_B: vec3f = vec3f(0.9, 0.68, 0.32);
+const BOOK_C: vec3f = vec3f(0.78, 0.42, 0.34);
+const POT_X: f32 = 0.09;
+const POT_HALF: vec2f = vec2f(0.04, 0.035);
+const POT_ROUND: f32 = 0.012;
+const POT: vec3f = vec3f(0.8, 0.5, 0.36);
+const LEAF_A: vec3f = vec3f(0.09, 0.11, 0.05);
+const LEAF_B: vec3f = vec3f(0.05, 0.09, 0.035);
+const LEAF_C: vec3f = vec3f(0.13, 0.085, 0.035);
+const LEAF: vec3f = vec3f(0.45, 0.62, 0.4);
+const VIGNETTE: f32 = 0.22;
 const VIGNETTE_RANGE: vec2f = vec2f(0.55, 1.45);
-const SHADOW_OFFSET: vec2f = vec2f(0.05, -0.025);
-const SHADOW_SOFT: f32 = 0.06;
-const SHADOW_STRENGTH: f32 = 0.35;
+const SHADOW_OFFSET: vec2f = vec2f(0.07, -0.04);
+const SHADOW_SOFT: f32 = 0.09;
+const SHADOW_STRENGTH: f32 = 0.22;
+
+const TABLE_Y: f32 = -0.36;
+const TABLE_BLUR: f32 = 0.006;
+const TABLE_BACK: vec3f = vec3f(0.87, 0.71, 0.53);
+const TABLE_FRONT: vec3f = vec3f(0.7, 0.52, 0.37);
+const CONTACT_AT: vec2f = vec2f(0.03, -0.375);
+const CONTACT_R: vec2f = vec2f(0.34, 0.035);
+const CONTACT_BLUR: f32 = 0.03;
+const CONTACT: f32 = 0.18;
+const CUP_BASE: f32 = 0.25;
+const CUP_SPAN: f32 = 0.35;
+const CUP_Y: f32 = -0.41;
+const CUP_HALF: vec2f = vec2f(0.06, 0.075);
+const CUP_ROUND: f32 = 0.02;
+const CUP_BLUR: f32 = 0.018;
+const CUP_LIT: vec3f = vec3f(0.82, 0.9, 0.92);
+const CUP_SHADE: vec3f = vec3f(0.58, 0.68, 0.73);
+const CUP_SHADOW_OFFSET: vec2f = vec2f(0.08, -0.06);
+const CUP_SHADOW_R: vec2f = vec2f(0.09, 0.025);
+const CUP_SHADOW_BLUR: f32 = 0.03;
+const CUP_SHADOW: f32 = 0.2;
 
 const EPS: f32 = 1e-6;
 
@@ -194,6 +235,15 @@ fn ellipseDist(q: vec2f, r: vec2f) -> f32 {
   return select(k0 * (k0 - 1.0) / max(k1, EPS), -min(r.x, r.y), k1 < EPS);
 }
 
+fn boxDist(q: vec2f, half: vec2f, corner: f32) -> f32 {
+  let d = abs(q) - half + corner;
+  return length(max(d, vec2f(0.0))) + min(max(d.x, d.y), 0.0) - corner;
+}
+
+fn cover(d: f32, blur: f32) -> f32 {
+  return 1.0 - smoothstep(-blur, blur, d);
+}
+
 fn ellipsoidNormal(q: vec2f, r: vec3f) -> vec3f {
   let e = q / r.xy;
   let z = sqrt(max(1.0 - dot(e, e), 0.0));
@@ -243,8 +293,11 @@ fn plush(shape: Shape, hq: vec2f, fibre: f32, key: vec3f) -> vec3f {
   var color = albedo * mix(toLinear(SHADOW_TINT), key, diffuse) * shape.occlusion;
   // Felt scatters warm light near the terminator.
   color += albedo * toLinear(SSS_TINT) * SSS * 4.0 * diffuse * (1.0 - diffuse);
-  let rim = pow(max(1.0 - shape.n.z, 0.0), RIM_POWER) * clamp(ndl + RIM_WRAP, 0.0, 1.0);
-  return color + key * RIM_STRENGTH * rim * (1.0 + RIM_FIBRE * (fibre * 2.0 - 1.0));
+  // Flock catches light at grazing angles, on the shadow side too.
+  let rim = pow(max(1.0 - shape.n.z, 0.0), RIM_POWER)
+    * mix(RIM_AMBIENT, 1.0, clamp(ndl + RIM_WRAP, 0.0, 1.0));
+  return color + mix(albedo, vec3f(1.0), RIM_WHITEN) * key * RIM_STRENGTH * rim
+    * (1.0 + RIM_FIBRE * (fibre * 2.0 - 1.0));
 }
 
 fn face(skin: vec3f, hq: vec2f, pixel: f32, tint: vec3f) -> vec3f {
@@ -287,36 +340,53 @@ fn face(skin: vec3f, hq: vec2f, pixel: f32, tint: vec3f) -> vec3f {
   return mix(color, mix(toLinear(MOUTH_LINE), toLinear(MOUTH_INSIDE), inside) * tint, mouth);
 }
 
-fn background(p: vec2f, halfFrame: vec2f, pixel: f32, tint: vec3f, glow: f32) -> vec3f {
+// Everything behind the creature is out of focus: ROOM_BLUR softens each edge.
+fn room(p: vec2f, halfFrame: vec2f, tint: vec3f, glow: f32) -> vec3f {
   var color = mix(toLinear(WALL_LOW), toLinear(WALL_TOP), smoothstep(-halfFrame.y, halfFrame.y, p.y));
-  color = mix(color, toLinear(GROUND),
-    1.0 - smoothstep(HORIZON_Y - HORIZON_BLUR, HORIZON_Y + HORIZON_BLUR, p.y));
-  let toGlow = (p - vec2f(WALL_GLOW_AT.x * halfFrame.x, WALL_GLOW_AT.y)) / WALL_GLOW_R;
-  color += tint * toLinear(WALL_GLOW_TINT) * WALL_GLOW * glow * exp(-dot(toGlow, toGlow));
+  let side = SIDE_BASE + SIDE_SPAN * halfFrame.x;
 
-  let amber = toLinear(BOKEH_AMBER);
-  let rose = toLinear(BOKEH_ROSE);
-  var bokeh = vec3f(0.0);
-  for (var i = 0u; i < BOKEH_COUNT; i++) {
-    let h1 = pcg(i + BOKEH_SEED);
-    let h2 = pcg(h1);
-    let rx = f32(h1 & 0xffffu) / 65535.0;
-    let ry = f32(h1 >> 16u) / 65535.0;
-    let centre = vec2f(
-      (pow(rx, BOKEH_LIGHT_BIAS) * 2.0 - 1.0) * halfFrame.x * BOKEH_SPREAD,
-      mix(BOKEH_Y.x, BOKEH_Y.y, ry) * halfFrame.y
-    );
-    let radius = mix(BOKEH_R.x, BOKEH_R.y, f32(h2 & 0xffu) / 255.0);
-    let dist = length(p - centre);
-    let disc = 1.0 - smoothstep(radius - max(radius * BOKEH_SOFT, pixel), radius, dist);
-    let ring = mix(BOKEH_CORE, 1.0, smoothstep(0.0, radius, dist));
-    let hue = mix(amber, rose, f32((h2 >> 8u) & 0xffu) / 255.0);
-    bokeh += hue * mix(BOKEH_DIM, BOKEH_BRIGHT, f32((h2 >> 16u) & 0xffu) / 255.0) * disc * ring;
-  }
-  color += bokeh;
+  let qw = p - vec2f(-side, WINDOW_Y);
+  let toSpill = qw / SPILL_R;
+  color += tint * toLinear(SPILL_TINT) * SPILL * glow * exp(-dot(toSpill, toSpill));
+  let arch = min(boxDist(qw, WINDOW_HALF, 0.0), length(qw - vec2f(0.0, WINDOW_HALF.y)) - WINDOW_HALF.x);
+  let sash = toLinear(WINDOW_FRAME);
+  color = mix(color, sash, cover(arch - WINDOW_FRAME_W, ROOM_BLUR));
+  let sky = mix(toLinear(SKY_LOW), toLinear(SKY_HIGH),
+    smoothstep(-WINDOW_HALF.y, WINDOW_HALF.y + WINDOW_HALF.x, qw.y));
+  let bars = cover(min(abs(qw.x), abs(qw.y - WINDOW_BAR_Y)) - WINDOW_BAR_HALF, ROOM_BLUR);
+  color = mix(color, mix(sky * glow, sash, bars), cover(arch, ROOM_BLUR));
+
+  let qs = p - vec2f(side, SHELF_Y);
+  color *= 1.0 - SHELF_SHADOW * cover(boxDist(qs - SHELF_SHADOW_OFFSET, SHELF_HALF, 0.0), SHELF_SHADOW_BLUR);
+  let qo = qs - vec2f(0.0, SHELF_HALF.y);
+  let book = vec2f(BOOK_HALF_W, 0.0);
+  color = mix(color, toLinear(BOOK_A),
+    cover(boxDist(qo - vec2f(BOOK_X.x, BOOK_H.x), book + vec2f(0.0, BOOK_H.x), BOOK_ROUND), ROOM_BLUR));
+  color = mix(color, toLinear(BOOK_B),
+    cover(boxDist(qo - vec2f(BOOK_X.y, BOOK_H.y), book + vec2f(0.0, BOOK_H.y), BOOK_ROUND), ROOM_BLUR));
+  color = mix(color, toLinear(BOOK_C),
+    cover(boxDist(qo - vec2f(BOOK_X.z, BOOK_H.z), book + vec2f(0.0, BOOK_H.z), BOOK_ROUND), ROOM_BLUR));
+  let leaves = min(length(qo - LEAF_A.xy) - LEAF_A.z,
+    min(length(qo - LEAF_B.xy) - LEAF_B.z, length(qo - LEAF_C.xy) - LEAF_C.z));
+  color = mix(color, toLinear(LEAF), cover(leaves, ROOM_BLUR));
+  color = mix(color, toLinear(POT),
+    cover(boxDist(qo - vec2f(POT_X, POT_HALF.y), POT_HALF, POT_ROUND), ROOM_BLUR));
+  color = mix(color, toLinear(SHELF), cover(boxDist(qs, SHELF_HALF, 0.0), ROOM_BLUR));
 
   let corner = length(p / halfFrame);
   return color * (1.0 - VIGNETTE * smoothstep(VIGNETTE_RANGE.x, VIGNETTE_RANGE.y, corner));
+}
+
+// The table and the cup are in front of the creature, the cup out of focus.
+fn tabletop(behind: vec3f, p: vec2f, halfFrame: vec2f, pixel: f32, key: vec3f) -> vec3f {
+  let cupAt = vec2f(CUP_BASE + CUP_SPAN * halfFrame.x, CUP_Y);
+  let wood = mix(toLinear(TABLE_FRONT), toLinear(TABLE_BACK), smoothstep(-halfFrame.y, TABLE_Y, p.y))
+    * (1.0 - CONTACT * cover(ellipseDist(p - CONTACT_AT, CONTACT_R), CONTACT_BLUR))
+    * (1.0 - CUP_SHADOW * cover(ellipseDist(p - cupAt - CUP_SHADOW_OFFSET, CUP_SHADOW_R), CUP_SHADOW_BLUR));
+  let scene = mix(behind, wood * key, cover(p.y - TABLE_Y, max(TABLE_BLUR, pixel)));
+  let qc = p - cupAt;
+  let cup = mix(toLinear(CUP_LIT), toLinear(CUP_SHADE), smoothstep(-CUP_HALF.x, CUP_HALF.x, qc.x));
+  return mix(scene, cup * key, cover(boxDist(qc, CUP_HALF, CUP_ROUND), CUP_BLUR));
 }
 
 // The creature is drawn in its own coordinates c, with breath undone, so its
@@ -348,17 +418,19 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
   let glow = mix(1.0 - GLOW_SWING, 1.0 + GLOW_SWING, clamp(mochi.glow, 0.0, 1.0));
   let tint = mix(toLinear(LIGHT_NEUTRAL), toLinear(LIGHT_GOLDEN), clamp(mochi.warmth, 0.0, 1.0));
 
+  let hq = c - vec2f(0.0, lift);
+  let hidden = p.y < TABLE_Y - max(TABLE_BLUR, px);
   var color = vec3f(0.0);
-  if (alpha < 1.0) {
-    let shadowAt = (p - SHADOW_OFFSET - BREATH_PIVOT) / scale + BREATH_PIVOT;
-    let shadow = 1.0 - smoothstep(-SHADOW_SOFT, SHADOW_SOFT, creature(shadowAt, lift, cpx).d);
-    color = background(p, halfFrame, px, tint, glow) * (1.0 - SHADOW_STRENGTH * shadow);
+  if (alpha < 1.0 && !hidden) {
+    let shadow = cover(ellipseDist(hq - HEAD_CENTER - SHADOW_OFFSET, HEAD_R), SHADOW_SOFT);
+    color = room(p, halfFrame, tint, glow) * (1.0 - SHADOW_STRENGTH * shadow);
   }
-  if (alpha > 0.0) {
-    let hq = c - vec2f(0.0, lift);
+  if (alpha > 0.0 && !hidden) {
     let skin = plush(shape, hq, fibre, tint * KEY * glow);
-    color = mix(color, face(skin, hq, cpx, tint), alpha);
+    let contact = 1.0 - BODY_CONTACT * (1.0 - smoothstep(0.0, BODY_CONTACT_W, p.y - TABLE_Y));
+    color = mix(color, face(skin, hq, cpx, tint) * contact, alpha);
   }
+  color = tabletop(color, p, halfFrame, px, tint * glow);
 
   let pixel = vec2u(uv * res);
   let dither = (f32(pcg(pixel.x + pcg(pixel.y))) / 4294967296.0 - 0.5) / 255.0;
