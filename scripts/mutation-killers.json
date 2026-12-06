@@ -259,7 +259,7 @@
     "unit": "packages/behaviors/test/gaze.test.ts"
   },
   "a too-close away spot mirrors to the other side": {
-    "unit": "packages/core/test/attention.test.ts"
+    "attention": "tests/attention/long-runs.test.ts"
   },
   "a too-close away spot moves the way that doesn't fit": {
     "unit": "packages/behaviors/test/gaze.test.ts"
@@ -328,7 +328,7 @@
     "unit": "packages/core/test/attention.test.ts"
   },
   "an away spot may land next to the last one": {
-    "unit": "packages/core/test/attention.test.ts"
+    "attention": "tests/attention/replays.test.ts"
   },
   "an end event never releases its hold": {
     "unit": "packages/core/test/affect.test.ts"
