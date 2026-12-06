@@ -1,30 +1,32 @@
 import { createRuntime, defaultTickHz } from "@openpet/core"
 import { createWebHost } from "@openpet/host-web"
-import { createCanvasRenderer } from "@openpet/renderer-canvas"
 import type { Fixture } from "../../tests/replay/inputs.ts"
 import { creature } from "../creature.ts"
 import { play, type Playback } from "./play.ts"
+import { createViews, type Draw, type ViewName } from "./views.ts"
 
 export function startRun(options: {
-  readonly canvas: HTMLCanvasElement
+  readonly draws: { readonly canvas: Draw; readonly fox?: Draw }
+  readonly shown: ViewName
   readonly seed: number
   readonly replay?: {
     readonly fixture: Fixture
     readonly watch: (playback: Playback) => void
   }
-  readonly onRendererError: (error: unknown) => void
-}): { stop(): void } {
-  const { canvas, seed, replay, onRendererError } = options
-  const renderer = createCanvasRenderer({
-    context: canvas.getContext("2d")!,
-    tickHz: defaultTickHz,
-  })
+  readonly onViewError: (view: ViewName, error: unknown) => void
+}): { show(view: ViewName): void; stop(): void } {
+  const { draws, shown, seed, replay, onViewError } = options
+  const views = createViews({ ...draws, shown, tickHz: defaultTickHz })
   const runtime = createRuntime({
     creature,
     seed,
     tickHz: defaultTickHz,
-    renderers: [renderer],
-    onRendererError,
+    renderers: [...views.renderers.values()],
+    onRendererError(error, renderer) {
+      for (const [view, attached] of views.renderers) {
+        if (attached === renderer) onViewError(view, error)
+      }
+    },
   })
   const run = createWebHost().run(
     replay
@@ -32,10 +34,11 @@ export function startRun(options: {
       : runtime
   )
   return {
+    show: views.show,
     stop() {
       run.stop()
-      // The renderer draws on its own clock, so stopping the host leaves it drawing.
-      renderer.stop()
+      // The views draw on their own clock, so stopping the host leaves them drawing.
+      views.stop()
     },
   }
 }

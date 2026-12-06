@@ -15,6 +15,7 @@
     "changeset": "changeset",
     "demo": "node demos/terminal/live.ts",
     "demo:web": "node demos/web/serve.ts",
+    "fox:board": "node demos/web/fox/board.ts",
     "record": "node demos/terminal/record.ts",
     "replay": "node demos/replay.ts"
   },
@@ -34,6 +35,7 @@
     "@types/react-dom": "19.3.0",
     "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/react": "0.1.0-beta.24",
+    "@vgpu/wgsl": "0.6.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "prettier": "^3.10.1",
@@ -41,6 +43,7 @@
     "react-dom": "19.3.1",
     "typescript": "catalog:",
     "typescript-eslint": "^8.74.0",
+    "vgpu": "0.6.0",
     "vitest": "^5.1.2"
   },
   "devEngines": {

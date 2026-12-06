@@ -5,6 +5,11 @@ import {
   NumberInputGroup,
 } from "@ui-sdk/react/number-input"
 import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control"
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -21,8 +26,32 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip"
 import { memo, useState } from "react"
 import type { Session } from "./url.ts"
+import type { ViewName } from "./views.ts"
 
 const live = "live"
+
+export const ViewSwitch = memo(function ViewSwitch({
+  view,
+  disabled,
+  onView,
+}: {
+  readonly view: ViewName
+  readonly disabled: boolean
+  readonly onView: (view: ViewName) => void
+}) {
+  return (
+    <SegmentedControl
+      aria-label="View"
+      value={view}
+      disabled={disabled}
+      onValueChange={(value) => value !== null && onView(value)}
+    >
+      <SegmentedControlIndicator />
+      <SegmentedControlItem value="fox">Fox</SegmentedControlItem>
+      <SegmentedControlItem value="canvas">Canvas</SegmentedControlItem>
+    </SegmentedControl>
+  )
+})
 
 export const SessionToolbar = memo(function SessionToolbar({
   session,
