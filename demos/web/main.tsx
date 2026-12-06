@@ -1,4 +1,5 @@
 import "./page.css"
+import { drawFace } from "@openpet/renderer-canvas"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import type { Fixture } from "../../tests/replay/inputs.ts"
@@ -60,10 +61,12 @@ function App() {
       const marks = fixture ? marksOf(creature, fixture) : []
       const durationMs = (fixture?.seconds ?? 0) * 1000
       setTimeline(fixture && { marks, durationMs })
+      const context = canvas.current!.getContext("2d")!
       run = startRun({
-        canvas: canvas.current!,
+        draws: { canvas: (values) => drawFace(context, values) },
+        shown: "canvas",
         seed: session.seed,
-        onRendererError: (error) => setFailure(String(error)),
+        onViewError: (_view, error) => setFailure(String(error)),
         replay: fixture && {
           fixture,
           // A state set to the value it holds renders nothing, so React works
