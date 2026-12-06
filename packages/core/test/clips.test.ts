@@ -184,13 +184,18 @@ describe("a play", () => {
         [2000 / tickHz, 0],
       ],
     })
+    // Three eighths of the clip's last bit: each is lost when added to the
+    // clip's value alone, and the two added first carry into it, whatever the
+    // factor.
+    const speck = 3 * 2 ** -58
     const creature = playing("m", flick, [
-      constant("a", mouth, 0.1),
-      constant("z", mouth, 0.6),
+      constant("a", mouth, speck),
+      constant("z", mouth, speck),
     ])
     const { frames, states } = run(creature, 2, { 0: fail })
     const { factor } = states[0]!.player.play!
-    expect(frames[1]![mouth]).toBe(0.1 + factor * 0.2 + 0.6)
+    expect(frames[1]![mouth]).toBe(factor * 0.2)
+    expect(speck + speck + factor * 0.2).not.toBe(factor * 0.2)
   })
 
   test("of one clip differs from every other play of it, never in its length", () => {
