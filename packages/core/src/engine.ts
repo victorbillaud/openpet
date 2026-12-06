@@ -541,7 +541,16 @@ export function step(
   const looking: Attention = Object.freeze(
     skippedTicks > 0 ? state.attention.given : { target, x, y }
   )
-  const planned = plannedBy(state.babble, now, skippedTicks > 0, work)
+  const restarted = input.events.some(({ type }) => {
+    work.count++
+    return type === "session.start"
+  })
+  const planned = plannedBy(
+    state.babble,
+    now,
+    { waking: skippedTicks > 0, restarted },
+    work
+  )
   const proposals = new Map<string, number[]>()
   const resting = new Set<string>()
   const requests: [Behavior, number][] = []
@@ -729,10 +738,6 @@ export function step(
       work.count++
       return !taken.has(channel)
     })
-  const restarted = input.events.some(({ type }) => {
-    work.count++
-    return type === "session.start"
-  })
   const selected = stepSelection(
     state.selection,
     memory,

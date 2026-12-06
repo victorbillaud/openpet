@@ -733,14 +733,17 @@ describe("what behaviors read", () => {
     expect(speaking[301]).toBe(true)
   })
 
-  test("is the syllables published before this tick and not cancelled or over, and whether an utterance is being planned, and nothing on a wake tick", () => {
+  test("is the syllables published before this tick and not cancelled by it or over, and whether an utterance is being planned, and nothing on a wake tick", () => {
     expect(seen[0]).toHaveLength(900)
     seen[0]!.forEach((babble, tick) => {
       const now = lived[tick]!
-      const waking = (log[tick as keyof typeof log]?.skippedTicks ?? 0) > 0
+      const { skippedTicks = 0, events = [] }: Tick =
+        log[tick as keyof typeof log] ?? {}
+      const waking = skippedTicks > 0
+      const restarted = events.includes(sessionStart)
       const cancelled = new Set(
         cancelsIn(published)
-          .filter((cancel) => cancel.tick < tick)
+          .filter((cancel) => cancel.tick <= tick)
           .map(({ target }) => target)
       )
       const syllables = syllablesIn(published)
@@ -756,13 +759,39 @@ describe("what behaviors read", () => {
         waking
           ? { speaking: false, syllables: [] }
           : {
-              speaking: states[tick]!.babble.utterance !== undefined,
+              speaking:
+                !restarted && states[tick]!.babble.utterance !== undefined,
               syllables,
             }
       )
     })
     expect(seen[0]!.some(({ speaking }) => speaking)).toBe(true)
     expect(seen[0]!.some(({ syllables }) => syllables.length > 1)).toBe(true)
+  })
+
+  test("on a session.start tick is only the syllables that already started, and no utterance", () => {
+    const into: Babble[] = []
+    const at = 40
+    const { published } = run(
+      { behaviors: [probe("probe", into)], babble: true },
+      at + 1,
+      { 0: { shown: [show(300)] }, [at]: { events: [sessionStart] } }
+    )
+    const before = syllablesIn(published).filter(({ tick }) => tick < at)
+    const started = before.filter((s) => onsetOf(s) < at && endOf(s) > at)
+    expect(started.length).toBeGreaterThan(0)
+    expect(cancelsIn(published).map(({ target }) => target)).toEqual(
+      before.filter((s) => onsetOf(s) >= at).map(({ event }) => event.id)
+    )
+    expect(cancelsIn(published).length).toBeGreaterThan(0)
+    expect(into[at]).toEqual({
+      speaking: false,
+      syllables: started.map((s) => ({
+        startsIn: onsetOf(s) - at,
+        ticks: lengthOf(s),
+        role: s.event.payload.role,
+      })),
+    })
   })
 })
 

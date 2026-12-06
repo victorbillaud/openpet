@@ -4441,7 +4441,29 @@ const mutations = [
   {
     name: "babble: behaviors see the plan from before a gap on the wake tick",
     edits: [
-      ["packages/core/src/babble.ts", "  if (waking) return silent\n", ""],
+      ["packages/core/src/babble.ts", "  if (cut.waking) return silent\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: behaviors see the syllables a session.start tick cancels",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "if (at + ticks > now && !(cut.restarted && at >= now)) {",
+        "if (at + ticks > now) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: behaviors see an utterance on a session.start tick",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "speaking: !cut.restarted && babble.utterance !== undefined,",
+        "speaking: babble.utterance !== undefined,",
+      ],
     ],
     projects: ["unit"],
   },

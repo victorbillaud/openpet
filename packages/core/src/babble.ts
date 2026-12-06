@@ -24,7 +24,7 @@ export const babbleDefaults = Object.freeze({
   passingMs: Object.freeze([110, 190] as const),
   /** Provisional: the same corpus, 260 ms at the 80th percentile, and Reigns puts the longest fragment last. An emphasized or ending syllable's length, before energy shortens it. */
   accentedMs: Object.freeze([190, 260] as const),
-  /** Provisional, no source: energy never shortens a syllable below this. */
+  /** Provisional, no source: energy above the baseline divides a syllable's length by 1 plus the difference, never below this. */
   minMs: 90,
   /** Provisional: the 7-semitone span of the three roles is Springbound's (verified, motion-and-feel knowledge), an analogy only. The contour per role has no source. */
   passingSteps: Object.freeze([-2, 2] as const),
@@ -120,23 +120,27 @@ const pitchSteps: Readonly<Record<SyllableRole, readonly [number, number]>> = {
   ending: babbleDefaults.endingSteps,
 }
 
-/** On a wake tick nothing is planned: the gap cut the utterance. */
+/**
+ * On a wake tick nothing is planned: the gap cut the utterance. On a
+ * `session.start` tick only the syllables that already started are, since the
+ * tick cancels the rest.
+ */
 export function plannedBy(
   babble: BabbleState,
   now: number,
-  waking: boolean,
+  cut: { readonly waking: boolean; readonly restarted: boolean },
   work: { count: number }
 ): Babble {
-  if (waking) return silent
+  if (cut.waking) return silent
   const syllables: Babble["syllables"][number][] = []
   for (const { at, ticks, role } of babble.syllables) {
     work.count++
-    if (at + ticks > now) {
+    if (at + ticks > now && !(cut.restarted && at >= now)) {
       syllables.push(Object.freeze({ startsIn: at - now, ticks, role }))
     }
   }
   return Object.freeze({
-    speaking: babble.utterance !== undefined,
+    speaking: !cut.restarted && babble.utterance !== undefined,
     syllables: Object.freeze(syllables),
   })
 }
