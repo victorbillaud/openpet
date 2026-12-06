@@ -40,12 +40,14 @@ describe("the recorder", () => {
     expect(JSON.parse(lines[0]!)).toEqual({ seed: 3, tickHz: 10 })
     expect(JSON.parse(lines[1]!)).toEqual({
       tick: 0,
+      timeMs: 0,
       channels: {
         "affect.energy": 0,
         "affect.pleasantness": 0,
         "body.a": expect.any(Number),
       },
     })
+    expect(JSON.parse(lines[2]!)).toMatchObject({ tick: 1, timeMs: 100 })
   })
 
   test("writes the same bytes whatever the behavior order", () => {

@@ -242,6 +242,63 @@ describe("the engine step", () => {
   })
 })
 
+describe("frame time", () => {
+  /** Steps the creature once per entry, skipping that many ticks before it. */
+  function timesOf(tickHz: number, skips: readonly number[]) {
+    const creature = { behaviors: [counter, noise] }
+    let state = createState(creature, { seed: 4, tickHz })
+    return skips.map((skippedTicks) => {
+      const next = step(creature, state, {
+        events: [],
+        intents: [],
+        skippedTicks,
+      })
+      state = next.state
+      return next.frame.timeMs
+    })
+  }
+
+  test.each([60, 30, 144])(
+    "is each frame's lived tick times 1000 over the tick rate at %i Hz",
+    (tickHz) => {
+      const skips = [0, 0, 0, 7, 0, 0, 250_000, 0, 1, 0]
+      let lived = -1
+      const expected = skips.map((skipped) => {
+        lived += skipped + 1
+        return (lived * 1000) / tickHz
+      })
+      expect(timesOf(tickHz, skips)).toEqual(expected)
+    }
+  )
+
+  test("a step with skipped ticks moves it by those ticks plus one tick", () => {
+    const [, before, after] = timesOf(60, [0, 0, 500])
+    expect(after! - before!).toBeCloseTo((501 * 1000) / 60, 9)
+  })
+
+  test("is the same on two runs", () => {
+    const skips = Array.from({ length: 2000 }, (_, i) =>
+      i % 300 === 299 ? 7200 : 0
+    )
+    expect(timesOf(60, skips)).toEqual(timesOf(60, skips))
+  })
+
+  test("is never accumulated: every whole second of lived time is exact", () => {
+    const skips = Array.from({ length: 60 * 600 }, (_, i) =>
+      i % 997 === 996 ? 13 : 0
+    )
+    let lived = -1
+    let seconds = 0
+    timesOf(60, skips).forEach((timeMs, i) => {
+      lived += skips[i]! + 1
+      if (lived % 60 !== 0) return
+      expect(timeMs).toBe((lived / 60) * 1000)
+      seconds++
+    })
+    expect(seconds).toBeGreaterThan(500)
+  })
+})
+
 describe("channels and body profiles", () => {
   const writing = (
     channel: string,

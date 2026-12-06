@@ -197,85 +197,129 @@ const mutations = [
     edits: [
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "position + step * (catchingUp ? catchUpSpeed : 1),",
-        "newest,",
+        "dropBefore(playhead)\n",
+        "frames = frames.slice(-1)\n",
       ],
     ],
     projects: ["unit", "fidelity"],
   },
   {
-    name: "the canvas never plays a backlog faster than real time",
+    name: "the canvas keeps its first offset",
     edits: [
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "step * (catchingUp ? catchUpSpeed : 1)",
-        "step",
-      ],
-    ],
-    projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the canvas moves as far as its clock says after a stall",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "const step = stalled ? interval : elapsed",
-        "const step = elapsed",
-      ],
-    ],
-    projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the canvas counts every draw of a slower display as a stall",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "interval = stalled ? 2 * interval : elapsed",
-        "interval = stalled ? interval : elapsed",
+        "offset = Math.min(offset, arrival - frame.timeMs)",
+        "offset = offset === Infinity ? arrival - frame.timeMs : offset",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the canvas playhead starts on the newest frame",
+    name: "the canvas takes the newest offset instead of the smallest",
     edits: [
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "if (drawnAt === undefined) position = newest - 1",
-        "if (drawnAt === undefined) position = newest",
+        "offset = Math.min(offset, arrival - frame.timeMs)",
+        "offset = arrival - frame.timeMs",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas presents with no delay",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "time - offset - presentationDelayMs + latencyMs",
+        "time - offset + latencyMs",
       ],
     ],
     projects: ["unit", "fidelity"],
   },
   {
-    name: "the canvas catches up as soon as it trails by more than a tick",
+    name: "the canvas presents late, at twice the delay",
     edits: [
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "newest - position - step > catchUpFrom",
-        "newest - position > 1",
+        "time - offset - presentationDelayMs + latencyMs",
+        "time - offset - 2 * presentationDelayMs + latencyMs",
       ],
     ],
     projects: ["unit", "fidelity"],
   },
   {
-    name: "the canvas never stops catching up",
+    name: "the canvas resumes where it stopped after a stall instead of jumping to the present",
     edits: [
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "if (newest - position <= 1) catchingUp = false",
-        "",
+        "let stopped = false",
+        "let stopped = false\n  let resumed: number | undefined\n  let drawnAt = 0",
+      ],
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "const playhead = playheadAt(now())",
+        "const time = now()\n      const playhead = resumed === undefined ? playheadAt(time) : Math.min(playheadAt(time), resumed + Math.min(time - drawnAt, 50))\n      resumed = playhead\n      drawnAt = time",
+      ],
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "dropBefore(playheadAt(arrival))",
+        "dropBefore(resumed ?? -Infinity)",
       ],
     ],
-    projects: ["fidelity"],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the canvas blends across a skipped gap",
+    edits: [
+      ["packages/renderer-canvas/src/renderer.ts", "!b || skipped(a, b)", "!b"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas draws its first frame on arrival, before it is due",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "if (playhead >= a.timeMs) {",
+        "if (true) {",
+      ],
+    ],
+    projects: ["unit", "demo"],
+  },
+  {
+    name: "the canvas takes its first span for a tick, though it may be a gap",
+    edits: [["packages/renderer-canvas/src/renderer.ts", "spans < 2 || ", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas finds a skipped gap with no margin for rounding",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "(b.tick - a.tick + 0.5) * msPerTick",
+        "(b.tick - a.tick) * msPerTick",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the canvas extrapolates past the newest frame",
+    edits: [
+      [
+        "packages/renderer-canvas/src/renderer.ts",
+        "frames[passed + 1] && frames[passed + 1]!.timeMs <= playhead",
+        "frames[passed + 2] && frames[passed + 1]!.timeMs <= playhead",
+      ],
+    ],
+    projects: ["unit"],
   },
   {
     name: "the canvas eases the breath toward each new value",
     edits: [
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "let catchingUp = false",
-        "let catchingUp = false\n  let eased = 0",
+        "let stopped = false",
+        "let stopped = false\n  let eased = 0",
       ],
       [
         "packages/renderer-canvas/src/renderer.ts",
@@ -295,17 +339,6 @@ const mutations = [
       ],
     ],
     projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the canvas trails without bound",
-    edits: [
-      [
-        "packages/renderer-canvas/src/renderer.ts",
-        "if (frames.length === 0 || frame.tick - position > maxLag) {",
-        "if (frames.length === 0) {",
-      ],
-    ],
-    projects: ["unit"],
   },
   {
     name: "the canvas keeps drawing after stop",
@@ -570,27 +603,6 @@ const mutations = [
     projects: ["demo"],
   },
   {
-    name: "the web demo's hidden view pauses, then restarts or catches up when shown",
-    edits: [
-      [
-        "demos/web/views.ts",
-        'let shown: ViewName = "canvas"',
-        'let shown: ViewName = "canvas"\n  const paused: (() => void)[] = []',
-      ],
-      [
-        "demos/web/views.ts",
-        "...clock,",
-        "...clock,\n        requestFrame: (play) => view === shown ? clock.requestFrame(play) : paused.push(() => clock.requestFrame(play)),",
-      ],
-      [
-        "demos/web/views.ts",
-        "if (playheads.has(view)) shown = view",
-        "if (playheads.has(view)) { shown = view; for (const resume of paused.splice(0)) resume() }",
-      ],
-    ],
-    projects: ["demo"],
-  },
-  {
     name: "the web demo swallows a view's failure, so the runtime never detaches it",
     edits: [
       [
@@ -642,6 +654,90 @@ const mutations = [
         '"face.gazeY": Object.freeze({\n      range: Object.freeze([-1, 1] as const),',
         '"face.gazeY": Object.freeze({\n      range: Object.freeze([0, 1] as const),',
       ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the text face writes every frame of a burst",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "const newest = queued[count - 1]",
+        "for (const frame of queued.slice(0, count - 1)) write(textFace(frame))\n    const newest = queued[count - 1]",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the text face writes the oldest frame due",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "const newest = queued[count - 1]",
+        "const newest = count > 0 ? queued[0] : undefined",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the text face presents on arrival with no delay",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "frame.timeMs + offset + presentationDelayMs - latencyMs - time",
+        "frame.timeMs + offset - latencyMs - time",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the text face keeps its first offset",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "offset = Math.min(offset, arrival - frame.timeMs)",
+        "offset = offset === Infinity ? arrival - frame.timeMs : offset",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a text face that failed to write is never detached",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        "if (failure) throw failure.error",
+        "if (failure) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the terminal host writes after stop",
+    edits: [
+      [
+        "packages/host-terminal/src/index.ts",
+        "      if (stopped) return\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the terminal host goes silent when an earlier run's stop is called again",
+    edits: [
+      [
+        "packages/host-terminal/src/index.ts",
+        "if (run === runs) stopped = true",
+        "stopped = true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the terminal host stays silent once it has stopped, on a later run too",
+    edits: [
+      ["packages/host-terminal/src/index.ts", "      stopped = false\n", ""],
     ],
     projects: ["unit"],
   },
@@ -1090,6 +1186,39 @@ const mutations = [
         "packages/core/src/runtime.ts",
         "      expressed.push(Object.freeze({ ...intent }))\n",
         "",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "frame time counts frame ticks instead of lived time",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "timeMs: (now * 1000) / state.tickHz,",
+        "timeMs: (state.tick * 1000) / state.tickHz,",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "frame time ignores the step's own skipped ticks",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "timeMs: (now * 1000) / state.tickHz,",
+        "timeMs: (state.lived * 1000) / state.tickHz,",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "frame time multiplies by a rounded tick duration",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "timeMs: (now * 1000) / state.tickHz,",
+        "timeMs: now * Math.round(1000 / state.tickHz),",
       ],
     ],
     projects: ["unit", "determinism"],

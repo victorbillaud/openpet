@@ -119,14 +119,20 @@ Success and failure come from observed events, such as exit codes and test resul
 
 ## Frames and events
 
-- **Exists:** a **frame** holds every channel's value at one tick. The runtime gives every frame to every renderer, each frame of a catch-up included, and each renderer decides on its own clock what to draw. The text-face renderer writes each frame it gets.
-- **Exists:** the canvas renderer keeps the frames it receives and plays them with a **playhead**. The playhead interpolates between two consecutive frames by each channel's interpolation, moves at the display's pace and trails the newest frame by up to two ticks. A stall stops the drawing too, so the first draw after one moves only as far as the draw before. The playhead then plays the backlog at 2× until it is a tick behind again, so a blink inside the stall is still drawn. The package exports the playhead on its own, and the web demo's fox draws through it.
+- **Exists:** a **frame** holds every channel's value at one tick. The runtime gives every frame to every renderer, each frame of a catch-up included, and each renderer decides on its own clock what to draw.
+- **Exists:** a frame carries its engine time in ms, on [lived time](#the-engine-step): its lived tick times 1000, then divided by the tick rate, computed for each frame and never accumulated. It may not be a whole number. Engine time and the host's clock differ by one constant for the creature's whole life, a skipped gap included, so a renderer can read its timing from the frames. The frame keeps its tick, which orders frames.
+- **Exists:** renderers present on frame time, and none takes a tick rate. A renderer learns the offset between engine time and its own clock as the smallest difference it has seen between a frame's arrival, on its own clock, and that frame's time. It presents engine time T at T plus that offset plus the [presentation delay](#time), minus its own latency, and never earlier. Neither renderer can measure its latency yet, so both subtract none.
+  - _The canvas playhead. Exists._ The canvas renderer keeps the frames it receives and plays them with a **playhead** at the present minus the presentation delay. It interpolates between the two frames around that point by each channel's interpolation and holds the newest frame once it has passed it. After a stall it jumps to the present, with no faster replay, so a blink that fell inside the stall is not drawn. Across a skipped gap it holds the last frame and cuts to the wake frame at that frame's time. It finds the gap from the frames alone: their times are further apart than their ticks, at the smallest time per tick it has seen. It holds the first pair it gets, since one span can't tell a tick from a gap. The package exports the playhead on its own, and the web demo's fox draws through it.
+  - _The text face. Exists._ It writes the newest frame due, when its face changed, and drops the older ones. After a stall it writes one face for the burst, the newest.
 - **Exists:** a renderer may declare its **capabilities**, the channels it draws, and it ignores every other channel. A renderer that declares none says nothing about what it shows, like the recorder, which keeps every channel. Nothing reads capabilities yet.
-- **Planned:** an **event** happens at a precise moment, such as a syllable or a startle. Events are ordered and never dropped. Events that must line up across renderers carry a presentation time and an id, so they can be cancelled until presented.
+- **Planned:** an **event** happens at a precise moment, such as a syllable or a startle. Every event has one shape: a kind from a set the contract owns, an id, a presentation time and a payload fixed by its kind. The presentation time is engine time in ms on the frame's timeline, derived from a lived tick by the same rule as a frame's time. A synced event's is a planning horizon after the tick that planned it. An unplanned event's, such as a startle's, is its own tick's time.
+  - _Delivery:_ a tick's events reach a renderer with that tick's frame, in one call, next to the frame and not inside it. The runtime gives every event to every attached renderer, in order, a catch-up included, so none is dropped. Presenting is the renderer's part, and it ignores a kind it doesn't present.
+  - _Order:_ a tick's events come out in an order that depends only on the state and the inputs, never on the order a manifest declares things in. A renderer handles events in the order it receives them, so two events with the same presentation time keep that order.
+  - _Ids:_ an id is unique for the creature's life and never reused. A renderer compares ids for equality only and never sorts by them. A producer's ids depend only on that producer, so another producer never changes them, and none is drawn from a random stream. A synced event can be cancelled by its id until it is presented.
 
 ## Time
 
-The engine owns time. **Exists:** the host adapter provides one monotonic clock, and the runtime turns it into whole engine ticks and skips a long gap instead of simulating it. It tells the engine how many ticks it skipped, so [lived time](#the-engine-step) still counts them. **Planned:** synced events are planned a constant planning horizon ahead, which never depends on the attached renderers. Each renderer converts presentation time to its own clock and subtracts its own latency, aiming late when unsure. Reactions such as a startle are published at once, unplanned. Planned events are cancelled when the user interrupts or the agent's answer stops.
+The engine owns time. **Exists:** the host adapter provides one monotonic clock, and the runtime turns it into whole engine ticks and skips a long gap instead of simulating it. It tells the engine how many ticks it skipped, so [lived time](#the-engine-step) still counts them. **Exists:** every renderer presents engine time T one constant **presentation delay** after T, `presentationDelayMs` in the contract, so what two renderers show meets at one moment. It is provisional, held in ms and separate from the planning horizon. Its doc comment says what it covers. **Planned:** synced events are planned a constant planning horizon ahead, which never depends on the attached renderers. The horizon is 200 ms, provisional, held in ms and turned into whole ticks. A renderer whose latency is longer presents late by the difference. Each renderer converts presentation time to its own clock and subtracts its own latency, aiming late when unsure. Reactions such as a startle are published at once, unplanned. Planned events are cancelled when the user interrupts or the agent's answer stops.
 
 Sound is not the master clock: that would let one renderer steer the engine.
 
@@ -162,47 +168,48 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 
 ## Glossary
 
-| Term              | Meaning                                                                                                                                                  |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Activity          | A behavior that comes and goes on its own timing, such as a sigh                                                                                         |
-| Affect            | The creature's emotional state, such as pleasantness and energy, on three clocks: impulses, mood and the fixed character. A minimal part is in the frame |
-| Appraisal         | Turning a lifecycle event into an effect on the affect, as the creature maps it                                                                          |
-| Attention         | Where the creature looks. Its own motion layer                                                                                                           |
-| Babble            | Non-verbal speech: short sounds that punctuate moments, such as the start of an answer                                                                   |
-| Blend mode        | How the mixer combines proposals for one channel: add or min so far                                                                                      |
-| Body profile      | A standard set of channels in the contract, such as a face, that any renderer supporting it can draw                                                     |
-| Builder           | Coding agent that writes creatures and their parts                                                                                                       |
-| Capability        | A channel or event a renderer declares it can show                                                                                                       |
-| Channel           | One normalized output with metadata: in the shared `affect.*`, in a body profile or under a creature's `body.*`                                          |
-| Character         | The creature's fixed parameters, such as its baseline and how strongly it expresses                                                                      |
-| Claim             | A behavior taking over some of its channels for a while, freezing their other writers except reflexes                                                    |
-| Clip              | An authored motion, data only, that a manifest declares: keys per channel and a direction on the affect. Selection or `do` plays it, one at a time       |
-| Event             | Something at a precise moment, such as a syllable. Ordered, never dropped, cancellable while planned                                                     |
-| Fact              | Something the creature remembers, with an expiry, kept in the engine state                                                                               |
-| Moment            | A named situation the creature recognizes from observed events, such as failing repeatedly. It fires at a threshold, then cools down                     |
-| Frame             | Every channel's value at one tick. Each renderer decides on its own clock which frames to draw                                                           |
-| Gaze              | The behavior that moves the eyes to where the current look is, with small darts around it                                                                |
-| Interpolation     | How a renderer draws a channel between two consecutive frames: linear so far                                                                             |
-| Intent            | What the mind wants expressed, with `feel`, `look` or `do`, such as "feel curious, clearly"                                                              |
-| Lifecycle port    | The standard set of typed events through which any agent stack reports its work                                                                          |
-| Lived time        | The engine's time for anything that ages. Unlike a frame's tick, it counts skipped ticks                                                                 |
-| Look              | One stretch of attention on one target, for a drawn length                                                                                               |
-| Mind              | Agent driving a creature at run time                                                                                                                     |
-| Playhead          | The point in engine time a renderer draws, between two consecutive frames. It trails the newest frame                                                    |
-| Planning horizon  | The constant time by which synced events are planned ahead                                                                                               |
-| Pool              | The clips selection may play when one moment fires, and how often it stays silent                                                                        |
-| Presentation time | Engine time at which an event must be perceived                                                                                                          |
-| Reaction          | A clip that selection plays when a moment fires                                                                                                          |
-| Reflex            | Always-on motion that no claim freezes, such as breathing and blinking                                                                                   |
-| Selection         | Picking one reaction from a pool, or none                                                                                                                |
-| Stability label   | Experimental, beta or stable, carried by every export                                                                                                    |
-| Target            | What a look is at: the user, the work or away                                                                                                            |
+| Term               | Meaning                                                                                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Activity           | A behavior that comes and goes on its own timing, such as a sigh                                                                                          |
+| Affect             | The creature's emotional state, such as pleasantness and energy, on three clocks: impulses, mood and the fixed character. A minimal part is in the frame  |
+| Appraisal          | Turning a lifecycle event into an effect on the affect, as the creature maps it                                                                           |
+| Attention          | Where the creature looks. Its own motion layer                                                                                                            |
+| Babble             | Non-verbal speech: short sounds that punctuate moments, such as the start of an answer                                                                    |
+| Blend mode         | How the mixer combines proposals for one channel: add or min so far                                                                                       |
+| Body profile       | A standard set of channels in the contract, such as a face, that any renderer supporting it can draw                                                      |
+| Builder            | Coding agent that writes creatures and their parts                                                                                                        |
+| Capability         | A channel or event a renderer declares it can show                                                                                                        |
+| Channel            | One normalized output with metadata: in the shared `affect.*`, in a body profile or under a creature's `body.*`                                           |
+| Character          | The creature's fixed parameters, such as its baseline and how strongly it expresses                                                                       |
+| Claim              | A behavior taking over some of its channels for a while, freezing their other writers except reflexes                                                     |
+| Clip               | An authored motion, data only, that a manifest declares: keys per channel and a direction on the affect. Selection or `do` plays it, one at a time        |
+| Event              | Something at a precise moment, such as a syllable. Delivered in order, none dropped, cancellable while planned                                            |
+| Fact               | Something the creature remembers, with an expiry, kept in the engine state                                                                                |
+| Moment             | A named situation the creature recognizes from observed events, such as failing repeatedly. It fires at a threshold, then cools down                      |
+| Frame              | Every channel's value at one tick, and its engine time. Each renderer decides on its own clock which frames to draw                                       |
+| Gaze               | The behavior that moves the eyes to where the current look is, with small darts around it                                                                 |
+| Interpolation      | How a renderer draws a channel between two consecutive frames: linear so far                                                                              |
+| Intent             | What the mind wants expressed, with `feel`, `look` or `do`, such as "feel curious, clearly"                                                               |
+| Lifecycle port     | The standard set of typed events through which any agent stack reports its work                                                                           |
+| Lived time         | The engine's time for anything that ages. Unlike a frame's tick, it counts skipped ticks                                                                  |
+| Look               | One stretch of attention on one target, for a drawn length                                                                                                |
+| Mind               | Agent driving a creature at run time                                                                                                                      |
+| Playhead           | The point in engine time a renderer draws, between two consecutive frames: the present less the presentation delay. After a stall it jumps to the present |
+| Planning horizon   | The constant time by which synced events are planned ahead                                                                                                |
+| Pool               | The clips selection may play when one moment fires, and how often it stays silent                                                                         |
+| Presentation delay | The constant time after engine time at which every renderer presents it. Separate from the planning horizon                                               |
+| Presentation time  | Engine time at which an event must be perceived                                                                                                           |
+| Reaction           | A clip that selection plays when a moment fires                                                                                                           |
+| Reflex             | Always-on motion that no claim freezes, such as breathing and blinking                                                                                    |
+| Selection          | Picking one reaction from a pool, or none                                                                                                                 |
+| Stability label    | Experimental, beta or stable, carried by every export                                                                                                     |
+| Target             | What a look is at: the user, the work or away                                                                                                             |
 
 ## Not settled yet
 
 Nobody has decided these. Don't pick one in passing. Settle it in code with a maintainer's sign-off, then delete the line.
 
-- **Numbers.** The tick rate, the planning horizon and the blink bounds.
+- **Numbers.** The tick rate and the blink bounds.
 - **Randomness.** The seeded generator's algorithm, and how behaviors draw from it.
 - **Contract shape.** The full list of blend modes, channel metadata beyond range, interpolation and blend mode, which profiles follow the face, and how the contract version is written and compared.
 - **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. How far a clip may move the gaze, whether a clip may write `body.*`, and whether one clip may be reused across manifests.
@@ -211,7 +218,7 @@ Nobody has decided these. Don't pick one in passing. Settle it in code with a ma
 - **Lifecycle port.** The list of events and their payloads, which observed events count as success or failure, whether subagents drive the same creature, and whether turns may overlap.
 - **Presence.** How the engine learns that the user is present, and from which input.
 - **Babble.** Whether a babble is drawn from its text or fresh from the seed.
-- **Renderer timing.** For the events slice: how the canvas renderer's playhead, which trails engine time by up to two ticks and by more after a stall, lines up with presentation time.
+- **Events.** The order of two producers' events on one tick, and whether anyone but the SDK may add a kind.
 - **Runtime.** Whether any part of the runtime needs an exception to the purity rules. Today it has none, and gets its clock and scheduler from the host adapter.
 - **Testing kit.** The recorder's input log and plot formats, the report a renderer gives for fidelity, the standard scenarios, and whether conformance tests replay whole recorded sessions, and from which corpus.
 - **Promotion.** Who reviews a community behavior's preview clips, what passes, and what counts as two different implementations under the lock rule.

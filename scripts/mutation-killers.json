@@ -335,6 +335,9 @@
   "a step accepts any number of skipped ticks": {
     "unit": "packages/core/test/affect.test.ts"
   },
+  "a text face that failed to write is never detached": {
+    "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
   "a threshold fires only past its count": {
     "unit": "packages/core/test/moments.test.ts"
   },
@@ -571,6 +574,18 @@
   "face.gazeY can't look down": {
     "unit": "packages/contract/test/profile.test.ts"
   },
+  "frame time counts frame ticks instead of lived time": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/engine.test.ts"
+  },
+  "frame time ignores the step's own skipped ticks": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "frame time multiplies by a rounded tick duration": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/engine.test.ts"
+  },
   "gaze accepts an instant shift": {
     "unit": "packages/behaviors/test/gaze.test.ts"
   },
@@ -690,15 +705,18 @@
   "the bound weighs only the net of the observed affect, not its strongest single part": {
     "intents": "tests/intents/observed.test.ts"
   },
-  "the canvas catches up as soon as it trails by more than a tick": {
-    "fidelity": "tests/fidelity/canvas.test.ts",
+  "the canvas blends across a skipped gap": {
     "unit": "packages/renderer-canvas/test/renderer.test.ts"
   },
-  "the canvas counts every draw of a slower display as a stall": {
+  "the canvas draws its first frame on arrival, before it is due": {
+    "demo": "tests/demo/web-views.test.ts",
     "unit": "packages/renderer-canvas/test/renderer.test.ts"
   },
   "the canvas eases the breath toward each new value": {
     "fidelity": "tests/fidelity/canvas.test.ts"
+  },
+  "the canvas extrapolates past the newest frame": {
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
   },
   "the canvas eyes ignore their openness": {
     "unit": "packages/renderer-canvas/test/face.test.ts"
@@ -719,6 +737,10 @@
   "the canvas face ignores the breath": {
     "unit": "packages/renderer-canvas/test/face.test.ts"
   },
+  "the canvas finds a skipped gap with no margin for rounding": {
+    "fidelity": "tests/fidelity/canvas.test.ts",
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
+  },
   "the canvas ignores face.mouthCurve": {
     "fidelity": "tests/fidelity/canvas.test.ts",
     "unit": "packages/renderer-canvas/test/face.test.ts"
@@ -730,25 +752,28 @@
   "the canvas keeps drawing after stop": {
     "unit": "packages/renderer-canvas/test/renderer.test.ts"
   },
+  "the canvas keeps its first offset": {
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
+  },
   "the canvas mouth ignores its openness": {
     "unit": "packages/renderer-canvas/test/face.test.ts"
   },
-  "the canvas moves as far as its clock says after a stall": {
+  "the canvas presents late, at twice the delay": {
     "fidelity": "tests/fidelity/canvas.test.ts",
     "unit": "packages/renderer-canvas/test/renderer.test.ts"
   },
-  "the canvas never plays a backlog faster than real time": {
+  "the canvas presents with no delay": {
     "fidelity": "tests/fidelity/canvas.test.ts",
     "unit": "packages/renderer-canvas/test/renderer.test.ts"
   },
-  "the canvas never stops catching up": {
-    "fidelity": "tests/fidelity/canvas.test.ts"
-  },
-  "the canvas playhead starts on the newest frame": {
+  "the canvas resumes where it stopped after a stall instead of jumping to the present": {
     "fidelity": "tests/fidelity/canvas.test.ts",
     "unit": "packages/renderer-canvas/test/renderer.test.ts"
   },
-  "the canvas trails without bound": {
+  "the canvas takes its first span for a tick, though it may be a gap": {
+    "unit": "packages/renderer-canvas/test/renderer.test.ts"
+  },
+  "the canvas takes the newest offset instead of the smallest": {
     "unit": "packages/renderer-canvas/test/renderer.test.ts"
   },
   "the character's baseline isn't checked": {
@@ -988,6 +1013,15 @@
     "determinism": "tests/determinism/web-host.test.ts",
     "unit": "packages/core/test/affect.test.ts"
   },
+  "the terminal host goes silent when an earlier run's stop is called again": {
+    "unit": "packages/host-terminal/test/host.test.ts"
+  },
+  "the terminal host stays silent once it has stopped, on a later run too": {
+    "unit": "packages/host-terminal/test/host.test.ts"
+  },
+  "the terminal host writes after stop": {
+    "unit": "packages/host-terminal/test/host.test.ts"
+  },
   "the text face declares face.gazeY, which it doesn't draw": {
     "unit": "packages/renderer-text-face/test/text-face.test.ts"
   },
@@ -1005,7 +1039,21 @@
     "fidelity": "tests/fidelity/text-face.test.ts",
     "unit": "packages/renderer-text-face/test/text-face.test.ts"
   },
+  "the text face keeps its first offset": {
+    "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
   "the text face narrows as it glances": {
+    "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
+  "the text face presents on arrival with no delay": {
+    "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
+  "the text face writes every frame of a burst": {
+    "fidelity": "tests/fidelity/text-face.test.ts",
+    "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
+  "the text face writes the oldest frame due": {
+    "fidelity": "tests/fidelity/text-face.test.ts",
     "unit": "packages/renderer-text-face/test/text-face.test.ts"
   },
   "the web demo marks inputs that have no row": {
@@ -1054,9 +1102,6 @@
     "demo": "tests/demo/web-views.test.ts"
   },
   "the web demo's hidden view gets no frames": {
-    "demo": "tests/demo/web-views.test.ts"
-  },
-  "the web demo's hidden view pauses, then restarts or catches up when shown": {
     "demo": "tests/demo/web-views.test.ts"
   },
   "the web demo's look marks leave out the target": {

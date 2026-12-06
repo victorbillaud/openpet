@@ -1,4 +1,4 @@
-import type { Renderer } from "@openpet/contract"
+import { presentationDelayMs, type Renderer } from "@openpet/contract"
 import { createRuntime } from "@openpet/core"
 import type { FaceValues } from "@openpet/renderer-canvas"
 import { describe, expect, test } from "vitest"
@@ -8,6 +8,10 @@ import { createViews, type ViewName } from "../../demos/web/views.ts"
 const tickHz = 60
 /** Slower than the ticks, so the playhead sits between frames. */
 const refreshMs = 1000 / 50
+/** The first refresh that draws: nothing is due before the presentation delay. */
+const firstDrawn = Math.ceil(presentationDelayMs / refreshMs)
+const refreshes = (count: number) =>
+  Array.from({ length: count }, (_, i) => i).slice(firstDrawn)
 
 interface Drawn {
   readonly refresh: number
@@ -33,7 +37,6 @@ function page(options: {
           }
         : options.fox && draw("fox"),
     shown: options.shown,
-    tickHz,
     now: () => time,
     requestFrame: (play) => pending.push(play),
   })
@@ -73,9 +76,7 @@ describe("the web demo's views", () => {
   test("draw only the shown view, and nothing of the hidden one", () => {
     const { drawn, display } = page({ shown: "fox", fox: "draws" })
     display(100)
-    expect(drawn.fox.map(({ refresh }) => refresh)).toEqual(
-      Array.from({ length: 100 }, (_, i) => i)
-    )
+    expect(drawn.fox.map(({ refresh }) => refresh)).toEqual(refreshes(100))
     expect(drawn.canvas).toEqual([])
   })
 
@@ -122,9 +123,7 @@ describe("the web demo's views", () => {
     display(10)
     views.show("fox")
     display(10)
-    expect(drawn.canvas.map(({ refresh }) => refresh)).toEqual(
-      Array.from({ length: 20 }, (_, i) => i)
-    )
+    expect(drawn.canvas.map(({ refresh }) => refresh)).toEqual(refreshes(20))
   })
 
   test("a fox that throws is detached alone, and the canvas keeps drawing", () => {

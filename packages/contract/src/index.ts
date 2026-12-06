@@ -100,9 +100,26 @@ export const affectChannels = Object.freeze({
 
 /** @experimental Every channel's value at one engine tick. */
 export interface Frame {
+  /** Orders frames. It doesn't count the ticks the runtime skipped. */
   readonly tick: number
+  /**
+   * The frame's engine time in ms, on lived time: its lived tick times 1000,
+   * then divided by the tick rate, derived for each frame and never
+   * accumulated. It may not be a whole number. Engine time and the host's
+   * clock differ by one constant for the creature's whole life, a skipped gap
+   * included.
+   */
+  readonly timeMs: number
   readonly channels: Readonly<Record<string, number>>
 }
+
+/**
+ * @experimental Every renderer presents engine time T this long after T, on
+ * its own clock, so what two renderers show meets at one moment. Provisional:
+ * it covers the canvas renderer's two-tick trail at 60 Hz plus one display
+ * frame. It is separate from the planning horizon.
+ */
+export const presentationDelayMs = 50
 
 /**
  * @experimental What a renderer can show: the channels it draws. It ignores

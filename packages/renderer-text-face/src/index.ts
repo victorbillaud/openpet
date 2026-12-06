@@ -1,4 +1,9 @@
-import type { faceProfile, Frame, Renderer } from "@openpet/contract"
+import {
+  presentationDelayMs,
+  type faceProfile,
+  type Frame,
+  type Renderer,
+} from "@openpet/contract"
 
 const drawn = [
   "face.breath",
@@ -86,21 +91,74 @@ export function textFace(frame: Frame): string {
   return `${outer}(${inner}${before}${eye}${mouth}${eye}${after}${inner})${outer}`
 }
 
+/** Provisional: a terminal doesn't report when a write is seen. */
+const latencyMs = 0
+
 /**
- * @experimental Writes the face through `write` whenever it changes. The host
- * owns the terminal and decides where the text goes.
+ * @experimental Writes the face through `write` whenever it changes, on frame
+ * time: a frame's time T at T plus the clock offset plus
+ * `presentationDelayMs`, never earlier, where the offset is the smallest
+ * difference it has seen between a frame's arrival on `now` and its time. Of
+ * the frames due at once, such as a stall's, it writes only the newest. A
+ * `write` that throws is thrown again from the next `render`, so the runtime
+ * detaches the renderer. The host owns the terminal and decides where the
+ * text goes.
  */
 export function createTextFaceRenderer(
-  write: (text: string) => void
+  write: (text: string) => void,
+  options: {
+    readonly now?: () => number
+    readonly schedule?: (present: () => void, delayMs: number) => void
+  } = {}
 ): Renderer {
+  const {
+    now = () => performance.now(),
+    schedule = (present, delayMs) => setTimeout(present, delayMs),
+  } = options
+  let queued: Frame[] = []
+  let offset = Infinity
+  let waking = false
   let shown: string | undefined
+  let failure: { readonly error: unknown } | undefined
+
+  const dueIn = (frame: Frame, time: number) =>
+    frame.timeMs + offset + presentationDelayMs - latencyMs - time
+
+  function wake(time: number) {
+    waking = true
+    schedule(present, Math.max(0, dueIn(queued[0]!, time)))
+  }
+
+  function present() {
+    waking = false
+    const time = now()
+    const due = queued.findIndex((frame) => dueIn(frame, time) > 0)
+    const count = due === -1 ? queued.length : due
+    const newest = queued[count - 1]
+    queued = queued.slice(count)
+    if (newest) {
+      const face = textFace(newest)
+      if (face !== shown) {
+        try {
+          write(face)
+        } catch (error) {
+          failure = { error }
+          return
+        }
+        shown = face
+      }
+    }
+    if (queued.length > 0) wake(time)
+  }
+
   return {
     capabilities: { channels: drawn },
     render(frame) {
-      const face = textFace(frame)
-      if (face === shown) return
-      shown = face
-      write(face)
+      if (failure) throw failure.error
+      const arrival = now()
+      offset = Math.min(offset, arrival - frame.timeMs)
+      queued.push(frame)
+      if (!waking) wake(arrival)
     },
   }
 }

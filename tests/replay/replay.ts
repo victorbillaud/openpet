@@ -15,6 +15,7 @@ import {
   type StepInput,
 } from "@openpet/core"
 import { serializeTimeline, type Timeline } from "@openpet/testing"
+import { serializeWithoutTime } from "../without-time.ts"
 import { defaultChunk, inputsOf, type Fixture, type Input } from "./inputs.ts"
 
 export { inputsOf, type Fixture } from "./inputs.ts"
@@ -268,19 +269,20 @@ export function playsOf(
   return played.map((play, i) => ({ ...play, length: lengths[i]! }))
 }
 
+const sha256Of = (text: string) =>
+  createHash("sha256").update(text).digest("hex")
+
 /**
- * The stored form of a replay: the sha256 of the full timeline, then the
- * affect channels once a second.
+ * The stored form of a replay: the sha256 of the full timeline and of the
+ * timeline without frame time, then the affect channels once a second.
  */
 export function summarize(timeline: Timeline): string {
-  const sha256 = createHash("sha256")
-    .update(serializeTimeline(timeline))
-    .digest("hex")
   const header = JSON.stringify({
     seed: timeline.seed,
     tickHz: timeline.tickHz,
     frames: timeline.frames.length,
-    sha256,
+    sha256: sha256Of(serializeTimeline(timeline)),
+    sha256WithoutTime: sha256Of(serializeWithoutTime(timeline)),
   })
   const samples = timeline.frames
     .filter((frame) => frame.tick % timeline.tickHz === 0)

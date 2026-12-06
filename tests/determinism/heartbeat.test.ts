@@ -4,6 +4,7 @@ import { createRuntime } from "@openpet/core"
 import { record, serializeTimeline } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 import { firstDifference } from "../first-difference.ts"
+import { serializeWithoutTime } from "../without-time.ts"
 
 const creature = { behaviors: [breathing(), blink(), sigh(), yawn()] }
 const seconds = 140
@@ -63,7 +64,7 @@ describe("the heartbeat creature", () => {
     )
     expect(yawning.includes(true), "it holds a yawn").toBe(true)
     expect(yawning.at(-1), "the yawn ends before the timeline").toBe(false)
-    await expect(serializeTimeline(recorded)).toMatchFileSnapshot(
+    await expect(serializeWithoutTime(recorded)).toMatchFileSnapshot(
       "__snapshots__/heartbeat-seed-7.jsonl"
     )
   })
