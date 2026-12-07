@@ -4200,6 +4200,39 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "babble: energy shortens a syllable with no cap",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "      shortest / babbleDefaults.minMs\n",
+        "      Infinity\n",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "babble: energy's cap on a syllable is the passing one for every role",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "      shortest / babbleDefaults.minMs\n",
+        "      babbleDefaults.passingMs[0] / babbleDefaults.minMs\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: energy's cap on a syllable is the accented one for every role",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "      shortest / babbleDefaults.minMs\n",
+        "      babbleDefaults.accentedMs[0] / babbleDefaults.minMs\n",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
     name: "babble: shown characters earn voice time at the inverse rate",
     edits: [
       [

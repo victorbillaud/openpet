@@ -1,4 +1,9 @@
-import type { Frame, SyllableEvent, TimedEvent } from "@openpet/contract"
+import type {
+  Frame,
+  SyllableEvent,
+  SyllableRole,
+  TimedEvent,
+} from "@openpet/contract"
 import { describe, expect, test } from "vitest"
 import {
   babbleDefaults,
@@ -62,9 +67,10 @@ function run(
   creature: Creature,
   total: number,
   log: Readonly<Record<number, Tick>> = {},
-  seed = 1
+  seed = 1,
+  hz = tickHz
 ) {
-  let state = createState(creature, { seed, tickHz })
+  let state = createState(creature, { seed, tickHz: hz })
   const states: EngineState[] = [state]
   const published: Published[] = []
   const frames: Frame[] = []
@@ -688,6 +694,83 @@ describe("energy", () => {
 
   test("below the baseline never lengthens an opening's syllable", () => {
     expect(lengthsAt(-0.5)).toEqual(lengthsAt(0))
+  })
+
+  const floor = Math.ceil((babbleDefaults.minMs * tickHz) / 1000)
+  const capOf = (role: SyllableRole) =>
+    (role === "passing"
+      ? babbleDefaults.passingMs
+      : babbleDefaults.accentedMs)[0] / babbleDefaults.minMs
+  const inTicks = (lengthMs: number) => Math.round((lengthMs * tickHz) / 1000)
+  /** Each opening syllable at `lift` beside its length drawn at the baseline. */
+  const pairedAt = (lift: number) => {
+    const drawn = lengthsAt(0)
+    return lengthsAt(lift)
+      .slice(0, drawn.length)
+      .map((syllable, i) => ({
+        ...syllable,
+        drawn: inTicks(drawn[i]!.lengthMs),
+      }))
+  }
+  const farAbove = 0.8
+
+  test("far above the baseline shortens a passing syllable by its cap at most, so passing syllables keep their spread", () => {
+    expect(1 + farAbove).toBeGreaterThan(capOf("passing") + 0.5)
+    const paired = pairedAt(farAbove)
+    const passing = paired.filter(({ role }) => role === "passing")
+    expect(passing.length).toBeGreaterThan(5)
+    expect(
+      new Set(passing.map(({ lengthMs }) => lengthMs)).size
+    ).toBeGreaterThan(1)
+    for (const { lengthMs } of lengthsAt(farAbove)) {
+      expect(lengthMs).toBeGreaterThanOrEqual(babbleDefaults.minMs)
+    }
+    for (const { lengthMs, drawn } of passing) {
+      expect(inTicks(lengthMs)).toBeGreaterThanOrEqual(
+        Math.round(drawn / capOf("passing"))
+      )
+    }
+  })
+
+  test("far above the baseline shortens an emphasized syllable by 1 plus the energy above it, under its own higher cap", () => {
+    expect(1 + farAbove).toBeLessThan(capOf("emphasized"))
+    const emphasized = pairedAt(farAbove).filter(
+      ({ role }) => role === "emphasized"
+    )
+    expect(emphasized.length).toBeGreaterThan(0)
+    for (const { lengthMs, drawn } of emphasized) {
+      expect(inTicks(lengthMs)).toBe(
+        Math.max(floor, Math.round(drawn / (1 + farAbove)))
+      )
+    }
+  })
+
+  test("under both caps divides each syllable's length by 1 plus the energy above the baseline", () => {
+    const lift = 0.15
+    expect(1 + lift).toBeLessThan(capOf("passing"))
+    const paired = pairedAt(lift)
+    expect(paired.length).toBeGreaterThan(5)
+    for (const { lengthMs, drawn } of paired) {
+      expect(inTicks(lengthMs)).toBe(
+        Math.max(floor, Math.round(drawn / (1 + lift)))
+      )
+    }
+  })
+
+  test("far above the baseline at 30 ticks a second, where a capped length can round under it, holds every syllable to the floor", () => {
+    const hz = 30
+    const lengths = syllablesIn(
+      run(
+        lively(farAbove),
+        200,
+        { 0: { events: [turnStarted] }, 30: { shown: [show(500)] } },
+        1,
+        hz
+      ).published
+    ).map(({ event }) => event.payload.lengthMs)
+    expect(lengths.length).toBeGreaterThan(5)
+    const floorMs = (Math.ceil((babbleDefaults.minMs * hz) / 1000) * 1000) / hz
+    expect(Math.min(...lengths)).toBe(floorMs)
   })
 })
 

@@ -24,7 +24,7 @@ export const babbleDefaults = Object.freeze({
   passingMs: Object.freeze([110, 190] as const),
   /** Provisional: the same corpus, 260 ms at the 80th percentile, and Reigns puts the longest fragment last. An emphasized or ending syllable's length, before energy shortens it. */
   accentedMs: Object.freeze([190, 260] as const),
-  /** Provisional, no source: energy above the baseline divides a syllable's length by 1 plus the difference, never below this. */
+  /** Provisional, no source: no syllable is shorter. Energy above the baseline divides a syllable's length by 1 plus the difference, capped at its role's shortest length divided by this, so a role's lengths keep their spread. */
   minMs: 90,
   /** Provisional: the 7-semitone span of the three roles is Springbound's (verified, motion-and-feel knowledge), an analogy only. The contour per role has no source. */
   passingSteps: Object.freeze([-2, 2] as const),
@@ -220,9 +220,13 @@ export function stepBabble(
     const [low, high] = pitchSteps[role]
     const pitch = randomInt(base.seed, low, high)
     seed = pitch.seed
+    const divisor = Math.min(
+      1 + Math.max(0, lift),
+      shortest / babbleDefaults.minMs
+    )
     const ticks = Math.max(
       Math.ceil((babbleDefaults.minMs * tickHz) / 1000),
-      Math.round(base.value / (1 + Math.max(0, lift)))
+      Math.round(base.value / divisor)
     )
     return { ticks, role, pitchStep: pitch.value }
   }
