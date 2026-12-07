@@ -28,7 +28,7 @@ These hold for every part, official or not. The conformance tests in `@openpet/t
 - **Aliveness.** Breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent. Tune the bounds; never switch them off.
 - **Feel lives in the engine.** A renderer interpolates between two consecutive frames, by each channel's interpolation, and adds nothing: no smoothing, no extra easing. Easing and overshoot belong in the channel values.
 - **Renderers are read-only and independent.** A renderer never changes engine state and never talks to another renderer. It handles its own latency and, when unsure, aims late: sound may lag the image, never lead it.
-- **Events are never dropped.** A renderer may skip frames. It must present every event, in order, unless the event is cancelled first or arrives too late to present in sync, as after a stall.
+- **The runtime never drops an event.** A renderer may skip presenting one that was cancelled or arrives too late. It presents the others in order, and may skip frames.
 - **Use openpet's words.** Affect, intent, channel, frame, event, presentation time, planning horizon, lifecycle port, capability, babble. Don't invent synonyms.
 
 ## You can't see the creature

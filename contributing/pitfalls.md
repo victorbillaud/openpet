@@ -17,7 +17,7 @@ Mistakes that make a creature look dead, break determinism or desync sound and i
 
 ## Frames and events
 
-- **An event is treated like a frame.** A syllable or a blink gets coalesced or skipped when a renderer falls behind. A dropped frame is invisible. A dropped event is a bug.
+- **An event is treated like a frame.** A syllable or a blink gets coalesced or skipped when a renderer falls behind. A dropped frame is invisible. An event the runtime drops is a bug. A renderer may skip presenting one only when it was cancelled or arrives too late.
 - **Sound plays early.** The mouth opens after the sound, which people notice at once. When unsure of its latency, a renderer aims late.
 - **Renderers coordinate.** Two renderers agree on timing by talking to each other. If they must agree, it belongs in the engine.
 - **Planned events outlive a hard cut.** A new session starts, or the tab wakes after a long gap, and the creature finishes a syllable planned before it. Cancel planned events on a hard cut. When an answer stops on its own, the syllables already planned still play.
