@@ -1,6 +1,6 @@
-import type { Frame } from "@openpet/contract"
+import type { Frame, TimedEvent } from "@openpet/contract"
 import { createRuntime } from "@openpet/core"
-import { serializeTimeline } from "@openpet/testing"
+import { serializeEvents, serializeTimeline } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { lineOf, play } from "../../demos/web/play.ts"
@@ -18,13 +18,23 @@ const unhidden = fixtureNames().filter((name) => !loadFixture(name).hidden)
 describe.each(unhidden)("the web demo playing %s", (name) => {
   const fixture = loadFixture(name)
   const frames: Frame[] = []
+  const events: { tick: number; event: TimedEvent }[] = []
   const shown: (readonly string[])[] = []
   let replayed: Replay
   beforeAll(() => {
     const runtime = createRuntime({
       creature,
       seed: 7,
-      renderers: [{ render: (frame) => frames.push(frame) }],
+      renderers: [
+        {
+          render(frame, published) {
+            frames.push(frame)
+            for (const event of published) {
+              events.push({ tick: frame.tick, event })
+            }
+          },
+        },
+      ],
     })
     let last: unknown
     const player = play(runtime, creature, fixture, ({ stream }) => {
@@ -38,15 +48,17 @@ describe.each(unhidden)("the web demo playing %s", (name) => {
     replayed = replay(creature, fixture, 7)
   })
 
-  test("gives the replay's timeline on the replay's host clock", () => {
+  test("gives the replay's timeline and its events on the replay's host clock", () => {
+    const played = {
+      ...replayed,
+      frames: frames.slice(0, replayed.frames.length),
+      events: events.filter(({ tick }) => tick < replayed.frames.length),
+    }
     expect(
-      firstDifference(
-        serializeTimeline({
-          ...replayed,
-          frames: frames.slice(0, replayed.frames.length),
-        }),
-        serializeTimeline(replayed)
-      )
+      firstDifference(serializeTimeline(played), serializeTimeline(replayed))
+    ).toBeUndefined()
+    expect(
+      firstDifference(serializeEvents(played), serializeEvents(replayed))
     ).toBeUndefined()
   })
 

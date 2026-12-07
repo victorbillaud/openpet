@@ -575,8 +575,8 @@ describe("pitch", () => {
     expect(across).toBeGreaterThan(seeds.length / 2)
   })
 
-  test("draws every other step of the role after each of its steps, and every step after another role", () => {
-    const after = new Map<string, Set<number>>()
+  test("draws every other step of the role after each of its steps, each about as often, and every step after another role", () => {
+    const after = new Map<string, Map<number, number>>()
     for (const seed of seeds) {
       const syllables = syllablesIn(run(babbler, 300, burst, seed).published)
       syllables.slice(1).forEach((syllable, i) => {
@@ -584,10 +584,12 @@ describe("pitch", () => {
         const { role, pitchStep } = pitched(syllable)
         const key =
           before.role === role ? `${role} ${before.pitchStep}` : `${role} new`
-        after.set(key, (after.get(key) ?? new Set()).add(pitchStep))
+        const counts = after.get(key) ?? new Map<number, number>()
+        after.set(key, counts.set(pitchStep, (counts.get(pitchStep) ?? 0) + 1))
       })
     }
-    const sorted = (key: string) => [...after.get(key)!].sort((a, b) => a - b)
+    const sorted = (key: string) =>
+      [...after.get(key)!.keys()].sort((a, b) => a - b)
     for (const role of ["passing", "emphasized"] as const) {
       const [low, high] = stepsOf[role]
       const steps = Array.from({ length: high - low + 1 }, (_, i) => low + i)
@@ -598,6 +600,43 @@ describe("pitch", () => {
         )
       }
     }
+    for (const step of [-2, -1, 0, 1, 2]) {
+      const counts = [...after.get(`passing ${step}`)!.values()]
+      const total = sum(counts)
+      expect(total).toBeGreaterThan(150)
+      for (const count of counts) {
+        expect(count / total, `passing after ${step}`).toBeGreaterThan(0.15)
+        expect(count / total, `passing after ${step}`).toBeLessThan(0.35)
+      }
+    }
+  })
+
+  test("draws an ending against the passing syllable before it, so it may repeat the ending of the closing figure before", () => {
+    const top = lively(babbleDefaults.energySpan)
+    let spoke = 0
+    let repeats = 0
+    for (const seed of seeds) {
+      const { published } = run(
+        top,
+        450,
+        {
+          0: { events: [turnStarted], shown: [show(300)] },
+          60: { shown: [end()] },
+          400: { shown: [end(5)] },
+        },
+        seed
+      )
+      const endings = syllablesIn(published).filter(
+        ({ event }) => event.payload.role === "ending"
+      )
+      if (endings.length < 2) continue
+      spoke++
+      const [first, second] = endings.map(pitched)
+      if (first!.pitchStep === second!.pitchStep) repeats++
+    }
+    expect(spoke).toBeGreaterThan(50)
+    expect(repeats).toBeGreaterThan(spoke / 6)
+    expect(repeats).toBeLessThan(spoke / 2)
   })
 
   test("spends three draws a syllable, whatever the syllable before it", () => {

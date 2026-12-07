@@ -184,6 +184,37 @@ describe("the web demo's playback", () => {
     }
   )
 
+  test("reports two texts that one advance covers in order: the first text's code units, its end, then the second's", () => {
+    const calls: string[] = []
+    const runtime = createRuntime({ creature, seed: 7, renderers: [] })
+    const player = play(
+      {
+        ...runtime,
+        showText(codeUnits) {
+          calls.push(`show ${codeUnits}`)
+          runtime.showText(codeUnits)
+        },
+        endText() {
+          calls.push("end")
+          runtime.endText()
+        },
+      },
+      creature,
+      {
+        seconds: 1,
+        events: [],
+        text: [
+          [0, "Eleven unit"],
+          [300, "A second text that is still streaming."],
+        ],
+      },
+      () => {}
+    )
+    player.advance(0)
+    player.advance(500)
+    expect(calls).toEqual(["show 11", "end", "show 11"])
+  })
+
   test("reports what showed before a session.start before it, and the rest after", () => {
     const calls: string[] = []
     const runtime = createRuntime({ creature, seed: 7, renderers: [] })
