@@ -421,6 +421,115 @@ describe("the pause", () => {
   })
 })
 
+describe("the pause after a wake tick", () => {
+  const seeds = Array.from({ length: 10 }, (_, seed) => seed)
+  const top = lively(babbleDefaults.energySpan)
+  const cutAt = 60
+  const gap = 130
+  /** A text from tick 0 that a wake tick cuts and ends, then a new text shown on lived tick `at`. */
+  const cutThen = (seed: number, at?: number) =>
+    run(
+      top,
+      400,
+      {
+        0: { events: [turnStarted], shown: [show(300)] },
+        [cutAt]: { skippedTicks: gap, shown: [end()] },
+        ...(at === undefined
+          ? {}
+          : {
+              [at - gap]: { shown: [show(50)] },
+              [at - gap + 30]: { shown: [end()] },
+            }),
+      },
+      seed
+    )
+  /** The lived ticks the pause of the last syllable the wake tick left, and of the last it cancelled, run out on. */
+  const expiriesAt = (seed: number) => {
+    const { published } = cutThen(seed)
+    const cancelled = new Set(cancelsIn(published).map(({ target }) => target))
+    const syllables = syllablesIn(published)
+    const left = syllables.filter(({ event }) => !cancelled.has(event.id))
+    expect(cancelled.size).toBeGreaterThan(0)
+    expect(left.length).toBeGreaterThan(0)
+    return {
+      left: endOf(left.at(-1)!) + pause,
+      cancelled: endOf(syllables.at(-1)!) + pause,
+    }
+  }
+
+  test("counts from the last syllable it left: a new text rolls on that pause's expiry, before the cancelled syllable's, and speaks at some seeds", () => {
+    let spoke = 0
+    for (const seed of seeds) {
+      const expiry = expiriesAt(seed)
+      expect(expiry.left).toBeGreaterThan(cutAt + gap)
+      expect(expiry.cancelled).toBeGreaterThan(expiry.left)
+      const tick = expiry.left - gap
+      const { published, states } = cutThen(seed, expiry.left)
+      expect(states[tick + 1]!.babble.seed, `seed ${seed}`).not.toBe(
+        states[tick]!.babble.seed
+      )
+      if (syllablesIn(published).some((s) => s.tick === tick)) spoke++
+    }
+    expect(spoke).toBeGreaterThan(0)
+  })
+
+  test("counts from the last syllable not cancelled when a short gap cancels one between two others, then the last one too", () => {
+    const busy = { 0: { shown: [show(300)] } }
+    const plain = syllablesIn(run(babbler, 100, busy).published)
+    const k = plain.findIndex(
+      (syllable, i) => i > 0 && plain[i + 1]!.tick < onsetOf(syllable)
+    )
+    const [before, middle, last] = plain.slice(k - 1, k + 2)
+    const at = onsetOf(middle!)
+    const { published, states } = run(babbler, at + 3, {
+      ...busy,
+      [at]: { skippedTicks: 4 },
+      [at + 1]: { skippedTicks: 20 },
+    })
+    expect(cancelsIn(published)).toEqual([
+      { tick: at, target: middle!.event.id },
+      { tick: at + 1, target: last!.event.id },
+    ])
+    const spokeBy = (tick: number) =>
+      states[tick + 1]!.memory.filter(({ key }) => key.kind === "spoke")
+    expect(spokeBy(at)).toEqual([
+      { key: { kind: "spoke" }, until: endOf(last!) + pause },
+    ])
+    expect(spokeBy(at + 1)).toEqual([
+      { key: { kind: "spoke" }, until: endOf(before!) + pause },
+    ])
+  })
+
+  test("leaves out a pause that ran out inside the gap: a new text shown on the wake tick rolls", () => {
+    for (const seed of seeds) {
+      const { states } = run(
+        top,
+        cutAt + 2,
+        {
+          0: { events: [turnStarted], shown: [show(300)] },
+          [cutAt]: { skippedTicks: 600, shown: [end(), show(50)] },
+        },
+        seed
+      )
+      expect(states[cutAt + 1]!.babble.seed, `seed ${seed}`).not.toBe(
+        states[cutAt]!.babble.seed
+      )
+    }
+  })
+
+  test("still holds back a new text on the tick before", () => {
+    for (const seed of seeds) {
+      const expiry = expiriesAt(seed)
+      const tick = expiry.left - 1 - gap
+      const { published, states } = cutThen(seed, expiry.left - 1)
+      expect(states[tick + 1]!.babble.seed, `seed ${seed}`).toBe(
+        states[tick]!.babble.seed
+      )
+      expect(published.filter((p) => p.tick >= tick)).toEqual([])
+    }
+  })
+})
+
 const squint: Clip = {
   toward: { pleasantness: -1, energy: 0 },
   keys: {

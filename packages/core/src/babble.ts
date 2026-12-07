@@ -57,6 +57,11 @@ interface Planned {
   readonly at: number
   readonly ticks: number
   readonly role: SyllableRole
+  /**
+   * The expiry of the "just spoke" fact before it, left by the syllables
+   * before it that were not cancelled.
+   */
+  readonly replaced?: number
 }
 
 /** @experimental */
@@ -152,7 +157,8 @@ export function plannedBy(
  * tick cancels the syllables timed inside the gap, over or not, since a
  * renderer whose clock stopped with the host still holds them.
  * `session.start` cancels those timed at its tick or later, and both end the
- * utterance. A text's opening
+ * utterance. A wake tick's cancels take the pause back to the last syllable
+ * not cancelled, before the shown text is read. A text's opening
  * needs no utterance being planned, no pause and a free mouth, then rolls
  * once if the session has spoken. Its closing figure needs the mouth alone.
  */
@@ -183,14 +189,21 @@ export function stepBabble(
   const events: TimedEvent[] = []
   const syllables: Planned[] = []
 
+  let cancelling = false
+  let replaced: number | undefined
   for (const syllable of babble.syllables) {
     work.count++
     const { at, ticks } = syllable
     const inGap = skippedTicks > 0 && now - skippedTicks <= at && at < now
     if (!inGap && !(restarted && at >= now)) {
-      if (at + ticks > now) syllables.push(syllable)
+      if (at + ticks > now) {
+        syllables.push(cancelling ? { ...syllable, replaced } : syllable)
+      }
+      cancelling = false
       continue
     }
+    if (!cancelling) replaced = syllable.replaced
+    cancelling = true
     const cancel: CancelEvent = {
       kind: "cancel",
       id: `babble:${ids}`,
@@ -199,6 +212,14 @@ export function stepBabble(
     }
     ids++
     events.push(Object.freeze(cancel))
+  }
+  if (cancelling && !restarted) {
+    work.count += facts.length
+    const others = facts.filter(({ key }) => key.kind !== "spoke")
+    facts =
+      replaced !== undefined && replaced > now
+        ? [...others, { key: { kind: "spoke" }, until: replaced }]
+        : others
   }
   if (skippedTicks > 0) {
     utterance = undefined
@@ -328,7 +349,15 @@ export function stepBabble(
     }
     ids++
     events.push(Object.freeze(syllable))
-    syllables.push({ id: syllable.id, at: start, ticks, role })
+    work.count += facts.length
+    const before = facts.find(({ key }) => key.kind === "spoke")
+    syllables.push({
+      id: syllable.id,
+      at: start,
+      ticks,
+      role,
+      ...(before && { replaced: before.until }),
+    })
     work.count += facts.length
     facts = [
       ...facts.filter(({ key }) => key.kind !== "spoke"),

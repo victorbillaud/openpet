@@ -4399,6 +4399,83 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "babble: a wake tick leaves the pause of the syllables it cancels",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "  if (cancelling && !restarted) {\n",
+        "  if (false) {\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: a wake tick drops the pause of the syllables it left",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "      replaced !== undefined && replaced > now\n",
+        "      false\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: a wake tick brings back a pause that ran out in the gap",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "      replaced !== undefined && replaced > now\n",
+        "      replaced !== undefined\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: session.start brings back the pause of the syllables it cancels",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "  if (cancelling && !restarted) {\n",
+        "  if (cancelling) {\n",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: a wake tick takes the pause back past a syllable it left",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "        syllables.push(cancelling ? { ...syllable, replaced } : syllable)\n      }\n      cancelling = false\n",
+        "        syllables.push(syllable)\n      }\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: a syllable left after a cancel keeps the pause of the one cancelled",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "syllables.push(cancelling ? { ...syllable, replaced } : syllable)",
+        "syllables.push(syllable)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: the pause goes back to what the last cancelled syllable replaced",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "    if (!cancelling) replaced = syllable.replaced\n",
+        "    replaced = syllable.replaced\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "babble: a reaction's pause silences a text",
     edits: [
       [
