@@ -60,3 +60,19 @@ export const emphasisShare = (
 ): number =>
   openings.filter(({ payload }) => payload.role === "emphasized").length /
   openings.length
+
+/**
+ * Each syllable that starts before one published before it has ended.
+ * `syllables` are the ones played, in order, none cancelled, each with its
+ * onset and its length in whole ticks: times in ms don't add up exactly.
+ */
+export function overlappingSyllables<
+  S extends { readonly onset: number; readonly ticks: number },
+>(syllables: readonly S[]): S[] {
+  let end = -Infinity
+  return syllables.filter(({ onset, ticks }) => {
+    const overlaps = onset < end
+    end = Math.max(end, onset + ticks)
+    return overlaps
+  })
+}

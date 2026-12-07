@@ -878,6 +878,35 @@ describe("a hard cut", () => {
     ])
   })
 
+  test.each<[string, ShownText]>([
+    ["an opening", show(300)],
+    ["a closing figure with no opening", end(5)],
+  ])(
+    "%s after a session.start starts when the syllable still sounding ends, never before",
+    (_, text) => {
+      let waited = 0
+      for (let seed = 0; seed < 50; seed++) {
+        const plain = syllablesIn(run(babbler, 100, busy, seed).published)
+        const long = plain.find((syllable) => lengthOf(syllable) > horizon + 1)
+        if (!long) continue
+        const at = onsetOf(long) + 1
+        const { published } = run(
+          babbler,
+          at + 40,
+          { ...busy, [at]: { events: [sessionStart], shown: [text] } },
+          seed
+        )
+        expect(cancelsIn(published).map(({ target }) => target)).not.toContain(
+          long.event.id
+        )
+        const [next] = syllablesIn(published).filter(({ tick }) => tick >= at)
+        expect(onsetOf(next!), `seed ${seed}`).toBe(endOf(long))
+        waited = Math.max(waited, endOf(long) - (at + horizon))
+      }
+      expect(waited).toBe(longest - horizon - 1)
+    }
+  )
+
   test("session.start cancels a syllable timed on its own tick", () => {
     const timed = syllablesIn(run(babbler, 60, busy).published)[1]!
     const at = onsetOf(timed)

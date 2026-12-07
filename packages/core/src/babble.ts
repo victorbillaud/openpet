@@ -168,8 +168,9 @@ export function plannedBy(
  * not cancelled, before the shown text is read. A text's opening
  * needs no utterance being planned, no pause and a free mouth, then rolls
  * once if the session has spoken. Its closing figure needs the mouth alone.
- * No syllable has the role and the pitch step of the last one published and
- * not cancelled.
+ * No utterance starts before the last syllable planned ends, and no syllable
+ * has the role and the pitch step of the last one published and not
+ * cancelled.
  */
 export function stepBabble(
   babble: BabbleState,
@@ -244,6 +245,10 @@ export function stepBabble(
     spoken = false
   }
 
+  const planned = syllables.at(-1)
+  /** The first lived tick a new utterance may start on. */
+  const free = planned ? Math.max(start, planned.at + planned.ticks) : start
+
   const draw = (role: SyllableRole, previous: Pitched | undefined): Drawn => {
     const [shortest, longest] = lengthsMs[role]
     const base = randomInt(
@@ -308,25 +313,18 @@ export function stepBabble(
           kind: "opening",
           spent: 0,
           next: drawOpening(last),
-          from: start,
+          from: free,
         }
       }
     }
     if (!ended || !text) continue
     if (text.speaks) {
-      const planned = syllables.at(-1)
-      const from =
-        utterance?.kind === "opening"
-          ? utterance.from
-          : planned
-            ? planned.at + planned.ticks
-            : start
       if (mouthFree) {
         const passing = draw("passing", last)
         utterance = {
           kind: "closing",
           left: [passing, draw("ending", passing)],
-          from: Math.max(start, from),
+          from: free,
         }
       } else utterance = undefined
     }
