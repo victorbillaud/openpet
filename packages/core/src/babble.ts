@@ -18,7 +18,7 @@ export const babbleDefaults = Object.freeze({
   silenceBounds: Object.freeze([0.5, 0.95] as const),
   /** Provisional, no source. */
   energySpan: 0.3,
-  /** Provisional, no source: no opening starts until this long after the last syllable ends. */
+  /** Provisional: Half-Life 2's allies keep 2.8 to 3.2 s of silence after speaking (Source SDK, game data, motion-and-feel knowledge). No opening starts until this long after the last syllable ends. */
   pauseMs: 3000,
   /** Provisional: Switchboard's syllables last 107.5 ms at the 20th percentile and 190 ms on average (Greenberg et al. 1996, https://www1.icsi.berkeley.edu/ftp/pub/speech/papers/icslp96-stp.pdf). A passing syllable's length, before energy shortens it. */
   passingMs: Object.freeze([110, 190] as const),
