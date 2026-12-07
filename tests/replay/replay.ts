@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { readdirSync, readFileSync } from "node:fs"
-import type { Frame } from "@openpet/contract"
+import type { Frame, Renderer, TimedEvent } from "@openpet/contract"
 import type { DroppedIntent } from "@openpet/agent-kit"
 import {
   createRuntime,
@@ -12,11 +12,22 @@ import {
   type Creature,
   type Intent,
   type LifecycleEvent,
+  type ShownText,
   type StepInput,
 } from "@openpet/core"
-import { serializeTimeline, type Timeline } from "@openpet/testing"
+import {
+  serializeEvents,
+  serializeTimeline,
+  type Timeline,
+} from "@openpet/testing"
 import { serializeWithoutTime } from "../without-time.ts"
-import { defaultChunk, inputsOf, type Fixture, type Input } from "./inputs.ts"
+import {
+  defaultChunk,
+  inputsOf,
+  sendTo,
+  type Fixture,
+  type Input,
+} from "./inputs.ts"
 
 export { inputsOf, type Fixture } from "./inputs.ts"
 
@@ -50,21 +61,40 @@ export function perFixture<T>(of: (name: string) => T): (name: string) => T {
   }
 }
 
+/** A host beside the replay: its renderers, and what it does at each host time. */
+export interface Beside {
+  readonly renderers: readonly Renderer[]
+  /** Moves the host's clock to `now`, then calls `advance` once. */
+  at(now: number, advance: () => void): void
+}
+
 /** Runs a fixture on a virtual host clock, the way `record` does. */
 export function replay(
   creature: Creature,
   fixture: Fixture,
   seed: number,
   tickHz = defaultTickHz,
-  chunk = defaultChunk
+  chunk = defaultChunk,
+  beside?: Beside
 ): Replay {
   const frames: Frame[] = []
+  const events: { tick: number; event: TimedEvent }[] = []
   const sent: (Input & { tick: number })[] = []
   const runtime = createRuntime({
     creature,
     seed,
     tickHz,
-    renderers: [{ render: (frame) => frames.push(frame) }],
+    renderers: [
+      {
+        render(frame, published) {
+          frames.push(frame)
+          for (const event of published) {
+            events.push({ tick: frame.tick, event })
+          }
+        },
+      },
+      ...(beside?.renderers ?? []),
+    ],
   })
   const { inputs, dropped } = inputsOf(creature, fixture, chunk)
   const hidden = fixture.hidden ?? []
@@ -73,17 +103,17 @@ export function replay(
   for (let now = 0; now <= fixture.seconds * 1000; now += hostStepMs) {
     for (; next < inputs.length && inputs[next]!.atMs <= now; next++) {
       const { input } = inputs[next]!
-      if (input.event) runtime.send(input.event)
-      else runtime.express(input.intent)
+      sendTo(runtime, input)
       pending.push(input)
     }
     if (hidden.some(([from, to]) => from <= now && now < to)) continue
     for (const input of pending.splice(0)) {
       sent.push({ ...input, tick: frames.length })
     }
-    runtime.advance(now)
+    if (beside) beside.at(now, () => runtime.advance(now))
+    else runtime.advance(now)
   }
-  return { seed, tickHz, frames, sent, dropped }
+  return { seed, tickHz, frames, events, sent, dropped }
 }
 
 /** The step inputs the runtime gives the engine while `replay` drives it. */
@@ -97,25 +127,45 @@ export function* stepInputsOf(
   const longGap = msToTicks(runtimeLongGapMs, tickHz)
   let events: LifecycleEvent[] = []
   let intents: Intent[] = []
+  let shown: ShownText[] = []
   let tick = 0
   let skipped = 0
   let next = 0
   for (let now = 0; now <= fixture.seconds * 1000; now += hostStepMs) {
     for (; next < inputs.length && inputs[next]!.atMs <= now; next++) {
       const { input } = inputs[next]!
-      if (input.event) events.push(input.event)
-      else intents.push(input.intent)
+      const open = shown.at(-1)?.ended === false
+      if (input.event) {
+        if (input.event.type === "session.start") {
+          intents = []
+          shown = []
+        }
+        events.push(input.event)
+      } else if (input.intent) {
+        intents.push(input.intent)
+      } else if ("shown" in input) {
+        const units = (open ? shown.pop()!.units : 0) + input.shown
+        shown.push({ units, ended: false })
+      } else {
+        shown.push({ units: open ? shown.pop()!.units : 0, ended: true })
+      }
     }
     if (hidden.some(([from, to]) => from <= now && now < to)) continue
     const elapsed = Math.floor((now * tickHz) / 1000)
     const behind = elapsed - skipped + 1 - tick
     let skippedTicks = behind > longGap ? behind - 1 : 0
     skipped += skippedTicks
-    if (skippedTicks > 0) intents = []
+    if (skippedTicks > 0) {
+      intents = []
+      shown = shown.some(({ ended }) => ended)
+        ? [{ units: 0, ended: true }]
+        : []
+    }
     for (; tick <= elapsed - skipped; tick++) {
-      yield { events, intents, skippedTicks }
+      yield { events, intents, shown, skippedTicks }
       events = []
       intents = []
+      shown = []
       skippedTicks = 0
     }
   }
@@ -273,8 +323,9 @@ const sha256Of = (text: string) =>
   createHash("sha256").update(text).digest("hex")
 
 /**
- * The stored form of a replay: the sha256 of the full timeline and of the
- * timeline without frame time, then the affect channels once a second.
+ * The stored form of a replay: the sha256 of the full timeline, of the
+ * timeline without frame time and of its events, then the affect channels
+ * once a second.
  */
 export function summarize(timeline: Timeline): string {
   const header = JSON.stringify({
@@ -283,6 +334,7 @@ export function summarize(timeline: Timeline): string {
     frames: timeline.frames.length,
     sha256: sha256Of(serializeTimeline(timeline)),
     sha256WithoutTime: sha256Of(serializeWithoutTime(timeline)),
+    sha256Events: sha256Of(serializeEvents(timeline)),
   })
   const samples = timeline.frames
     .filter((frame) => frame.tick % timeline.tickHz === 0)

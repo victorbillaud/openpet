@@ -6,9 +6,9 @@ type EventType = LifecycleEvent["type"]
 /**
  * @experimental What a fact is about: an observed event a moment counts, a
  * moment that fired, a moment cooling down, a reaction selection played,
- * which pauses selection and `do`, or a clip a `do` played, which pauses
- * `do` only. A moment's fact means it fired recently, not that it is true
- * now.
+ * which pauses selection and `do`, a clip a `do` played, which pauses `do`
+ * only, or a syllable babble planned, which pauses babble only. A moment's
+ * fact means it fired recently, not that it is true now.
  */
 export type FactKey =
   | { readonly kind: "event"; readonly name: EventType }
@@ -16,6 +16,7 @@ export type FactKey =
   | { readonly kind: "cooldown"; readonly name: string }
   | { readonly kind: "reaction"; readonly name: string }
   | { readonly kind: "do"; readonly name: string }
+  | { readonly kind: "spoke" }
 
 /** @experimental Something the creature remembers, kept in the engine state. */
 export interface Fact {

@@ -4,13 +4,13 @@ The openpet engine, affect, mixer and runtime.
 
 **Layer:** Core (engine, affect, mixer, runtime). See [contributing/architecture.md](../../contributing/architecture.md).
 
-The engine advances one fixed tick at a time: lifecycle events move the affect, behaviors and the playing clip propose channel values and the mixer combines them into a frame. The runtime owns engine time and the tick loop, dispatches each frame to attached renderers, and detaches a renderer that fails. Core ships the builder skill in `skills/openpet`. Planned: the engine produces events next to frames, and core holds the creature manifest schema.
+The engine advances one fixed tick at a time: lifecycle events move the affect, behaviors and the playing clip propose channel values and the mixer combines them into a frame. The runtime owns engine time and the tick loop, dispatches each frame to attached renderers, and detaches a renderer that fails. The engine also publishes timed events beside each frame. Core ships the builder skill in `skills/openpet`. Planned: core holds the creature manifest schema.
 
 **Never:** I/O, reading a clock or knowing renderers. The runtime never changes what the creature does.
 
 ## What exists
 
-- **The engine step.** Pure and synchronous: one tick from the state and its inputs, the lifecycle events and the ticks skipped before it, to the next state and a frame. Each behavior reads the affect the previous frame showed and the previous tick's look, and draws from its own seeded stream. The step reports the work it did, for the tick budget.
+- **The engine step.** Pure and synchronous: one tick from the state and its inputs, the lifecycle events, the intents, the text shown and the ticks skipped before it, to the next state, a frame and the tick's events. Each behavior reads the affect the previous frame showed, the previous tick's look and what babble had planned by it, and draws from its own seeded stream. The step reports the work it did, for the tick budget.
 - **The mixer.** Blends each channel's proposals by its blend mode, add or min so far, and clamps to its range. A behavior can claim some of its channels for a takeover: their other writers are frozen until the claim ends, except reflexes, whose proposals combine with the holder's. After a claim ends, its channels take no new claim for a gap.
 - **Channels.** A body profile's channel must carry the profile's metadata. Every other channel a behavior writes sits under `body.*`. Only the engine writes the shared `affect.*` channels. Core re-exports the face profile, since behaviors import only core.
 - **Affect and appraisal.** The creature's character and appraisal turn lifecycle events into impulses and a mood. Every frame carries the result, moved at a capped rate. A skipped gap ages it in one step.
@@ -20,7 +20,8 @@ The engine advances one fixed tick at a time: lifecycle events move the affect, 
 - **Attention.** Where the creature looks, at one of `lookTargets`: the user, the work or away. It is picked each tick from the turn's state and the mind's `look`: a pending approval, a declared `look`, an open turn, the end of the last turn, or idle. Each look lasts a drawn length within bounds, with breaks between two looks at the same target. The gaze behavior in `@openpet/behaviors` moves the eyes to each look, and both renderers draw them.
 - **Feel intents.** The SDK's `feel` vocabulary and levels. A declared feel acts on the impulses, bounded by the observed affect, never on the mood.
 - **Do intents.** A creature declares in `intents.do` the clips the mind may do. A declared `do` plays its clip unless a clip plays, a reaction's or a `do`'s pause holds, a claim holds one of its channels, or the observed affect pulls against the clip. A `do` that plays pauses later `do`s, never selection, and draws its factor from its own stream.
+- **Babble.** A creature with `babble: true` punctuates each text the host shows with an opening and a closing figure of syllables, published as events a planning horizon ahead and cancelled on a hard cut. Shown characters pace its voice time, up to a cap, and once a session has spoken, a roll by the energy keeps most texts silent. A pause follows each utterance, and a claim or a clip on the mouth blocks one. Behaviors read what it planned.
 - **Lifecycle events.** A provisional list. The final one comes in slice 8.
-- **The runtime.** Turns readings of the host's clock into whole ticks, queues sent events for the next tick, skips a long gap instead of simulating it, and gives every frame to every renderer.
+- **The runtime.** Turns readings of the host's clock into whole ticks, queues sent events, expressed intents and the text shown with `showText` and `endText` for the next tick, skips a long gap instead of simulating it, and gives every frame, with its tick's events, to every renderer.
 
-All of it is experimental. Events and the manifest schema come later. See [src/](src/).
+All of it is experimental. The manifest schema comes later. See [src/](src/).

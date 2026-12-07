@@ -4,6 +4,7 @@ import {
   type BodyProfile,
   type ChannelMeta,
   type Frame,
+  type TimedEvent,
 } from "@openpet/contract"
 import {
   initialAffect,
@@ -14,6 +15,13 @@ import {
   type Appraisal,
   type Character,
 } from "./affect.ts"
+import {
+  plannedBy,
+  stepBabble,
+  type Babble,
+  type BabbleState,
+  type ShownText,
+} from "./babble.ts"
 import {
   initialAttention,
   isAttentionTarget,
@@ -82,6 +90,8 @@ export interface Behavior<State = unknown> {
       readonly affect: Affect
       /** Where the creature looked on the previous tick, the same for every behavior. */
       readonly attention: Attention
+      /** What babble had planned by the previous tick, the same for every behavior. */
+      readonly babble: Babble
     }
   ): {
     readonly state: State
@@ -113,6 +123,8 @@ export interface Creature {
   readonly moments?: Moments
   readonly clips?: Clips
   readonly pools?: Pools
+  /** Babble punctuates the text the host shows. */
+  readonly babble?: true
 }
 
 /** @experimental */
@@ -138,6 +150,7 @@ export interface EngineState {
   readonly selection: SelectionState
   readonly player: Player
   readonly attention: AttentionState
+  readonly babble: BabbleState
 }
 
 /** @experimental What reaches the engine at one tick boundary. */
@@ -145,6 +158,8 @@ export interface StepInput {
   readonly events: readonly LifecycleEvent[]
   /** They apply after the events. */
   readonly intents: readonly Intent[]
+  /** In the order the host reported it. */
+  readonly shown: readonly ShownText[]
   /** Ticks the runtime skipped just before this one. They are never simulated. */
   readonly skippedTicks: number
 }
@@ -152,12 +167,15 @@ export interface StepInput {
 const noInput: StepInput = Object.freeze({
   events: [],
   intents: [],
+  shown: [],
   skippedTicks: 0,
 })
 
 interface Work {
   count: number
 }
+
+const noEvents: readonly TimedEvent[] = Object.freeze([])
 
 const blends: Readonly<
   Record<
@@ -390,7 +408,7 @@ export function createState(
     }
   }
   const named = new Set(behaviors.map(({ name }) => name))
-  const streams = ["selection", "attention", "player", "do"]
+  const streams = ["selection", "attention", "player", "do", "babble"]
   for (const key of streams) {
     if (named.has(key)) {
       throw new Error(
@@ -459,6 +477,12 @@ export function createState(
       streamSeed(options.seed, "attention"),
       options.tickHz
     ),
+    babble: {
+      seed: streamSeed(options.seed, "babble"),
+      ids: 0,
+      spoken: false,
+      syllables: [],
+    },
   }
 }
 
@@ -469,14 +493,20 @@ export function createState(
  * combines its holder's value with every reflex's. Claim requests are granted
  * in name order. The tick's `do`s are judged after selection, against what it
  * left. A clip picked this tick plays from the next, unless that is a wake
- * tick. The frame lists channels in name order and is frozen. `work`
- * counts the loop iterations the step ran, for the tick budget.
+ * tick. The frame lists channels in name order and is frozen, and so are the
+ * tick's events. `work` counts the loop iterations the step ran, for the tick
+ * budget.
  */
 export function step(
   creature: Creature,
   state: EngineState,
   input: StepInput = noInput
-): { state: EngineState; frame: Frame; work: number } {
+): {
+  state: EngineState
+  frame: Frame
+  events: readonly TimedEvent[]
+  work: number
+} {
   const { skippedTicks } = input
   if (!(Number.isSafeInteger(skippedTicks) && skippedTicks >= 0)) {
     throw new RangeError(
@@ -511,6 +541,16 @@ export function step(
   const looking: Attention = Object.freeze(
     skippedTicks > 0 ? state.attention.given : { target, x, y }
   )
+  const restarted = input.events.some(({ type }) => {
+    work.count++
+    return type === "session.start"
+  })
+  const planned = plannedBy(
+    state.babble,
+    now,
+    { waking: skippedTicks > 0, restarted },
+    work
+  )
   const proposals = new Map<string, number[]>()
   const resting = new Set<string>()
   const requests: [Behavior, number][] = []
@@ -537,6 +577,7 @@ export function step(
       holding,
       affect: shown,
       attention: looking,
+      babble: planned,
     })
     for (const channel of Object.keys(next.values)) {
       work.count++
@@ -702,10 +743,7 @@ export function step(
     memory,
     creature.pools ?? {},
     fired,
-    input.events.some(({ type }) => {
-      work.count++
-      return type === "session.start"
-    }),
+    restarted,
     (clip) => played === undefined && free(clip),
     now,
     state.tickHz,
@@ -733,6 +771,27 @@ export function step(
     work
   )
 
+  const mouth = "face.mouthOpenness"
+  const { play: held } = done.player
+  const babbled = creature.babble
+    ? stepBabble(
+        state.babble,
+        done.memory,
+        {
+          now,
+          skippedTicks,
+          restarted,
+          shown: input.shown,
+          mouthFree:
+            !taken.has(mouth) &&
+            !(held && Object.hasOwn(clips[held.clip]!.keys, mouth)),
+          lift: affect.shown.energy - characterOf(creature).baseline.energy,
+        },
+        state.tickHz,
+        work
+      )
+    : { babble: state.babble, memory: done.memory, events: noEvents }
+
   const attention = stepAttention(
     state.attention,
     creature.appraisal ?? {},
@@ -756,16 +815,18 @@ export function step(
       claims: Object.fromEntries(claims),
       released: Object.fromEntries(gaps),
       affect,
-      memory: done.memory,
+      memory: babbled.memory,
       selection: selected.selection,
       player: done.player,
       attention: { ...attention, given: looking },
+      babble: babbled.babble,
     },
     frame: Object.freeze({
       tick: state.tick,
       timeMs: (now * 1000) / state.tickHz,
       channels: Object.freeze(channels),
     }),
+    events: babbled.events,
     work: work.count,
   }
 }

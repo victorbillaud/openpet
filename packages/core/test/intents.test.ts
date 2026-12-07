@@ -50,6 +50,7 @@ function run(
     const next = step(creature, state, {
       events: log[tick]?.events ?? [],
       intents: log[tick]?.intents ?? [],
+      shown: [],
       skippedTicks: 0,
     })
     state = next.state
@@ -214,10 +215,11 @@ describe("a skipped gap", () => {
   const start = step(creature, createState(creature, { seed: 1, tickHz }), {
     events: [],
     intents: [feel("pleased", "clearly")],
+    shown: [],
     skippedTicks: 0,
   }).state
   const skip = (skippedTicks: number) =>
-    step(creature, start, { events: [], intents: [], skippedTicks })
+    step(creature, start, { events: [], intents: [], shown: [], skippedTicks })
   const tickThrough = (ticks: number) => {
     let state = start
     for (let i = 0; i <= ticks; i++) state = step(creature, state).state

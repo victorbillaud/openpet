@@ -323,6 +323,9 @@
   "a session.start keeps the intents expressed before it": {
     "unit": "packages/core/test/runtime.test.ts"
   },
+  "a session.start keeps the text shown before it": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
   "a skipped gap ages nothing": {
     "unit": "packages/core/test/affect.test.ts"
   },
@@ -470,6 +473,192 @@
   "attention takes no breaks": {
     "unit": "packages/core/test/attention.test.ts"
   },
+  "babble counts frame ticks instead of lived time": {
+    "babble": "tests/babble/cuts.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble ignores a claim on the mouth": {
+    "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble ignores a clip on the mouth": {
+    "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble's pause stops a reaction": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a blocked mouth still lets an opening speak": {
+    "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a cancel takes no id from the counter": {
+    "babble": "tests/babble/cuts.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a creature that doesn't opt in babbles": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a reaction's pause silences a text": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a skipped gap resets the id counter": {
+    "babble": "tests/babble/cuts.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a syllable left after a cancel keeps the pause of the one cancelled": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a syllable's length is rounded to whole ms": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a syllable's time leaves out the planning horizon": {
+    "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a text open across a gap still gets its closing figure": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a text the mouth holds back counts as spoken": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a tick's cancels come after its syllable": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a tick's cancels come in reverse order": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a wake tick brings back a pause that ran out in the gap": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a wake tick cancels nothing": {
+    "babble": "tests/babble/cuts.test.ts",
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a wake tick cancels only syllables not over yet": {
+    "babble": "tests/babble/cuts.test.ts",
+    "fidelity": "tests/fidelity/text-face.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a wake tick drops the pause of the syllables it left": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a wake tick keeps the utterance": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a wake tick leaves the pause of the syllables it cancels": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a wake tick spares a syllable timed on the gap's first tick": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a wake tick takes the pause back past a syllable it left": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: an opening ignores the cap": {
+    "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: an opening's next syllable may start on the next tick": {
+    "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: behaviors see an utterance on a session.start tick": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: behaviors see the plan from before a gap on the wake tick": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: behaviors see the syllables a session.start tick cancels": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: each show of a text rolls again": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: energy shortens a syllable with no cap": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: energy's cap on a syllable is the accented one for every role": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: energy's cap on a syllable is the passing one for every role": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: every tick cancels the syllables timed ahead, with no cut": {
+    "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: no closing figure": {
+    "babble": "tests/babble/texts.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: session.start also cancels a syllable that has started": {
+    "babble": "tests/babble/cuts.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: session.start brings back the pause of the syllables it cancels": {
+    "babble": "tests/babble/cuts.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: session.start cancels nothing": {
+    "babble": "tests/babble/cuts.test.ts",
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "babble: session.start resets the id counter": {
+    "babble": "tests/babble/cuts.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: session.start spares a syllable timed on its own tick": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: shown characters earn voice time at the inverse rate": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: text shown all at once gives a burst": {
+    "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the chance of silence falls below its bottom bound": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the chance of silence falls over twice the span": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the chance of silence ignores the energy": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the chance of silence rises above its top bound below the baseline": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the closing figure ends on a passing syllable": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the closing figure overlaps the opening's last syllable": {
+    "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the first text of a session rolls": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the floor on a syllable's length rounds down": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the pause counts from a syllable's start": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the pause goes back to what the last cancelled syllable replaced": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the pause never holds a text back": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the planning horizon is one tick longer": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
   "behaviors share the live shown affect instead of a frozen copy": {
     "unit": "packages/core/test/engine.test.ts"
   },
@@ -607,6 +796,24 @@
   "linear interpolation ignores where it is between the frames": {
     "unit": "packages/renderer-canvas/test/interpolate.test.ts"
   },
+  "lipsync opens the mouth a tick after a syllable starts": {
+    "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/behaviors/test/lipsync.test.ts"
+  },
+  "lipsync parts the mouth outside an utterance": {
+    "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/behaviors/test/lipsync.test.ts"
+  },
+  "lipsync rests the mouth between two syllables": {
+    "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/behaviors/test/lipsync.test.ts"
+  },
+  "lipsync's energy scale has no clamp": {
+    "unit": "packages/behaviors/test/lipsync.test.ts"
+  },
+  "lipsync's energy shrinks the peak": {
+    "unit": "packages/behaviors/test/lipsync.test.ts"
+  },
   "lookTargets misses away": {
     "unit": "packages/core/test/attention.test.ts"
   },
@@ -634,6 +841,10 @@
   "recovered releases nothing": {
     "unit": "packages/core/test/moments.test.ts"
   },
+  "runtime.endText drops the end": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
   "runtime.express drops the intent": {
     "determinism": "tests/determinism/replay.test.ts",
     "unit": "packages/core/test/runtime.test.ts"
@@ -659,6 +870,10 @@
   },
   "selection reads the do pause": {
     "unit": "packages/core/test/clips.test.ts"
+  },
+  "serializeEvents leaves out each event's tick": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/testing/test/recorder.test.ts"
   },
   "session.start keeps a waiting look": {
     "unit": "packages/core/test/attention.test.ts"
@@ -698,6 +913,59 @@
   "the affect moves at twice the rate cap": {
     "aliveness": "tests/aliveness/affect.test.ts",
     "unit": "packages/core/test/affect.test.ts"
+  },
+  "the audio renderer counts the latency twice": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer drops a syllable 100 ms late": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer drops a syllable late by its output latency": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer fades a syllable cancelled before its start": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer ignores the timestamp pair": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer keeps the sounds that are over": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer learns the offset from the last frame": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer leaves out the presentation delay": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer never drops a stale syllable": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer schedules a start in the past": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer stops a syllable that has started instead of fading it": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer throws on a cancel of an id it doesn't know": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer trusts a pair with no performance time": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer's cancel never stops its syllable": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
   },
   "the bound ignores the net of the observed affect": {
     "intents": "tests/intents/observed.test.ts"
@@ -965,11 +1233,42 @@
   "the rate cap widens over a skipped gap": {
     "unit": "packages/core/test/runtime.test.ts"
   },
+  "the recorder drops events": {
+    "unit": "packages/testing/test/recorder.test.ts"
+  },
+  "the runtime doesn't sum the text shown between two ticks": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime drops a text's end across a skipped gap": {
+    "determinism": "tests/determinism/step-inputs.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime keeps each end across a skipped gap": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
   "the runtime keeps intents queued across a skipped gap": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime keeps the counts shown beside an end across a skipped gap": {
+    "determinism": "tests/determinism/step-inputs.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime keeps the text shown across a skipped gap": {
     "unit": "packages/core/test/runtime.test.ts"
   },
   "the runtime never passes the skipped ticks": {
     "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime passes a tick's events reversed": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime passes no events to renderers": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime passes only the last tick's events of a catch-up": {
     "unit": "packages/core/test/runtime.test.ts"
   },
   "the runtime sends each event again at every tick": {

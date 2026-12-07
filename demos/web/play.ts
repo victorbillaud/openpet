@@ -3,6 +3,7 @@ import type { Creature, Runtime } from "@openpet/core"
 import {
   displayedPerSecond,
   inputsOf,
+  sendTo,
   type Fixture,
 } from "../../tests/replay/inputs.ts"
 
@@ -84,6 +85,8 @@ export function play(
     tickHz: runtime.tickHz,
     send: (event) => runtime.send(event),
     express: (intent) => runtime.express(intent),
+    showText: (codeUnits) => runtime.showText(codeUnits),
+    endText: () => runtime.endText(),
     advance(now) {
       start ??= now
       const elapsed = now - start
@@ -92,9 +95,7 @@ export function play(
         next < inputs.length && isDue(inputs[next]!.atMs, elapsed);
         next++
       ) {
-        const { input } = inputs[next]!
-        if (input.event) runtime.send(input.event)
-        else runtime.express(input.intent)
+        sendTo(runtime, inputs[next]!.input)
       }
       runtime.advance(now)
       const visible = entries

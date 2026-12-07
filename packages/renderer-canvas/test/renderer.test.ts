@@ -18,7 +18,7 @@ function setup() {
   /** Hands the renderer a frame that arrives at `at` on its clock. */
   function send(frame: Frame, at = frame.timeMs) {
     time = at
-    renderer.render(frame)
+    renderer.render(frame, [])
   }
   const drawnAt: number[] = []
   /** Runs the draws the renderer asked for, at `at` on its clock. */

@@ -46,6 +46,7 @@ function drive(
     const next = behavior.step(state, {
       tickHz,
       holding: false,
+      babble: { speaking: false, syllables: [] },
       affect: neutral,
       attention: spotAt(tick),
     })
@@ -194,6 +195,7 @@ describe("in the engine", () => {
       const next = step(creature, state, {
         events: events[tick] ?? [],
         intents: [],
+        shown: [],
         skippedTicks: 0,
       })
       eyes.push({
@@ -257,6 +259,7 @@ describe("in the engine", () => {
     const woke = step(creature, state, {
       events: [],
       intents: [],
+      shown: [],
       skippedTicks: ticks(600_000),
     }).state
     expect((woke.behaviors["gaze"] as Followed).to).toEqual(before.gaze.to)

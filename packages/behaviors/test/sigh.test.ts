@@ -19,6 +19,7 @@ function run(seed: number, ticks: number) {
     const next = behavior.step(state, {
       tickHz,
       holding: false,
+      babble: { speaking: false, syllables: [] },
       attention: { target: "user", x: 0, y: 0 },
       affect: neutral,
     })

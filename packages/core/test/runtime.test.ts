@@ -1,6 +1,12 @@
-import type { Frame, Renderer } from "@openpet/contract"
-import { describe, expect, test } from "vitest"
+import type {
+  Frame,
+  Renderer,
+  SyllableRole,
+  TimedEvent,
+} from "@openpet/contract"
+import { afterEach, describe, expect, test, vi } from "vitest"
 import {
+  babbleDefaults,
   createRuntime,
   createState,
   nextRandom,
@@ -10,7 +16,19 @@ import {
   type Intent,
   type LifecycleEvent,
   type Runtime,
+  type ShownText,
 } from "../src/index.ts"
+
+/** A probe on the step the runtime calls. It runs the real step unless a test says otherwise. */
+vi.mock(import("../src/engine.ts"), async (original) => {
+  const engine = await original()
+  return { ...engine, step: vi.fn(engine.step) }
+})
+const stepped = vi.mocked(step)
+const realStep = stepped.getMockImplementation()!
+afterEach(() => {
+  stepped.mockImplementation(realStep)
+})
 
 const noise: Behavior<{ seed: number }> = {
   name: "noise",
@@ -162,6 +180,7 @@ describe("the runtime", () => {
         const next = step(creature, state, {
           events: tick === 1 ? [{ type: "turn.started", id: "turn1" }] : [],
           intents: [],
+          shown: [],
           skippedTicks: 0,
         })
         state = next.state
@@ -217,6 +236,7 @@ describe("the runtime", () => {
         const next = step(creature, state, {
           events: [],
           intents: tick === 1 ? [curious] : [],
+          shown: [],
           skippedTicks: 0,
         })
         state = next.state
@@ -276,6 +296,207 @@ describe("the runtime", () => {
     })
   })
 
+  describe("with shown text", () => {
+    /** The shown text the engine gets at each tick, with `feed` run after the first. */
+    const shownOf = (
+      feed: (runtime: Runtime) => void,
+      clock = every(100, 0, 1000)
+    ) => {
+      const runtime = createRuntime({
+        creature: { behaviors: [noise] },
+        seed: 1,
+        renderers: [],
+      })
+      runtime.advance(clock[0]!)
+      stepped.mockClear()
+      feed(runtime)
+      for (const now of clock.slice(1)) runtime.advance(now)
+      return stepped.mock.calls.map(([, , input]) => input!.shown)
+    }
+
+    test("sums what was shown between two ticks and hands it to the next tick, once", () => {
+      const shown = shownOf((runtime) => {
+        runtime.showText(3)
+        runtime.showText(4)
+      })
+      expect(shown).toHaveLength(60)
+      expect(shown).toEqual(
+        shown.map((_, i) => (i === 0 ? [{ units: 7, ended: false }] : []))
+      )
+    })
+
+    test("an end splits what was shown before it from what comes after", () => {
+      const shown = shownOf((runtime) => {
+        runtime.showText(3)
+        runtime.endText()
+        runtime.showText(2)
+        runtime.showText(1)
+      })
+      expect(shown[0]).toEqual([
+        { units: 3, ended: true },
+        { units: 3, ended: false },
+      ])
+    })
+
+    test("an end with nothing shown still reaches the engine, and so does each end", () => {
+      expect(shownOf((runtime) => runtime.endText())[0]).toEqual([
+        { units: 0, ended: true },
+      ])
+      const twice = shownOf((runtime) => {
+        runtime.showText(2)
+        runtime.endText()
+        runtime.endText()
+      })
+      expect(twice[0]).toEqual([
+        { units: 2, ended: true },
+        { units: 0, ended: true },
+      ])
+    })
+
+    test("showing nothing does nothing", () => {
+      expect(shownOf((runtime) => runtime.showText(0))[0]).toEqual([])
+      const ended = shownOf((runtime) => {
+        runtime.endText()
+        runtime.showText(0)
+      })
+      expect(ended[0]).toEqual([{ units: 0, ended: true }])
+    })
+
+    test("a session.start drops what was shown before it and keeps what comes after", () => {
+      const shown = shownOf((runtime) => {
+        runtime.showText(3)
+        runtime.endText()
+        runtime.showText(4)
+        runtime.send({ type: "session.start" })
+        runtime.showText(2)
+      })
+      expect(shown[0]).toEqual([{ units: 2, ended: false }])
+    })
+
+    test.each<[string, (runtime: Runtime) => void, ShownText[]]>([
+      [
+        "an end after counts as one bare end",
+        (runtime) => {
+          runtime.showText(3)
+          runtime.endText()
+        },
+        [{ units: 0, ended: true }],
+      ],
+      [
+        "an end before counts as one bare end",
+        (runtime) => {
+          runtime.endText()
+          runtime.showText(3)
+        },
+        [{ units: 0, ended: true }],
+      ],
+      [
+        "ends between counts as one bare end",
+        (runtime) => {
+          runtime.showText(3)
+          runtime.endText()
+          runtime.showText(2)
+          runtime.endText()
+          runtime.showText(4)
+        },
+        [{ units: 0, ended: true }],
+      ],
+      ["counts with no end as nothing", (runtime) => runtime.showText(3), []],
+      [
+        "an end a session.start dropped as nothing",
+        (runtime) => {
+          runtime.showText(3)
+          runtime.endText()
+          runtime.send({ type: "session.start" })
+        },
+        [],
+      ],
+    ])("a skipped gap hands the wake tick %s", (_, feed, kept) => {
+      const shown = shownOf(feed, [0, ...every(100, 3_600_000, 3_601_000)])
+      expect(stepped.mock.calls[0]![2]!.skippedTicks).toBeGreaterThan(0)
+      expect(shown).toEqual(shown.map((_, i) => (i === 0 ? kept : [])))
+    })
+
+    test("the agent finishes while the tab is hidden and the next message speaks", () => {
+      const creature: Creature = {
+        behaviors: [],
+        babble: true,
+        appraisal: {
+          "turn.started": {
+            energy: babbleDefaults.energySpan,
+            recoveryMs: 0,
+            holdsUntil: ["turn.ended"],
+          },
+        },
+      }
+      const hides = 1500
+      const shows = 5000
+      const next = 9000
+      /** The roles of the syllables published before the tab hides and after the next message shows. */
+      const spokenAt = (seed: number) => {
+        const before: SyllableRole[] = []
+        const after: SyllableRole[] = []
+        let now = 0
+        const runtime = createRuntime({
+          creature,
+          seed,
+          renderers: [
+            {
+              render: (_, events) => {
+                for (const event of events) {
+                  if (event.kind !== "syllable") continue
+                  if (now < hides) before.push(event.payload.role)
+                  if (now >= next) after.push(event.payload.role)
+                }
+              },
+            },
+          ],
+        })
+        for (; now <= next + 3000; now += 50) {
+          if (now === 0) runtime.send({ type: "turn.started", id: "turn" })
+          if (now === 1000) runtime.showText(100)
+          if (now === 2000) {
+            runtime.showText(50)
+            runtime.endText()
+          }
+          if (now === next) runtime.showText(60)
+          if (now === next + 500) runtime.endText()
+          if (now < hides || now >= shows) runtime.advance(now)
+        }
+        return { before, after }
+      }
+      const runs = Array.from({ length: 20 }, (_, seed) => spokenAt(seed))
+      for (const { before } of runs) expect(before.length).toBeGreaterThan(0)
+      const spoke = runs.filter(({ after }) => after.length > 0)
+      expect(spoke.length).toBeGreaterThan(0)
+      for (const { after } of spoke) {
+        expect(after.slice(-2)).toEqual(["passing", "ending"])
+      }
+    })
+
+    test("hands the engine a frozen list of frozen segments", () => {
+      const [shown] = shownOf((runtime) => {
+        runtime.showText(3)
+        runtime.endText()
+        runtime.showText(1)
+      })
+      expect(Object.isFrozen(shown)).toBe(true)
+      for (const segment of shown!) expect(Object.isFrozen(segment)).toBe(true)
+    })
+
+    test.each([-1, 1.5, NaN, Infinity, 2 ** 53])(
+      "rejects %d code units",
+      (codeUnits) => {
+        const runtime = createRuntime({
+          creature: { behaviors: [noise] },
+          seed: 1,
+          renderers: [],
+        })
+        expect(() => runtime.showText(codeUnits)).toThrow(RangeError)
+      }
+    )
+  })
+
   test("every renderer gets every frame", () => {
     const a: Frame[] = []
     const b: Frame[] = []
@@ -290,6 +511,98 @@ describe("the runtime", () => {
     for (const now of every(250, 0, 500)) runtime.advance(now)
     expect(a).toHaveLength(31)
     expect(b).toEqual(a)
+  })
+
+  describe("with events", () => {
+    const eventsOf = (tick: number): TimedEvent[] => [
+      {
+        kind: "cancel",
+        id: `cancel ${tick}`,
+        timeMs: tick,
+        payload: { target: `syllable ${tick - 1}` },
+      },
+      {
+        kind: "syllable",
+        id: `syllable ${tick}`,
+        timeMs: tick + 12,
+        payload: { lengthMs: 150, role: "passing", pitchStep: 1 },
+      },
+    ]
+
+    test("every renderer gets each tick's events beside its frame, in one call, in order, a catch-up included", () => {
+      stepped.mockImplementation((creature, state, input) => {
+        const next = realStep(creature, state, input)
+        return { ...next, events: eventsOf(next.frame.tick) }
+      })
+      const calls: Parameters<Renderer["render"]>[][] = [[], []]
+      const runtime = createRuntime({
+        creature: { behaviors: [noise] },
+        seed: 1,
+        renderers: calls.map((into) => ({
+          render: (...call) => into.push(call),
+        })),
+      })
+      runtime.advance(0)
+      runtime.advance(1000)
+      const ticks = Array.from({ length: 61 }, (_, tick) => tick)
+      for (const into of calls) {
+        expect(into.map(([frame, events]) => [frame.tick, events])).toEqual(
+          ticks.map((tick) => [tick, eventsOf(tick)])
+        )
+      }
+    })
+
+    test("every renderer gets babble's events with their tick's frame, in order, a catch-up included", () => {
+      const calls: Parameters<Renderer["render"]>[][] = [[], []]
+      const runtime = createRuntime({
+        creature: { behaviors: [noise], babble: true },
+        seed: 1,
+        renderers: calls.map((into) => ({
+          render: (...call) => into.push(call),
+        })),
+      })
+      runtime.advance(0)
+      stepped.mockClear()
+      runtime.showText(300)
+      runtime.advance(500)
+      runtime.send({ type: "session.start" })
+      runtime.showText(100)
+      runtime.advance(1000)
+      const given = stepped.mock.results.map(({ value }) => value)
+      expect(given).toHaveLength(60)
+      for (const into of calls) {
+        expect(into.slice(1)).toEqual(
+          given.map(({ frame, events }) => [frame, events])
+        )
+      }
+      const kinds = given.map(({ events }) =>
+        events.map(({ kind }: TimedEvent) => kind)
+      )
+      const restart = kinds.find((list) => list.includes("cancel"))!
+      expect(restart.at(-1)).toBe("syllable")
+      expect(restart.slice(0, -1)).toEqual(
+        restart.slice(0, -1).map(() => "cancel")
+      )
+      expect(restart.length).toBeGreaterThan(1)
+    })
+
+    test("a renderer that reads only the frame still attaches, and the others get the step's events", () => {
+      const drawn: number[] = []
+      const frameOnly: Renderer = {
+        render(frame: Frame) {
+          drawn.push(frame.tick)
+        },
+      }
+      const given: (readonly TimedEvent[])[] = []
+      const runtime = createRuntime({
+        creature: { behaviors: [noise] },
+        seed: 1,
+        renderers: [frameOnly, { render: (_, events) => given.push(events) }],
+      })
+      for (const now of every(250, 0, 500)) runtime.advance(now)
+      expect(drawn).toHaveLength(31)
+      expect(given).toEqual(drawn.map(() => []))
+    })
   })
 
   test("detaches a renderer that throws, and keeps everything else running", () => {

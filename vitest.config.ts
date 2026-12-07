@@ -60,6 +60,13 @@ export default defineConfig({
       },
       {
         test: {
+          name: "babble",
+          include: ["tests/babble/**/*.test.ts"],
+          ...replays,
+        },
+      },
+      {
+        test: {
           name: "moments",
           include: ["tests/moments/**/*.test.ts"],
           ...replays,

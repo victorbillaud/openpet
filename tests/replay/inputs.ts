@@ -3,7 +3,7 @@ import {
   type DroppedIntent,
   type ParsedText,
 } from "@openpet/agent-kit"
-import type { Creature, Intent, LifecycleEvent } from "@openpet/core"
+import type { Creature, Intent, LifecycleEvent, Runtime } from "@openpet/core"
 
 /**
  * Provisional: the input log format isn't settled. Times are host ms from the
@@ -22,9 +22,20 @@ export interface Fixture {
   readonly text?: readonly (readonly [atMs: number, text: string])[]
 }
 
+/** `shown` is the code units of the stripped text shown, and `ended` ends the text. */
 export type Input =
   | { readonly event: LifecycleEvent; readonly intent?: never }
   | { readonly intent: Intent; readonly event?: never }
+  | { readonly shown: number; readonly event?: never; readonly intent?: never }
+  | { readonly ended: true; readonly event?: never; readonly intent?: never }
+
+/** Hands an input to the runtime the way a host would. */
+export function sendTo(runtime: Runtime, input: Input): void {
+  if (input.event) runtime.send(input.event)
+  else if (input.intent) runtime.express(input.intent)
+  else if ("shown" in input) runtime.showText(input.shown)
+  else runtime.endText()
+}
 
 /**
  * Provisional: text appears at a constant rate from its entry's time, and an
@@ -36,10 +47,11 @@ export const displayedPerSecond = 55
 export const defaultChunk = 7
 
 /**
- * The fixture's events and the intents its text expresses, in host time order,
- * events first at the same time, and each text as it shows, stripped of its
- * tags. Each text streams through its own parser in chunks of `chunk`
- * characters.
+ * The fixture's events, the intents its text expresses and the text it shows,
+ * in host time order, events first at the same time, and each text as it
+ * shows, stripped of its tags. Each text streams through its own parser in
+ * chunks of `chunk` characters. Each code unit of a stripped text shows when
+ * the text reaches it, and the text ends after its last one.
  */
 export function inputsOf(
   creature: Creature,
@@ -65,7 +77,15 @@ export function inputsOf(
       parts.push(parser.push(text.slice(at, at + chunk)))
     }
     parts.push(parser.end())
-    texts.push({ atMs: startMs, text: parts.map((part) => part.text).join("") })
+    const stripped = parts.map((part) => part.text).join("")
+    texts.push({ atMs: startMs, text: stripped })
+    for (let unit = 1; unit <= stripped.length; unit++) {
+      timed.push({ atMs: shownAt(startMs, unit), input: { shown: 1 } })
+    }
+    timed.push({
+      atMs: shownAt(startMs, stripped.length),
+      input: { ended: true },
+    })
     for (const { intents, dropped: lost } of parts) {
       for (const { offset, intent } of intents) {
         timed.push({ atMs: shownAt(startMs, offset), input: { intent } })

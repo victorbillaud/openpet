@@ -58,6 +58,7 @@ export function run(
     const next = step(subject, state, {
       events: due.filter((item) => !("verb" in item)) as LifecycleEvent[],
       intents: due.filter((item) => "verb" in item) as Intent[],
+      shown: [],
       skippedTicks: 0,
     })
     state = next.state

@@ -86,7 +86,12 @@ function run(
 ): EngineState[] {
   let state = createState(creature, { seed, tickHz })
   return ticks.map(({ events = [], intents = [], skippedTicks = 0 }) => {
-    state = step(creature, state, { events, intents, skippedTicks }).state
+    state = step(creature, state, {
+      events,
+      intents,
+      shown: [],
+      skippedTicks,
+    }).state
     return state
   })
 }
@@ -272,7 +277,12 @@ describe("a pick", () => {
     let state = createState(creature, { seed: 1, tickHz })
     return Array.from({ length: ticks }, (_, i) => {
       const { events = [], intents = [] } = log[i] ?? {}
-      const next = step(creature, state, { events, intents, skippedTicks: 0 })
+      const next = step(creature, state, {
+        events,
+        intents,
+        shown: [],
+        skippedTicks: 0,
+      })
       state = next.state
       return next.frame.channels[channelOf.a]
     })
@@ -294,7 +304,7 @@ describe("a pick", () => {
       { events: [failed("t2")], intents: [], skippedTicks: 0 },
     ]
     const [pickedFirst, woken, later] = steps.map((input) => {
-      const next = step(creature, state, input)
+      const next = step(creature, state, { ...input, shown: [] })
       state = next.state
       return next
     })

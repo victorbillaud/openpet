@@ -92,6 +92,7 @@ describe("a look in streamed text", () => {
         seed: 7,
         tickHz,
         frames: run(creature, 5, entries).frames,
+        events: [],
       })
     const away: Log = [[3, { verb: "look", target: "away" }]]
     expect(

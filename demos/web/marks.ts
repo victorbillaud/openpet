@@ -15,7 +15,9 @@ export function marksOf(creature: Creature, fixture: Fixture): Mark[] {
   return inputsOf(creature, fixture).inputs.flatMap(({ atMs, input }) => {
     const [type, label] = input.event
       ? [input.event.type, input.event.type]
-      : [input.intent.verb, labelOf(input.intent)]
+      : input.intent
+        ? [input.intent.verb, labelOf(input.intent)]
+        : ["text", "text"]
     const row = lanes.indexOf(type)
     return row === -1 ? [] : [{ atMs, row, label }]
   })

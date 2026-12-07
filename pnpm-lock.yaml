@@ -41,6 +41,9 @@ importers:
       '@openpet/renderer-text-face':
         specifier: workspace:*
         version: link:packages/renderer-text-face
+      '@openpet/renderer-web-audio':
+        specifier: workspace:*
+        version: link:packages/renderer-web-audio
       '@openpet/testing':
         specifier: workspace:*
         version: link:packages/testing

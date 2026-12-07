@@ -1,4 +1,5 @@
 import type { Renderer } from "@openpet/contract"
+import type { ShownText } from "./babble.ts"
 import { createState, step, type Creature } from "./engine.ts"
 import type { LifecycleEvent } from "./events.ts"
 import type { Intent } from "./intents.ts"
@@ -10,6 +11,8 @@ import { defaultTickHz, msToTicks } from "./time.ts"
  */
 const longGapMs = 2000
 
+const bareEnd: ShownText = Object.freeze({ units: 0, ended: true })
+
 /** @experimental */
 export interface Runtime {
   readonly tickHz: number
@@ -19,14 +22,25 @@ export interface Runtime {
   send(event: LifecycleEvent): void
   /** Queues an intent for the next tick. It carries no timing. */
   express(intent: Intent): void
+  /**
+   * Reports the UTF-16 code units of the stripped text shown since the last
+   * call, a whole number from 0, for the next tick.
+   */
+  showText(codeUnits: number): void
+  /** Reports that the text shown has ended, for the next tick. */
+  endText(): void
 }
 
 /**
- * @experimental Owns engine time and dispatches every frame to every renderer.
+ * @experimental Owns engine time and dispatches every frame, with its tick's
+ * events, to every renderer.
  * Events sent and intents expressed between two ticks reach the engine at the
- * next tick, in the order they came, intents after events. A `session.start`
- * drops the intents expressed before it, so none outlives the session's reset,
- * and so does a skipped gap, so none fires long after its text.
+ * next tick, in the order they came, intents after events. The text shown
+ * between two ticks reaches the next one too, summed between its ends. A
+ * `session.start` drops the intents expressed and the text shown before it,
+ * so none outlives the session's reset. A skipped gap drops the intents and
+ * the code units shown, so none fires long after its text, and keeps one
+ * bare end if it dropped any end, so the next text shown is a new one.
  * A renderer that throws is detached and reported once to `onRendererError`,
  * after the frame has reached every other renderer. The other renderers and
  * the engine keep running.
@@ -49,15 +63,34 @@ export function createRuntime(options: {
   let skipped = 0
   let pending: LifecycleEvent[] = []
   let expressed: Intent[] = []
+  let shown: ShownText[] = []
+  const open = () => shown.at(-1)?.ended === false
 
   return {
     tickHz,
     send(event) {
-      if (event.type === "session.start") expressed = []
+      if (event.type === "session.start") {
+        expressed = []
+        shown = []
+      }
       pending.push(Object.freeze({ ...event }))
     },
     express(intent) {
       expressed.push(Object.freeze({ ...intent }))
+    },
+    showText(codeUnits) {
+      if (!(Number.isSafeInteger(codeUnits) && codeUnits >= 0)) {
+        throw new RangeError(
+          `Shown code units must be a whole number from 0, not ${codeUnits}.`
+        )
+      }
+      if (codeUnits === 0) return
+      const units = open() ? shown.pop()!.units : 0
+      shown.push(Object.freeze({ units: units + codeUnits, ended: false }))
+    },
+    endText() {
+      const units = open() ? shown.pop()!.units : 0
+      shown.push(Object.freeze({ units, ended: true }))
     },
     advance(now) {
       if (!Number.isFinite(now)) return
@@ -66,21 +99,26 @@ export function createRuntime(options: {
       const behind = elapsed - skipped + 1 - state.tick
       let skippedTicks = behind > longGap ? behind - 1 : 0
       skipped += skippedTicks
-      if (skippedTicks > 0) expressed = []
+      if (skippedTicks > 0) {
+        expressed = []
+        shown = shown.some(({ ended }) => ended) ? [bareEnd] : []
+      }
       while (state.tick <= elapsed - skipped) {
         const next = step(creature, state, {
           events: pending,
           intents: expressed,
+          shown: Object.freeze(shown),
           skippedTicks,
         })
         pending = []
         expressed = []
+        shown = []
         skippedTicks = 0
         state = next.state
         const failures: [Renderer, unknown][] = []
         for (const renderer of renderers) {
           try {
-            renderer.render(next.frame)
+            renderer.render(next.frame, next.events)
           } catch (error) {
             failures.push([renderer, error])
           }

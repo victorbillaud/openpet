@@ -173,7 +173,7 @@ function setup() {
   /** Hands the renderer frames that arrive together at `at` on its clock. */
   function send(frames: Frame | readonly Frame[], at: number) {
     runUntil(at)
-    for (const frame of [frames].flat()) renderer.render(frame)
+    for (const frame of [frames].flat()) renderer.render(frame, [])
   }
   return {
     renderer,

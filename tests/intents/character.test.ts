@@ -32,6 +32,7 @@ test("after a log full of intents, the creature rests at its baseline and reacts
   const quiet = step(subject, busy, {
     events: [],
     intents: [],
+    shown: [],
     skippedTicks: at(600),
   }).state
   const settled = run(subject, 2, [], quiet)

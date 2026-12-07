@@ -1,3 +1,4 @@
+import { lipsync } from "@openpet/behaviors"
 import {
   clipDefaults,
   createState,
@@ -49,6 +50,7 @@ describe.each(Object.entries(clips))("the demo's %s", (name, clip) => {
       const next = step(creature, state, {
         events: tick === 0 ? [{ type: "tool.failed", id: "t1" }] : [],
         intents: [],
+        shown: [],
         skippedTicks: 0,
       })
       const atRest = Object.keys(clip.keys).every(
@@ -102,4 +104,74 @@ test("each demo clip expresses its direction", () => {
   expect(clips.wince!.toward.pleasantness).toBeLessThan(0)
   expect(clips.relief!.toward.pleasantness).toBeGreaterThan(0)
   expect(clips.brighten!.toward.pleasantness).toBeGreaterThan(0)
+})
+
+describe("brighten at size 1.5 and the largest factor on the loudest syllable", () => {
+  const largest = clipDefaults.factorBounds[1]
+  const creature: Creature = {
+    behaviors: [lipsync()],
+    babble: true,
+    character: {
+      baseline: { pleasantness: 0, energy: 0.5 },
+      expressiveness: 1,
+    },
+    clips: { brighten: clips.brighten! },
+  }
+  const total = 200
+
+  /** The mouth on every tick of a text shown at once on tick 0, with brighten cued at `cueAt`. */
+  function mouthWith(cueAt?: number) {
+    let state = createState(creature, { seed: 1, tickHz })
+    const mouth: number[] = []
+    const emphasized: { onset: number; ticks: number }[] = []
+    for (let tick = 0; tick < total; tick++) {
+      if (tick === cueAt) {
+        state = {
+          ...state,
+          player: {
+            ...state.player,
+            play: { clip: "brighten", size: 1.5, factor: largest, tick: 0 },
+          },
+        }
+      }
+      const next = step(creature, state, {
+        events: [],
+        intents: [],
+        shown: tick === 0 ? [{ units: 200, ended: false }] : [],
+        skippedTicks: 0,
+      })
+      for (const event of next.events) {
+        if (event.kind === "syllable" && event.payload.role === "emphasized") {
+          emphasized.push({
+            onset: Math.round((event.timeMs * tickHz) / 1000),
+            ticks: Math.round((event.payload.lengthMs * tickHz) / 1000),
+          })
+        }
+      }
+      mouth.push(next.frame.channels["face.mouthOpenness"]!)
+      state = next.state
+    }
+    return { mouth, emphasized }
+  }
+
+  // What the code does today, not a rule: lipsync peaks at 0.55 × 1.5 and
+  // brighten adds up to 0.3 × 1.5 × 1.15, so the mix pins the mouth at its
+  // clamp. The motion expert accepts it for now, no longer than this.
+  test("pins the mouth at its clamp of 1 for at most 7 ticks of the syllable", () => {
+    const alone = mouthWith()
+    const loudest = alone.emphasized.at(-1)!
+    expect(Math.max(...alone.mouth)).toBeCloseTo(0.825, 12)
+    let peak = 0
+    let pinned = 0
+    for (let cueAt = 1; cueAt < loudest.onset; cueAt++) {
+      const during = mouthWith(cueAt).mouth.slice(
+        loudest.onset,
+        loudest.onset + loudest.ticks
+      )
+      peak = Math.max(peak, ...during)
+      pinned = Math.max(pinned, during.filter((value) => value === 1).length)
+    }
+    expect(peak).toBe(1)
+    expect(pinned).toBe(7)
+  })
 })
