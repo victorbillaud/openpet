@@ -121,7 +121,6 @@ describe("the web demo's timeline marks", () => {
       },
       creature,
       fixture,
-      () => {},
       ({ elapsedMs }) => {
         counted.push(sent)
         passed.push(passedCount(marks, elapsedMs))

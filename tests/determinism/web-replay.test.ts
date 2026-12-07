@@ -3,7 +3,7 @@ import { createRuntime } from "@openpet/core"
 import { serializeTimeline } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
-import { play } from "../../demos/web/play.ts"
+import { lineOf, play } from "../../demos/web/play.ts"
 import { firstDifference } from "../first-difference.ts"
 import { inputsOf } from "../replay/inputs.ts"
 import {
@@ -26,9 +26,12 @@ describe.each(unhidden)("the web demo playing %s", (name) => {
       seed: 7,
       renderers: [{ render: (frame) => frames.push(frame) }],
     })
-    const player = play(runtime, creature, fixture, (lines) =>
-      shown.push(lines)
-    )
+    let last: unknown
+    const player = play(runtime, creature, fixture, ({ stream }) => {
+      if (stream === last) return
+      last = stream
+      shown.push(stream.filter(({ kind }) => kind !== "dropped").map(lineOf))
+    })
     for (let now = 0; now <= fixture.seconds * 1000 + 1000; now += 50) {
       player.advance(now)
     }

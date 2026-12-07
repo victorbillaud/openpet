@@ -29,9 +29,7 @@ export function startRun(options: {
     },
   })
   const run = createWebHost().run(
-    replay
-      ? play(runtime, creature, replay.fixture, () => {}, replay.watch)
-      : runtime
+    replay ? play(runtime, creature, replay.fixture, replay.watch) : runtime
   )
   return {
     show: views.show,

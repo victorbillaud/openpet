@@ -1,27 +1,52 @@
-import { createRuntime } from "@openpet/core"
+import { createRuntime, type Intent } from "@openpet/core"
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { lineOf, play, type Playback } from "../../demos/web/play.ts"
 import { loadFixture } from "../replay/replay.ts"
-import type { Fixture } from "../replay/inputs.ts"
+import { inputsOf, type Fixture } from "../replay/inputs.ts"
+
+/** What the playback told the runtime about the text by the end of one advance. */
+interface Reported {
+  readonly codeUnits: number
+  readonly ends: number
+  readonly intents: readonly Intent[]
+}
 
 function playAt(
   fixture: Fixture,
-  times: readonly number[],
-  watching = true
-): { shown: (readonly string[])[]; watched: Playback[] } {
-  const shown: (readonly string[])[] = []
+  times: readonly number[]
+): { watched: Playback[]; reported: Reported[] } {
   const watched: Playback[] = []
+  const reported: Reported[] = []
   const runtime = createRuntime({ creature, seed: 7, renderers: [] })
+  let codeUnits = 0
+  let ends = 0
+  const intents: Intent[] = []
   const player = play(
-    runtime,
+    {
+      ...runtime,
+      showText(shown) {
+        codeUnits += shown
+        runtime.showText(shown)
+      },
+      endText() {
+        ends++
+        runtime.endText()
+      },
+      express(intent) {
+        intents.push(intent)
+        runtime.express(intent)
+      },
+    },
     creature,
     fixture,
-    (lines) => shown.push(lines),
-    watching ? (playback) => watched.push(playback) : undefined
+    (playback) => {
+      watched.push(playback)
+      reported.push({ codeUnits, ends, intents: [...intents] })
+    }
   )
   for (const now of times) player.advance(now)
-  return { shown, watched }
+  return { watched, reported }
 }
 
 const every50ms = (fromMs: number, toMs: number) =>
@@ -122,20 +147,85 @@ describe("the web demo's playback", () => {
     expect(afterDrop).toBe(drop)
   })
 
-  test("calls show only when its lines change", () => {
-    const { shown } = playAt(loadFixture("error-streak"), every50ms(0, 20_000))
-    const texts = shown.map((lines) => lines.join("\n"))
-    expect(texts.length).toBeGreaterThan(1)
-    for (const [i, text] of texts.entries()) {
-      expect(text).not.toBe(texts[i - 1])
+  test.each(["feel-tags", "do-tags", "text-cut-by-restart"])(
+    "playing %s tells the runtime exactly the text its stream shows, on every advance: the code units, each intent the text has reached and each text's end",
+    (name) => {
+      const fixture = loadFixture(name)
+      const { texts } = inputsOf(creature, fixture)
+      const times = [0]
+      for (const stepMs of [16, 17, 50, 3, 700, 16, 2600, 33]) {
+        while (times.at(-1)! % 9000 < 8000) times.push(times.at(-1)! + stepMs)
+        times.push(times.at(-1)! + 1000)
+      }
+      expect(times.at(-1)).toBeGreaterThan(fixture.seconds * 1000)
+      const { watched, reported } = playAt(fixture, times)
+      watched.forEach(({ stream }, advance) => {
+        const slices = stream.flatMap((entry) =>
+          entry.kind === "text" ? [entry.text] : []
+        )
+        const whole = slices.filter((slice, i) => slice === texts[i]!.text)
+        const reached = slices.flatMap((slice, i) =>
+          texts[i]!.intents.flatMap(({ offset, intent }) =>
+            offset <= slice.length ? [intent] : []
+          )
+        )
+        expect(reported[advance], `advance ${advance}`).toEqual({
+          codeUnits: slices.join("").length,
+          ends: whole.length,
+          intents: reached,
+        })
+      })
+      const last = reported.at(-1)!
+      expect(last.ends).toBe(texts.length)
+      expect(last.codeUnits).toBe(texts.map(({ text }) => text).join("").length)
+      expect(last.intents).toEqual(
+        texts.flatMap(({ intents }) => intents.map(({ intent }) => intent))
+      )
     }
+  )
+
+  test("reports what showed before a session.start before it, and the rest after", () => {
+    const calls: string[] = []
+    const runtime = createRuntime({ creature, seed: 7, renderers: [] })
+    const player = play(
+      {
+        ...runtime,
+        send(event) {
+          calls.push(event.type)
+          runtime.send(event)
+        },
+        showText(codeUnits) {
+          calls.push(`show ${codeUnits}`)
+          runtime.showText(codeUnits)
+        },
+      },
+      creature,
+      {
+        seconds: 1,
+        events: [[100, "session.start"]],
+        text: [[0, "Twenty-two code units."]],
+      },
+      () => {}
+    )
+    player.advance(0)
+    player.advance(200)
+    expect(calls).toEqual(["show 5", "session.start", "show 6"])
   })
 
-  test("gives show the same lines whether it is watched or not", () => {
-    const fixture = loadFixture("feel-tags")
-    const times = every50ms(0, 91_000)
-    expect(playAt(fixture, times).shown).toEqual(
-      playAt(fixture, times, false).shown
+  test("shows a text streaming at 55 code units a second, in slices that only grow", () => {
+    const { watched } = playAt(loadFixture("long-answer"), every50ms(0, 16_000))
+    const slices = watched.map(
+      ({ stream }) =>
+        stream.flatMap((entry) =>
+          entry.kind === "text" ? [entry.text] : []
+        )[0]
     )
+    const first = slices.findIndex((slice) => slice !== undefined)
+    slices.slice(first + 1).forEach((slice, i) => {
+      const grew = slice!.length - slices[first + i]!.length
+      expect(slice!.startsWith(slices[first + i]!)).toBe(true)
+      expect(grew).toBeLessThanOrEqual(3)
+    })
+    expect(slices.at(-1)!.length).toBeGreaterThan(500)
   })
 })
