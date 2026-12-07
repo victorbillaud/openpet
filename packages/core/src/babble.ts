@@ -50,6 +50,9 @@ interface Drawn {
   readonly pitchStep: number
 }
 
+/** What the syllable after it must not repeat. */
+type Pitched = Pick<Drawn, "role" | "pitchStep">
+
 /** A published syllable that is not over. */
 interface Planned {
   readonly id: string
@@ -62,6 +65,8 @@ interface Planned {
    * before it that were not cancelled.
    */
   readonly replaced?: number
+  /** The syllable published before it and not cancelled. */
+  readonly before?: Pitched
 }
 
 /** @experimental */
@@ -69,6 +74,8 @@ export interface BabbleState {
   readonly seed: number
   /** The number of the next id. Never reset. */
   readonly ids: number
+  /** The last syllable published and not cancelled. `session.start` keeps it. */
+  readonly last?: Pitched
   /** Whether an opening has started this session. */
   readonly spoken: boolean
   /** The open text. `speaks` once its opening has started. */
@@ -161,6 +168,8 @@ export function plannedBy(
  * not cancelled, before the shown text is read. A text's opening
  * needs no utterance being planned, no pause and a free mouth, then rolls
  * once if the session has spoken. Its closing figure needs the mouth alone.
+ * No syllable has the role and the pitch step of the last one published and
+ * not cancelled.
  */
 export function stepBabble(
   babble: BabbleState,
@@ -184,25 +193,28 @@ export function stepBabble(
 } {
   const { now, skippedTicks, restarted, shown, mouthFree, lift } = tick
   const start = now + msToTicks(planningHorizonMs, tickHz)
-  let { seed, ids, spoken, text, utterance } = babble
+  let { seed, ids, last, spoken, text, utterance } = babble
   let facts = memory
   const events: TimedEvent[] = []
   const syllables: Planned[] = []
 
   let cancelling = false
   let replaced: number | undefined
+  let before: Pitched | undefined
   for (const syllable of babble.syllables) {
     work.count++
     const { at, ticks } = syllable
     const inGap = skippedTicks > 0 && now - skippedTicks <= at && at < now
     if (!inGap && !(restarted && at >= now)) {
       if (at + ticks > now) {
-        syllables.push(cancelling ? { ...syllable, replaced } : syllable)
+        syllables.push(
+          cancelling ? { ...syllable, replaced, before } : syllable
+        )
       }
       cancelling = false
       continue
     }
-    if (!cancelling) replaced = syllable.replaced
+    if (!cancelling) ({ replaced, before } = syllable)
     cancelling = true
     const cancel: CancelEvent = {
       kind: "cancel",
@@ -213,6 +225,7 @@ export function stepBabble(
     ids++
     events.push(Object.freeze(cancel))
   }
+  if (cancelling) last = before
   if (cancelling && !restarted) {
     work.count += facts.length
     const others = facts.filter(({ key }) => key.kind !== "spoke")
@@ -231,7 +244,7 @@ export function stepBabble(
     spoken = false
   }
 
-  const draw = (role: SyllableRole): Drawn => {
+  const draw = (role: SyllableRole, previous: Pitched | undefined): Drawn => {
     const [shortest, longest] = lengthsMs[role]
     const base = randomInt(
       seed,
@@ -239,7 +252,13 @@ export function stepBabble(
       msToTicks(longest, tickHz)
     )
     const [low, high] = pitchSteps[role]
-    const pitch = randomInt(base.seed, low, high)
+    const repeat = previous?.role === role ? previous.pitchStep : undefined
+    // One draw over the steps left: a step at or above the repeat moves up one.
+    const pitch = randomInt(
+      base.seed,
+      low,
+      repeat === undefined ? high : high - 1
+    )
     seed = pitch.seed
     const divisor = Math.min(
       1 + Math.max(0, lift),
@@ -249,12 +268,19 @@ export function stepBabble(
       Math.ceil((babbleDefaults.minMs * tickHz) / 1000),
       Math.round(base.value / divisor)
     )
-    return { ticks, role, pitchStep: pitch.value }
+    const pitchStep =
+      repeat !== undefined && pitch.value >= repeat
+        ? pitch.value + 1
+        : pitch.value
+    return { ticks, role, pitchStep }
   }
-  const drawOpening = () => {
+  const drawOpening = (previous: Pitched | undefined) => {
     const roll = nextRandom(seed)
     seed = roll.seed
-    return draw(roll.value < babbleDefaults.emphasis ? "emphasized" : "passing")
+    return draw(
+      roll.value < babbleDefaults.emphasis ? "emphasized" : "passing",
+      previous
+    )
   }
 
   work.count += facts.length
@@ -281,27 +307,28 @@ export function stepBabble(
         utterance = {
           kind: "opening",
           spent: 0,
-          next: drawOpening(),
+          next: drawOpening(last),
           from: start,
         }
       }
     }
     if (!ended || !text) continue
     if (text.speaks) {
-      const last = syllables.at(-1)
+      const planned = syllables.at(-1)
       const from =
         utterance?.kind === "opening"
           ? utterance.from
-          : last
-            ? last.at + last.ticks
+          : planned
+            ? planned.at + planned.ticks
             : start
-      utterance = mouthFree
-        ? {
-            kind: "closing",
-            left: [draw("passing"), draw("ending")],
-            from: Math.max(start, from),
-          }
-        : undefined
+      if (mouthFree) {
+        const passing = draw("passing", last)
+        utterance = {
+          kind: "closing",
+          left: [passing, draw("ending", passing)],
+          from: Math.max(start, from),
+        }
+      } else utterance = undefined
     }
     text = undefined
   }
@@ -319,7 +346,7 @@ export function stepBabble(
       utterance = {
         kind: "opening",
         spent: spent + next.ticks,
-        next: drawOpening(),
+        next: drawOpening(next),
         from: start + next.ticks,
       }
     }
@@ -350,14 +377,16 @@ export function stepBabble(
     ids++
     events.push(Object.freeze(syllable))
     work.count += facts.length
-    const before = facts.find(({ key }) => key.kind === "spoke")
+    const spoke = facts.find(({ key }) => key.kind === "spoke")
     syllables.push({
       id: syllable.id,
       at: start,
       ticks,
       role,
-      ...(before && { replaced: before.until }),
+      ...(spoke && { replaced: spoke.until }),
+      ...(last && { before: last }),
     })
+    last = { role, pitchStep }
     work.count += facts.length
     facts = [
       ...facts.filter(({ key }) => key.kind !== "spoke"),
@@ -372,6 +401,7 @@ export function stepBabble(
     babble: {
       seed,
       ids,
+      ...(last && { last }),
       spoken,
       ...(text && { text }),
       ...(utterance && { utterance }),

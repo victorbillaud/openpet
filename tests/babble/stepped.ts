@@ -106,6 +106,21 @@ export const cancelledOf = (ticks: readonly Stepped[]) =>
   )
 
 /**
+ * Each syllable played over `ticks`, in order, none cancelled, and whether an
+ * opening published it: only an opening goes on being planned after one.
+ */
+export function playedOf(ticks: readonly Stepped[]) {
+  const cancelled = cancelledOf(ticks)
+  return syllablesOf(ticks)
+    .filter(({ event }) => !cancelled.has(event.id))
+    .map((syllable) => ({
+      ...syllable,
+      opening:
+        ticks[syllable.index]!.after.babble.utterance?.kind === "opening",
+    }))
+}
+
+/**
  * Each text over `ticks`, as the engine reads `StepInput.shown`, with the
  * syllables of its utterances that weren't cancelled. A `session.start`
  * ends the open text. A syllable belongs to the last text that spoke: a new

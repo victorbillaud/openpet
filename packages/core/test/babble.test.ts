@@ -10,6 +10,7 @@ import {
   createState,
   faceProfile,
   msToTicks,
+  nextRandom,
   planningHorizonMs,
   step,
   type Babble,
@@ -527,6 +528,170 @@ describe("the pause after a wake tick", () => {
       )
       expect(published.filter((p) => p.tick >= tick)).toEqual([])
     }
+  })
+})
+
+describe("pitch", () => {
+  const seeds = Array.from({ length: 200 }, (_, seed) => seed)
+  const pitched = ({ event }: Published<SyllableEvent>) => ({
+    role: event.payload.role,
+    pitchStep: event.payload.pitchStep,
+  })
+  /** The syllables no cancel named, in the order they were published. */
+  const played = (published: readonly Published[]) => {
+    const cancelled = new Set(cancelsIn(published).map(({ target }) => target))
+    return syllablesIn(published).filter(
+      ({ event }) => !cancelled.has(event.id)
+    )
+  }
+  const stepsOf = {
+    passing: babbleDefaults.passingSteps,
+    emphasized: babbleDefaults.emphasizedSteps,
+    ending: babbleDefaults.endingSteps,
+  }
+  /** A text shown at once that ends while its opening sounds, so its closing figure follows back to back. */
+  const burst = { 0: { shown: [show(300)] }, 60: { shown: [end()] } }
+
+  test("every role has at least two pitch steps, so one is always left", () => {
+    for (const [low, high] of Object.values(stepsOf)) {
+      expect(high - low).toBeGreaterThanOrEqual(1)
+    }
+  })
+
+  test("never repeats the role and pitch step of the syllable before it, within an opening or from an opening to its closing figure", () => {
+    let across = 0
+    for (const seed of seeds) {
+      const syllables = syllablesIn(run(babbler, 300, burst, seed).published)
+      syllables.slice(1).forEach((syllable, i) => {
+        expect(pitched(syllable), `seed ${seed}`).not.toEqual(
+          pitched(syllables[i]!)
+        )
+      })
+      const closing = syllables.at(-2)!
+      const last = syllables.at(-3)!
+      expect(onsetOf(closing)).toBe(endOf(last))
+      if (closing.event.payload.role === last.event.payload.role) across++
+    }
+    expect(across).toBeGreaterThan(seeds.length / 2)
+  })
+
+  test("draws every other step of the role after each of its steps, and every step after another role", () => {
+    const after = new Map<string, Set<number>>()
+    for (const seed of seeds) {
+      const syllables = syllablesIn(run(babbler, 300, burst, seed).published)
+      syllables.slice(1).forEach((syllable, i) => {
+        const before = pitched(syllables[i]!)
+        const { role, pitchStep } = pitched(syllable)
+        const key =
+          before.role === role ? `${role} ${before.pitchStep}` : `${role} new`
+        after.set(key, (after.get(key) ?? new Set()).add(pitchStep))
+      })
+    }
+    const sorted = (key: string) => [...after.get(key)!].sort((a, b) => a - b)
+    for (const role of ["passing", "emphasized"] as const) {
+      const [low, high] = stepsOf[role]
+      const steps = Array.from({ length: high - low + 1 }, (_, i) => low + i)
+      expect(sorted(`${role} new`)).toEqual(steps)
+      for (const step of steps) {
+        expect(sorted(`${role} ${step}`), `${role} after ${step}`).toEqual(
+          steps.filter((other) => other !== step)
+        )
+      }
+    }
+  })
+
+  test("spends three draws a syllable, whatever the syllable before it", () => {
+    for (const seed of seeds.slice(0, 20)) {
+      const { published, states } = run(
+        babbler,
+        50,
+        { 0: { shown: [show(300)] } },
+        seed
+      )
+      const drawn = syllablesIn(published).length + 1
+      let expected = states[0]!.babble.seed
+      for (let draw = 0; draw < 3 * drawn; draw++) {
+        expected = nextRandom(expected).seed
+      }
+      expect(states[50]!.babble.seed, `seed ${seed}`).toBe(expected)
+    }
+  })
+
+  test("after a wake tick cancels a text's last syllables, the next syllable never repeats the last one left, and repeats a cancelled one at some seeds", () => {
+    const top = lively(babbleDefaults.energySpan)
+    let spoke = 0
+    let repeatsCancelled = 0
+    for (const seed of seeds) {
+      const { published } = run(
+        top,
+        400,
+        {
+          0: { events: [turnStarted], shown: [show(300)] },
+          60: { skippedTicks: 130, shown: [end()] },
+          200: { shown: [show(50)] },
+        },
+        seed
+      )
+      const cancelled = cancelsIn(published)
+      expect(cancelled.length).toBeGreaterThan(0)
+      const before = played(published).filter(({ tick }) => tick < 60)
+      const [next] = syllablesIn(published).filter(({ tick }) => tick >= 200)
+      if (!next) continue
+      spoke++
+      expect(pitched(next), `seed ${seed}`).not.toEqual(pitched(before.at(-1)!))
+      const dropped = syllablesIn(published).find(
+        ({ event }) => event.id === cancelled.at(-1)!.target
+      )!
+      if (
+        pitched(next).role === pitched(dropped).role &&
+        pitched(next).pitchStep === pitched(dropped).pitchStep
+      ) {
+        repeatsCancelled++
+      }
+    }
+    expect(spoke).toBeGreaterThan(50)
+    expect(repeatsCancelled).toBeGreaterThan(0)
+  })
+
+  test("across a session.start, the new session's first syllable never repeats the syllable still sounding", () => {
+    const at = 40
+    let sounding = 0
+    for (const seed of seeds) {
+      const { published } = run(
+        babbler,
+        at + 40,
+        {
+          0: { shown: [show(300)] },
+          [at]: { events: [sessionStart], shown: [show(50)] },
+        },
+        seed
+      )
+      const left = played(published).filter(({ tick }) => tick < at)
+      const last = left.at(-1)!
+      const [next] = syllablesIn(published).filter(({ tick }) => tick >= at)
+      expect(pitched(next!), `seed ${seed}`).not.toEqual(pitched(last))
+      if (endOf(last) > at && next!.event.payload.role === pitched(last).role) {
+        sounding++
+      }
+    }
+    expect(sounding).toBeGreaterThan(20)
+  })
+
+  test("a short gap that cancels a syllable between two others, then a second that cancels the last, leaves the syllable before the first cut", () => {
+    const busy = { 0: { shown: [show(300)] } }
+    const plain = syllablesIn(run(babbler, 100, busy).published)
+    const k = plain.findIndex(
+      (syllable, i) => i > 0 && plain[i + 1]!.tick < onsetOf(syllable)
+    )
+    const [before, middle, last] = plain.slice(k - 1, k + 2)
+    const at = onsetOf(middle!)
+    const { states } = run(babbler, at + 2, {
+      ...busy,
+      [at]: { skippedTicks: 4 },
+      [at + 1]: { skippedTicks: 20 },
+    })
+    expect(states[at + 1]!.babble.last).toEqual(pitched(last!))
+    expect(states[at + 2]!.babble.last).toEqual(pitched(before!))
   })
 })
 
