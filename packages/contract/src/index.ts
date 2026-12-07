@@ -134,7 +134,9 @@ export type SyllableRole = "passing" | "emphasized" | "ending"
 
 /**
  * @experimental A syllable's shape, never its sound. A renderer chooses the
- * timbre. Provisional: there is no variant number yet.
+ * timbre, and which sound plays within a role: there is no variant number.
+ * A renderer that picks among recordings must pick repeatably and never play
+ * the same one twice in a row.
  */
 export interface Syllable {
   /** How long it lasts, in ms: a whole number of ticks. */
