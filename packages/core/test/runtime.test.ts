@@ -1,6 +1,12 @@
-import type { Frame, Renderer, TimedEvent } from "@openpet/contract"
+import type {
+  Frame,
+  Renderer,
+  SyllableRole,
+  TimedEvent,
+} from "@openpet/contract"
 import { afterEach, describe, expect, test, vi } from "vitest"
 import {
+  babbleDefaults,
   createRuntime,
   createState,
   nextRandom,
@@ -10,6 +16,7 @@ import {
   type Intent,
   type LifecycleEvent,
   type Runtime,
+  type ShownText,
 } from "../src/index.ts"
 
 /** A probe on the step the runtime calls. It runs the real step unless a test says otherwise. */
@@ -366,16 +373,105 @@ describe("the runtime", () => {
       expect(shown[0]).toEqual([{ units: 2, ended: false }])
     })
 
-    test("a skipped gap drops what was shown before it", () => {
-      const shown = shownOf(
+    test.each<[string, (runtime: Runtime) => void, ShownText[]]>([
+      [
+        "an end after counts as one bare end",
         (runtime) => {
           runtime.showText(3)
           runtime.endText()
         },
-        [0, ...every(100, 3_600_000, 3_601_000)]
-      )
+        [{ units: 0, ended: true }],
+      ],
+      [
+        "an end before counts as one bare end",
+        (runtime) => {
+          runtime.endText()
+          runtime.showText(3)
+        },
+        [{ units: 0, ended: true }],
+      ],
+      [
+        "ends between counts as one bare end",
+        (runtime) => {
+          runtime.showText(3)
+          runtime.endText()
+          runtime.showText(2)
+          runtime.endText()
+          runtime.showText(4)
+        },
+        [{ units: 0, ended: true }],
+      ],
+      ["counts with no end as nothing", (runtime) => runtime.showText(3), []],
+      [
+        "an end a session.start dropped as nothing",
+        (runtime) => {
+          runtime.showText(3)
+          runtime.endText()
+          runtime.send({ type: "session.start" })
+        },
+        [],
+      ],
+    ])("a skipped gap hands the wake tick %s", (_, feed, kept) => {
+      const shown = shownOf(feed, [0, ...every(100, 3_600_000, 3_601_000)])
       expect(stepped.mock.calls[0]![2]!.skippedTicks).toBeGreaterThan(0)
-      expect(shown).toEqual(shown.map(() => []))
+      expect(shown).toEqual(shown.map((_, i) => (i === 0 ? kept : [])))
+    })
+
+    test("the agent finishes while the tab is hidden and the next message speaks", () => {
+      const creature: Creature = {
+        behaviors: [],
+        babble: true,
+        appraisal: {
+          "turn.started": {
+            energy: babbleDefaults.energySpan,
+            recoveryMs: 0,
+            holdsUntil: ["turn.ended"],
+          },
+        },
+      }
+      const hides = 1500
+      const shows = 5000
+      const next = 9000
+      /** The roles of the syllables published before the tab hides and after the next message shows. */
+      const spokenAt = (seed: number) => {
+        const before: SyllableRole[] = []
+        const after: SyllableRole[] = []
+        let now = 0
+        const runtime = createRuntime({
+          creature,
+          seed,
+          renderers: [
+            {
+              render: (_, events) => {
+                for (const event of events) {
+                  if (event.kind !== "syllable") continue
+                  if (now < hides) before.push(event.payload.role)
+                  if (now >= next) after.push(event.payload.role)
+                }
+              },
+            },
+          ],
+        })
+        for (; now <= next + 3000; now += 50) {
+          if (now === 0) runtime.send({ type: "turn.started", id: "turn" })
+          if (now === 1000) runtime.showText(100)
+          if (now === 2000) {
+            runtime.showText(50)
+            runtime.endText()
+          }
+          if (now === next) runtime.showText(60)
+          if (now === next + 500) runtime.endText()
+          if (now < hides || now >= shows) runtime.advance(now)
+        }
+        return { before, after }
+      }
+      const runs = Array.from({ length: 20 }, (_, seed) => spokenAt(seed))
+      for (const { before } of runs) expect(before.length).toBeGreaterThan(0)
+      const spoke = runs.filter(({ after }) => after.length > 0)
+      expect(spoke.length).toBeGreaterThan(0)
+      for (const { after } of spoke) {
+        expect(after.slice(-2)).toEqual(["passing", "ending"])
+      }
     })
 
     test("hands the engine a frozen list of frozen segments", () => {

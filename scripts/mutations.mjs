@@ -4560,8 +4560,41 @@ const mutations = [
     edits: [
       [
         "packages/core/src/runtime.ts",
-        "      if (skippedTicks > 0) {\n        expressed = []\n        shown = []\n",
-        "      if (skippedTicks > 0) {\n        expressed = []\n",
+        "shown = shown.some(({ ended }) => ended) ? [bareEnd] : []",
+        "shown = shown",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the runtime drops a text's end across a skipped gap",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "shown = shown.some(({ ended }) => ended) ? [bareEnd] : []",
+        "shown = []",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the runtime keeps the counts shown beside an end across a skipped gap",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "shown = shown.some(({ ended }) => ended) ? [bareEnd] : []",
+        "shown = shown.some(({ ended }) => ended) ? shown : []",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the runtime keeps each end across a skipped gap",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "shown = shown.some(({ ended }) => ended) ? [bareEnd] : []",
+        "shown = shown.filter(({ ended }) => ended).map(() => bareEnd)",
       ],
     ],
     projects: ["unit"],

@@ -157,7 +157,9 @@ export function* stepInputsOf(
     skipped += skippedTicks
     if (skippedTicks > 0) {
       intents = []
-      shown = []
+      shown = shown.some(({ ended }) => ended)
+        ? [{ units: 0, ended: true }]
+        : []
     }
     for (; tick <= elapsed - skipped; tick++) {
       yield { events, intents, shown, skippedTicks }

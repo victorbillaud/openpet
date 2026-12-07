@@ -65,12 +65,14 @@ describe.each([
   })
 })
 
-test("the cut fixture drops shown text and an intent", () => {
+test("the cut fixture drops shown text and an intent, and keeps the end the hidden range cut", () => {
   given.length = 0
   replay(creature, cut, 7)
   const shown = given.flatMap((input) => input.shown)
   const { texts } = inputsOf(creature, cut)
-  expect(given.some((input) => input.skippedTicks > 0)).toBe(true)
+  expect(
+    given.filter((input) => input.skippedTicks > 0).map((input) => input.shown)
+  ).toEqual([[{ units: 0, ended: true }]])
   expect(shown.reduce((sum, { units }) => sum + units, 0)).toBeLessThan(
     texts.reduce((sum, { text }) => sum + text.length, 0)
   )

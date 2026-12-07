@@ -11,6 +11,8 @@ import { defaultTickHz, msToTicks } from "./time.ts"
  */
 const longGapMs = 2000
 
+const bareEnd: ShownText = Object.freeze({ units: 0, ended: true })
+
 /** @experimental */
 export interface Runtime {
   readonly tickHz: number
@@ -36,8 +38,9 @@ export interface Runtime {
  * next tick, in the order they came, intents after events. The text shown
  * between two ticks reaches the next one too, summed between its ends. A
  * `session.start` drops the intents expressed and the text shown before it,
- * so none outlives the session's reset, and so does a skipped gap, so none
- * fires long after its text.
+ * so none outlives the session's reset. A skipped gap drops the intents and
+ * the code units shown, so none fires long after its text, and keeps one
+ * bare end if it dropped any end, so the next text shown is a new one.
  * A renderer that throws is detached and reported once to `onRendererError`,
  * after the frame has reached every other renderer. The other renderers and
  * the engine keep running.
@@ -98,7 +101,7 @@ export function createRuntime(options: {
       skipped += skippedTicks
       if (skippedTicks > 0) {
         expressed = []
-        shown = []
+        shown = shown.some(({ ended }) => ended) ? [bareEnd] : []
       }
       while (state.tick <= elapsed - skipped) {
         const next = step(creature, state, {
