@@ -417,7 +417,7 @@ describe("the runtime", () => {
       expect(shown).toEqual(shown.map((_, i) => (i === 0 ? kept : [])))
     })
 
-    test("the agent finishes while the tab is hidden and the next message speaks", () => {
+    test("the agent finishes while the tab is hidden: the next message is a new text, which rolls at every seed and speaks at some", () => {
       const creature: Creature = {
         behaviors: [],
         babble: true,
@@ -432,11 +432,12 @@ describe("the runtime", () => {
       const hides = 1500
       const shows = 5000
       const next = 9000
-      /** The roles of the syllables published before the tab hides and after the next message shows. */
+      /** The roles of the syllables published before the tab hides and after the next message shows, and whether babble drew on the tick that message reached it. */
       const spokenAt = (seed: number) => {
         const before: SyllableRole[] = []
         const after: SyllableRole[] = []
         let now = 0
+        stepped.mockClear()
         const runtime = createRuntime({
           creature,
           seed,
@@ -463,10 +464,19 @@ describe("the runtime", () => {
           if (now === next + 500) runtime.endText()
           if (now < hides || now >= shows) runtime.advance(now)
         }
-        return { before, after }
+        const reached = stepped.mock.calls.findIndex(([, , input]) =>
+          input!.shown.some(({ units }) => units === 60)
+        )
+        const rolled =
+          stepped.mock.results[reached]!.value.state.babble.seed !==
+          stepped.mock.calls[reached]![1].babble.seed
+        return { before, after, rolled }
       }
       const runs = Array.from({ length: 20 }, (_, seed) => spokenAt(seed))
-      for (const { before } of runs) expect(before.length).toBeGreaterThan(0)
+      for (const { before, rolled } of runs) {
+        expect(before.length).toBeGreaterThan(0)
+        expect(rolled).toBe(true)
+      }
       const spoke = runs.filter(({ after }) => after.length > 0)
       expect(spoke.length).toBeGreaterThan(0)
       for (const { after } of spoke) {
