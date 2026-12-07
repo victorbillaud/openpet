@@ -506,6 +506,9 @@
     "babble": "tests/babble/cuts.test.ts",
     "unit": "packages/core/test/babble.test.ts"
   },
+  "babble: a syllable left after a cancel keeps the pause of the one cancelled": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
   "babble: a syllable's length is rounded to whole ms": {
     "unit": "packages/core/test/babble.test.ts"
   },
@@ -525,6 +528,9 @@
   "babble: a tick's cancels come in reverse order": {
     "unit": "packages/core/test/babble.test.ts"
   },
+  "babble: a wake tick brings back a pause that ran out in the gap": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
   "babble: a wake tick cancels nothing": {
     "babble": "tests/babble/cuts.test.ts",
     "fidelity": "tests/fidelity/audio.test.ts",
@@ -535,10 +541,19 @@
     "fidelity": "tests/fidelity/text-face.test.ts",
     "unit": "packages/core/test/babble.test.ts"
   },
+  "babble: a wake tick drops the pause of the syllables it left": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
   "babble: a wake tick keeps the utterance": {
     "unit": "packages/core/test/babble.test.ts"
   },
+  "babble: a wake tick leaves the pause of the syllables it cancels": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
   "babble: a wake tick spares a syllable timed on the gap's first tick": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a wake tick takes the pause back past a syllable it left": {
     "unit": "packages/core/test/babble.test.ts"
   },
   "babble: an opening ignores the cap": {
@@ -561,6 +576,17 @@
   "babble: each show of a text rolls again": {
     "unit": "packages/core/test/babble.test.ts"
   },
+  "babble: energy shortens a syllable with no cap": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: energy's cap on a syllable is the accented one for every role": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: energy's cap on a syllable is the passing one for every role": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
   "babble: every tick cancels the syllables timed ahead, with no cut": {
     "babble": "tests/babble/mouth.test.ts",
     "unit": "packages/core/test/babble.test.ts"
@@ -570,6 +596,10 @@
     "unit": "packages/core/test/babble.test.ts"
   },
   "babble: session.start also cancels a syllable that has started": {
+    "babble": "tests/babble/cuts.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: session.start brings back the pause of the syllables it cancels": {
     "babble": "tests/babble/cuts.test.ts",
     "unit": "packages/core/test/babble.test.ts"
   },
@@ -618,6 +648,9 @@
     "unit": "packages/core/test/babble.test.ts"
   },
   "babble: the pause counts from a syllable's start": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the pause goes back to what the last cancelled syllable replaced": {
     "unit": "packages/core/test/babble.test.ts"
   },
   "babble: the pause never holds a text back": {
@@ -1206,7 +1239,18 @@
   "the runtime doesn't sum the text shown between two ticks": {
     "unit": "packages/core/test/runtime.test.ts"
   },
+  "the runtime drops a text's end across a skipped gap": {
+    "determinism": "tests/determinism/step-inputs.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime keeps each end across a skipped gap": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
   "the runtime keeps intents queued across a skipped gap": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime keeps the counts shown beside an end across a skipped gap": {
+    "determinism": "tests/determinism/step-inputs.test.ts",
     "unit": "packages/core/test/runtime.test.ts"
   },
   "the runtime keeps the text shown across a skipped gap": {
