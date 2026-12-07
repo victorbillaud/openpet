@@ -1,11 +1,6 @@
 import type { DroppedIntent } from "@openpet/agent-kit"
 import type { Creature, Runtime } from "@openpet/core"
-import {
-  displayedPerSecond,
-  inputsOf,
-  sendTo,
-  type Fixture,
-} from "../../tests/replay/inputs.ts"
+import { inputsOf, shownAt, type Fixture } from "../../tests/replay/inputs.ts"
 
 export type StreamEntry =
   | { readonly kind: "event"; readonly atMs: number; readonly type: string }
@@ -41,34 +36,64 @@ export function lineOf(entry: StreamEntry): string {
 
 /**
  * Plays a replay fixture on a live runtime in real time, from its first
- * advance. Each input due by the host's time is sent before the tick, as the
- * replay does. A fixture's hidden ranges are ignored: only the viewer hides
- * the tab. `show` gets the stripped text as it streams and each event's name
- * as it arrives, one line each, never an affect value. `watch` gets the
- * playback after every advance, dropped tags included.
+ * advance. Each event due by the host's time is sent before the tick, in the
+ * replay's order. A fixture's hidden ranges are ignored: only the viewer hides
+ * the tab.
+ *
+ * One reveal per text owns how many code units of it show. The text's line,
+ * `showText`, `express` and `endText` all read that count, so the engine is
+ * told what the page shows and nothing else. `watch` gets the playback after
+ * every advance: the stripped text as it streams, each event's name and each
+ * dropped tag, never an affect value.
  */
 export function play(
   runtime: Runtime,
   creature: Creature,
   fixture: Fixture,
-  show: (lines: readonly string[]) => void,
-  watch?: (playback: Playback) => void
+  watch: (playback: Playback) => void
 ): Runtime {
   const { inputs, texts, dropped } = inputsOf(creature, fixture)
+  const events = inputs.flatMap(({ atMs, input }) =>
+    input.event ? [{ atMs, event: input.event }] : []
+  )
+  const reveals = texts.map((text) => ({
+    ...text,
+    shown: 0,
+    expressed: 0,
+    ended: false,
+  }))
+  /** Shows each text up to its last code unit `due`, and reports what that changed. */
+  const reveal = (due: (atMs: number) => boolean) => {
+    for (const text of reveals) {
+      if (text.ended || !due(text.atMs)) continue
+      const { length } = text.text
+      const before = text.shown
+      while (text.shown < length && due(shownAt(text.atMs, text.shown + 1))) {
+        text.shown++
+      }
+      if (text.shown > before) runtime.showText(text.shown - before)
+      if (text.shown === length) {
+        runtime.endText()
+        text.ended = true
+      }
+      const reached = text.intents.filter(({ offset }) => offset <= text.shown)
+      for (const { intent } of reached.slice(text.expressed)) {
+        runtime.express(intent)
+      }
+      text.expressed = reached.length
+    }
+  }
   const entries = [
     ...fixture.events.map(([atMs, type]) => ({
       atMs,
       entry: (): StreamEntry => ({ kind: "event", atMs, type }),
     })),
-    ...texts.map(({ atMs, text }) => ({
-      atMs,
-      entry: (elapsed: number): StreamEntry => ({
+    ...reveals.map((text) => ({
+      atMs: text.atMs,
+      entry: (): StreamEntry => ({
         kind: "text",
-        atMs,
-        text: text.slice(
-          0,
-          Math.floor(((elapsed - atMs) * displayedPerSecond) / 1000)
-        ),
+        atMs: text.atMs,
+        text: text.text.slice(0, text.shown),
       }),
     })),
     ...dropped.map(({ atMs, tag, reason }) => ({
@@ -92,23 +117,27 @@ export function play(
       const elapsed = now - start
       for (
         ;
-        next < inputs.length && isDue(inputs[next]!.atMs, elapsed);
+        next < events.length && isDue(events[next]!.atMs, elapsed);
         next++
       ) {
-        sendTo(runtime, inputs[next]!.input)
+        const { atMs, event } = events[next]!
+        // A `session.start` drops what was reported before it, so what showed
+        // before an event is reported before it, as the replay does.
+        reveal((at) => at < atMs)
+        runtime.send(event)
       }
+      reveal((at) => isDue(at, elapsed))
       runtime.advance(now)
       const visible = entries
         .filter(({ atMs }) => isDue(atMs, elapsed))
-        .map(({ entry }) => entry(elapsed))
+        .map(({ entry }) => entry())
       if (elapsed > endMs) visible.push({ kind: "ended", atMs: endMs })
-      const lines = visible.filter(({ kind }) => kind !== "dropped").map(lineOf)
-      const text = lines.join("\n")
-      if (text !== shown || visible.length !== stream.length) stream = visible
-      watch?.({ elapsedMs: elapsed, stream })
-      if (text === shown) return
-      shown = text
-      show(lines)
+      const lines = visible.map(lineOf).join("\n")
+      if (lines !== shown) {
+        shown = lines
+        stream = visible
+      }
+      watch({ elapsedMs: elapsed, stream })
     },
   }
 }

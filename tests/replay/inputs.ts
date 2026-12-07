@@ -2,6 +2,7 @@ import {
   createIntentParser,
   type DroppedIntent,
   type ParsedText,
+  type AnchoredIntent,
 } from "@openpet/agent-kit"
 import type { Creature, Intent, LifecycleEvent, Runtime } from "@openpet/core"
 
@@ -43,13 +44,16 @@ export function sendTo(runtime: Runtime, input: Input): void {
  * a second (Disasterpeace, motion-and-feel knowledge).
  */
 export const displayedPerSecond = 55
+/** When the text that starts at `startMs` reaches `offset` code units. */
+export const shownAt = (startMs: number, offset: number) =>
+  startMs + (offset * 1000) / displayedPerSecond
 /** Splitting the text differently never changes the timeline. */
 export const defaultChunk = 7
 
 /**
  * The fixture's events, the intents its text expresses and the text it shows,
  * in host time order, events first at the same time, and each text as it
- * shows, stripped of its tags. Each text streams through its own parser in
+ * shows, stripped of its tags, with its intents. Each text streams through its own parser in
  * chunks of `chunk` characters. Each code unit of a stripped text shows when
  * the text reaches it, and the text ends after its last one.
  */
@@ -67,9 +71,11 @@ export function inputsOf(
     })
   )
   const dropped: (DroppedIntent & { atMs: number })[] = []
-  const texts: { atMs: number; text: string }[] = []
-  const shownAt = (startMs: number, offset: number) =>
-    startMs + (offset * 1000) / displayedPerSecond
+  const texts: {
+    atMs: number
+    text: string
+    intents: readonly AnchoredIntent[]
+  }[] = []
   for (const [startMs, text] of fixture.text ?? []) {
     const parser = createIntentParser(creature.intents)
     const parts: ParsedText[] = []
@@ -78,7 +84,11 @@ export function inputsOf(
     }
     parts.push(parser.end())
     const stripped = parts.map((part) => part.text).join("")
-    texts.push({ atMs: startMs, text: stripped })
+    texts.push({
+      atMs: startMs,
+      text: stripped,
+      intents: parts.flatMap((part) => part.intents),
+    })
     for (let unit = 1; unit <= stripped.length; unit++) {
       timed.push({ atMs: shownAt(startMs, unit), input: { shown: 1 } })
     }

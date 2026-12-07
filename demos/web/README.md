@@ -17,7 +17,7 @@ While a fixture plays, the page shows:
 - **Stream.** The fixture's text as it streams, each event's name as it arrives, and each tag the parser dropped with its reason.
 - **Timeline.** Every event, `feel` and `look` intent of the fixture, one row per type, the rows the `pnpm replay` plot uses. The playhead moves with the run, and a mark darkens once its input is sent. Hover or focus a mark to see what it is and when.
 
-Each input lands on the first display frame after its time, not on the replay's 50 ms steps, so the page can differ from the fixture's snapshot by a tick here and there. The page ignores the fixture's hidden ranges: hide the tab yourself.
+One reveal per text owns how many code units show ([`play.ts`](play.ts)). The stream's text and the `showText`, `express` and `endText` calls all read that count, so the engine is told what the page shows. Each input lands on the first display frame after its time, not on the replay's 50 ms steps, so the page can differ from the fixture's snapshot by a tick here and there. The page ignores the fixture's hidden ranges: hide the tab yourself.
 
 The page is React with UI SDK parts (`@ui-sdk/react`), root dev dependencies that no package ships. `serve.ts` bundles `main.tsx` with esbuild and serves it from memory. The logic the components use lives in plain modules with tests in [`tests/demo/`](../../tests/demo/).
 

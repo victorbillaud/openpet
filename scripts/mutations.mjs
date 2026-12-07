@@ -467,12 +467,23 @@ const mutations = [
     projects: ["demo"],
   },
   {
-    name: "the web demo sends an input a frame after its mark passes",
+    name: "the web demo sends an event a frame after its mark passes",
     edits: [
       [
         "demos/web/play.ts",
-        "isDue(inputs[next]!.atMs, elapsed);",
-        "inputs[next]!.atMs < elapsed;",
+        "isDue(events[next]!.atMs, elapsed);",
+        "events[next]!.atMs < elapsed;",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo shows a code unit a frame after its time",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "reveal((at) => isDue(at, elapsed))",
+        "reveal((at) => at < elapsed)",
       ],
     ],
     projects: ["demo"],
@@ -502,17 +513,79 @@ const mutations = [
   {
     name: "the web demo's playback gives watch a new stream on every advance",
     edits: [
+      ["demos/web/play.ts", "      if (lines !== shown) {\n", "      {\n"],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's stream shows a code unit the runtime wasn't told",
+    edits: [
       [
         "demos/web/play.ts",
-        "if (text !== shown || visible.length !== stream.length) stream = visible",
-        "stream = visible",
+        "text: text.text.slice(0, text.shown),",
+        "text: text.text.slice(0, text.shown + 1),",
       ],
     ],
     projects: ["demo"],
   },
   {
-    name: "the web demo's playback calls show on every advance",
-    edits: [["demos/web/play.ts", "      if (text === shown) return\n", ""]],
+    name: "the web demo tells the runtime a code unit its stream doesn't show",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "runtime.showText(text.shown - before)",
+        "runtime.showText(text.shown - before + 1)",
+      ],
+    ],
+    projects: ["demo", "determinism"],
+  },
+  {
+    name: "the web demo expresses an intent a code unit after its text reaches it",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "({ offset }) => offset <= text.shown",
+        "({ offset }) => offset < text.shown",
+      ],
+    ],
+    projects: ["demo", "determinism"],
+  },
+  {
+    name: "the web demo reports the texts of one advance last first",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "for (const text of reveals) {",
+        "for (const text of reveals.toReversed()) {",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo ends a text before its last code units",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "      if (text.shown > before) runtime.showText(text.shown - before)\n      if (text.shown === length) {\n        runtime.endText()\n        text.ended = true\n      }\n",
+        "      if (text.shown === length) {\n        runtime.endText()\n        text.ended = true\n      }\n      if (text.shown > before) runtime.showText(text.shown - before)\n",
+      ],
+    ],
+    projects: ["demo", "determinism"],
+  },
+  {
+    name: "the web demo never ends a text",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "        runtime.endText()\n        text.ended = true\n",
+        "        text.ended = true\n",
+      ],
+    ],
+    projects: ["demo", "determinism"],
+  },
+  {
+    name: "the web demo reports what showed before a session.start after it",
+    edits: [["demos/web/play.ts", "        reveal((at) => at < atMs)\n", ""]],
     projects: ["demo"],
   },
   {
@@ -4275,8 +4348,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "        spent: spent + next.ticks,\n        next: drawOpening(),\n        from: start + next.ticks,",
-        "        spent: spent + next.ticks,\n        next: drawOpening(),\n        from: start + 1,",
+        "        next: drawOpening(next),\n        from: start + next.ticks,",
+        "        next: drawOpening(next),\n        from: start + 1,",
       ],
     ],
     projects: ["unit", "babble"],
@@ -4286,8 +4359,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "      utterance = mouthFree\n",
-        "      utterance = false\n",
+        "      if (mouthFree) {\n",
+        "      if (false) {\n",
       ],
     ],
     projects: ["unit", "babble"],
@@ -4297,8 +4370,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        'left: [draw("passing"), draw("ending")],',
-        'left: [draw("passing"), draw("passing")],',
+        'left: [passing, draw("ending", passing)],',
+        'left: [passing, draw("passing", passing)],',
       ],
     ],
     projects: ["unit"],
@@ -4308,8 +4381,19 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "from: Math.max(start, from),",
-        "from: start,",
+        '          left: [passing, draw("ending", passing)],\n          from: free,',
+        '          left: [passing, draw("ending", passing)],\n          from: start,',
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: an opening overlaps the syllable still sounding",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "          next: drawOpening(last),\n          from: free,",
+        "          next: drawOpening(last),\n          from: start,",
       ],
     ],
     projects: ["unit", "babble"],
@@ -4447,7 +4531,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "        syllables.push(cancelling ? { ...syllable, replaced } : syllable)\n      }\n      cancelling = false\n",
+        "        syllables.push(\n          cancelling ? { ...syllable, replaced, before } : syllable\n        )\n      }\n      cancelling = false\n",
         "        syllables.push(syllable)\n      }\n",
       ],
     ],
@@ -4458,8 +4542,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "syllables.push(cancelling ? { ...syllable, replaced } : syllable)",
-        "syllables.push(syllable)",
+        "cancelling ? { ...syllable, replaced, before } : syllable",
+        "cancelling ? { ...syllable, before } : syllable",
       ],
     ],
     projects: ["unit"],
@@ -4469,11 +4553,155 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "    if (!cancelling) replaced = syllable.replaced\n",
-        "    replaced = syllable.replaced\n",
+        "    if (!cancelling) ({ replaced, before } = syllable)\n",
+        "    ;({ replaced } = syllable)\n    if (!cancelling) ({ before } = syllable)\n",
       ],
     ],
     projects: ["unit"],
+  },
+  {
+    name: "babble: a syllable may repeat the one before it",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const repeat = previous?.role === role ? previous.pitchStep : undefined",
+        "const repeat = [].pop()",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: a pitch step at or above the one before it stays where it was drawn",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "        ? pitch.value + 1\n",
+        "        ? pitch.value\n",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: a syllable may repeat the one before it in another role's range",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const repeat = previous?.role === role ? previous.pitchStep : undefined",
+        "const repeat = previous?.pitchStep",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: an ending is drawn against the syllable before its closing figure",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        'draw("ending", passing)',
+        'draw("ending", last)',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: the step above the one before it comes up twice as often",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "repeat === undefined ? high : high - 1",
+        "high",
+      ],
+      [
+        "packages/core/src/babble.ts",
+        "      repeat !== undefined && pitch.value >= repeat\n        ? pitch.value + 1\n        : pitch.value\n",
+        "      pitch.value !== repeat\n        ? pitch.value\n        : pitch.value === high\n          ? low\n          : pitch.value + 1\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: an opening's next syllable may repeat the one just published",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "next: drawOpening(next),",
+        "next: drawOpening(last),",
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: a closing figure may repeat its opening's last syllable",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        'const passing = draw("passing", last)',
+        'const passing = draw("passing", undefined)',
+      ],
+    ],
+    projects: ["unit", "babble"],
+  },
+  {
+    name: "babble: an opening's first syllable may repeat the syllable before it",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "          next: drawOpening(last),\n",
+        "          next: drawOpening(undefined),\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: a cancelled syllable still counts as the one before",
+    edits: [
+      ["packages/core/src/babble.ts", "  if (cancelling) last = before\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: session.start forgets the syllable before",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "    spoken = false\n  }\n",
+        "    spoken = false\n    last = undefined\n  }\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: a syllable left after a cancel keeps the cancelled one before it",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "cancelling ? { ...syllable, replaced, before } : syllable",
+        "cancelling ? { ...syllable, replaced } : syllable",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: the syllable before goes back to the last one cancelled",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "    if (!cancelling) ({ replaced, before } = syllable)\n",
+        "    if (!cancelling) ({ replaced } = syllable)\n    ;({ before } = syllable)\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: three opening syllables in ten are emphasized",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "  emphasis: 0.2,\n",
+        "  emphasis: 0.3,\n",
+      ],
+    ],
+    projects: ["babble"],
   },
   {
     name: "babble: a reaction's pause silences a text",
