@@ -496,7 +496,18 @@
     "babble": "tests/babble/cuts.test.ts",
     "unit": "packages/core/test/babble.test.ts"
   },
+  "babble: a cancelled syllable still counts as the one before": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a closing figure may repeat its opening's last syllable": {
+    "babble": "tests/babble/syllables.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
   "babble: a creature that doesn't opt in babbles": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a pitch step at or above the one before it stays where it was drawn": {
+    "babble": "tests/babble/syllables.test.ts",
     "unit": "packages/core/test/babble.test.ts"
   },
   "babble: a reaction's pause silences a text": {
@@ -506,7 +517,17 @@
     "babble": "tests/babble/cuts.test.ts",
     "unit": "packages/core/test/babble.test.ts"
   },
+  "babble: a syllable left after a cancel keeps the cancelled one before it": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
   "babble: a syllable left after a cancel keeps the pause of the one cancelled": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a syllable may repeat the one before it": {
+    "babble": "tests/babble/syllables.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: a syllable may repeat the one before it in another role's range": {
     "unit": "packages/core/test/babble.test.ts"
   },
   "babble: a syllable's length is rounded to whole ms": {
@@ -556,8 +577,22 @@
   "babble: a wake tick takes the pause back past a syllable it left": {
     "unit": "packages/core/test/babble.test.ts"
   },
+  "babble: an ending is drawn against the syllable before its closing figure": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
   "babble: an opening ignores the cap": {
     "babble": "tests/babble/mouth.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: an opening overlaps the syllable still sounding": {
+    "babble": "tests/babble/syllables.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: an opening's first syllable may repeat the syllable before it": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: an opening's next syllable may repeat the one just published": {
+    "babble": "tests/babble/syllables.test.ts",
     "unit": "packages/core/test/babble.test.ts"
   },
   "babble: an opening's next syllable may start on the next tick": {
@@ -607,6 +642,9 @@
     "babble": "tests/babble/cuts.test.ts",
     "fidelity": "tests/fidelity/audio.test.ts",
     "unit": "packages/core/test/runtime.test.ts"
+  },
+  "babble: session.start forgets the syllable before": {
+    "unit": "packages/core/test/babble.test.ts"
   },
   "babble: session.start resets the id counter": {
     "babble": "tests/babble/cuts.test.ts",
@@ -658,6 +696,15 @@
   },
   "babble: the planning horizon is one tick longer": {
     "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the step above the one before it comes up twice as often": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: the syllable before goes back to the last one cancelled": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: three opening syllables in ten are emphasized": {
+    "babble": "tests/babble/syllables.test.ts"
   },
   "behaviors share the live shown affect instead of a frozen copy": {
     "unit": "packages/core/test/engine.test.ts"
@@ -1355,20 +1402,45 @@
     "fidelity": "tests/fidelity/text-face.test.ts",
     "unit": "packages/renderer-text-face/test/text-face.test.ts"
   },
+  "the web demo ends a text before its last code units": {
+    "demo": "tests/demo/web-play.test.ts",
+    "determinism": "tests/determinism/web-replay.test.ts"
+  },
+  "the web demo expresses an intent a code unit after its text reaches it": {
+    "demo": "tests/demo/web-marks.test.ts",
+    "determinism": "tests/determinism/web-replay.test.ts"
+  },
   "the web demo marks inputs that have no row": {
     "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web demo never ends a text": {
+    "demo": "tests/demo/web-play.test.ts",
+    "determinism": "tests/determinism/web-replay.test.ts"
   },
   "the web demo passes a mark only after its time": {
     "demo": "tests/demo/web-marks.test.ts"
   },
-  "the web demo sends an input a frame after its mark passes": {
+  "the web demo reports the texts of one advance last first": {
+    "demo": "tests/demo/web-play.test.ts"
+  },
+  "the web demo reports what showed before a session.start after it": {
+    "demo": "tests/demo/web-play.test.ts"
+  },
+  "the web demo sends an event a frame after its mark passes": {
     "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web demo shows a code unit a frame after its time": {
+    "demo": "tests/demo/web-play.test.ts"
   },
   "the web demo shows a view it doesn't have": {
     "demo": "tests/demo/web-views.test.ts"
   },
   "the web demo swallows a view's failure, so the runtime never detaches it": {
     "demo": "tests/demo/web-views.test.ts"
+  },
+  "the web demo tells the runtime a code unit its stream doesn't show": {
+    "demo": "tests/demo/web-play.test.ts",
+    "determinism": "tests/determinism/web-replay.test.ts"
   },
   "the web demo's URL forgets the replay": {
     "demo": "tests/demo/web-url.test.ts"
@@ -1406,9 +1478,6 @@
   "the web demo's look marks leave out the target": {
     "demo": "tests/demo/web-marks.test.ts"
   },
-  "the web demo's playback calls show on every advance": {
-    "demo": "tests/demo/web-play.test.ts"
-  },
   "the web demo's playback counts time from zero, not its first advance": {
     "demo": "tests/demo/web-play.test.ts"
   },
@@ -1420,6 +1489,9 @@
   },
   "the web demo's playhead runs past the end": {
     "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web demo's stream shows a code unit the runtime wasn't told": {
+    "demo": "tests/demo/web-play.test.ts"
   },
   "the web host advances before requesting the next frame": {
     "unit": "packages/host-web/test/host.test.ts"
