@@ -43,8 +43,12 @@ export const voiceDefaults: Voice = Object.freeze({
 
 /** Semitones of pitch for energy ±1 at gain 1. Provisional: by ear, starting point. */
 const energySemitones = 4
-/** The share of the volume energy ±1 adds or takes at gain 1. Provisional: by ear, starting point. */
-const energyLoudness = 0.5
+/**
+ * The factor energy 1 multiplies the volume by at gain 1, and energy -1
+ * divides it by, so no energy silences a voice. Provisional: by ear,
+ * starting point.
+ */
+const energyLoudness = 1.5
 /** Octaves of filter for energy ±1 at gain 1. Provisional: by ear, starting point. */
 const energyOctaves = 1
 /** Semitones of pitch for pleasantness ±1 at gain 1. Provisional: by ear, starting point. */
@@ -52,10 +56,14 @@ const pleasantnessSemitones = 2
 /** Semitones an ending's fall shrinks by for pleasantness 1 at gain 1. Provisional: by ear, starting point. */
 const pleasantnessFallSemitones = 1.5
 /**
- * The most pleasantness moves pitch or a fall, in semitones, whatever its
- * gain: under babble's 7-semitone melody. Provisional: by ear, starting point.
+ * The most pleasantness moves an ending's end pitch, through its pitch and
+ * its fall together, in semitones, whatever its gain: under babble's
+ * 7-semitone melody. Provisional: by ear, starting point.
  */
 const maxNudgeSemitones = 6
+/** The largest pleasantness times its gain that counts, so each nudge keeps its share of the cap. */
+const maxPleasantness =
+  maxNudgeSemitones / (pleasantnessSemitones + pleasantnessFallSemitones)
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max)
@@ -64,8 +72,8 @@ const ratioOf = (semitones: number) => 2 ** (semitones / 12)
 /**
  * @experimental The note of `syllable` in `voice` at `affect`, each dimension
  * in [-1, 1]. Energy leads pitch, loudness and brightness. Pleasantness
- * nudges pitch and an ending's fall, each by less than 7 semitones. Only an
- * ending glides, down, and never up.
+ * nudges pitch and an ending's fall, which together move its end pitch by
+ * less than 7 semitones. Only an ending glides, down, and never up.
  */
 export function noteOf(
   { lengthMs, role, pitchStep }: Syllable,
@@ -73,24 +81,30 @@ export function noteOf(
   voice: Voice
 ): Omit<Note, "startS"> {
   const energy = affect.energy * voice.energyGain
-  const nudge = (semitones: number) =>
-    clamp(
-      affect.pleasantness * voice.pleasantnessGain * semitones,
-      -maxNudgeSemitones,
-      maxNudgeSemitones
-    )
+  const pleasantness = clamp(
+    affect.pleasantness * voice.pleasantnessGain,
+    -maxPleasantness,
+    maxPleasantness
+  )
   const pitchHz =
     voice.basePitchHz *
-    ratioOf(pitchStep + energy * energySemitones + nudge(pleasantnessSemitones))
+    ratioOf(
+      pitchStep +
+        energy * energySemitones +
+        pleasantness * pleasantnessSemitones
+    )
   const fall =
     role === "ending"
-      ? Math.max(0, voice.glideSemitones - nudge(pleasantnessFallSemitones))
+      ? Math.max(
+          0,
+          voice.glideSemitones - pleasantness * pleasantnessFallSemitones
+        )
       : 0
   return {
     lengthS: lengthMs / 1000,
     pitchHz,
     endPitchHz: pitchHz * ratioOf(-fall),
     filterHz: voice.formantHz * 2 ** (energy * energyOctaves),
-    peak: clamp(voice.volume * (1 + energy * energyLoudness), 0, 1),
+    peak: clamp(voice.volume * energyLoudness ** energy, 0, 1),
   }
 }

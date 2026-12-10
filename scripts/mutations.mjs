@@ -5296,8 +5296,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "pitchStep + energy * energySemitones +",
-        "pitchStep +",
+        "        energy * energySemitones +\n",
+        "",
       ],
     ],
     projects: ["unit"],
@@ -5307,7 +5307,7 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "clamp(voice.volume * (1 + energy * energyLoudness), 0, 1)",
+        "clamp(voice.volume * energyLoudness ** energy, 0, 1)",
         "clamp(voice.volume, 0, 1)",
       ],
     ],
@@ -5329,8 +5329,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "+ nudge(pleasantnessSemitones))",
-        "+ 0)",
+        "        pleasantness * pleasantnessSemitones\n",
+        "        0\n",
       ],
     ],
     projects: ["unit"],
@@ -5340,8 +5340,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "voice.glideSemitones - nudge(pleasantnessFallSemitones)",
-        "voice.glideSemitones + nudge(pleasantnessFallSemitones)",
+        "voice.glideSemitones - pleasantness * pleasantnessFallSemitones",
+        "voice.glideSemitones + pleasantness * pleasantnessFallSemitones",
       ],
     ],
     projects: ["unit"],
@@ -5351,14 +5351,14 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "Math.max(0, voice.glideSemitones - nudge(pleasantnessFallSemitones))",
-        "voice.glideSemitones - nudge(pleasantnessFallSemitones)",
+        "      ? Math.max(\n          0,\n          voice.glideSemitones - pleasantness * pleasantnessFallSemitones\n        )\n",
+        "      ? voice.glideSemitones - pleasantness * pleasantnessFallSemitones\n",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the audio voice lets pleasantness move pitch 7 semitones",
+    name: "the audio voice lets pleasantness move an ending's end pitch 7 semitones",
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
@@ -5384,8 +5384,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "affect.pleasantness * voice.pleasantnessGain * semitones",
-        "affect.pleasantness * semitones",
+        "    affect.pleasantness * voice.pleasantnessGain,\n",
+        "    affect.pleasantness,\n",
       ],
     ],
     projects: ["unit"],
@@ -5395,8 +5395,30 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "clamp(voice.volume * (1 + energy * energyLoudness), 0, 1)",
-        "voice.volume * (1 + energy * energyLoudness)",
+        "clamp(voice.volume * energyLoudness ** energy, 0, 1)",
+        "voice.volume * energyLoudness ** energy",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice caps pleasantness's pitch nudge and fall nudge apart",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "maxNudgeSemitones / (pleasantnessSemitones + pleasantnessFallSemitones)",
+        "maxNudgeSemitones / pleasantnessSemitones",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's loudness falls through 0 with energy",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "voice.volume * energyLoudness ** energy",
+        "voice.volume * (1 + energy * 0.5)",
       ],
     ],
     projects: ["unit"],

@@ -64,19 +64,25 @@ describe("a note from a syllable and the affect", () => {
     )
     increasing(notes.map(({ pitchHz }) => pitchHz))
     increasing(notes.map((note) => -fallOf(note)))
-    for (const gain of [1, 10, 1000]) {
-      const voice = { ...voiceDefaults, pleasantnessGain: gain }
-      const note = noteOf(
-        syllable("ending"),
-        { pleasantness: 1, energy: 0 },
-        voice
-      )
-      expect(note.endPitchHz).toBeLessThanOrEqual(note.pitchHz)
+    for (const glideSemitones of [0, 1, 3]) {
+      for (const gain of [1, 10, 1000]) {
+        const voice = {
+          ...voiceDefaults,
+          glideSemitones,
+          pleasantnessGain: gain,
+        }
+        const note = noteOf(
+          syllable("ending"),
+          { pleasantness: 1, energy: 0 },
+          voice
+        )
+        expect(note.endPitchHz).toBeLessThanOrEqual(note.pitchHz)
+      }
     }
   })
 
-  test.each([1, 10, 1000])(
-    "moves pitch and an ending's fall by less than 7 semitones for pleasantness ±1, with a pleasantness gain of %i",
+  test.each([1, 2, 4, 10, 1000])(
+    "moves pitch, an ending's fall and its end pitch, which both move, by less than 7 semitones for pleasantness ±1, with a pleasantness gain of %i",
     (pleasantnessGain) => {
       const voice = { ...voiceDefaults, pleasantnessGain }
       const still = noteOf(syllable("ending"), neutral, voice)
@@ -88,6 +94,9 @@ describe("a note from a syllable and the affect", () => {
         )
         expect(Math.abs(semitones(note.pitchHz, still.pitchHz))).toBeLessThan(7)
         expect(Math.abs(fallOf(note) - fallOf(still))).toBeLessThan(7)
+        expect(
+          Math.abs(semitones(note.endPitchHz, still.endPitchHz))
+        ).toBeLessThan(7)
       }
     }
   )
@@ -114,18 +123,34 @@ describe("a note from a syllable and the affect", () => {
     }
   )
 
-  test("keeps the peak within [0, 1] and the filter above 0, whatever the energy gain", () => {
-    for (const energyGain of [1, 10, 1000]) {
-      for (const energy of [-1, 1]) {
-        const { peak, filterHz } = noteOf(
-          syllable("passing"),
-          { pleasantness: 0, energy },
-          { ...voiceDefaults, energyGain, volume: 0.9 }
+  test.each([1, 10, 1000])(
+    "keeps the peak above 0 and at most 1, never falling with energy, and the filter above 0, with an energy gain of %i",
+    (energyGain) => {
+      for (const volume of [0.1, 0.9]) {
+        const notes = sweep.map((energy) =>
+          noteOf(
+            syllable("passing"),
+            { pleasantness: 0, energy },
+            { ...voiceDefaults, energyGain, volume }
+          )
         )
-        expect(peak).toBeGreaterThanOrEqual(0)
-        expect(peak).toBeLessThanOrEqual(1)
-        expect(filterHz).toBeGreaterThan(0)
+        for (const { peak, filterHz } of notes) {
+          expect(peak).toBeGreaterThan(0)
+          expect(peak).toBeLessThanOrEqual(1)
+          expect(filterHz).toBeGreaterThan(0)
+        }
+        notes.slice(1).forEach(({ peak }, i) => {
+          expect(peak).toBeGreaterThanOrEqual(notes[i]!.peak)
+        })
       }
     }
+  )
+
+  test("makes the peak 1.5 times louder for energy 1 and 1.5 times quieter for energy -1", () => {
+    const peakAt = (energy: number) =>
+      noteOf(syllable("passing"), { pleasantness: 0, energy }, voiceDefaults)
+        .peak
+    expect(peakAt(1) / peakAt(0)).toBeCloseTo(1.5, 9)
+    expect(peakAt(0) / peakAt(-1)).toBeCloseTo(1.5, 9)
   })
 })
