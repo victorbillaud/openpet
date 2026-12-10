@@ -1,9 +1,10 @@
 import {
   presentationDelayMs,
+  type Frame,
   type Renderer,
-  type Syllable,
   type SyllableEvent,
 } from "@openpet/contract"
+import { noteOf, voiceDefaults, type Note, type Voice } from "./voice.ts"
 
 /**
  * Provisional: ITU-R BT.1359 puts the detectability threshold for sound
@@ -40,8 +41,7 @@ export interface AudioOutput {
     readonly contextTime?: number
     readonly performanceTime?: number
   }
-  /** Schedules a syllable to start at `when`, in seconds on the audio clock. */
-  schedule(syllable: Syllable, when: number): ScheduledSound
+  schedule(note: Note): ScheduledSound
 }
 
 /** @experimental */
@@ -53,24 +53,28 @@ export interface ScheduledSound {
 }
 
 /**
- * @experimental Schedules each syllable on the output's audio clock so it is
- * heard at its time plus the clock offset plus `presentationDelayMs` on the
- * host clock, the moment the canvas playhead presents that time, and never
- * earlier. The offset is learned as the canvas learns it. It takes the output
- * latency from a fresh timestamp pair per syllable, else from `baseLatency`
- * plus `outputLatency`, never from both. A syllable more than 125 ms past its
- * time on the host clock is dropped, and so is one that arrives while the
- * output isn't running. When it sees the output not running, it stops every
- * sound not yet started and forgets them all. A cancel stops a sound before
- * its start and fades it after, and an id it doesn't know is ignored. An
- * output that throws throws from `render`, so the runtime detaches the
- * renderer.
+ * @experimental Schedules each syllable as one note on the output's audio
+ * clock so it is heard at its time plus the clock offset plus
+ * `presentationDelayMs` on the host clock, the moment the canvas playhead
+ * presents that time, and never earlier. The note is fixed then, from
+ * `voice` over `voiceDefaults` and the affect of the frame the syllable
+ * arrived with. The offset is learned as the canvas learns it. It takes the
+ * output latency from a fresh timestamp pair per syllable, else from
+ * `baseLatency` plus `outputLatency`, never from both. A syllable more than
+ * 125 ms past its time on the host clock is dropped, and so is one that
+ * arrives while the output isn't running. When it sees the output not
+ * running, it stops every sound not yet started and forgets them all. A
+ * cancel stops a sound before its start and fades it after, and an id it
+ * doesn't know is ignored. An output that throws throws from `render`, so the
+ * runtime detaches the renderer.
  */
 export function createWebAudioRenderer(options: {
   readonly output: AudioOutput
+  readonly voice?: Partial<Voice>
   readonly now?: () => number
 }): Renderer {
   const { output, now = () => performance.now() } = options
+  const voice = { ...voiceDefaults, ...options.voice }
   let offset = Infinity
   const sounds = new Map<
     string,
@@ -91,12 +95,19 @@ export function createWebAudioRenderer(options: {
     return output.currentTime + (due - at) / 1000 - latency
   }
 
-  function play({ id, timeMs, payload }: SyllableEvent) {
+  function play({ id, timeMs, payload }: SyllableEvent, { channels }: Frame) {
     const due = timeMs + offset + presentationDelayMs
     const at = now()
     if (at - due > lateDropMs) return
     const start = Math.max(toAudioClock(due, at), output.currentTime)
-    const sound = output.schedule(payload, start)
+    const affect = {
+      pleasantness: channels["affect.pleasantness"] ?? 0,
+      energy: channels["affect.energy"] ?? 0,
+    }
+    const sound = output.schedule({
+      startS: start,
+      ...noteOf(payload, affect, voice),
+    })
     sounds.set(id, { sound, start, end: start + payload.lengthMs / 1000 })
   }
 
@@ -109,7 +120,7 @@ export function createWebAudioRenderer(options: {
   }
 
   return {
-    capabilities: { channels: [] },
+    capabilities: { channels: ["affect.pleasantness", "affect.energy"] },
     render(frame, events) {
       offset = Math.min(offset, now() - frame.timeMs)
       const running = output.state === "running"
@@ -118,7 +129,7 @@ export function createWebAudioRenderer(options: {
         if (!running || end <= output.currentTime) sounds.delete(id)
       }
       for (const event of events) {
-        if (event.kind === "syllable" && running) play(event)
+        if (event.kind === "syllable" && running) play(event, frame)
         else if (event.kind === "cancel") cancel(event.payload.target)
       }
     },

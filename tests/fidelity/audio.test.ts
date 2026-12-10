@@ -7,7 +7,11 @@ import {
 import { breathing } from "@openpet/behaviors"
 import { createRuntime, defaultTickHz, planningHorizonMs } from "@openpet/core"
 import { createPlayhead } from "@openpet/renderer-canvas"
-import { createWebAudioRenderer } from "@openpet/renderer-web-audio"
+import {
+  createWebAudioRenderer,
+  noteOf,
+  voiceDefaults,
+} from "@openpet/renderer-web-audio"
 import { beforeAll, describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
 import {
@@ -97,9 +101,9 @@ function play(displayHz: number, reports: Reports, latencyMs: number) {
     const draw = draws.find(({ position }) => position >= timeMs)
     return draw && draw.time - (draw.position - timeMs)
   }
-  const heard = fake.scheduled.flatMap(({ syllable, heardAt, scheduledAt }) => {
+  const heard = fake.scheduled.flatMap(({ step, heardAt, scheduledAt }) => {
     const { event } = published.find(
-      ({ event }) => event.payload.pitchStep === syllable.pitchStep
+      ({ event }) => event.payload.pitchStep === step
     )!
     const presented = presentedAt(event.timeMs)
     return presented === undefined ? [] : [{ heardAt, scheduledAt, presented }]
@@ -150,7 +154,7 @@ describe.each<[number, Reports, number]>([
           return late > lateDropMs - 25 && late <= lateDropMs
         })
       ).toBe(true)
-      expect(run.scheduled.map(({ syllable }) => syllable.pitchStep)).toEqual(
+      expect(run.scheduled.map(({ step }) => step)).toEqual(
         run.published
           .filter((published) => !stale.includes(published))
           .map(({ event }) => event.payload.pitchStep)
@@ -162,7 +166,8 @@ describe.each<[number, Reports, number]>([
 /**
  * Replays a fixture with the demo creature at seed 7 through the audio
  * renderer on the fake output, on the replay's host clock. Keeps each event
- * with the host time and the audio time it arrived at, and when the canvas
+ * with the host time and the audio time it arrived at and the affect of its
+ * frame, and when the canvas
  * playhead presents an engine time, by its rule: the time plus the smallest
  * lead of a frame's arrival over its time, plus the presentation delay.
  */
@@ -174,6 +179,7 @@ const heard = perFixture((name) => {
     readonly event: TimedEvent
     readonly at: number
     readonly audioAt: number
+    readonly affect: { readonly pleasantness: number; readonly energy: number }
   }[] = []
   const thrown: unknown[] = []
   replay(demo, loadFixture(name), 7, defaultTickHz, defaultChunk, {
@@ -181,8 +187,17 @@ const heard = perFixture((name) => {
       {
         render(frame, events) {
           offset = Math.min(offset, fake.now() - frame.timeMs)
+          const affect = {
+            pleasantness: frame.channels["affect.pleasantness"]!,
+            energy: frame.channels["affect.energy"]!,
+          }
           for (const event of events) {
-            arrived.push({ event, at: fake.now(), audioAt: fake.currentTime() })
+            arrived.push({
+              event,
+              at: fake.now(),
+              audioAt: fake.currentTime(),
+              affect,
+            })
           }
           try {
             audio.render(frame, events)
@@ -198,12 +213,13 @@ const heard = perFixture((name) => {
     },
   })
   const presentedAt = (timeMs: number) => timeMs + offset + presentationDelayMs
-  const syllables = arrived.flatMap(({ event, at }) =>
-    event.kind === "syllable" ? [{ event, at }] : []
+  const syllables = arrived.flatMap(({ event, at, affect }) =>
+    event.kind === "syllable" ? [{ event, at, affect }] : []
   )
-  const fresh = syllables
-    .filter(({ event, at }) => at - presentedAt(event.timeMs) <= lateDropMs)
-    .map(({ event }) => event)
+  const freshArrivals = syllables.filter(
+    ({ event, at }) => at - presentedAt(event.timeMs) <= lateDropMs
+  )
+  const fresh = freshArrivals.map(({ event }) => event)
   const soundOf = new Map<string, Scheduled>(
     fresh.map((event, i) => [event.id, fake.scheduled[i]!])
   )
@@ -223,17 +239,20 @@ const heard = perFixture((name) => {
             : "over"
     return [{ cancel: event, target, sound, when }]
   })
-  return { fake, presentedAt, fresh, soundOf, cancels, thrown }
+  return { fake, presentedAt, freshArrivals, fresh, soundOf, cancels, thrown }
 })
 
 describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
   "the audio renderer on what the demo creature publishes replaying %s",
   (name) => {
-    test("schedules every syllable that isn't stale exactly once, in the order they are published", () => {
-      const { fake, fresh } = heard(name)
-      expect(fresh.length).toBeGreaterThan(0)
-      expect(fake.scheduled.map(({ syllable }) => syllable)).toEqual(
-        fresh.map(({ payload }) => payload)
+    test("schedules every syllable that isn't stale exactly once, in the order they are published, as the note of its frame's affect", () => {
+      const { fake, freshArrivals } = heard(name)
+      expect(freshArrivals.length).toBeGreaterThan(0)
+      expect(fake.scheduled.map(({ note }) => note)).toEqual(
+        freshArrivals.map(({ event, affect }, i) => ({
+          startS: fake.scheduled[i]?.note.startS,
+          ...noteOf(event.payload, affect, voiceDefaults),
+        }))
       )
     })
 

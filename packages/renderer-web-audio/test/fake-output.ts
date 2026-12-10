@@ -1,5 +1,9 @@
-import type { Syllable } from "@openpet/contract"
-import type { AudioOutput, AudioOutputState } from "../src/index.ts"
+import {
+  voiceDefaults,
+  type AudioOutput,
+  type AudioOutputState,
+  type Note,
+} from "../src/index.ts"
 
 const startMs = 1234.5
 
@@ -8,10 +12,16 @@ export type Reports =
   "pair and latency" | "pair" | "latency" | "empty pair and latency" | "neither"
 
 export interface Scheduled {
-  readonly syllable: Syllable
-  /** The start it was given, in seconds on the audio clock. */
-  readonly when: number
-  /** When it starts, in seconds on the audio clock: `when`, or at once if `when` has passed. */
+  readonly note: Note
+  /**
+   * Its pitch in whole semitones from the default base pitch: at neutral
+   * affect, the pitch step of its syllable.
+   */
+  readonly step: number
+  /**
+   * When it starts, in seconds on the audio clock: `note.startS`, or at once
+   * if that has passed.
+   */
   readonly start: number
   /** The host time it was scheduled at, in ms. */
   readonly scheduledAt: number
@@ -27,11 +37,11 @@ export interface Scheduled {
  * An audio output on a virtual host clock. Its audio clock started at
  * `startMs` on the host clock, so the two clocks never agree, and what it
  * plays is heard `baseLatencyMs` plus `latencyMs` after its start. It reports
- * them as `baseLatency` and `outputLatency`, and its state starts running. A start in the past plays at
- * once, as on an AudioContext. It throws on a `stop` after a sound's start
- * or a `fade` before it, which `ScheduledSound` rules out. It logs
- * `schedule`, `stop` and `fade` calls by the syllable's pitch step, and
- * keeps each sound's stop and fade in `scheduled`.
+ * them as `baseLatency` and `outputLatency`, and its state starts running. A
+ * start in the past plays at once, as on an AudioContext. It throws on a
+ * `stop` after a sound's start or a `fade` before it, which `ScheduledSound`
+ * rules out. It logs `schedule`, `stop` and `fade` calls by each note's
+ * `step`, and keeps each sound's stop and fade in `scheduled`.
  */
 export function fakeOutput(
   options: {
@@ -75,13 +85,15 @@ export function fakeOutput(
             }
       },
     }),
-    schedule(syllable, when) {
-      const step = syllable.pitchStep
+    schedule(note) {
+      const step = Math.round(
+        12 * Math.log2(note.pitchHz / voiceDefaults.basePitchHz)
+      )
       log.push(`schedule ${step}`)
-      const start = Math.max(when, currentTime())
+      const start = Math.max(note.startS, currentTime())
       const sound: Scheduled = {
-        syllable,
-        when,
+        note,
+        step,
         start,
         scheduledAt: host,
         heardAt: startMs + start * 1000 + heardLatencyMs,

@@ -5191,8 +5191,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        'if (event.kind === "syllable" && running) play(event)',
-        'if (event.kind === "syllable") play(event)',
+        'if (event.kind === "syllable" && running) play(event, frame)',
+        'if (event.kind === "syllable") play(event, frame)',
       ],
     ],
     projects: ["unit"],
@@ -5215,6 +5215,188 @@ const mutations = [
         "packages/renderer-web-audio/src/renderer.ts",
         "        if (!running && output.currentTime < start) sound.stop()\n",
         "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer voices a syllable with the previous frame's affect",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "  const voice = { ...voiceDefaults, ...options.voice }\n",
+        "  const voice = { ...voiceDefaults, ...options.voice }\n  let previous: Frame | undefined\n",
+      ],
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "      offset = Math.min(offset, now() - frame.timeMs)\n",
+        "      offset = Math.min(offset, now() - frame.timeMs)\n      const voiced = previous ?? frame\n      previous = frame\n",
+      ],
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "play(event, frame)",
+        "play(event, voiced)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer ignores the frame's energy",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        'energy: channels["affect.energy"] ?? 0',
+        "energy: 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer ignores its voice option",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "const voice = { ...voiceDefaults, ...options.voice }",
+        "const voice = voiceDefaults",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer declares no channel",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        'capabilities: { channels: ["affect.pleasantness", "affect.energy"] },',
+        "capabilities: { channels: [] },",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice ignores its base pitch",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "    voice.basePitchHz *\n",
+        "    voiceDefaults.basePitchHz *\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice glides every syllable",
+    edits: [
+      ["packages/renderer-web-audio/src/voice.ts", 'role === "ending"', "true"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's pitch ignores energy",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "pitchStep + energy * energySemitones +",
+        "pitchStep +",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's loudness ignores energy",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "clamp(voice.volume * (1 + energy * energyLoudness), 0, 1)",
+        "clamp(voice.volume, 0, 1)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's brightness ignores energy",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "filterHz: voice.formantHz * 2 ** (energy * energyOctaves)",
+        "filterHz: voice.formantHz",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's pitch ignores pleasantness",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "+ nudge(pleasantnessSemitones))",
+        "+ 0)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice deepens an ending's fall with pleasantness",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "voice.glideSemitones - nudge(pleasantnessFallSemitones)",
+        "voice.glideSemitones + nudge(pleasantnessFallSemitones)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice turns an ending's fall into a rise",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "Math.max(0, voice.glideSemitones - nudge(pleasantnessFallSemitones))",
+        "voice.glideSemitones - nudge(pleasantnessFallSemitones)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice lets pleasantness move pitch 7 semitones",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "const maxNudgeSemitones = 6",
+        "const maxNudgeSemitones = 7",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice ignores its energy gain",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "const energy = affect.energy * voice.energyGain",
+        "const energy = affect.energy",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice ignores its pleasantness gain",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "affect.pleasantness * voice.pleasantnessGain * semitones",
+        "affect.pleasantness * semitones",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's peak goes past 1",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "clamp(voice.volume * (1 + energy * energyLoudness), 0, 1)",
+        "voice.volume * (1 + energy * energyLoudness)",
       ],
     ],
     projects: ["unit"],

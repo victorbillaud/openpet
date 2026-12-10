@@ -6,17 +6,22 @@ import {
   type TimedEvent,
 } from "@openpet/contract"
 import { describe, expect, test } from "vitest"
-import { createWebAudioRenderer } from "../src/index.ts"
+import {
+  createWebAudioRenderer,
+  noteOf,
+  voiceDefaults,
+  type Voice,
+} from "../src/index.ts"
 import { fakeOutput, type Reports } from "./fake-output.ts"
 
 const tickMs = 1000 / 60
 /** Stands in for the planning horizon, which the engine doesn't publish yet. */
 const horizonMs = 200
 
-const frameAt = (tick: number): Frame => ({
+const frameAt = (tick: number, channels: Frame["channels"] = {}): Frame => ({
   tick,
   timeMs: tick * tickMs,
-  channels: {},
+  channels,
 })
 
 /** A syllable told apart by its pitch step, which the fake logs. */
@@ -34,27 +39,76 @@ const cancel = (n: number): CancelEvent => ({
   payload: { target: `syllable ${n}` },
 })
 
-function setup(options?: Parameters<typeof fakeOutput>[0]) {
+function setup(
+  options: Parameters<typeof fakeOutput>[0] & {
+    readonly voice?: Partial<Voice>
+  } = {}
+) {
   const fake = fakeOutput(options)
   const renderer = createWebAudioRenderer({
     output: fake.output,
     now: fake.now,
+    ...(options.voice && { voice: options.voice }),
   })
-  /** Hands the renderer the frame of `tick` and its events, arriving at `at` on the host clock. */
+  /**
+   * Hands the renderer the frame of `tick`, with `channels`, and its events,
+   * arriving at `at` on the host clock.
+   */
   function send(
     tick: number,
     events: readonly TimedEvent[] = [],
-    at = tick * tickMs
+    at = tick * tickMs,
+    channels: Frame["channels"] = {}
   ) {
     fake.at(at)
-    renderer.render(frameAt(tick), events)
+    renderer.render(frameAt(tick, channels), events)
   }
   return { ...fake, renderer, send }
 }
 
 describe("the web audio renderer", () => {
-  test("declares no channel, since it draws none", () => {
-    expect(setup().renderer.capabilities).toEqual({ channels: [] })
+  test("declares the affect channels it voices", () => {
+    expect(setup().renderer.capabilities).toEqual({
+      channels: ["affect.pleasantness", "affect.energy"],
+    })
+  })
+
+  test("plays each syllable as the note of the affect in the frame it arrived with, whatever later frames carry before it plays", () => {
+    const { send, scheduled } = setup({ latencyMs: 100 })
+    const affects = [
+      { pleasantness: 0.5, energy: -0.3 },
+      { pleasantness: -0.8, energy: 0.9 },
+      { pleasantness: 0.1, energy: 0.4 },
+    ]
+    const events = [syllable(1, 200), syllable(2, 300), syllable(3, 400)]
+    affects.forEach(({ pleasantness, energy }, tick) => {
+      send(tick, [events[tick]!], tick * tickMs, {
+        "affect.pleasantness": pleasantness,
+        "affect.energy": energy,
+      })
+    })
+    send(3, [], 3 * tickMs, { "affect.pleasantness": -1, "affect.energy": -1 })
+    expect(scheduled.map(({ note }) => note)).toEqual(
+      events.map(({ payload }, i) => ({
+        startS: scheduled[i]!.note.startS,
+        ...noteOf(payload, affects[i]!, voiceDefaults),
+      }))
+    )
+  })
+
+  test("voices a frame without affect channels at neutral affect, with its voice over the defaults", () => {
+    const voice = { basePitchHz: 220, volume: 0.5 }
+    const { send, scheduled } = setup({ voice })
+    send(0, [syllable(0, horizonMs)])
+    expect(scheduled[0]!.note).toEqual({
+      startS: scheduled[0]!.note.startS,
+      ...noteOf(
+        syllable(0, 0).payload,
+        { pleasantness: 0, energy: 0 },
+        { ...voiceDefaults, ...voice }
+      ),
+    })
+    expect(scheduled[0]!.note.pitchHz).toBe(220)
   })
 
   test.each([0, 200])(
@@ -146,7 +200,7 @@ describe("the web audio renderer", () => {
   test("plays a latency past the lead late, at once, never early", () => {
     const { send, scheduled, currentTime } = setup({ latencyMs: 400 })
     send(0, [syllable(1, horizonMs)])
-    expect(scheduled[0]!.when).toBe(currentTime())
+    expect(scheduled[0]!.note.startS).toBe(currentTime())
     expect(scheduled[0]!.heardAt).toBeCloseTo(400, 6)
   })
 
@@ -162,7 +216,7 @@ describe("the web audio renderer", () => {
     send(0)
     send(30, [syllable(1, 700), syllable(2, 824.9), syllable(3, 825)], 1000)
     expect(log).toEqual(["schedule 3"])
-    expect(scheduled[0]!.when).toBe(currentTime())
+    expect(scheduled[0]!.note.startS).toBe(currentTime())
     expect(scheduled[0]!.heardAt).toBeCloseTo(1000, 6)
   })
 
