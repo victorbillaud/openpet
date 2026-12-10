@@ -1,5 +1,5 @@
 import type { Syllable } from "@openpet/contract"
-import type { AudioOutput } from "../src/index.ts"
+import type { AudioOutput, AudioOutputState } from "../src/index.ts"
 
 const startMs = 1234.5
 
@@ -26,7 +26,8 @@ export interface Scheduled {
 /**
  * An audio output on a virtual host clock. Its audio clock started at
  * `startMs` on the host clock, so the two clocks never agree, and what it
- * plays is heard `latencyMs` after its start. A start in the past plays at
+ * plays is heard `baseLatencyMs` plus `latencyMs` after its start. It reports
+ * them as `baseLatency` and `outputLatency`, and its state starts running. A start in the past plays at
  * once, as on an AudioContext. It throws on a `stop` after a sound's start
  * or a `fade` before it, which `ScheduledSound` rules out. It logs
  * `schedule`, `stop` and `fade` calls by the syllable's pitch step, and
@@ -35,28 +36,41 @@ export interface Scheduled {
 export function fakeOutput(
   options: {
     readonly latencyMs?: number
+    readonly baseLatencyMs?: number
     readonly reports?: Reports
   } = {}
 ) {
-  const { latencyMs = 0, reports = "pair and latency" } = options
+  const {
+    latencyMs = 0,
+    baseLatencyMs = 0,
+    reports = "pair and latency",
+  } = options
+  const heardLatencyMs = baseLatencyMs + latencyMs
   let host = 0
+  let state: AudioOutputState = "running"
   let timestampReads = 0
   const scheduled: Scheduled[] = []
   const log: string[] = []
   const currentTime = () => (host - startMs) / 1000
 
   const output: AudioOutput = {
+    get state() {
+      return state
+    },
     get currentTime() {
       return currentTime()
     },
-    ...(reports.includes("latency") && { outputLatency: latencyMs / 1000 }),
+    ...(reports.includes("latency") && {
+      baseLatency: baseLatencyMs / 1000,
+      outputLatency: latencyMs / 1000,
+    }),
     ...(reports.includes("pair") && {
       getOutputTimestamp() {
         timestampReads++
         return reports.startsWith("empty")
           ? { contextTime: 0, performanceTime: 0 }
           : {
-              contextTime: currentTime() - latencyMs / 1000,
+              contextTime: currentTime() - heardLatencyMs / 1000,
               performanceTime: host,
             }
       },
@@ -70,7 +84,7 @@ export function fakeOutput(
         when,
         start,
         scheduledAt: host,
-        heardAt: startMs + start * 1000 + latencyMs,
+        heardAt: startMs + start * 1000 + heardLatencyMs,
       }
       scheduled.push(sound)
       return {
@@ -98,6 +112,9 @@ export function fakeOutput(
     /** Moves the host clock to `ms`. */
     at(ms: number) {
       host = ms
+    },
+    setState(next: AudioOutputState) {
+      state = next
     },
     scheduled,
     log,

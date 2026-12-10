@@ -97,6 +97,52 @@ describe("the web audio renderer", () => {
     }
   )
 
+  test.each<[Reports, number]>([
+    ["pair and latency", 0],
+    ["latency", 0],
+    ["neither", 110],
+  ])(
+    "counts the base latency with the output latency as one source: with %s reported, 10 ms of base and 100 ms of output latency play %i ms late",
+    (reports, late) => {
+      const { send, scheduled } = setup({
+        reports,
+        baseLatencyMs: 10,
+        latencyMs: 100,
+      })
+      send(0)
+      send(6, [syllable(1, 6 * tickMs + horizonMs)])
+      expect(scheduled[0]!.heardAt).toBeCloseTo(
+        6 * tickMs + horizonMs + presentationDelayMs + late,
+        6
+      )
+    }
+  )
+
+  test.each(["suspended", "closed"] as const)(
+    "drops a syllable that arrives while the output is %s, and never plays it once the output runs",
+    (state) => {
+      const { send, log, setState } = setup()
+      setState(state)
+      send(0, [syllable(1, horizonMs)])
+      setState("running")
+      send(1)
+      send(2, [syllable(2, 2 * tickMs + horizonMs)])
+      expect(log).toEqual(["schedule 2"])
+    }
+  )
+
+  // With 100 ms of latency, syllable 1 starts at 150 on the host clock and
+  // syllable 2 at 250.
+  test("when the output stops running, stops every sound not yet started and forgets them all", () => {
+    const { send, log, setState } = setup({ latencyMs: 100 })
+    send(0, [syllable(1, 200), syllable(2, 300)])
+    setState("suspended")
+    send(6, [], 160)
+    setState("running")
+    send(7, [cancel(1), cancel(2)], 170)
+    expect(log).toEqual(["schedule 1", "schedule 2", "stop 2"])
+  })
+
   test("plays a latency past the lead late, at once, never early", () => {
     const { send, scheduled, currentTime } = setup({ latencyMs: 400 })
     send(0, [syllable(1, horizonMs)])

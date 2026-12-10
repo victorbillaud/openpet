@@ -14,14 +14,21 @@ const lateDropMs = 125
 /** Provisional, no source. */
 const fadeSeconds = 0.015
 
+/** @experimental An AudioContext's state, with Safari's `"interrupted"` read as `"suspended"`. */
+export type AudioOutputState = "suspended" | "running" | "closed"
+
 /**
- * @experimental What the renderer needs from an audio output. `currentTime`,
- * `outputLatency` and `getOutputTimestamp` keep the names and units of
- * AudioContext, so an AudioContext can be wrapped without translation.
+ * @experimental What the renderer needs from an audio output. Its members keep
+ * the names and units of AudioContext, so an AudioContext can be wrapped
+ * without translation.
  */
 export interface AudioOutput {
+  /** Only a running output plays. */
+  readonly state: AudioOutputState
   /** The audio clock, in seconds. */
   readonly currentTime: number
+  /** The reported processing latency, in seconds, when the browser gives one. */
+  readonly baseLatency?: number
   /** The reported output latency, in seconds, when the browser gives one. */
   readonly outputLatency?: number
   /**
@@ -50,11 +57,14 @@ export interface ScheduledSound {
  * heard at its time plus the clock offset plus `presentationDelayMs` on the
  * host clock, the moment the canvas playhead presents that time, and never
  * earlier. The offset is learned as the canvas learns it. It takes the output
- * latency from a fresh timestamp pair per syllable, else from
- * `outputLatency`, never from both. A syllable more than 125 ms past its time
- * on the host clock is dropped. A cancel stops a sound before its start and
- * fades it after, and an id it doesn't know is ignored. An output that throws
- * throws from `render`, so the runtime detaches the renderer.
+ * latency from a fresh timestamp pair per syllable, else from `baseLatency`
+ * plus `outputLatency`, never from both. A syllable more than 125 ms past its
+ * time on the host clock is dropped, and so is one that arrives while the
+ * output isn't running. When it sees the output not running, it stops every
+ * sound not yet started and forgets them all. A cancel stops a sound before
+ * its start and fades it after, and an id it doesn't know is ignored. An
+ * output that throws throws from `render`, so the runtime detaches the
+ * renderer.
  */
 export function createWebAudioRenderer(options: {
   readonly output: AudioOutput
@@ -77,7 +87,8 @@ export function createWebAudioRenderer(options: {
     if (performanceTime > 0 && contextTime !== undefined) {
       return contextTime + (due - performanceTime) / 1000
     }
-    return output.currentTime + (due - at) / 1000 - (output.outputLatency ?? 0)
+    const latency = (output.baseLatency ?? 0) + (output.outputLatency ?? 0)
+    return output.currentTime + (due - at) / 1000 - latency
   }
 
   function play({ id, timeMs, payload }: SyllableEvent) {
@@ -101,11 +112,13 @@ export function createWebAudioRenderer(options: {
     capabilities: { channels: [] },
     render(frame, events) {
       offset = Math.min(offset, now() - frame.timeMs)
-      for (const [id, { end }] of sounds) {
-        if (end <= output.currentTime) sounds.delete(id)
+      const running = output.state === "running"
+      for (const [id, { sound, start, end }] of sounds) {
+        if (!running && output.currentTime < start) sound.stop()
+        if (!running || end <= output.currentTime) sounds.delete(id)
       }
       for (const event of events) {
-        if (event.kind === "syllable") play(event)
+        if (event.kind === "syllable" && running) play(event)
         else if (event.kind === "cancel") cancel(event.payload.target)
       }
     },

@@ -5140,8 +5140,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        "if (end <= output.currentTime) sounds.delete(id)",
-        "if (end < output.currentTime - 1e9) sounds.delete(id)",
+        "if (!running || end <= output.currentTime) sounds.delete(id)",
+        "if (!running || end < output.currentTime - 1e9) sounds.delete(id)",
       ],
     ],
     projects: ["unit", "fidelity"],
@@ -5163,6 +5163,61 @@ const mutations = [
       ],
     ],
     projects: ["demo"],
+  },
+  {
+    name: "the audio renderer leaves out the base latency",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "const latency = (output.baseLatency ?? 0) + (output.outputLatency ?? 0)",
+        "const latency = output.outputLatency ?? 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer adds the base latency to a timestamp pair",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "return contextTime + (due - performanceTime) / 1000",
+        "return (\n        contextTime +\n        (due - performanceTime) / 1000 -\n        (output.baseLatency ?? 0)\n      )",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer plays a syllable that arrives while the output isn't running",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        'if (event.kind === "syllable" && running) play(event)',
+        'if (event.kind === "syllable") play(event)',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer keeps its sounds when the output stops running",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "if (!running || end <= output.currentTime) sounds.delete(id)",
+        "if (end <= output.currentTime) sounds.delete(id)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer leaves a sound not yet started playing when the output stops running",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "        if (!running && output.currentTime < start) sound.stop()\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
   },
 ]
 
