@@ -5146,6 +5146,24 @@ const mutations = [
     ],
     projects: ["unit", "fidelity"],
   },
+  {
+    name: "the web demo counts an event with no mark as a sent mark",
+    edits: [
+      ["demos/web/play.ts", "marked: rowOf(input) !== -1", "marked: true"],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo leaves intents out of the marks it counts as sent",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "        if (rowOf({ intent }) !== -1) sent++\n",
+        "",
+      ],
+    ],
+    projects: ["demo"],
+  },
 ]
 
 export { mutations }

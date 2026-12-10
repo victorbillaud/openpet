@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client"
 import type { Fixture } from "../../tests/replay/inputs.ts"
 import { creature } from "../creature.ts"
 import { startFox, type FoxSupport } from "./fox/start.ts"
-import { marksOf, passedCount, playheadAt, type Mark } from "./marks.ts"
+import { marksOf, playheadAt, type Mark } from "./marks.ts"
 import type { StreamEntry } from "./play.ts"
 import { startRun } from "./run.ts"
 import { Stream } from "./stream.tsx"
@@ -108,7 +108,7 @@ function App() {
               durationMs
             )
             setStream(playback.stream)
-            setPassed(passedCount(marks, playback.elapsedMs))
+            setPassed(playback.sent)
             setClock(clock)
             playhead.current?.style.setProperty("--at", String(fraction))
           },
