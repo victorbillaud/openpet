@@ -10,7 +10,7 @@ const { values } = parseArgs({
 const root = dirname(fileURLToPath(import.meta.url))
 
 const build = await context({
-  entryPoints: [join(root, "main.tsx")],
+  entryPoints: ["main.tsx", "listen.tsx"].map((page) => join(root, page)),
   bundle: true,
   format: "esm",
   jsx: "automatic",
@@ -25,5 +25,5 @@ const { port } = await build.serve({
   port: Number(values.port),
 })
 console.log(
-  `The creature lives at http://localhost:${port}. Add ?seed=7 to replay a seed. Ctrl+C stops the server.`
+  `The creature lives at http://localhost:${port}. Add ?seed=7 to replay a seed. Listen to its voice at /listen.html. Ctrl+C stops the server.`
 )

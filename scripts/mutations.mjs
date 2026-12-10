@@ -5643,6 +5643,86 @@ const mutations = [
     ],
     projects: ["demo"],
   },
+  {
+    name: "the listening page's calm scenario expresses an emotion the creature doesn't declare",
+    edits: [
+      [
+        "demos/web/listen/scenarios.ts",
+        "<feel calm slightly/>",
+        "<feel hesitant slightly/>",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page's failure streak never fails",
+    edits: [
+      [
+        "demos/web/listen/scenarios.ts",
+        '[3000, "tool.failed", "t1"],\n      [6000',
+        '[3000, "tool.succeeded", "t1"],\n      [6000',
+      ],
+      [
+        "demos/web/listen/scenarios.ts",
+        '[7000, "tool.failed", "t2"]',
+        '[7000, "tool.succeeded", "t2"]',
+      ],
+      [
+        "demos/web/listen/scenarios.ts",
+        '[11000, "tool.failed", "t3"]',
+        '[11000, "tool.succeeded", "t3"]',
+      ],
+      [
+        "demos/web/listen/scenarios.ts",
+        '[15000, "tool.failed", "t4"]',
+        '[15000, "tool.succeeded", "t4"]',
+      ],
+      [
+        "demos/web/listen/scenarios.ts",
+        '[19000, "tool.failed", "t5"]',
+        '[19000, "tool.succeeded", "t5"]',
+      ],
+      [
+        "demos/web/listen/scenarios.ts",
+        '[23000, "tool.failed", "t6"]',
+        '[23000, "tool.succeeded", "t6"]',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page pins the affect in the frame the canvas gets",
+    edits: [
+      [
+        "demos/web/listen/tuning.ts",
+        "{ ...frame, channels: { ...frame.channels, ...pins } },",
+        "Object.assign(frame, { channels: Object.assign(frame.channels, pins) }),",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page keeps a pin after following the creature",
+    edits: [
+      [
+        "demos/web/listen/tuning.ts",
+        "pins = next",
+        "pins = { ...pins, ...next }",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page keeps the old voice after a voice change",
+    edits: [
+      [
+        "demos/web/listen/tuning.ts",
+        "renderer = rendererIn(voice)",
+        "renderer = rendererIn(options.voice)",
+      ],
+    ],
+    projects: ["demo"],
+  },
 ]
 
 export { mutations }
