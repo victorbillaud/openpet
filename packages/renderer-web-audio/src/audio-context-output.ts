@@ -1,4 +1,8 @@
-import type { AudioOutput, AudioOutputState } from "./renderer.ts"
+import type {
+  AudioOutput,
+  AudioOutputState,
+  ScheduledSound,
+} from "./renderer.ts"
 import type { Note } from "./voice.ts"
 
 interface AudioParamLike {
@@ -39,6 +43,8 @@ export interface AudioContextLike {
   createGain(): AudioNodeLike & { readonly gain: AudioParamLike }
   suspend(): Promise<void>
   resume(): Promise<void>
+  addEventListener(type: "statechange", listener: () => void): void
+  removeEventListener(type: "statechange", listener: () => void): void
 }
 
 /** Provisional: by ear, starting point. */
@@ -64,16 +70,21 @@ interface Sound {
   cut: boolean
 }
 
+const silent: ScheduledSound = { stop() {}, fade() {} }
+
 /**
  * @experimental An audio output on `context`, which it never creates. It plays
  * each note as a sawtooth through one resonant lowpass filter, a gain
  * envelope and a fader: a second gain, at 1 until a fade ramps it to 0. A
  * fade never cancels the envelope's automation, since the audio thread can
  * render a block between two calls, and the envelope would drop to 0 for
- * it. A second fade or stop does nothing. `suspend` mutes: it stops the
+ * it. A second fade or stop does nothing. `suspend` mutes: its state reads
+ * suspended at once, so it plays no note scheduled from then. It stops the
  * notes not yet started, fades the sounding ones over 15 ms, or by their own
- * end when it comes first, and suspends the context once they have faded,
- * so no frozen tail plays on `resume`.
+ * end when it comes first, and suspends the context once every note still
+ * sounding has ended, so no frozen tail plays on `resume`. It stops waiting
+ * once the context leaves running on its own, since a stopped clock ends
+ * no note. A `resume` before it suspends the context cancels it.
  */
 export function createAudioContextOutput(
   context: AudioContextLike
@@ -81,7 +92,17 @@ export function createAudioContextOutput(
   suspend(): Promise<void>
   resume(): Promise<void>
 } {
-  const playing = new Set<Sound>()
+  /** Every note that hasn't ended, but those stopped before their start. */
+  const sounds = new Set<Sound>()
+  /** Counts `suspend` and `resume` calls, so a suspend knows if a later call overtook it. */
+  let calls = 0
+  /** From a `suspend` until the next `resume`. */
+  let muted = false
+
+  function stateOf(): AudioOutputState {
+    if (context.state === "closed") return "closed"
+    return muted || context.state !== "running" ? "suspended" : "running"
+  }
 
   function play(note: Note): Sound {
     const endS = note.startS + note.lengthS
@@ -107,19 +128,21 @@ export function createAudioContextOutput(
     fader.connect(context.destination)
     oscillator.start(note.startS)
     oscillator.stop(endS)
-    return { note, oscillator, fader: fader.gain, cut: false }
+    const sound = { note, oscillator, fader: fader.gain, cut: false }
+    oscillator.addEventListener("ended", () => sounds.delete(sound))
+    sounds.add(sound)
+    return sound
   }
 
   function stop(sound: Sound) {
-    playing.delete(sound)
     if (sound.cut) return
     sound.cut = true
+    sounds.delete(sound)
     sound.oscillator.stop(context.currentTime)
   }
 
   function fade(sound: Sound, seconds: number) {
-    playing.delete(sound)
-    if (sound.cut) return Promise.resolve()
+    if (sound.cut) return
     sound.cut = true
     const { note } = sound
     const time = context.currentTime
@@ -127,14 +150,31 @@ export function createAudioContextOutput(
     sound.fader.setValueAtTime(1, time)
     sound.fader.linearRampToValueAtTime(0, end)
     sound.oscillator.stop(end)
+  }
+
+  /** Settles once every sound in `sounding` has ended or the context isn't running. */
+  function ended(sounding: readonly Sound[]) {
     return new Promise<void>((resolve) => {
-      sound.oscillator.addEventListener("ended", () => resolve())
+      let left = sounding.length
+      const settle = () => {
+        if (left > 0 && context.state === "running") return
+        context.removeEventListener("statechange", settle)
+        resolve()
+      }
+      for (const { oscillator } of sounding) {
+        oscillator.addEventListener("ended", () => {
+          left--
+          settle()
+        })
+      }
+      context.addEventListener("statechange", settle)
+      settle()
     })
   }
 
   return {
     get state() {
-      return context.state === "interrupted" ? "suspended" : context.state
+      return stateOf()
     },
     get currentTime() {
       return context.currentTime
@@ -147,31 +187,32 @@ export function createAudioContextOutput(
     },
     getOutputTimestamp: () => context.getOutputTimestamp?.() ?? {},
     schedule(note) {
-      for (const sound of playing) {
-        if (sound.note.startS + sound.note.lengthS <= context.currentTime) {
-          playing.delete(sound)
-        }
-      }
+      if (stateOf() !== "running") return silent
       const sound = play(note)
-      playing.add(sound)
       return {
         stop: () => stop(sound),
-        fade: (seconds) => void fade(sound, seconds),
+        fade: (seconds) => fade(sound, seconds),
       }
     },
     async suspend() {
-      const fading: Promise<void>[] = []
-      for (const sound of playing) {
-        const { startS, lengthS } = sound.note
-        if (context.currentTime < startS) stop(sound)
-        else if (context.currentTime < startS + lengthS) {
-          fading.push(fade(sound, muteFadeS))
+      const call = ++calls
+      muted = true
+      const sounding: Sound[] = []
+      for (const sound of sounds) {
+        if (context.currentTime < sound.note.startS) stop(sound)
+        else {
+          fade(sound, muteFadeS)
+          sounding.push(sound)
         }
       }
-      playing.clear()
-      if (context.state === "running") await Promise.all(fading)
+      await ended(sounding)
+      if (call !== calls) return
       await context.suspend()
     },
-    resume: () => context.resume(),
+    resume() {
+      calls++
+      muted = false
+      return context.resume()
+    },
   }
 }

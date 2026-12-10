@@ -5516,8 +5516,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        "    if (sound.cut) return Promise.resolve()\n",
-        "",
+        "    if (sound.cut) return\n    sound.cut = true\n    const { note } = sound\n",
+        "    sound.cut = true\n    const { note } = sound\n",
       ],
     ],
     projects: ["unit"],
@@ -5527,8 +5527,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        "    if (sound.cut) return\n",
-        "",
+        "    if (sound.cut) return\n    sound.cut = true\n    sounds.delete(sound)\n",
+        "    sound.cut = true\n    sounds.delete(sound)\n",
       ],
     ],
     projects: ["unit"],
@@ -5549,8 +5549,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        'if (context.state === "running") await Promise.all(fading)',
-        "if (false) await Promise.all(fading)",
+        "      await ended(sounding)\n",
+        "",
       ],
     ],
     projects: ["unit"],
@@ -5560,8 +5560,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        'if (context.state === "running") await Promise.all(fading)',
-        "await Promise.all(fading)",
+        'if (left > 0 && context.state === "running") return',
+        "if (left > 0) return",
       ],
     ],
     projects: ["unit"],
@@ -5582,8 +5582,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        "if (context.currentTime < startS) stop(sound)",
-        "if (context.currentTime < startS) playing.delete(sound)",
+        "if (context.currentTime < sound.note.startS) stop(sound)",
+        "if (context.currentTime < sound.note.startS) sounds.delete(sound)",
       ],
     ],
     projects: ["unit"],
@@ -5593,8 +5593,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        'return context.state === "interrupted" ? "suspended" : context.state',
-        "return context.state as AudioOutputState",
+        'if (context.state === "closed") return "closed"',
+        'if (context.state !== "running") return context.state as AudioOutputState',
       ],
     ],
     projects: ["unit"],
@@ -5606,6 +5606,72 @@ const mutations = [
         "packages/renderer-web-audio/src/audio-context-output.ts",
         "getOutputTimestamp: () => context.getOutputTimestamp?.() ?? {},",
         "getOutputTimestamp: () => ({}),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output reads running while it mutes",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "muted || context.state",
+        "context.state",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output plays a note scheduled while it mutes",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        '    if (stateOf() !== "running") return silent\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output suspends after a resume overtook it",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "      if (call !== calls) return\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output forgets a note a cancel fades",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    sound.cut = true\n    const { note } = sound\n",
+        "    sound.cut = true\n    sounds.delete(sound)\n    const { note } = sound\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output waits on a context that left running on its own",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        '      context.addEventListener("statechange", settle)\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output keeps a note that has ended",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        '    oscillator.addEventListener("ended", () => sounds.delete(sound))\n',
+        "",
       ],
     ],
     projects: ["unit"],

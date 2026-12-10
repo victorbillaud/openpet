@@ -66,6 +66,7 @@ interface FakeNode {
  * An AudioContext whose audio clock moves only when `advanceTo` moves it,
  * and only while it runs. Its state, latencies and timestamp can be set. It
  * keeps every node it creates, in order, and logs `suspend` and `resume`.
+ * It fires `statechange` on every change of state.
  * An oscillator sounds from its start until its stop, and fires `ended` when
  * the clock reaches its stop. With `withHold`, its AudioParams have a
  * cancelAndHoldAtTime, as on Chrome, and without it, they don't, as on
@@ -81,6 +82,7 @@ export function fakeAudioContext(
   let state: AudioContextState = "running"
   let suspendedAt: number | undefined
   const log: string[] = []
+  const stateListeners = new Set<() => void>()
   const params: FakeParam[] = []
   const renders: number[][] = []
   const param = (value: number) => {
@@ -140,6 +142,12 @@ export function fakeAudioContext(
     return { ...node(), gain: param(1) }
   }
 
+  function enter(next: AudioContextState) {
+    if (next === state) return
+    state = next
+    for (const listener of [...stateListeners]) listener()
+  }
+
   /**
    * What the `i`th note sounds at `time`: while its oscillator sounds, the
    * product of the gains on its way to the destination, else 0.
@@ -188,11 +196,17 @@ export function fakeAudioContext(
     async suspend() {
       log.push("suspend")
       suspendedAt = currentTime
-      state = "suspended"
+      enter("suspended")
     },
     async resume() {
       log.push("resume")
-      state = "running"
+      enter("running")
+    },
+    addEventListener(_type: "statechange", listener: () => void) {
+      stateListeners.add(listener)
+    },
+    removeEventListener(_type: "statechange", listener: () => void) {
+      stateListeners.delete(listener)
     },
   } satisfies AudioContextLike
 
@@ -209,9 +223,8 @@ export function fakeAudioContext(
     cancels: () => params.reduce((sum, { cancels }) => sum + cancels, 0),
     /** The audio time `suspend` was called at. */
     suspendedAt: () => suspendedAt,
-    setState(next: AudioContextState) {
-      state = next
-    },
+    /** Moves the context to `next`, firing `statechange` if it changes. */
+    setState: enter,
     /**
      * Moves the audio clock to `time` if the context runs, and fires `ended`
      * for each oscillator stopped by then.

@@ -30,6 +30,10 @@ const steepest = (levels: readonly number[]) =>
 /** Lets every promise that can settle now settle. */
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
 
+/** Whether `promise` settles once every promise that can settle now has. */
+const settledWithin = (promise: Promise<unknown>) =>
+  Promise.race([promise.then(() => true), settled().then(() => false)])
+
 function setup(options?: Parameters<typeof fakeAudioContext>[0]) {
   const fake = fakeAudioContext(options)
   return { ...fake, output: createAudioContextOutput(fake.context) }
@@ -205,16 +209,86 @@ describe("the AudioContext output", () => {
     }
   })
 
+  test.each([
+    ["while it fades its notes", 1.06],
+    ["once it has suspended", 1.07],
+  ])(
+    "reads suspended from the moment suspend is called, and never plays a note scheduled %s",
+    async (_, at) => {
+      const { output, advanceTo, heard, oscillators } = setup()
+      output.schedule(note(1))
+      advanceTo(1.05)
+      const suspended = output.suspend()
+      expect(output.state).toBe("suspended")
+      advanceTo(at)
+      await settled()
+      output.schedule(note(1.3))
+      advanceTo(1.07)
+      await suspended
+      await output.resume()
+      expect(output.state).toBe("running")
+      advanceTo(1.35)
+      for (const time of times(1.065, 1.5)) {
+        oscillators.forEach((_, i) => expect(heard(i, time)).toBe(0))
+      }
+    }
+  )
+
+  test("never suspends the context once resume is called while a suspend waits for its fades", async () => {
+    const { output, advanceTo, log } = setup()
+    output.schedule(note(1))
+    advanceTo(1.05)
+    const suspended = output.suspend()
+    await output.resume()
+    advanceTo(1.07)
+    await suspended
+    expect(log).toEqual(["resume"])
+    expect(output.state).toBe("running")
+  })
+
+  test("waits for a note a cancel is fading before it suspends the context", async () => {
+    const { output, advanceTo, log, suspendedAt } = setup()
+    const sound = output.schedule(note(1))
+    advanceTo(1.1)
+    sound.fade(0.015)
+    advanceTo(1.101)
+    const suspended = output.suspend()
+    await settled()
+    expect(log).toEqual([])
+    advanceTo(1.115)
+    await suspended
+    expect(log).toEqual(["suspend"])
+    expect(suspendedAt()).toBeGreaterThanOrEqual(1.115)
+  })
+
+  test.each(["interrupted", "suspended"] as const)(
+    "stops waiting for its fades and suspends the context once the context goes %s on its own, since its notes can't end",
+    async (state) => {
+      const { output, advanceTo, setState, log } = setup()
+      output.schedule(note(1))
+      advanceTo(1.05)
+      const suspended = output.suspend()
+      await settled()
+      setState(state)
+      expect(await settledWithin(suspended)).toBe(true)
+      expect(log).toEqual(["suspend"])
+    }
+  )
+
+  test("suspends at once when its notes are over", async () => {
+    const { output, advanceTo, log } = setup()
+    output.schedule(note(1))
+    advanceTo(1.3)
+    expect(await settledWithin(output.suspend())).toBe(true)
+    expect(log).toEqual(["suspend"])
+  })
+
   test("suspends a context that isn't running at once, since its notes can't end", async () => {
     const { output, advanceTo, setState, log } = setup()
     output.schedule(note(1))
     advanceTo(1.05)
     setState("interrupted")
-    const settled = await Promise.race([
-      output.suspend().then(() => "suspended"),
-      new Promise((resolve) => setTimeout(() => resolve("waiting"), 0)),
-    ])
-    expect(settled).toBe("suspended")
+    expect(await settledWithin(output.suspend())).toBe(true)
     expect(log).toEqual(["suspend"])
   })
 })
