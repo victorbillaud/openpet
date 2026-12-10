@@ -20,8 +20,10 @@ const fadeSeconds = 0.015
  * clock is stale. Provisional: measured on a MacBook Pro's speakers at
  * 48 kHz, fresh pairs map it at most 2 ms past `currentTime` in Chrome 158,
  * Safari 27.0.1 and Firefox 162, and Safari's stale pair after a 1 s suspend
- * maps it about 1,037 ms past. A stale pair from a shorter suspend than this
- * passes, and plays late by less than it.
+ * maps it about 1,037 ms past. A fresh pair that maps the present L before
+ * `currentTime`, its latency, lets a stale pair from a suspend shorter than
+ * this plus L pass, and the syllable plays as late as the suspend was long.
+ * Safari, the only browser measured to return stale pairs, has L near 0.
  */
 const stalePairS = 0.02
 

@@ -54,13 +54,17 @@ const releaseS = 0.03
 /** The filter's resonance. Provisional: by ear, starting point. */
 const filterQ = 5
 /**
- * How far past `currentTime` a fade starts. Chrome 158 had rendered about
+ * How far past `currentTime` a fade starts, a note counts as started, and a
+ * note due earlier starts. Chrome 158 had rendered about
  * 6 ms past the `currentTime` a page read, so a ramp anchored at
  * `currentTime` began in the past and the gain jumped to where the ramp
  * already was. Provisional: about three times that.
  */
 const fadeLeadS = 0.02
-/** How long `suspend` fades a sounding note. Provisional: by ear, starting point. */
+/**
+ * How long `suspend`, or a stop of a started note, fades it. Provisional: by
+ * ear, starting point.
+ */
 const muteFadeS = 0.015
 
 /** A note shorter than the attack plus the release shrinks both alike. */
@@ -85,10 +89,12 @@ const silent: ScheduledSound = { stop() {}, fade() {} }
  * envelope and a fader: a second gain, at 1 until a fade ramps it to 0. A
  * fade never cancels the envelope's automation, since the audio thread can
  * render a block between two calls, and the envelope would drop to 0 for
- * it. A fade starts 20 ms past `currentTime`, which the audio thread may
- * already have passed. A second fade or stop does nothing. `suspend` mutes: its state reads
- * suspended at once, so it plays no note scheduled from then. It stops the
- * notes not yet started, fades the sounding ones over 15 ms, or by their own
+ * it. The audio thread may already have rendered past `currentTime`, so a
+ * fade starts 20 ms past it, a note due earlier starts then, and a note
+ * starting before then counts as started: a stop fades it over 15 ms rather
+ * than cut it. A second fade or stop does nothing. `suspend` mutes: its
+ * state reads suspended at once, so it plays no note scheduled from then. It
+ * stops the notes not yet started, fades the started ones over 15 ms, or by their own
  * end when it comes first, and suspends the context once every note still
  * sounding has ended, so no frozen tail plays on `resume`. It stops waiting
  * once the context leaves running on its own, since a stopped clock ends
@@ -112,7 +118,16 @@ export function createAudioContextOutput(
     return muted || context.state !== "running" ? "suspended" : "running"
   }
 
-  function play(note: Note): Sound {
+  /** Whether the audio thread may already have rendered part of `sound`. */
+  function started(sound: Sound) {
+    return sound.note.startS < context.currentTime + fadeLeadS
+  }
+
+  function play(due: Note): Sound {
+    const note = {
+      ...due,
+      startS: Math.max(due.startS, context.currentTime + fadeLeadS),
+    }
     const endS = note.startS + note.lengthS
     const { attack, release } = rampsOf(note.lengthS)
     const oscillator = context.createOscillator()
@@ -144,7 +159,7 @@ export function createAudioContextOutput(
   }
 
   function stop(sound: Sound) {
-    if (sound.cut) return
+    if (started(sound)) return fade(sound, muteFadeS)
     sound.cut = true
     sounds.delete(sound)
     sound.oscillator.stop(context.currentTime)
@@ -209,11 +224,8 @@ export function createAudioContextOutput(
       muted = true
       const sounding: Sound[] = []
       for (const sound of sounds) {
-        if (context.currentTime < sound.note.startS) stop(sound)
-        else {
-          fade(sound, muteFadeS)
-          sounding.push(sound)
-        }
+        if (started(sound)) sounding.push(sound)
+        stop(sound)
       }
       await ended(sounding)
       if (call !== calls) return

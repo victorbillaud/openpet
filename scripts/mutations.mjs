@@ -5544,17 +5544,7 @@ const mutations = [
     ],
     projects: ["unit"],
   },
-  {
-    name: "the audio context output stops a note it has faded",
-    edits: [
-      [
-        "packages/renderer-web-audio/src/audio-context-output.ts",
-        "    if (sound.cut) return\n    sound.cut = true\n    sounds.delete(sound)\n",
-        "    sound.cut = true\n    sounds.delete(sound)\n",
-      ],
-    ],
-    projects: ["unit"],
-  },
+
   {
     name: "the audio context output lets a faded note run to its end",
     edits: [
@@ -5604,8 +5594,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        "if (context.currentTime < sound.note.startS) stop(sound)",
-        "if (context.currentTime < sound.note.startS) sounds.delete(sound)",
+        "        stop(sound)\n",
+        "        if (started(sound)) stop(sound)\n",
       ],
     ],
     projects: ["unit"],
@@ -5905,6 +5895,50 @@ const mutations = [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
         "    gain.value = 0\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output counts a note as started only from the clock it reads",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "return sound.note.startS < context.currentTime + fadeLeadS",
+        "return sound.note.startS < context.currentTime",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output starts a late note at the clock it reads",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "startS: Math.max(due.startS, context.currentTime + fadeLeadS),",
+        "startS: Math.max(due.startS, context.currentTime),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output cuts a stopped note the audio thread may have started",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    if (started(sound)) return fade(sound, muteFadeS)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output's mute waits for no note it fades",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "        if (started(sound)) sounding.push(sound)\n",
         "",
       ],
     ],

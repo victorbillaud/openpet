@@ -118,6 +118,48 @@ describe("the AudioContext output", () => {
     for (const time of times(0.5, 1.5)) expect(heard(0, time)).toBe(0)
   })
 
+  /** The steepest step of a lone full note's envelope, its attack. */
+  const attackStep = () => {
+    const { output, heard } = setup()
+    output.schedule(note(1))
+    return steepest(times(1, 1.2).map((time) => heard(0, time)))
+  }
+
+  test.each([
+    ["a stop", (sound: ScheduledSound) => sound.stop()],
+    [
+      "a mute",
+      (_: ScheduledSound, output: ReturnType<typeof setup>["output"]) =>
+        void output.suspend(),
+    ],
+  ])(
+    "fades rather than cuts, on %s, a note that starts within what the audio thread may already have rendered",
+    (_, end) => {
+      const { output, advanceTo, heard } = setup({ renderAheadS: 0.006 })
+      const sound = output.schedule(note(1.003))
+      advanceTo(1)
+      const rendered = 1.006
+      const before = times(1, rendered).map((time) => heard(0, time))
+      end(sound, output)
+      const after = times(rendered, 1.1).map((time) => heard(0, time))
+      expect(steepest([...before, ...after])).toBeLessThanOrEqual(
+        attackStep() + 1e-9
+      )
+      expect(heard(0, 1.1)).toBe(0)
+    }
+  )
+
+  test("starts a note due before 20 ms past the clock at 20 ms past it, so the audio thread never renders its attack from the middle", () => {
+    const { output, advanceTo, heard, oscillators } = setup({
+      renderAheadS: 0.006,
+    })
+    advanceTo(1)
+    output.schedule(note(1))
+    expect(oscillators[0]!.startTime).toBeCloseTo(1.02, 9)
+    const levels = times(1.006, 1.3).map((time) => heard(0, time))
+    expect(steepest([0, ...levels])).toBeLessThanOrEqual(attackStep() + 1e-9)
+  })
+
   describe.each([
     ["without cancelAndHoldAtTime, as on Firefox", false, 0],
     ["with cancelAndHoldAtTime, as on Chrome", true, 0],
