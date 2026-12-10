@@ -5849,7 +5849,7 @@ const mutations = [
     edits: [
       [
         "demos/web/sync/beat.ts",
-        "timeMs: timeOf(tick) + planningHorizonMs,",
+        "timeMs: timeOf(tick + horizonTicks),",
         "timeMs: timeOf(tick),",
       ],
     ],

@@ -58,7 +58,7 @@ export const voiceSliders: Readonly<Record<keyof Voice, SliderRange>> = {
   basePitchHz: { label: "Base pitch (Hz)", min: 110, max: 880, step: 1 },
   formantHz: { label: "Formant (Hz)", min: 300, max: 5000, step: 10 },
   glideSemitones: { label: "Glide (semitones)", min: 0, max: 12, step: 0.5 },
-  volume: { label: "Volume", min: 0, max: 1, step: 0.01 },
+  volume: { label: "Volume", min: 0, max: 0.5, step: 0.01 },
   energyGain: { label: "Energy gain", min: 0, max: 3, step: 0.05 },
   pleasantnessGain: { label: "Pleasantness gain", min: 0, max: 3, step: 0.05 },
 }

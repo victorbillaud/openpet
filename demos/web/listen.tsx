@@ -179,9 +179,10 @@ function Listen() {
       </main>
       <footer>
         <p>
-          The {name} scenario at seed {seed}, on a loop. These scenarios are for
-          listening only. <a href="./">Back to the creature</a>.
-          {failure && ` ${failure}`}
+          The {name} scenario at seed {seed}, on a loop. Its inputs reach the
+          creature on the frames they fall in, so two loops can babble
+          differently. These scenarios are for listening only.{" "}
+          <a href="./">Back to the creature</a>.{failure && ` ${failure}`}
         </p>
       </footer>
     </>

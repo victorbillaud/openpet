@@ -42,7 +42,7 @@ export function beatAt(tick: number): {
       {
         kind: "syllable",
         id: `click:${tick / beatTicks}`,
-        timeMs: timeOf(tick) + planningHorizonMs,
+        timeMs: timeOf(tick + horizonTicks),
         /** One tick long. Provisional: by ear, starting point. */
         payload: { lengthMs: 1000 / tickHz, role: "passing", pitchStep: 0 },
       },
