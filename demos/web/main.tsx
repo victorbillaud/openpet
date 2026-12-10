@@ -1,16 +1,23 @@
 import "./page.css"
 import { drawFace } from "@openpet/renderer-canvas"
+import { createWebAudioRenderer } from "@openpet/renderer-web-audio"
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import type { Fixture } from "../../tests/replay/inputs.ts"
 import { creature } from "../creature.ts"
+import { fitToDevicePixels } from "./fit.ts"
 import { startFox, type FoxSupport } from "./fox/start.ts"
-import { marksOf, passedCount, playheadAt, type Mark } from "./marks.ts"
+import { marksOf, playheadAt, type Mark } from "./marks.ts"
 import type { StreamEntry } from "./play.ts"
 import { startRun } from "./run.ts"
 import { Stream } from "./stream.tsx"
 import { InputTimeline } from "./timeline.tsx"
-import { SessionToolbar, ViewSwitch } from "./toolbar.tsx"
+import {
+  SessionToolbar,
+  SoundToggle,
+  ViewSwitch,
+  useSound,
+} from "./toolbar.tsx"
 import { formatSession, parseSession, type Session } from "./url.ts"
 import type { ViewName } from "./views.ts"
 
@@ -34,6 +41,8 @@ function App() {
   const [passed, setPassed] = useState(0)
   const [clock, setClock] = useState("")
   const [failure, setFailure] = useState<string>()
+  const { sound, on: soundOn, turn: turnSound } = useSound()
+  const [audioFailure, setAudioFailure] = useState<string>()
   const [fox, setFox] = useState<FoxSupport>()
   const [chosen, setChosen] = useState<ViewName>("fox")
   const view: ViewName = fox?.state === "ready" ? chosen : "canvas"
@@ -47,7 +56,6 @@ function App() {
     []
   )
   const restart = useCallback(() => setRestarts((count) => count + 1), [])
-
   useEffect(() => {
     history.replaceState(null, "", formatSession(session))
   }, [session])
@@ -70,6 +78,7 @@ function App() {
     let stopped = false
     setStream([])
     setFailure(undefined)
+    setAudioFailure(undefined)
     const loading =
       session.scenario === undefined
         ? Promise.resolve(undefined)
@@ -87,6 +96,7 @@ function App() {
           fox: foxDraw,
         },
         shown,
+        audio: createWebAudioRenderer({ output: sound.output }),
         seed: session.seed,
         onViewError(failed, error) {
           if (failed === "canvas") setFailure(String(error))
@@ -97,6 +107,7 @@ function App() {
             })
           }
         },
+        onAudioError: (error) => setAudioFailure(String(error)),
         replay: fixture && {
           fixture,
           // A state set to the value it holds renders nothing, so React works
@@ -108,7 +119,7 @@ function App() {
               durationMs
             )
             setStream(playback.stream)
-            setPassed(passedCount(marks, playback.elapsedMs))
+            setPassed(playback.sent)
             setClock(clock)
             playhead.current?.style.setProperty("--at", String(fraction))
           },
@@ -121,7 +132,7 @@ function App() {
       show.current = undefined
       run?.stop()
     }
-  }, [session, restarts, foxResolved])
+  }, [session, restarts, foxResolved, sound])
 
   return (
     <>
@@ -138,6 +149,7 @@ function App() {
           disabled={fox?.state !== "ready"}
           onView={setChosen}
         />
+        <SoundToggle on={soundOn} onSound={turnSound} />
         {fox?.state === "unavailable" && <p className="reason">{fox.reason}</p>}
       </header>
       <main>
@@ -168,7 +180,13 @@ function App() {
         <p>
           {statusOf(session, unknownReplay)}
           {failure && ` The canvas failed and was detached: ${failure}`}
+          {audioFailure &&
+            ` The sound failed and was detached: ${audioFailure}`}
         </p>
+        <nav>
+          <a href="./listen.html">Listen to the voice</a>
+          <a href="./sync.html">Check sync</a>
+        </nav>
       </footer>
     </>
   )
@@ -182,57 +200,6 @@ function statusOf({ scenario, seed }: Session, unknownReplay?: string) {
     return `Seed ${seed}. Replay it in a terminal with pnpm demo --seed ${seed}.`
   }
   return `Replaying ${scenario} at seed ${seed}, in real time. Inputs land on display frames, so ticks can differ from the snapshot.`
-}
-
-/**
- * Keeps the canvas's buffer at its box in device pixels. Setting the size
- * clears the canvas after the renderer drew this display frame, so the picture
- * is put back until the renderer draws the next one, scaled the way the face
- * is drawn: to the shorter side, centred.
- */
-function fitToDevicePixels(element: HTMLCanvasElement): () => void {
-  function fit(width: number, height: number) {
-    if (element.width === width && element.height === height) return
-    const picture = element.cloneNode() as HTMLCanvasElement
-    const scale =
-      Math.min(width, height) / Math.min(picture.width, picture.height)
-    const drawn = scale > 0 && Number.isFinite(scale)
-    if (drawn) picture.getContext("2d")!.drawImage(element, 0, 0)
-    element.width = width
-    element.height = height
-    if (!drawn) return
-    const scaledWidth = picture.width * scale
-    const scaledHeight = picture.height * scale
-    element
-      .getContext("2d")!
-      .drawImage(
-        picture,
-        (width - scaledWidth) / 2,
-        (height - scaledHeight) / 2,
-        scaledWidth,
-        scaledHeight
-      )
-  }
-  const box = element.getBoundingClientRect()
-  fit(
-    Math.round(box.width * devicePixelRatio),
-    Math.round(box.height * devicePixelRatio)
-  )
-  const observer = new ResizeObserver(([entry]) => {
-    const device = entry!.devicePixelContentBoxSize?.[0]
-    const css = entry!.contentBoxSize[0]!
-    fit(
-      device?.inlineSize ?? Math.round(css.inlineSize * devicePixelRatio),
-      device?.blockSize ?? Math.round(css.blockSize * devicePixelRatio)
-    )
-  })
-  try {
-    observer.observe(element, { box: "device-pixel-content-box" })
-  } catch {
-    // Safari has no device-pixel box, and throws on one it doesn't know.
-    observer.observe(element)
-  }
-  return () => observer.disconnect()
 }
 
 createRoot(document.getElementById("root")!).render(<App />)

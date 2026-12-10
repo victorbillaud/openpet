@@ -1,14 +1,10 @@
 import { createRuntime } from "@openpet/core"
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
-import { lanes } from "../../demos/lanes.ts"
-import {
-  describeMark,
-  marksOf,
-  passedCount,
-  playheadAt,
-} from "../../demos/web/marks.ts"
+import { labelOf, lanes } from "../../demos/lanes.ts"
+import { describeMark, marksOf, playheadAt } from "../../demos/web/marks.ts"
 import { play } from "../../demos/web/play.ts"
+import type { Fixture } from "../replay/inputs.ts"
 import { loadFixture } from "../replay/replay.ts"
 
 const row = (type: string) => lanes.indexOf(type)
@@ -90,46 +86,86 @@ describe("the web demo's timeline marks", () => {
     ])
   })
 
-  test("count a mark as passed from its own time on", () => {
-    const marks = [
-      { atMs: 1000, row: 0, label: "session.start" },
-      { atMs: 2000, row: 1, label: "turn.started" },
-    ]
-    expect(passedCount(marks, 999)).toBe(0)
-    expect(passedCount(marks, 1000)).toBe(1)
-    expect(passedCount(marks, 5000)).toBe(2)
+  test("count a mark as passed from the advance that reaches its time", () => {
+    const sent: number[] = []
+    const player = play(
+      createRuntime({ creature, seed: 7, renderers: [] }),
+      creature,
+      {
+        seconds: 10,
+        events: [
+          [1000, "session.start"],
+          [2000, "turn.started"],
+        ],
+      },
+      (playback) => sent.push(playback.sent)
+    )
+    for (const now of [0, 999, 1000, 5000]) player.advance(now)
+    expect(sent).toEqual([0, 0, 1, 2])
   })
 
-  test("have passed exactly when play has sent their inputs", () => {
-    const fixture = loadFixture("feel-tags")
-    const marks = marksOf(creature, fixture)
-    const runtime = createRuntime({ creature, seed: 7, renderers: [] })
-    let sent = 0
-    const counted: number[] = []
-    const passed: number[] = []
-    const player = play(
-      {
-        ...runtime,
-        send(event) {
-          sent++
-          runtime.send(event)
+  const overlapping: Fixture = {
+    seconds: 3,
+    events: [
+      [0, "session.start"],
+      [50, "user.typed"],
+      [2000, "turn.started"],
+    ],
+    text: [
+      [0, "A first text that reaches its tag late. <feel curious clearly/>"],
+      [100, "<feel pleased strongly/>A second text."],
+    ],
+  }
+
+  test.each([
+    ["feel-tags", loadFixture("feel-tags")],
+    ["two texts that overlap, among events with no mark", overlapping],
+  ])(
+    "have passed exactly when play has sent their inputs: %s",
+    (_, fixture) => {
+      const marks = marksOf(creature, fixture)
+      const marked = new Set(marks.map(({ label }) => label))
+      const runtime = createRuntime({ creature, seed: 7, renderers: [] })
+      const sent: string[] = []
+      const passed: string[][] = []
+      const sentByThen: string[][] = []
+      const player = play(
+        {
+          ...runtime,
+          send(event) {
+            sent.push(event.type)
+            runtime.send(event)
+          },
+          express(intent) {
+            sent.push(labelOf(intent))
+            runtime.express(intent)
+          },
         },
-        express(intent) {
-          sent++
-          runtime.express(intent)
-        },
-      },
-      creature,
-      fixture,
-      ({ elapsedMs }) => {
-        counted.push(sent)
-        passed.push(passedCount(marks, elapsedMs))
+        creature,
+        fixture,
+        (playback) => {
+          passed.push(
+            marks
+              .slice(0, playback.sent)
+              .map(({ label }) => label)
+              .sort()
+          )
+          sentByThen.push(sent.filter((label) => marked.has(label)).sort())
+        }
+      )
+      const steps = [16, 17, 50, 3, 700, 16, 2600, 33]
+      const endMs = fixture.seconds * 1000 + 1000
+      for (
+        let now = 0, i = 0;
+        now <= endMs;
+        now += steps[i++ % steps.length]!
+      ) {
+        player.advance(now)
       }
-    )
-    for (let now = 3; now <= 91_000; now += 37) player.advance(now)
-    expect(counted.at(-1)).toBe(marks.length)
-    expect(counted).toEqual(passed)
-  })
+      expect(passed.at(-1)).toHaveLength(marks.length)
+      expect(passed).toEqual(sentByThen)
+    }
+  )
 })
 
 describe("the web demo's mark tooltips", () => {

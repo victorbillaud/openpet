@@ -961,8 +961,102 @@
     "aliveness": "tests/aliveness/affect.test.ts",
     "unit": "packages/core/test/affect.test.ts"
   },
+  "the audio context output counts a note as started only from the clock it reads": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output cuts a stopped note the audio thread may have started": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output fades a note again": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output fades a note past its own end": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output fades for 5 ms on suspend": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output forgets a note a cancel fades": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output gives no timestamp": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output glides no pitch": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output holds with cancelAndHoldAtTime": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output keeps a note that has ended": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output keeps full ramps on a short note": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output leaves a note not yet started on suspend": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output leaves a note's envelope at 1 before its start": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output lets a faded note run to its end": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output plays a note scheduled while it mutes": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output plays a sine": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output reads interrupted as itself": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output reads running while it mutes": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output starts a fade at the clock it reads": {
+    "demo": "tests/demo/web-sound.test.ts",
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output starts a late note at the clock it reads": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output stops a note not yet started at its end": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output suspends after a resume overtook it": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output suspends before the fade ends": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output waits for notes on a context that isn't running": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output waits on a context that left running on its own": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output's envelope never falls back to 0": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output's fader starts its fade at the note's start": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output's filter has no resonance": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio context output's mute waits for no note it fades": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
+  "the audio renderer adds the base latency to a timestamp pair": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
   "the audio renderer counts the latency twice": {
     "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer declares no channel": {
     "unit": "packages/renderer-web-audio/test/renderer.test.ts"
   },
   "the audio renderer drops a syllable 100 ms late": {
@@ -977,8 +1071,17 @@
     "fidelity": "tests/fidelity/audio.test.ts",
     "unit": "packages/renderer-web-audio/test/renderer.test.ts"
   },
+  "the audio renderer ignores its voice option": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer ignores the frame's energy": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
   "the audio renderer ignores the timestamp pair": {
     "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer keeps its sounds when the output stops running": {
     "unit": "packages/renderer-web-audio/test/renderer.test.ts"
   },
   "the audio renderer keeps the sounds that are over": {
@@ -989,12 +1092,21 @@
     "fidelity": "tests/fidelity/audio.test.ts",
     "unit": "packages/renderer-web-audio/test/renderer.test.ts"
   },
+  "the audio renderer leaves a sound not yet started playing when the output stops running": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer leaves out the base latency": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
   "the audio renderer leaves out the presentation delay": {
     "fidelity": "tests/fidelity/audio.test.ts",
     "unit": "packages/renderer-web-audio/test/renderer.test.ts"
   },
   "the audio renderer never drops a stale syllable": {
     "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer plays a syllable that arrives while the output isn't running": {
     "unit": "packages/renderer-web-audio/test/renderer.test.ts"
   },
   "the audio renderer schedules a start in the past": {
@@ -1010,9 +1122,60 @@
   "the audio renderer trusts a pair with no performance time": {
     "unit": "packages/renderer-web-audio/test/renderer.test.ts"
   },
+  "the audio renderer trusts a stale timestamp pair": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer trusts no timestamp pair that maps the present past the audio clock": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer voices a syllable with the previous frame's affect": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
   "the audio renderer's cancel never stops its syllable": {
     "fidelity": "tests/fidelity/audio.test.ts",
     "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio voice caps pleasantness's pitch nudge and fall nudge apart": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice deepens an ending's fall with pleasantness": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice glides every syllable": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice ignores its base pitch": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice ignores its energy gain": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice ignores its pleasantness gain": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice lets pleasantness move an ending's end pitch 7 semitones": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice turns an ending's fall into a rise": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice's brightness ignores energy": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice's loudness falls through 0 with energy": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice's loudness ignores energy": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice's peak goes past 1": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice's pitch ignores energy": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice's pitch ignores pleasantness": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
   },
   "the bound ignores the net of the observed affect": {
     "intents": "tests/intents/observed.test.ts"
@@ -1209,6 +1372,21 @@
   "the lint's message doesn't point to the floating point notes": {
     "scripts": "scripts/test/purity.test.ts"
   },
+  "the listening page keeps a pin after following the creature": {
+    "demo": "tests/demo/web-listen.test.ts"
+  },
+  "the listening page keeps the old voice after a voice change": {
+    "demo": "tests/demo/web-listen.test.ts"
+  },
+  "the listening page pins the affect in the frame the canvas gets": {
+    "demo": "tests/demo/web-listen.test.ts"
+  },
+  "the listening page's calm scenario expresses an emotion the creature doesn't declare": {
+    "demo": "tests/demo/web-listen.test.ts"
+  },
+  "the listening page's failure streak never fails": {
+    "demo": "tests/demo/web-listen.test.ts"
+  },
   "the look handed to behaviors is never kept": {
     "unit": "packages/core/test/attention.test.ts"
   },
@@ -1359,6 +1537,21 @@
     "determinism": "tests/determinism/web-host.test.ts",
     "unit": "packages/core/test/affect.test.ts"
   },
+  "the sync page counts a read with no pair as stale": {
+    "demo": "tests/demo/web-sync.test.ts"
+  },
+  "the sync page flashes a tick before its click": {
+    "demo": "tests/demo/web-sync.test.ts"
+  },
+  "the sync page takes a stale pair for a fresh one": {
+    "demo": "tests/demo/web-sync.test.ts"
+  },
+  "the sync page times its click without the planning horizon": {
+    "demo": "tests/demo/web-sync.test.ts"
+  },
+  "the sync page's flash is white whenever it isn't 0": {
+    "demo": "tests/demo/web-sync.test.ts"
+  },
   "the terminal host goes silent when an earlier run's stop is called again": {
     "unit": "packages/host-terminal/test/host.test.ts"
   },
@@ -1402,6 +1595,9 @@
     "fidelity": "tests/fidelity/text-face.test.ts",
     "unit": "packages/renderer-text-face/test/text-face.test.ts"
   },
+  "the web demo counts an event with no mark as a sent mark": {
+    "demo": "tests/demo/web-marks.test.ts"
+  },
   "the web demo ends a text before its last code units": {
     "demo": "tests/demo/web-play.test.ts",
     "determinism": "tests/determinism/web-replay.test.ts"
@@ -1409,6 +1605,9 @@
   "the web demo expresses an intent a code unit after its text reaches it": {
     "demo": "tests/demo/web-marks.test.ts",
     "determinism": "tests/determinism/web-replay.test.ts"
+  },
+  "the web demo leaves intents out of the marks it counts as sent": {
+    "demo": "tests/demo/web-marks.test.ts"
   },
   "the web demo marks inputs that have no row": {
     "demo": "tests/demo/web-marks.test.ts"
@@ -1489,6 +1688,18 @@
   },
   "the web demo's playhead runs past the end": {
     "demo": "tests/demo/web-marks.test.ts"
+  },
+  "the web demo's sound creates a new context each time it turns on": {
+    "demo": "tests/demo/web-sound.test.ts"
+  },
+  "the web demo's sound creates its context at load": {
+    "demo": "tests/demo/web-sound.test.ts"
+  },
+  "the web demo's sound never turns off": {
+    "demo": "tests/demo/web-sound.test.ts"
+  },
+  "the web demo's sound output reads its state once, at load": {
+    "demo": "tests/demo/web-sound.test.ts"
   },
   "the web demo's stream shows a code unit the runtime wasn't told": {
     "demo": "tests/demo/web-play.test.ts"

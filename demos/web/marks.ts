@@ -1,7 +1,10 @@
 import type { Creature } from "@openpet/core"
-import { inputsOf, type Fixture } from "../../tests/replay/inputs.ts"
+import {
+  inputsOf,
+  type Fixture,
+  type Input,
+} from "../../tests/replay/inputs.ts"
 import { labelOf, lanes } from "../lanes.ts"
-import { isDue } from "./play.ts"
 
 export interface Mark {
   readonly atMs: number
@@ -13,18 +16,22 @@ export interface Mark {
 /** In time order, which the timeline relies on. Inputs with no row are left out. */
 export function marksOf(creature: Creature, fixture: Fixture): Mark[] {
   return inputsOf(creature, fixture).inputs.flatMap(({ atMs, input }) => {
-    const [type, label] = input.event
-      ? [input.event.type, input.event.type]
+    const row = rowOf(input)
+    const label = input.event
+      ? input.event.type
       : input.intent
-        ? [input.intent.verb, labelOf(input.intent)]
-        : ["text", "text"]
-    const row = lanes.indexOf(type)
+        ? labelOf(input.intent)
+        : "text"
     return row === -1 ? [] : [{ atMs, row, label }]
   })
 }
 
-export const passedCount = (marks: readonly Mark[], elapsedMs: number) =>
-  marks.filter(({ atMs }) => isDue(atMs, elapsedMs)).length
+/** Its index in `lanes`, or -1 when the input gets no mark. */
+export function rowOf(input: Input): number {
+  return lanes.indexOf(
+    input.event ? input.event.type : input.intent ? input.intent.verb : "text"
+  )
+}
 
 export const describeMark = (mark: Mark, durationMs: number) =>
   `${mark.label} at ${clockFor(durationMs)(mark.atMs)}`

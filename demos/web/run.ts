@@ -1,3 +1,4 @@
+import type { Renderer } from "@openpet/contract"
 import { createRuntime, defaultTickHz } from "@openpet/core"
 import { createWebHost } from "@openpet/host-web"
 import type { Fixture } from "../../tests/replay/inputs.ts"
@@ -8,21 +9,26 @@ import { createViews, type Draw, type ViewName } from "./views.ts"
 export function startRun(options: {
   readonly draws: { readonly canvas: Draw; readonly fox?: Draw }
   readonly shown: ViewName
+  /** Plays the syllables, next to the views. */
+  readonly audio: Renderer
   readonly seed: number
   readonly replay?: {
     readonly fixture: Fixture
     readonly watch: (playback: Playback) => void
   }
   readonly onViewError: (view: ViewName, error: unknown) => void
+  readonly onAudioError: (error: unknown) => void
 }): { show(view: ViewName): void; stop(): void } {
-  const { draws, shown, seed, replay, onViewError } = options
+  const { draws, shown, audio, seed, replay, onViewError, onAudioError } =
+    options
   const views = createViews({ ...draws, shown })
   const runtime = createRuntime({
     creature,
     seed,
     tickHz: defaultTickHz,
-    renderers: [...views.renderers.values()],
+    renderers: [...views.renderers.values(), audio],
     onRendererError(error, renderer) {
+      if (renderer === audio) onAudioError(error)
       for (const [view, attached] of views.renderers) {
         if (attached === renderer) onViewError(view, error)
       }

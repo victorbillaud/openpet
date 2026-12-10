@@ -6,17 +6,22 @@ import {
   type TimedEvent,
 } from "@openpet/contract"
 import { describe, expect, test } from "vitest"
-import { createWebAudioRenderer } from "../src/index.ts"
+import {
+  createWebAudioRenderer,
+  noteOf,
+  voiceDefaults,
+  type Voice,
+} from "../src/index.ts"
 import { fakeOutput, type Reports } from "./fake-output.ts"
 
 const tickMs = 1000 / 60
 /** Stands in for the planning horizon, which the engine doesn't publish yet. */
 const horizonMs = 200
 
-const frameAt = (tick: number): Frame => ({
+const frameAt = (tick: number, channels: Frame["channels"] = {}): Frame => ({
   tick,
   timeMs: tick * tickMs,
-  channels: {},
+  channels,
 })
 
 /** A syllable told apart by its pitch step, which the fake logs. */
@@ -34,33 +39,87 @@ const cancel = (n: number): CancelEvent => ({
   payload: { target: `syllable ${n}` },
 })
 
-function setup(options?: Parameters<typeof fakeOutput>[0]) {
+function setup(
+  options: Parameters<typeof fakeOutput>[0] & {
+    readonly voice?: Partial<Voice>
+  } = {}
+) {
   const fake = fakeOutput(options)
   const renderer = createWebAudioRenderer({
     output: fake.output,
     now: fake.now,
+    ...(options.voice && { voice: options.voice }),
   })
-  /** Hands the renderer the frame of `tick` and its events, arriving at `at` on the host clock. */
+  /**
+   * Hands the renderer the frame of `tick`, with `channels`, and its events,
+   * arriving at `at` on the host clock.
+   */
   function send(
     tick: number,
     events: readonly TimedEvent[] = [],
-    at = tick * tickMs
+    at = tick * tickMs,
+    channels: Frame["channels"] = {}
   ) {
     fake.at(at)
-    renderer.render(frameAt(tick), events)
+    renderer.render(frameAt(tick, channels), events)
   }
   return { ...fake, renderer, send }
 }
 
 describe("the web audio renderer", () => {
-  test("declares no channel, since it draws none", () => {
-    expect(setup().renderer.capabilities).toEqual({ channels: [] })
+  test("declares the affect channels it voices", () => {
+    expect(setup().renderer.capabilities).toEqual({
+      channels: ["affect.pleasantness", "affect.energy"],
+    })
   })
 
-  test.each([0, 200])(
-    "with %i ms of reported latency, hears each syllable at its time plus the offset plus the presentation delay while frames arrive unevenly",
-    (latencyMs) => {
-      const { send, scheduled } = setup({ latencyMs })
+  test("plays each syllable as the note of the affect in the frame it arrived with, whatever later frames carry before it plays", () => {
+    const { send, scheduled } = setup({ latencyMs: 100 })
+    const affects = [
+      { pleasantness: 0.5, energy: -0.3 },
+      { pleasantness: -0.8, energy: 0.9 },
+      { pleasantness: 0.1, energy: 0.4 },
+    ]
+    const events = [syllable(1, 200), syllable(2, 300), syllable(3, 400)]
+    affects.forEach(({ pleasantness, energy }, tick) => {
+      send(tick, [events[tick]!], tick * tickMs, {
+        "affect.pleasantness": pleasantness,
+        "affect.energy": energy,
+      })
+    })
+    send(3, [], 3 * tickMs, { "affect.pleasantness": -1, "affect.energy": -1 })
+    expect(scheduled.map(({ note }) => note)).toEqual(
+      events.map(({ payload }, i) => ({
+        startS: scheduled[i]!.note.startS,
+        ...noteOf(payload, affects[i]!, voiceDefaults),
+      }))
+    )
+  })
+
+  test("voices a frame without affect channels at neutral affect, with its voice over the defaults", () => {
+    const voice = { basePitchHz: 220, volume: 0.5 }
+    const { send, scheduled } = setup({ voice })
+    send(0, [syllable(0, horizonMs)])
+    expect(scheduled[0]!.note).toEqual({
+      startS: scheduled[0]!.note.startS,
+      ...noteOf(
+        syllable(0, 0).payload,
+        { pleasantness: 0, energy: 0 },
+        { ...voiceDefaults, ...voice }
+      ),
+    })
+    expect(scheduled[0]!.note.pitchHz).toBe(220)
+  })
+
+  test.each([
+    [0, 0],
+    [0, 5],
+    [200, 5],
+    [200, 22],
+  ])(
+    "with %i ms of reported latency and a timestamp pair %i ms old, hears each syllable at its time plus the offset plus the presentation delay while frames arrive unevenly",
+    (latencyMs, pairLagMs) => {
+      const { send, scheduled } = setup({ latencyMs, pairLagMs })
       const lateness = (tick: number) =>
         tick === 0 ? 40 : 7 + ((tick * 37) % 31)
       let offset = Infinity
@@ -97,10 +156,135 @@ describe("the web audio renderer", () => {
     }
   )
 
+  test.each<[Reports, number]>([
+    ["pair and latency", 0],
+    ["latency", 0],
+    ["neither", 110],
+  ])(
+    "counts the base latency with the output latency as one source: with %s reported, 10 ms of base and 100 ms of output latency play %i ms late",
+    (reports, late) => {
+      const { send, scheduled } = setup({
+        reports,
+        baseLatencyMs: 10,
+        latencyMs: 100,
+      })
+      send(0)
+      send(6, [syllable(1, 6 * tickMs + horizonMs)])
+      expect(scheduled[0]!.heardAt).toBeCloseTo(
+        6 * tickMs + horizonMs + presentationDelayMs + late,
+        6
+      )
+    }
+  )
+
+  test.each(["suspended", "closed"] as const)(
+    "drops a syllable that arrives while the output is %s, and never plays it once the output runs",
+    (state) => {
+      const { send, log, setState } = setup()
+      setState(state)
+      send(0, [syllable(1, horizonMs)])
+      setState("running")
+      send(1)
+      send(2, [syllable(2, 2 * tickMs + horizonMs)])
+      expect(log).toEqual(["schedule 2"])
+    }
+  )
+
+  // With 100 ms of latency, syllable 1 starts at 150 on the host clock and
+  // syllable 2 at 250.
+  test("when the output stops running, stops every sound not yet started and forgets them all", () => {
+    const { send, log, at, setState } = setup({ latencyMs: 100 })
+    send(0, [syllable(1, 200), syllable(2, 300)])
+    at(160)
+    setState("suspended")
+    send(6, [], 160)
+    setState("running")
+    send(7, [cancel(1), cancel(2)], 170)
+    expect(log).toEqual(["schedule 1", "schedule 2", "stop 2"])
+  })
+
+  // The output's clock stops for the second it is suspended, so the pair from
+  // before would put the syllables a second late.
+  test("after the output runs again, skips a timestamp pair from before it stopped and falls back to the reported latency", () => {
+    const { send, scheduled, at, setState } = setup({
+      baseLatencyMs: 10,
+      latencyMs: 100,
+    })
+    send(0, [], 100)
+    at(1000)
+    setState("suspended")
+    send(54, [], 1000)
+    at(2000)
+    setState("running")
+    const timed = [syllable(1, 2100), syllable(2, 2150)]
+    send(114, timed, 2000)
+    send(115, [syllable(3, 2200)], 115 * tickMs + 100)
+    expect(scheduled.map(({ heardAt }) => heardAt)).toEqual(
+      [2100, 2150, 2200].map((timeMs) =>
+        expect.closeTo(timeMs + 100 + presentationDelayMs, 6)
+      )
+    )
+  })
+
+  // Nothing renders between the suspend and the resume, as in a hidden tab.
+  test("skips a timestamp pair from before the output stopped even when no render saw it stop", () => {
+    const { send, scheduled, at, setState } = setup({
+      baseLatencyMs: 10,
+      latencyMs: 100,
+    })
+    send(0, [], 100)
+    at(1000)
+    setState("suspended")
+    at(2000)
+    setState("running")
+    send(114, [syllable(1, 2100)], 2000)
+    expect(scheduled[0]!.heardAt).toBeCloseTo(
+      2100 + 100 + presentationDelayMs,
+      6
+    )
+  })
+
+  // A pair that maps the present past the sample heard now plays the
+  // syllable late by as much, and the fallback plays it on time.
+  test.each([
+    [2, 2],
+    [19, 19],
+    [21, 0],
+    [1037, 0],
+  ])(
+    "uses a timestamp pair that maps the present %i ms past the audio clock only within 20 ms, so the syllable is heard %i ms late",
+    (pairAheadMs, late) => {
+      const { send, scheduled } = setup({ latencyMs: 0, pairAheadMs })
+      send(0)
+      send(6, [syllable(1, 6 * tickMs + horizonMs)])
+      expect(scheduled[0]!.heardAt).toBeCloseTo(
+        6 * tickMs + horizonMs + presentationDelayMs + late,
+        6
+      )
+    }
+  )
+
+  // Before an output's first render, a browser's pair is 0 and 0. It maps
+  // the present to the host time, within 20 ms of the audio clock when the
+  // output started within 20 ms of the host clock's origin.
+  test("skips a pair with no performance time from an output started 10 ms after the host clock's origin", () => {
+    const { send, scheduled } = setup({
+      reports: "empty pair and latency",
+      latencyMs: 100,
+      startMs: 10,
+    })
+    send(0)
+    send(6, [syllable(1, 6 * tickMs + horizonMs)])
+    expect(scheduled[0]!.heardAt).toBeCloseTo(
+      6 * tickMs + horizonMs + presentationDelayMs,
+      6
+    )
+  })
+
   test("plays a latency past the lead late, at once, never early", () => {
     const { send, scheduled, currentTime } = setup({ latencyMs: 400 })
     send(0, [syllable(1, horizonMs)])
-    expect(scheduled[0]!.when).toBe(currentTime())
+    expect(scheduled[0]!.note.startS).toBe(currentTime())
     expect(scheduled[0]!.heardAt).toBeCloseTo(400, 6)
   })
 
@@ -116,7 +300,7 @@ describe("the web audio renderer", () => {
     send(0)
     send(30, [syllable(1, 700), syllable(2, 824.9), syllable(3, 825)], 1000)
     expect(log).toEqual(["schedule 3"])
-    expect(scheduled[0]!.when).toBe(currentTime())
+    expect(scheduled[0]!.note.startS).toBe(currentTime())
     expect(scheduled[0]!.heardAt).toBeCloseTo(1000, 6)
   })
 

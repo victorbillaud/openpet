@@ -1,6 +1,7 @@
 import type { DroppedIntent } from "@openpet/agent-kit"
 import type { Creature, Runtime } from "@openpet/core"
 import { inputsOf, shownAt, type Fixture } from "../../tests/replay/inputs.ts"
+import { rowOf } from "./marks.ts"
 
 export type StreamEntry =
   | { readonly kind: "event"; readonly atMs: number; readonly type: string }
@@ -16,6 +17,12 @@ export interface Playback {
   readonly elapsedMs: number
   /** The same array until what it shows changes. */
   readonly stream: readonly StreamEntry[]
+  /**
+   * How many inputs that get a mark have been sent. They are the marks due by
+   * `elapsedMs`, so the first `sent` marks, though one advance can send two
+   * overlapping texts' intents out of time order.
+   */
+  readonly sent: number
 }
 
 /** An input is sent, and its line and mark show, from its own time on. */
@@ -54,8 +61,11 @@ export function play(
 ): Runtime {
   const { inputs, texts, dropped } = inputsOf(creature, fixture)
   const events = inputs.flatMap(({ atMs, input }) =>
-    input.event ? [{ atMs, event: input.event }] : []
+    input.event
+      ? [{ atMs, event: input.event, marked: rowOf(input) !== -1 }]
+      : []
   )
+  let sent = 0
   const reveals = texts.map((text) => ({
     ...text,
     shown: 0,
@@ -79,6 +89,7 @@ export function play(
       const reached = text.intents.filter(({ offset }) => offset <= text.shown)
       for (const { intent } of reached.slice(text.expressed)) {
         runtime.express(intent)
+        if (rowOf({ intent }) !== -1) sent++
       }
       text.expressed = reached.length
     }
@@ -120,11 +131,12 @@ export function play(
         next < events.length && isDue(events[next]!.atMs, elapsed);
         next++
       ) {
-        const { atMs, event } = events[next]!
+        const { atMs, event, marked } = events[next]!
         // A `session.start` drops what was reported before it, so what showed
         // before an event is reported before it, as the replay does.
         reveal((at) => at < atMs)
         runtime.send(event)
+        if (marked) sent++
       }
       reveal((at) => isDue(at, elapsed))
       runtime.advance(now)
@@ -137,7 +149,7 @@ export function play(
         shown = lines
         stream = visible
       }
-      watch({ elapsedMs: elapsed, stream })
+      watch({ elapsedMs: elapsed, stream, sent })
     },
   }
 }

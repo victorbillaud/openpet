@@ -12,7 +12,11 @@ import {
 } from "./face.ts"
 import { interpolate } from "./interpolate.ts"
 
-/** Provisional: neither a canvas nor the browser reports when a draw is seen. */
+/**
+ * Provisional: neither a canvas nor the browser reports when a draw is seen,
+ * so it stays 0 until the web demo's sync page is filmed. Its value is then
+ * how late the sync page's flash comes after the click it should meet.
+ */
 const latencyMs = 0
 
 const rest: FaceValues = {

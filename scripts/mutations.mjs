@@ -5008,8 +5008,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        "if (performanceTime > 0 && contextTime !== undefined) {",
-        "if (false) {",
+        "      contextTime !== undefined &&\n",
+        "      false &&\n",
       ],
     ],
     projects: ["unit", "fidelity"],
@@ -5019,8 +5019,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        "if (performanceTime > 0 && contextTime !== undefined) {",
-        "if (contextTime !== undefined) {",
+        "      performanceTime > 0 &&\n",
+        "",
       ],
     ],
     projects: ["unit"],
@@ -5140,11 +5140,849 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        "if (end <= output.currentTime) sounds.delete(id)",
-        "if (end < output.currentTime - 1e9) sounds.delete(id)",
+        "if (!running || end <= output.currentTime) sounds.delete(id)",
+        "if (!running || end < output.currentTime - 1e9) sounds.delete(id)",
       ],
     ],
     projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the web demo counts an event with no mark as a sent mark",
+    edits: [
+      ["demos/web/play.ts", "marked: rowOf(input) !== -1", "marked: true"],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo leaves intents out of the marks it counts as sent",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "        if (rowOf({ intent }) !== -1) sent++\n",
+        "",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the audio renderer leaves out the base latency",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "const latency = (output.baseLatency ?? 0) + (output.outputLatency ?? 0)",
+        "const latency = output.outputLatency ?? 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer adds the base latency to a timestamp pair",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "return contextTime + (due - performanceTime) / 1000",
+        "return (\n        contextTime +\n        (due - performanceTime) / 1000 -\n        (output.baseLatency ?? 0)\n      )",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer plays a syllable that arrives while the output isn't running",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        'if (event.kind === "syllable" && running) play(event, frame)',
+        'if (event.kind === "syllable") play(event, frame)',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer keeps its sounds when the output stops running",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "if (!running || end <= output.currentTime) sounds.delete(id)",
+        "if (end <= output.currentTime) sounds.delete(id)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer leaves a sound not yet started playing when the output stops running",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "        if (!running && output.currentTime < start) sound.stop()\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer voices a syllable with the previous frame's affect",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "  const voice = { ...voiceDefaults, ...options.voice }\n",
+        "  const voice = { ...voiceDefaults, ...options.voice }\n  let previous: Frame | undefined\n",
+      ],
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "      offset = Math.min(offset, now() - frame.timeMs)\n",
+        "      offset = Math.min(offset, now() - frame.timeMs)\n      const voiced = previous ?? frame\n      previous = frame\n",
+      ],
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "play(event, frame)",
+        "play(event, voiced)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer ignores the frame's energy",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        'energy: channels["affect.energy"] ?? 0',
+        "energy: 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer ignores its voice option",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "const voice = { ...voiceDefaults, ...options.voice }",
+        "const voice = voiceDefaults",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer declares no channel",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        'capabilities: { channels: ["affect.pleasantness", "affect.energy"] },',
+        "capabilities: { channels: [] },",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice ignores its base pitch",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "    voice.basePitchHz *\n",
+        "    voiceDefaults.basePitchHz *\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice glides every syllable",
+    edits: [
+      ["packages/renderer-web-audio/src/voice.ts", 'role === "ending"', "true"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's pitch ignores energy",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "        energy * energySemitones +\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's loudness ignores energy",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "clamp(voice.volume * energyLoudness ** energy, 0, 1)",
+        "clamp(voice.volume, 0, 1)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's brightness ignores energy",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "filterHz: voice.formantHz * 2 ** (energy * energyOctaves)",
+        "filterHz: voice.formantHz",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's pitch ignores pleasantness",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "        pleasantness * pleasantnessSemitones\n",
+        "        0\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice deepens an ending's fall with pleasantness",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "voice.glideSemitones - pleasantness * pleasantnessFallSemitones",
+        "voice.glideSemitones + pleasantness * pleasantnessFallSemitones",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice turns an ending's fall into a rise",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "      ? Math.max(\n          0,\n          voice.glideSemitones - pleasantness * pleasantnessFallSemitones\n        )\n",
+        "      ? voice.glideSemitones - pleasantness * pleasantnessFallSemitones\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice lets pleasantness move an ending's end pitch 7 semitones",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "const maxNudgeSemitones = 6",
+        "const maxNudgeSemitones = 7",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice ignores its energy gain",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "const energy = affect.energy * voice.energyGain",
+        "const energy = affect.energy",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice ignores its pleasantness gain",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "    affect.pleasantness * voice.pleasantnessGain,\n",
+        "    affect.pleasantness,\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's peak goes past 1",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "clamp(voice.volume * energyLoudness ** energy, 0, 1)",
+        "voice.volume * energyLoudness ** energy",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice caps pleasantness's pitch nudge and fall nudge apart",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "maxNudgeSemitones / (pleasantnessSemitones + pleasantnessFallSemitones)",
+        "maxNudgeSemitones / pleasantnessSemitones",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's loudness falls through 0 with energy",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "voice.volume * energyLoudness ** energy",
+        "voice.volume * (1 + energy * 0.5)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer trusts a stale timestamp pair",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "      performanceTime > 0 &&\n      contextTime + (at - performanceTime) / 1000 <=\n        output.currentTime + stalePairS\n",
+        "      performanceTime > 0\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer trusts no timestamp pair that maps the present past the audio clock",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "const stalePairS = 0.02",
+        "const stalePairS = 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output plays a sine",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        'oscillator.type = "sawtooth"',
+        'oscillator.type = "sine"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output glides no pitch",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    oscillator.frequency.linearRampToValueAtTime(note.endPitchHz, endS)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output's filter has no resonance",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "const filterQ = 5",
+        "const filterQ = 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output's envelope never falls back to 0",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    gain.linearRampToValueAtTime(0, endS)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output keeps full ramps on a short note",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "const scale = Math.min(1, lengthS / (attackS + releaseS))",
+        "const scale = 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output stops a note not yet started at its end",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "sound.oscillator.stop(context.currentTime)",
+        "sound.oscillator.stop(sound.note.startS + sound.note.lengthS)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output's fader starts its fade at the note's start",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "sound.fader.setValueAtTime(1, from)",
+        "sound.fader.setValueAtTime(1, note.startS)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output holds with cancelAndHoldAtTime",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    sound.fader.setValueAtTime(1, from)\n",
+        "    ;(\n      sound.fader as unknown as { cancelAndHoldAtTime?(time: number): void }\n    ).cancelAndHoldAtTime?.(from)\n    sound.fader.setValueAtTime(1, from)\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output fades a note again",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    if (sound.cut) return\n    sound.cut = true\n    const { note } = sound\n",
+        "    sound.cut = true\n    const { note } = sound\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+
+  {
+    name: "the audio context output lets a faded note run to its end",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    sound.oscillator.stop(end)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output suspends before the fade ends",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "      await ended(sounding)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output waits for notes on a context that isn't running",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        'if (left > 0 && context.state === "running") return',
+        "if (left > 0) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output fades for 5 ms on suspend",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "const muteFadeS = 0.015",
+        "const muteFadeS = 0.005",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output leaves a note not yet started on suspend",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "        stop(sound)\n",
+        "        if (started(sound)) stop(sound)\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output reads interrupted as itself",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        'if (context.state === "closed") return "closed"',
+        'if (context.state !== "running") return context.state as AudioOutputState',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output gives no timestamp",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "getOutputTimestamp: () => context.getOutputTimestamp?.() ?? {},",
+        "getOutputTimestamp: () => ({}),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output reads running while it mutes",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "muted || context.state",
+        "context.state",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output plays a note scheduled while it mutes",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        '    if (stateOf() !== "running") return silent\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output suspends after a resume overtook it",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "      if (call !== calls) return\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output forgets a note a cancel fades",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    sound.cut = true\n    const { note } = sound\n",
+        "    sound.cut = true\n    sounds.delete(sound)\n    const { note } = sound\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output waits on a context that left running on its own",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        '      context.addEventListener("statechange", settle)\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output keeps a note that has ended",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        '    oscillator.addEventListener("ended", () => sounds.delete(sound))\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output fades a note past its own end",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "Math.min(from + seconds, note.startS + note.lengthS)",
+        "from + seconds",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the web demo's sound creates its context at load",
+    edits: [
+      [
+        "demos/web/sound.ts",
+        "let context: ReturnType<typeof createAudioContextOutput> | undefined",
+        "let context: ReturnType<typeof createAudioContextOutput> | undefined = createAudioContextOutput(createContext())",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's sound never turns off",
+    edits: [
+      [
+        "demos/web/sound.ts",
+        "if (!on) return context?.suspend()",
+        "if (!on) return",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's sound creates a new context each time it turns on",
+    edits: [
+      [
+        "demos/web/sound.ts",
+        "context ??= createAudioContextOutput(createContext())",
+        "context = createAudioContextOutput(createContext())",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's sound output reads its state once, at load",
+    edits: [
+      [
+        "demos/web/sound.ts",
+        "get state() {\n        return current().state\n      },",
+        "state: current().state,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page's calm scenario expresses an emotion the creature doesn't declare",
+    edits: [
+      [
+        "demos/web/listen/scenarios.ts",
+        "<feel calm slightly/>",
+        "<feel hesitant slightly/>",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page's failure streak never fails",
+    edits: [
+      [
+        "demos/web/listen/scenarios.ts",
+        '[3000, "tool.failed", "t1"],\n      [6000',
+        '[3000, "tool.succeeded", "t1"],\n      [6000',
+      ],
+      [
+        "demos/web/listen/scenarios.ts",
+        '[7000, "tool.failed", "t2"]',
+        '[7000, "tool.succeeded", "t2"]',
+      ],
+      [
+        "demos/web/listen/scenarios.ts",
+        '[11000, "tool.failed", "t3"]',
+        '[11000, "tool.succeeded", "t3"]',
+      ],
+      [
+        "demos/web/listen/scenarios.ts",
+        '[15000, "tool.failed", "t4"]',
+        '[15000, "tool.succeeded", "t4"]',
+      ],
+      [
+        "demos/web/listen/scenarios.ts",
+        '[19000, "tool.failed", "t5"]',
+        '[19000, "tool.succeeded", "t5"]',
+      ],
+      [
+        "demos/web/listen/scenarios.ts",
+        '[23000, "tool.failed", "t6"]',
+        '[23000, "tool.succeeded", "t6"]',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page pins the affect in the frame the canvas gets",
+    edits: [
+      [
+        "demos/web/listen/tuning.ts",
+        "{ ...frame, channels: { ...frame.channels, ...pins } },",
+        "Object.assign(frame, { channels: Object.assign(frame.channels, pins) }),",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page keeps a pin after following the creature",
+    edits: [
+      [
+        "demos/web/listen/tuning.ts",
+        "pins = next",
+        "pins = { ...pins, ...next }",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page keeps the old voice after a voice change",
+    edits: [
+      [
+        "demos/web/listen/tuning.ts",
+        "renderer = rendererIn(voice)",
+        "renderer = rendererIn(options.voice)",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the sync page flashes a tick before its click",
+    edits: [
+      [
+        "demos/web/sync/beat.ts",
+        "(tick - horizonTicks) % beatTicks === 0",
+        "(tick - horizonTicks + 1) % beatTicks === 0",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the sync page times its click without the planning horizon",
+    edits: [
+      [
+        "demos/web/sync/beat.ts",
+        "timeMs: timeOf(tick + horizonTicks),",
+        "timeMs: timeOf(tick),",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the sync page's flash is white whenever it isn't 0",
+    edits: [
+      [
+        "demos/web/sync/beat.ts",
+        'values["face.mouthOpenness"] > 0.5',
+        'values["face.mouthOpenness"] > 0',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the sync page counts a read with no pair as stale",
+    edits: [
+      [
+        "demos/web/sync/stale-pairs.ts",
+        "stale: read.filter((pair) => !fresh(pair)).length,",
+        "stale: pairs.filter((pair) => !fresh(pair)).length,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the sync page takes a stale pair for a fresh one",
+    edits: [
+      [
+        "demos/web/sync/stale-pairs.ts",
+        "const toleranceMs = 5",
+        "const toleranceMs = 5000",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the audio context output starts a fade at the clock it reads",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "const fadeLeadS = 0.02",
+        "const fadeLeadS = 0",
+      ],
+    ],
+    projects: ["unit", "demo"],
+  },
+  {
+    name: "the audio context output leaves a note's envelope at 1 before its start",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    gain.value = 0\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output counts a note as started only from the clock it reads",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "return sound.note.startS < context.currentTime + fadeLeadS",
+        "return sound.note.startS < context.currentTime",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output starts a late note at the clock it reads",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "startS: Math.max(due.startS, context.currentTime + fadeLeadS),",
+        "startS: Math.max(due.startS, context.currentTime),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output cuts a stopped note the audio thread may have started",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    if (started(sound)) return fade(sound, muteFadeS)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output's mute waits for no note it fades",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "        if (started(sound)) sounding.push(sound)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the listening page's voice presets start with a tuned voice",
+    edits: [
+      [
+        "demos/web/listen/tuning.ts",
+        "    voice: voiceDefaults,\n",
+        "    voice: { ...voiceDefaults, volume: 0.3 },\n",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page's small voice sits past its slider",
+    edits: [
+      ["demos/web/listen/tuning.ts", "basePitchHz: 520,", "basePitchHz: 1000,"],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page's tense mood pins energy past its slider",
+    edits: [
+      [
+        "demos/web/listen/tuning.ts",
+        'pins: { "affect.pleasantness": -0.7, "affect.energy": 0.8 },',
+        'pins: { "affect.pleasantness": -0.7, "affect.energy": 1.5 },',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page leaves the volume slider unexplained",
+    edits: [
+      [
+        "demos/web/listen/tuning.ts",
+        'hint: "Loudness at neutral energy.",',
+        'hint: "",',
+      ],
+    ],
+    projects: ["demo"],
   },
 ]
 
