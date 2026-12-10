@@ -5423,6 +5423,171 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "the audio context output plays a sine",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        'oscillator.type = "sawtooth"',
+        'oscillator.type = "sine"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output glides no pitch",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    oscillator.frequency.linearRampToValueAtTime(note.endPitchHz, endS)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output's filter has no resonance",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "const filterQ = 5",
+        "const filterQ = 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output's envelope never falls back to 0",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    gain.linearRampToValueAtTime(0, endS)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output keeps full ramps on a short note",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "const scale = Math.min(1, lengthS / (attackS + releaseS))",
+        "const scale = 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output stops a note not yet started at its end",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "sound.oscillator.stop(context.currentTime)",
+        "sound.oscillator.stop(sound.note.startS + sound.note.lengthS)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output fades from the peak",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "sound.gain.setValueAtTime(envelopeAt(sound.note, time), time)",
+        "sound.gain.setValueAtTime(sound.note.peak, time)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output holds with cancelAndHoldAtTime",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    sound.gain.cancelScheduledValues(time)\n",
+        "    sound.gain.cancelScheduledValues(time)\n    ;(\n      sound.gain as unknown as { cancelAndHoldAtTime?(time: number): void }\n    ).cancelAndHoldAtTime?.(time)\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output lets a faded note run to its end",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    sound.oscillator.stop(time + seconds)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output suspends before the fade ends",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        'if (context.state === "running") await Promise.all(fading)',
+        "if (false) await Promise.all(fading)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output waits for notes on a context that isn't running",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        'if (context.state === "running") await Promise.all(fading)',
+        "await Promise.all(fading)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output fades for 5 ms on suspend",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "const muteFadeS = 0.015",
+        "const muteFadeS = 0.005",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output leaves a note not yet started on suspend",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "if (context.currentTime < startS) stop(sound)",
+        "if (context.currentTime < startS) playing.delete(sound)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output reads interrupted as itself",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        'return context.state === "interrupted" ? "suspended" : context.state',
+        "return context.state as AudioOutputState",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output gives no timestamp",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "getOutputTimestamp: () => context.getOutputTimestamp?.() ?? {},",
+        "getOutputTimestamp: () => ({}),",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }
