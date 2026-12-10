@@ -125,6 +125,7 @@ export function createAudioContextOutput(
     filter.Q.value = filterQ
     const envelope = context.createGain()
     const { gain } = envelope
+    gain.value = 0
     gain.setValueAtTime(0, note.startS)
     gain.linearRampToValueAtTime(note.peak, note.startS + attack)
     gain.linearRampToValueAtTime(note.peak, endS - release)

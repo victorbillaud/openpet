@@ -5899,6 +5899,17 @@ const mutations = [
     ],
     projects: ["unit", "demo"],
   },
+  {
+    name: "the audio context output leaves a note's envelope at 1 before its start",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    gain.value = 0\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }

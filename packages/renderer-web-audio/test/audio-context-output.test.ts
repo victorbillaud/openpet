@@ -100,6 +100,15 @@ describe("the AudioContext output", () => {
     }
   )
 
+  // Chrome 158 started the oscillator a sample before the envelope's first
+  // event in about 1 of 60 notes, and played that sample at the gain's
+  // default of 1.
+  test("holds a note's envelope at 0 before its start, so an oscillator that starts a sample early stays silent", () => {
+    const { output, gains } = setup()
+    output.schedule(note(1))
+    expect(gains[0]!.gain.valueAt(1 - 1 / 48_000)).toBe(0)
+  })
+
   test("stops a note before its start, so its oscillator never sounds", () => {
     const { output, oscillators, advanceTo, heard } = setup()
     advanceTo(0.5)
