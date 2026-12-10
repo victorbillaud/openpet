@@ -5,8 +5,6 @@ import {
   type Note,
 } from "../src/index.ts"
 
-const startMs = 1234.5
-
 /** Which latency sources the output reports, as browsers differ. */
 export type Reports =
   "pair and latency" | "pair" | "latency" | "empty pair and latency" | "neither"
@@ -39,8 +37,11 @@ export interface Scheduled {
  * plays is heard `baseLatencyMs` plus `latencyMs` after its start. It reports
  * them as `baseLatency` and `outputLatency`, and its state starts running.
  * Its audio clock stops while its state isn't running, as an AudioContext's
- * does. Once it runs again, its first two timestamp pairs are the last one
- * from before, as on Safari 27. A start in the past plays at once, as on an AudioContext. It throws on a
+ * does. Its timestamp pair is `pairLagMs` old, as a browser's is: Chrome's
+ * trails by 0 to 5 ms and Firefox's by about 22 ms. It maps the present to
+ * the sample heard now, or `pairAheadMs` past it. Once the output runs
+ * again, its first two pairs are the last one from before, as on Safari 27.
+ * A start in the past plays at once, as on an AudioContext. It throws on a
  * `stop` after a sound's start or a `fade` before it, which `ScheduledSound`
  * rules out. It logs `schedule`, `stop` and `fade` calls by each note's
  * `step`, and keeps each sound's stop and fade in `scheduled`.
@@ -50,12 +51,18 @@ export function fakeOutput(
     readonly latencyMs?: number
     readonly baseLatencyMs?: number
     readonly reports?: Reports
+    readonly startMs?: number
+    readonly pairLagMs?: number
+    readonly pairAheadMs?: number
   } = {}
 ) {
   const {
     latencyMs = 0,
     baseLatencyMs = 0,
     reports = "pair and latency",
+    startMs = 1234.5,
+    pairLagMs = 5,
+    pairAheadMs = 0,
   } = options
   const heardLatencyMs = baseLatencyMs + latencyMs
   let host = 0
@@ -69,8 +76,9 @@ export function fakeOutput(
   const log: string[] = []
   const currentTime = () => ((pausedAt ?? host) - startMs - pausedMs) / 1000
   const pair = () => ({
-    contextTime: currentTime() - heardLatencyMs / 1000,
-    performanceTime: host,
+    contextTime:
+      currentTime() - (heardLatencyMs + pairLagMs - pairAheadMs) / 1000,
+    performanceTime: host - pairLagMs,
   })
 
   const output: AudioOutput = {

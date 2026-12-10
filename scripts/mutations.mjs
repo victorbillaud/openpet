@@ -5008,8 +5008,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        "if (fresh && contextTime !== undefined) {",
-        "if (false) {",
+        "      contextTime !== undefined &&\n",
+        "      false &&\n",
       ],
     ],
     projects: ["unit", "fidelity"],
@@ -5019,8 +5019,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        "const fresh = performanceTime > 0 && performanceTime >= runningSince",
-        "const fresh = performanceTime >= runningSince",
+        "      performanceTime > 0 &&\n",
+        "",
       ],
     ],
     projects: ["unit"],
@@ -5402,23 +5402,23 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the audio renderer trusts a timestamp pair from before the output last started running",
+    name: "the audio renderer trusts a stale timestamp pair",
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        "const fresh = performanceTime > 0 && performanceTime >= runningSince",
-        "const fresh = performanceTime > 0",
+        "      performanceTime > 0 &&\n      contextTime + (at - performanceTime) / 1000 <=\n        output.currentTime + stalePairS\n",
+        "      performanceTime > 0\n",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the audio renderer only notes when the output first starts running",
+    name: "the audio renderer trusts no timestamp pair that maps the present past the audio clock",
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        "      if (!running) runningSince = Infinity\n      else if",
-        "      if",
+        "const stalePairS = 0.02",
+        "const stalePairS = 0",
       ],
     ],
     projects: ["unit"],
