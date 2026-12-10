@@ -3,7 +3,13 @@ import { noteOf, voiceDefaults } from "@openpet/renderer-web-audio"
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { scenarios } from "../../demos/web/listen/scenarios.ts"
-import { createTunedVoice } from "../../demos/web/listen/tuning.ts"
+import {
+  createTunedVoice,
+  pinPresets,
+  pinSliders,
+  voicePresets,
+  voiceSliders,
+} from "../../demos/web/listen/tuning.ts"
 import { fakeOutput } from "../../packages/renderer-web-audio/test/fake-output.ts"
 import { inputsOf, shownAt } from "../replay/inputs.ts"
 import { replay } from "../replay/replay.ts"
@@ -159,5 +165,56 @@ describe("the listening page's voice", () => {
       },
     ])
     expect(scheduled[1]!.heardAt).toBeCloseTo(syllable(6, 2).timeMs + 50, 6)
+  })
+})
+
+describe("the listening page's presets", () => {
+  const within = (value: number, { min, max }: { min: number; max: number }) =>
+    value >= min && value <= max
+
+  test("start with the voice's defaults and with following the creature", () => {
+    expect(voicePresets[0]!.voice).toEqual(voiceDefaults)
+    expect(pinPresets[0]!.pins).toEqual({})
+  })
+
+  test.each(voicePresets.map((preset) => [preset.name, preset] as const))(
+    "%s sets every voice option within its slider's range, and says what it sounds like",
+    (_, { voice, hint }) => {
+      expect(Object.keys(voice).sort()).toEqual(
+        Object.keys(voiceSliders).sort()
+      )
+      for (const [option, range] of Object.entries(voiceSliders)) {
+        expect(within(voice[option as keyof typeof voice], range)).toBe(true)
+      }
+      expect(hint).not.toBe("")
+    }
+  )
+
+  test.each(pinPresets.map((preset) => [preset.name, preset] as const))(
+    "%s pins each affect channel within its slider's range, and says what it sounds like",
+    (_, { pins, hint }) => {
+      for (const [channel, value] of Object.entries(pins)) {
+        const range = pinSliders[channel as keyof typeof pinSliders]
+        expect(range).toBeDefined()
+        expect(within(value, range)).toBe(true)
+      }
+      expect(hint).not.toBe("")
+    }
+  )
+
+  test("have names of their own", () => {
+    for (const presets of [voicePresets, pinPresets]) {
+      const names = presets.map(({ name }) => name)
+      expect(new Set(names).size).toBe(names.length)
+    }
+  })
+
+  test("leave no slider unexplained", () => {
+    for (const range of [
+      ...Object.values(voiceSliders),
+      ...Object.values(pinSliders),
+    ]) {
+      expect(range.hint).not.toBe("")
+    }
   })
 })

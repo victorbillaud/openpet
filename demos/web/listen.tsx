@@ -2,6 +2,7 @@ import "./page.css"
 import { drawFace } from "@openpet/renderer-canvas"
 import { voiceDefaults, type Voice } from "@openpet/renderer-web-audio"
 import { Button } from "@ui-sdk/react/button"
+import { Toggle } from "@ui-sdk/react/toggle"
 import {
   SegmentedControl,
   SegmentedControlIndicator,
@@ -21,7 +22,9 @@ import { fitToDevicePixels } from "./fit.ts"
 import { scenarios } from "./listen/scenarios.ts"
 import {
   createTunedVoice,
+  pinPresets,
   pinSliders,
+  voicePresets,
   voiceSliders,
   type Pins,
   type SliderRange,
@@ -32,8 +35,46 @@ import { SoundToggle, useSound } from "./toolbar.tsx"
 const seed = 7
 const names = Object.keys(scenarios)
 
+/** Whether `a` and `b` hold the same values under the same keys. */
+const sameValues = <T extends object>(a: T, b: T) =>
+  Object.keys(a).length === Object.keys(b).length &&
+  Object.entries(a).every(
+    ([key, value]) => (b as Record<string, unknown>)[key] === value
+  )
+
+function Presets({
+  label,
+  presets,
+  active,
+  onPick,
+}: {
+  readonly label: string
+  readonly presets: readonly { readonly name: string; readonly hint: string }[]
+  /** The preset the sliders match, if any. */
+  readonly active: string | undefined
+  readonly onPick: (name: string) => void
+}) {
+  const hint =
+    presets.find(({ name }) => name === active)?.hint ?? "Your own settings."
+  return (
+    <div className="presets" role="group" aria-label={label}>
+      {presets.map(({ name, hint }) => (
+        <Toggle
+          key={name}
+          title={hint}
+          pressed={name === active}
+          onPressedChange={() => onPick(name)}
+        >
+          {name}
+        </Toggle>
+      ))}
+      <p className="hint">{hint}</p>
+    </div>
+  )
+}
+
 function Setting({
-  range: { label, min, max, step },
+  range: { label, min, max, step, hint },
   value,
   shown,
   onValue,
@@ -62,6 +103,7 @@ function Setting({
           <SliderThumb aria-label={label} />
         </SliderTrack>
       </SliderControl>
+      <p className="hint">{hint}</p>
     </Slider>
   )
 }
@@ -153,6 +195,17 @@ function Listen() {
         </div>
         <section className="tuning">
           <h2>Voice</h2>
+          <Presets
+            label="Voice presets"
+            presets={voicePresets}
+            active={
+              voicePresets.find((preset) => sameValues(preset.voice, voice))
+                ?.name
+            }
+            onPick={(picked) =>
+              setVoice(voicePresets.find(({ name }) => name === picked)!.voice)
+            }
+          />
           {(Object.keys(voiceSliders) as (keyof Voice)[]).map((option) => (
             <Setting
               key={option}
@@ -163,7 +216,17 @@ function Listen() {
               }
             />
           ))}
-          <h2>Affect, for the sound alone</h2>
+          <h2>Mood, for the sound alone</h2>
+          <Presets
+            label="Mood presets"
+            presets={pinPresets}
+            active={
+              pinPresets.find((preset) => sameValues(preset.pins, pins))?.name
+            }
+            onPick={(picked) =>
+              setPins(pinPresets.find(({ name }) => name === picked)!.pins)
+            }
+          />
           {(Object.keys(pinSliders) as (keyof Pins)[]).map((channel) => (
             <Setting
               key={channel}
@@ -175,13 +238,6 @@ function Listen() {
               }
             />
           ))}
-          <Button
-            className="action"
-            disabled={Object.keys(pins).length === 0}
-            onClick={() => setPins({})}
-          >
-            Follow the creature
-          </Button>
         </section>
       </main>
       <footer>

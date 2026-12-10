@@ -447,6 +447,20 @@ footer a {
   gap: 0.25rem 1rem;
 }
 
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hint {
+  grid-column: 1 / -1;
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .setting output {
   color: var(--muted);
   font-variant-numeric: tabular-nums;

@@ -5944,6 +5944,46 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "the listening page's voice presets start with a tuned voice",
+    edits: [
+      [
+        "demos/web/listen/tuning.ts",
+        "    voice: voiceDefaults,\n",
+        "    voice: { ...voiceDefaults, volume: 0.3 },\n",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page's small voice sits past its slider",
+    edits: [
+      ["demos/web/listen/tuning.ts", "basePitchHz: 520,", "basePitchHz: 1000,"],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page's tense mood pins energy past its slider",
+    edits: [
+      [
+        "demos/web/listen/tuning.ts",
+        'pins: { "affect.pleasantness": -0.7, "affect.energy": 0.8 },',
+        'pins: { "affect.pleasantness": -0.7, "affect.energy": 1.5 },',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the listening page leaves the volume slider unexplained",
+    edits: [
+      [
+        "demos/web/listen/tuning.ts",
+        'hint: "Loudness at neutral energy.",',
+        'hint: "",',
+      ],
+    ],
+    projects: ["demo"],
+  },
 ]
 
 export { mutations }
