@@ -5008,7 +5008,7 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        "if (performanceTime > 0 && contextTime !== undefined) {",
+        "if (fresh && contextTime !== undefined) {",
         "if (false) {",
       ],
     ],
@@ -5019,8 +5019,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        "if (performanceTime > 0 && contextTime !== undefined) {",
-        "if (contextTime !== undefined) {",
+        "const fresh = performanceTime > 0 && performanceTime >= runningSince",
+        "const fresh = performanceTime >= runningSince",
       ],
     ],
     projects: ["unit"],
@@ -5397,6 +5397,28 @@ const mutations = [
         "packages/renderer-web-audio/src/voice.ts",
         "clamp(voice.volume * (1 + energy * energyLoudness), 0, 1)",
         "voice.volume * (1 + energy * energyLoudness)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer trusts a timestamp pair from before the output last started running",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "const fresh = performanceTime > 0 && performanceTime >= runningSince",
+        "const fresh = performanceTime > 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer only notes when the output first starts running",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        "      if (!running) runningSince = Infinity\n      else if",
+        "      if",
       ],
     ],
     projects: ["unit"],

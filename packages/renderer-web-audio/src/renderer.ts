@@ -60,8 +60,10 @@ export interface ScheduledSound {
  * `voice` over `voiceDefaults` and the affect of the frame the syllable
  * arrived with. The offset is learned as the canvas learns it. It takes the
  * output latency from a fresh timestamp pair per syllable, else from
- * `baseLatency` plus `outputLatency`, never from both. A syllable more than
- * 125 ms past its time on the host clock is dropped, and so is one that
+ * `baseLatency` plus `outputLatency`, never from both. A pair from before it
+ * last saw the output start running is stale: Safari 27 returns the pair from
+ * before a suspend for its first reads after the resume. A syllable more
+ * than 125 ms past its time on the host clock is dropped, and so is one that
  * arrives while the output isn't running. When it sees the output not
  * running, it stops every sound not yet started and forgets them all. A
  * cancel stops a sound before its start and fades it after, and an id it
@@ -76,6 +78,7 @@ export function createWebAudioRenderer(options: {
   const { output, now = () => performance.now() } = options
   const voice = { ...voiceDefaults, ...options.voice }
   let offset = Infinity
+  let runningSince = Infinity
   const sounds = new Map<
     string,
     {
@@ -88,7 +91,8 @@ export function createWebAudioRenderer(options: {
   function toAudioClock(due: number, at: number) {
     const { contextTime, performanceTime = 0 } =
       output.getOutputTimestamp?.() ?? {}
-    if (performanceTime > 0 && contextTime !== undefined) {
+    const fresh = performanceTime > 0 && performanceTime >= runningSince
+    if (fresh && contextTime !== undefined) {
       return contextTime + (due - performanceTime) / 1000
     }
     const latency = (output.baseLatency ?? 0) + (output.outputLatency ?? 0)
@@ -124,6 +128,8 @@ export function createWebAudioRenderer(options: {
     render(frame, events) {
       offset = Math.min(offset, now() - frame.timeMs)
       const running = output.state === "running"
+      if (!running) runningSince = Infinity
+      else if (runningSince === Infinity) runningSince = now()
       for (const [id, { sound, start, end }] of sounds) {
         if (!running && output.currentTime < start) sound.stop()
         if (!running || end <= output.currentTime) sounds.delete(id)

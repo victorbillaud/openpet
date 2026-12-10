@@ -37,8 +37,10 @@ export interface Scheduled {
  * An audio output on a virtual host clock. Its audio clock started at
  * `startMs` on the host clock, so the two clocks never agree, and what it
  * plays is heard `baseLatencyMs` plus `latencyMs` after its start. It reports
- * them as `baseLatency` and `outputLatency`, and its state starts running. A
- * start in the past plays at once, as on an AudioContext. It throws on a
+ * them as `baseLatency` and `outputLatency`, and its state starts running.
+ * Its audio clock stops while its state isn't running, as an AudioContext's
+ * does. Once it runs again, its first two timestamp pairs are the last one
+ * from before, as on Safari 27. A start in the past plays at once, as on an AudioContext. It throws on a
  * `stop` after a sound's start or a `fade` before it, which `ScheduledSound`
  * rules out. It logs `schedule`, `stop` and `fade` calls by each note's
  * `step`, and keeps each sound's stop and fade in `scheduled`.
@@ -59,9 +61,17 @@ export function fakeOutput(
   let host = 0
   let state: AudioOutputState = "running"
   let timestampReads = 0
+  let pausedMs = 0
+  let pausedAt: number | undefined
+  let stalePair = { contextTime: 0, performanceTime: 0 }
+  let staleReads = 0
   const scheduled: Scheduled[] = []
   const log: string[] = []
-  const currentTime = () => (host - startMs) / 1000
+  const currentTime = () => ((pausedAt ?? host) - startMs - pausedMs) / 1000
+  const pair = () => ({
+    contextTime: currentTime() - heardLatencyMs / 1000,
+    performanceTime: host,
+  })
 
   const output: AudioOutput = {
     get state() {
@@ -77,12 +87,14 @@ export function fakeOutput(
     ...(reports.includes("pair") && {
       getOutputTimestamp() {
         timestampReads++
-        return reports.startsWith("empty")
-          ? { contextTime: 0, performanceTime: 0 }
-          : {
-              contextTime: currentTime() - heardLatencyMs / 1000,
-              performanceTime: host,
-            }
+        if (reports.startsWith("empty")) {
+          return { contextTime: 0, performanceTime: 0 }
+        }
+        if (staleReads > 0) {
+          staleReads--
+          return stalePair
+        }
+        return pair()
       },
     }),
     schedule(note) {
@@ -96,7 +108,7 @@ export function fakeOutput(
         step,
         start,
         scheduledAt: host,
-        heardAt: startMs + start * 1000 + heardLatencyMs,
+        heardAt: startMs + pausedMs + start * 1000 + heardLatencyMs,
       }
       scheduled.push(sound)
       return {
@@ -126,6 +138,14 @@ export function fakeOutput(
       host = ms
     },
     setState(next: AudioOutputState) {
+      if (state === "running" && next !== "running") {
+        stalePair = pair()
+        pausedAt = host
+      } else if (pausedAt !== undefined && next === "running") {
+        pausedMs += host - pausedAt
+        pausedAt = undefined
+        staleReads = 2
+      }
       state = next
     },
     scheduled,

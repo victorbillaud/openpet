@@ -188,13 +188,37 @@ describe("the web audio renderer", () => {
   // With 100 ms of latency, syllable 1 starts at 150 on the host clock and
   // syllable 2 at 250.
   test("when the output stops running, stops every sound not yet started and forgets them all", () => {
-    const { send, log, setState } = setup({ latencyMs: 100 })
+    const { send, log, at, setState } = setup({ latencyMs: 100 })
     send(0, [syllable(1, 200), syllable(2, 300)])
+    at(160)
     setState("suspended")
     send(6, [], 160)
     setState("running")
     send(7, [cancel(1), cancel(2)], 170)
     expect(log).toEqual(["schedule 1", "schedule 2", "stop 2"])
+  })
+
+  // The output's clock stops for the second it is suspended, so the pair from
+  // before would put the syllables a second late.
+  test("after the output runs again, skips a timestamp pair from before it stopped and falls back to the reported latency", () => {
+    const { send, scheduled, at, setState } = setup({
+      baseLatencyMs: 10,
+      latencyMs: 100,
+    })
+    send(0, [], 100)
+    at(1000)
+    setState("suspended")
+    send(54, [], 1000)
+    at(2000)
+    setState("running")
+    const timed = [syllable(1, 2100), syllable(2, 2150)]
+    send(114, timed, 2000)
+    send(115, [syllable(3, 2200)], 115 * tickMs + 100)
+    expect(scheduled.map(({ heardAt }) => heardAt)).toEqual(
+      [2100, 2150, 2200].map((timeMs) =>
+        expect.closeTo(timeMs + 100 + presentationDelayMs, 6)
+      )
+    )
   })
 
   test("plays a latency past the lead late, at once, never early", () => {
