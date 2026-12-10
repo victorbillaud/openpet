@@ -82,6 +82,13 @@ function Listen() {
 
   const tuningAtRunStart = useEffectEvent(() => ({ voice, pins }))
 
+  // Babble speaks a few texts a loop and drops what comes while sound is off,
+  // so turning sound on restarts the scenario: its first text always speaks.
+  const onSound = (on: boolean) => {
+    turnSound(on)
+    if (on) setRestarts((count) => count + 1)
+  }
+
   useEffect(() => {
     setFailure(undefined)
     const fixture = scenarios[name]!
@@ -138,7 +145,7 @@ function Listen() {
         >
           Restart
         </Button>
-        <SoundToggle on={soundOn} onSound={turnSound} />
+        <SoundToggle on={soundOn} onSound={onSound} />
       </header>
       <main>
         <div className="views">
