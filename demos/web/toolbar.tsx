@@ -25,7 +25,8 @@ import {
   ToolbarSeparator,
 } from "@ui-sdk/react/toolbar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip"
-import { memo, useState } from "react"
+import { memo, useCallback, useState } from "react"
+import { createSound } from "./sound.ts"
 import type { Session } from "./url.ts"
 import type { ViewName } from "./views.ts"
 
@@ -53,6 +54,20 @@ export const ViewSwitch = memo(function ViewSwitch({
     </SegmentedControl>
   )
 })
+
+/** The page's sound, off on every load, and the toggle's state. */
+export function useSound() {
+  const [sound] = useState(() => createSound(() => new AudioContext()))
+  const [on, setOn] = useState(false)
+  const turn = useCallback(
+    (next: boolean) => {
+      setOn(next)
+      void sound.turn(next)
+    },
+    [sound]
+  )
+  return { sound, on, turn }
+}
 
 export const SoundToggle = memo(function SoundToggle({
   on,

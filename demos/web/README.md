@@ -8,7 +8,7 @@ The creature from the terminal demo on a web page: it breathes, blinks, looks ar
 pnpm demo:web                # serves the pages and prints the address. Takes --port
 ```
 
-It serves two pages: the creature at `/` and the [listening page](#the-listening-page) at `/listen.html`.
+It serves three pages: the creature at `/`, the [listening page](#the-listening-page) at `/listen.html`, and the [sync page](#the-sync-page) at `/sync.html`.
 
 Open the address. The toolbar picks the scenario, live or a fixture, and the seed, and restarts the run or copies its link. Every change starts a new run without reloading the page, and the address keeps the scenario and the seed: `?seed=7&replay=error-streak` opens that fixture at seed 7. A fixture plays at seed 7 unless `?seed` says otherwise, and live picks a random seed.
 
@@ -35,6 +35,12 @@ The creature babbles while a fixture's text streams, and the audio renderer play
 - **Affect, for the sound alone.** Moving the pleasantness or the energy slider pins that channel in the frames the audio renderer gets. The canvas keeps drawing the creature's own affect. **Follow the creature** unpins both.
 
 The slider ranges are a starting point by ear.
+
+## The sync page
+
+`/sync.html` is for filming. Once a second its canvas flashes white and the speaker clicks, at the same presentation time. It runs no runtime and no creature: it makes each tick's frame and click itself on the host clock and hands them to a real canvas playhead and a real audio renderer, so both go through the real presentation logic ([`sync/beat.ts`](sync/beat.ts)). After you turn sound on, it shows the output's reported latencies and whether it gives timestamp pairs, and says how to film it. The filmed offset becomes the canvas renderer's latency.
+
+**Measure** suspends a quiet tone for 1 s and resumes it, 5 times, and reports how many timestamp pairs after each resume still carry the time from before the suspend ([`sync/stale-pairs.ts`](sync/stale-pairs.ts)).
 
 ## The two views
 

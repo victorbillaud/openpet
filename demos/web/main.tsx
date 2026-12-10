@@ -10,10 +10,14 @@ import { startFox, type FoxSupport } from "./fox/start.ts"
 import { marksOf, playheadAt, type Mark } from "./marks.ts"
 import type { StreamEntry } from "./play.ts"
 import { startRun } from "./run.ts"
-import { createSound } from "./sound.ts"
 import { Stream } from "./stream.tsx"
 import { InputTimeline } from "./timeline.tsx"
-import { SessionToolbar, SoundToggle, ViewSwitch } from "./toolbar.tsx"
+import {
+  SessionToolbar,
+  SoundToggle,
+  ViewSwitch,
+  useSound,
+} from "./toolbar.tsx"
 import { formatSession, parseSession, type Session } from "./url.ts"
 import type { ViewName } from "./views.ts"
 
@@ -37,8 +41,7 @@ function App() {
   const [passed, setPassed] = useState(0)
   const [clock, setClock] = useState("")
   const [failure, setFailure] = useState<string>()
-  const [sound] = useState(() => createSound(() => new AudioContext()))
-  const [soundOn, setSoundOn] = useState(false)
+  const { sound, on: soundOn, turn: turnSound } = useSound()
   const [audioFailure, setAudioFailure] = useState<string>()
   const [fox, setFox] = useState<FoxSupport>()
   const [chosen, setChosen] = useState<ViewName>("fox")
@@ -53,14 +56,6 @@ function App() {
     []
   )
   const restart = useCallback(() => setRestarts((count) => count + 1), [])
-  const turnSound = useCallback(
-    (on: boolean) => {
-      setSoundOn(on)
-      void sound.turn(on)
-    },
-    [sound]
-  )
-
   useEffect(() => {
     history.replaceState(null, "", formatSession(session))
   }, [session])
@@ -190,6 +185,7 @@ function App() {
         </p>
         <nav>
           <a href="./listen.html">Listen to the voice</a>
+          <a href="./sync.html">Check sync</a>
         </nav>
       </footer>
     </>

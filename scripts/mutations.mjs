@@ -5723,6 +5723,61 @@ const mutations = [
     ],
     projects: ["demo"],
   },
+  {
+    name: "the sync page flashes a tick before its click",
+    edits: [
+      [
+        "demos/web/sync/beat.ts",
+        "(tick - horizonTicks) % beatTicks === 0",
+        "(tick - horizonTicks + 1) % beatTicks === 0",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the sync page times its click without the planning horizon",
+    edits: [
+      [
+        "demos/web/sync/beat.ts",
+        "timeMs: timeOf(tick) + planningHorizonMs,",
+        "timeMs: timeOf(tick),",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the sync page's flash is white whenever it isn't 0",
+    edits: [
+      [
+        "demos/web/sync/beat.ts",
+        'values["face.mouthOpenness"] > 0.5',
+        'values["face.mouthOpenness"] > 0',
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the sync page counts a read with no pair as stale",
+    edits: [
+      [
+        "demos/web/sync/stale-pairs.ts",
+        "stale: read.filter((pair) => !fresh(pair)).length,",
+        "stale: pairs.filter((pair) => !fresh(pair)).length,",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the sync page takes a stale pair for a fresh one",
+    edits: [
+      [
+        "demos/web/sync/stale-pairs.ts",
+        "const toleranceMs = 5",
+        "const toleranceMs = 5000",
+      ],
+    ],
+    projects: ["demo"],
+  },
 ]
 
 export { mutations }

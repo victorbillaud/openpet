@@ -15,7 +15,7 @@ import {
   SliderTrack,
   SliderValue,
 } from "@ui-sdk/react/slider"
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { fitToDevicePixels } from "./fit.ts"
 import { scenarios } from "./listen/scenarios.ts"
@@ -27,8 +27,7 @@ import {
   type SliderRange,
 } from "./listen/tuning.ts"
 import { startRun } from "./run.ts"
-import { createSound } from "./sound.ts"
-import { SoundToggle } from "./toolbar.tsx"
+import { SoundToggle, useSound } from "./toolbar.tsx"
 
 const seed = 7
 const names = Object.keys(scenarios)
@@ -70,21 +69,12 @@ function Setting({
 function Listen() {
   const [name, setName] = useState(names[0]!)
   const [restarts, setRestarts] = useState(0)
-  const [sound] = useState(() => createSound(() => new AudioContext()))
-  const [soundOn, setSoundOn] = useState(false)
+  const { sound, on: soundOn, turn: turnSound } = useSound()
   const [voice, setVoice] = useState<Voice>(voiceDefaults)
   const [pins, setPins] = useState<Pins>({})
   const [failure, setFailure] = useState<string>()
   const canvas = useRef<HTMLCanvasElement>(null)
   const tuned = useRef<ReturnType<typeof createTunedVoice>>(undefined)
-
-  const turnSound = useCallback(
-    (on: boolean) => {
-      setSoundOn(on)
-      void sound.turn(on)
-    },
-    [sound]
-  )
 
   useEffect(() => fitToDevicePixels(canvas.current!), [])
   useEffect(() => tuned.current?.tune(voice), [voice])

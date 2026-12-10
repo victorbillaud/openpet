@@ -392,6 +392,11 @@ footer {
   justify-content: space-between;
 }
 
+footer nav {
+  display: flex;
+  gap: 1rem;
+}
+
 footer p {
   margin: 0;
   color: var(--muted);
@@ -405,7 +410,25 @@ footer a {
   color: inherit;
 }
 
-.tuning {
+.flash {
+  width: 100%;
+  height: 100%;
+  min-height: 16rem;
+  background: black;
+}
+
+.notes p {
+  margin: 0;
+}
+
+.notes pre {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+
+.tuning,
+.notes {
   display: grid;
   align-content: start;
   gap: 1rem;
@@ -413,7 +436,8 @@ footer a {
   overflow: auto;
 }
 
-.tuning .action {
+.tuning .action,
+.notes .action {
   justify-self: start;
 }
 
