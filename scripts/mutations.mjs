@@ -5599,6 +5599,50 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "the web demo's sound creates its context at load",
+    edits: [
+      [
+        "demos/web/sound.ts",
+        "let context: ReturnType<typeof createAudioContextOutput> | undefined",
+        "let context: ReturnType<typeof createAudioContextOutput> | undefined = createAudioContextOutput(createContext())",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's sound never turns off",
+    edits: [
+      [
+        "demos/web/sound.ts",
+        "if (!on) return context?.suspend()",
+        "if (!on) return",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's sound creates a new context each time it turns on",
+    edits: [
+      [
+        "demos/web/sound.ts",
+        "context ??= createAudioContextOutput(createContext())",
+        "context = createAudioContextOutput(createContext())",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo's sound output reads its state once, at load",
+    edits: [
+      [
+        "demos/web/sound.ts",
+        "get state() {\n        return current().state\n      },",
+        "state: current().state,",
+      ],
+    ],
+    projects: ["demo"],
+  },
 ]
 
 export { mutations }

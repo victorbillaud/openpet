@@ -75,6 +75,7 @@ header {
 }
 
 [data-slot="toolbar"] > button,
+[data-slot="toggle"],
 [data-slot="number-input-group"] {
   display: inline-flex;
   gap: 0.5rem;
@@ -88,8 +89,17 @@ header {
   font: inherit;
 }
 
-[data-slot="toolbar"] > button:hover {
+[data-slot="toolbar"] > button:hover,
+[data-slot="toggle"]:hover {
   border-color: var(--muted);
+}
+
+[data-slot="toggle"]:not([data-pressed]) {
+  color: var(--muted);
+}
+
+[data-slot="toggle"][data-pressed] {
+  border-color: var(--ink);
 }
 
 [data-slot="toolbar"] svg {

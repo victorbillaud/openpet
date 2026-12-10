@@ -21,6 +21,10 @@ One reveal per text owns how many code units show ([`play.ts`](play.ts)). The st
 
 The page is React with UI SDK parts (`@ui-sdk/react`), root dev dependencies that no package ships. `serve.ts` bundles `main.tsx` with esbuild and serves it from memory. The logic the components use lives in plain modules with tests in [`tests/demo/`](../../tests/demo/).
 
+## Sound
+
+The creature babbles while a fixture's text streams, and the audio renderer plays each syllable next to the views. Sound is off on every page load. The **Sound** toggle in the header turns it on and off, and the page never remembers it. The first click that turns it on creates the AudioContext, so no browser plays sound before you ask for it. Turning it off fades what sounds, then suspends the context. A restart keeps sound as it is, since the toggle belongs to the page, not to the run ([`sound.ts`](sound.ts)). If the audio renderer fails, the runtime detaches it and the footer says why.
+
 ## The two views
 
 The switch in the header picks how the page shows the creature: **Fox**, a toon fox close-up drawn on the GPU with `vgpu`, or **Canvas**, the canvas renderer's face. Both views play the same frames for the whole run and only the shown one draws ([`views.ts`](views.ts)). So switching restarts nothing, and the view you switch to is where the run is, with nothing to catch up.

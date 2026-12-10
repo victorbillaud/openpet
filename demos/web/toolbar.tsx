@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select"
+import { Toggle } from "@ui-sdk/react/toggle"
 import {
   Toolbar,
   ToolbarButton,
@@ -50,6 +51,20 @@ export const ViewSwitch = memo(function ViewSwitch({
       <SegmentedControlItem value="fox">Fox</SegmentedControlItem>
       <SegmentedControlItem value="canvas">Canvas</SegmentedControlItem>
     </SegmentedControl>
+  )
+})
+
+export const SoundToggle = memo(function SoundToggle({
+  on,
+  onSound,
+}: {
+  readonly on: boolean
+  readonly onSound: (on: boolean) => void
+}) {
+  return (
+    <Toggle pressed={on} onPressedChange={onSound}>
+      Sound
+    </Toggle>
   )
 })
 
