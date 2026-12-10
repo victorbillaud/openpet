@@ -86,7 +86,7 @@ describe("the AudioContext output", () => {
   })
 
   test.each([0.2, 0.02])(
-    "shapes a note of %f s with an envelope that starts and ends at 0 and reaches its peak",
+    "shapes a note of %f s with an envelope that starts and ends at 0 and reaches its peak by its attack, a quarter of a short note",
     (lengthS) => {
       const { output, gains, heard } = setup()
       output.schedule(note(1, lengthS))
@@ -95,6 +95,7 @@ describe("the AudioContext output", () => {
       expect(gain.valueAt(1 + lengthS)).toBeCloseTo(0, 9)
       const levels = times(1, 1 + lengthS).map((time) => heard(0, time))
       expect(Math.max(...levels)).toBeCloseTo(0.3, 9)
+      expect(heard(0, 1 + Math.min(0.01, lengthS / 4))).toBeCloseTo(0.3, 9)
       expect(Math.min(...levels)).toBeGreaterThanOrEqual(0)
     }
   )
@@ -109,32 +110,39 @@ describe("the AudioContext output", () => {
   })
 
   describe.each([
-    ["without cancelAndHoldAtTime, as on Firefox", false],
-    ["with cancelAndHoldAtTime, as on Chrome", true],
-  ])("%s", (_, withHold) => {
+    ["without cancelAndHoldAtTime, as on Firefox", false, 0],
+    ["with cancelAndHoldAtTime, as on Chrome", true, 0],
+    [
+      "with the audio thread 6 ms past the clock it reports, as Chrome 158 can be",
+      true,
+      0.006,
+    ],
+  ])("%s", (_, withHold, renderAheadS) => {
     test.each([
       ["in its attack", 0.2, 1.004],
       ["at its peak", 0.2, 1.1],
-      ["in its release", 0.2, 1.19],
-      ["shorter than its attack and release, in its attack", 0.02, 1.002],
-      ["shorter than its attack and release, after its peak", 0.02, 1.015],
+      ["in its release", 0.2, 1.17],
+      ["shorter than its attack and release, in its attack", 0.035, 1.002],
+      ["shorter than its attack and release, after its peak", 0.035, 1.01],
     ])(
-      "fades a note %s to 0 over 15 ms, or by its own end if that comes first, never stepping faster than its envelope does, even between two automation calls",
+      "fades a note %s to 0 over 15 ms from 20 ms ahead of the clock, or by its own end if that comes first, never stepping faster than its envelope does, even between two automation calls",
       (_, lengthS, at) => {
         const own = setup()
         own.output.schedule(note(1, lengthS))
         const envelope = times(1, 1 + lengthS).map((time) => own.heard(0, time))
         const { output, advanceTo, oscillators, heard, renders } = setup({
           withHold,
+          renderAheadS,
         })
         const sound = output.schedule(note(1, lengthS))
         advanceTo(at)
-        const before = times(1, at).map((time) => heard(0, time))
+        const rendered = at + renderAheadS
+        const before = times(1, rendered).map((time) => heard(0, time))
         const called = renders.length
         sound.fade(0.015)
         const between = renders.slice(called).map(([level]) => level!)
-        const end = Math.min(at + 0.015, 1 + lengthS)
-        const after = times(at, end + 0.001).map((time) => heard(0, time))
+        const end = Math.min(at + 0.02 + 0.015, 1 + lengthS)
+        const after = times(rendered, end + 0.001).map((time) => heard(0, time))
         expect(between.length).toBeGreaterThan(0)
         expect(steepest([...before, ...between, ...after])).toBeLessThanOrEqual(
           steepest(envelope) + 1e-9
@@ -180,7 +188,7 @@ describe("the AudioContext output", () => {
     for (const time of times(0.5, 1.3)) expect(heard(0, time)).toBe(0)
   })
 
-  test("suspends the context only once every sounding note has faded over 15 ms, and stops the notes not yet started", async () => {
+  test("suspends the context only once every sounding note has faded, over 15 ms from 20 ms past the clock, and stops the notes not yet started", async () => {
     const { output, advanceTo, log, heard, oscillators, suspendedAt } = setup()
     output.schedule(note(1))
     output.schedule(note(1.02))
@@ -193,25 +201,28 @@ describe("the AudioContext output", () => {
     advanceTo(1.06)
     await settled()
     expect(log).toEqual([])
-    advanceTo(1.065)
+    advanceTo(1.08)
+    await settled()
+    expect(log).toEqual([])
+    advanceTo(1.085)
     await suspended
     expect(log).toEqual(["suspend"])
-    expect(suspendedAt()).toBeGreaterThanOrEqual(1.065)
+    expect(suspendedAt()).toBeGreaterThanOrEqual(1.085)
     for (const i of [0, 1]) {
       expect(heard(i, 1.05)).toBeGreaterThan(0)
       expect(heard(i, 1.06)).toBeGreaterThan(0)
-      expect(heard(i, 1.065)).toBe(0)
+      expect(heard(i, 1.085)).toBe(0)
     }
     await output.resume()
     expect(log).toEqual(["suspend", "resume"])
-    for (const time of times(1.065, 2)) {
+    for (const time of times(1.085, 2)) {
       for (const i of [0, 1, 2]) expect(heard(i, time)).toBe(0)
     }
   })
 
   test.each([
     ["while it fades its notes", 1.06],
-    ["once it has suspended", 1.07],
+    ["once it has suspended", 1.09],
   ])(
     "reads suspended from the moment suspend is called, and never plays a note scheduled %s",
     async (_, at) => {
@@ -223,12 +234,12 @@ describe("the AudioContext output", () => {
       advanceTo(at)
       await settled()
       output.schedule(note(1.3))
-      advanceTo(1.07)
+      advanceTo(1.09)
       await suspended
       await output.resume()
       expect(output.state).toBe("running")
       advanceTo(1.35)
-      for (const time of times(1.065, 1.5)) {
+      for (const time of times(1.085, 1.5)) {
         oscillators.forEach((_, i) => expect(heard(i, time)).toBe(0))
       }
     }
@@ -240,7 +251,7 @@ describe("the AudioContext output", () => {
     advanceTo(1.05)
     const suspended = output.suspend()
     await output.resume()
-    advanceTo(1.07)
+    advanceTo(1.09)
     await suspended
     expect(log).toEqual(["resume"])
     expect(output.state).toBe("running")
@@ -255,10 +266,10 @@ describe("the AudioContext output", () => {
     const suspended = output.suspend()
     await settled()
     expect(log).toEqual([])
-    advanceTo(1.115)
+    advanceTo(1.135)
     await suspended
     expect(log).toEqual(["suspend"])
-    expect(suspendedAt()).toBeGreaterThanOrEqual(1.115)
+    expect(suspendedAt()).toBeGreaterThanOrEqual(1.135)
   })
 
   test.each(["interrupted", "suspended"] as const)(

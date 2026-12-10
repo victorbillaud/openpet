@@ -53,6 +53,13 @@ const attackS = 0.01
 const releaseS = 0.03
 /** The filter's resonance. Provisional: by ear, starting point. */
 const filterQ = 5
+/**
+ * How far past `currentTime` a fade starts. Chrome 158 had rendered about
+ * 6 ms past the `currentTime` a page read, so a ramp anchored at
+ * `currentTime` began in the past and the gain jumped to where the ramp
+ * already was. Provisional: about three times that.
+ */
+const fadeLeadS = 0.02
 /** How long `suspend` fades a sounding note. Provisional: by ear, starting point. */
 const muteFadeS = 0.015
 
@@ -78,7 +85,8 @@ const silent: ScheduledSound = { stop() {}, fade() {} }
  * envelope and a fader: a second gain, at 1 until a fade ramps it to 0. A
  * fade never cancels the envelope's automation, since the audio thread can
  * render a block between two calls, and the envelope would drop to 0 for
- * it. A second fade or stop does nothing. `suspend` mutes: its state reads
+ * it. A fade starts 20 ms past `currentTime`, which the audio thread may
+ * already have passed. A second fade or stop does nothing. `suspend` mutes: its state reads
  * suspended at once, so it plays no note scheduled from then. It stops the
  * notes not yet started, fades the sounding ones over 15 ms, or by their own
  * end when it comes first, and suspends the context once every note still
@@ -145,9 +153,10 @@ export function createAudioContextOutput(
     if (sound.cut) return
     sound.cut = true
     const { note } = sound
-    const time = context.currentTime
-    const end = Math.min(time + seconds, note.startS + note.lengthS)
-    sound.fader.setValueAtTime(1, time)
+    const from = context.currentTime + fadeLeadS
+    const end = Math.min(from + seconds, note.startS + note.lengthS)
+    if (end <= from) return
+    sound.fader.setValueAtTime(1, from)
     sound.fader.linearRampToValueAtTime(0, end)
     sound.oscillator.stop(end)
   }

@@ -94,12 +94,13 @@ describe("the web demo's sound", () => {
     expect(peak).toBeGreaterThan(0)
 
     const off = sound.turn(false)
-    fake.advanceTo(at + 0.015)
+    const fadeEnd = at + 0.02 + 0.015
+    fake.advanceTo(fadeEnd)
     await off
     expect(fake.log).toEqual(["resume", "suspend"])
-    expect(fake.heard(0, at + 0.0075)).toBeCloseTo(peak / 2)
-    expect(fake.heard(0, at + 0.015)).toBe(0)
-    expect(fake.suspendedAt()).toBeGreaterThanOrEqual(at + 0.015)
+    expect(fake.heard(0, fadeEnd - 0.0075)).toBeCloseTo(peak / 2)
+    expect(fake.heard(0, fadeEnd)).toBe(0)
+    expect(fake.suspendedAt()).toBeGreaterThanOrEqual(fadeEnd)
 
     await sound.turn(true)
     expect(fake.log).toEqual(["resume", "suspend", "resume"])

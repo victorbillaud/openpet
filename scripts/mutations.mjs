@@ -5516,7 +5516,7 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        "sound.fader.setValueAtTime(1, time)",
+        "sound.fader.setValueAtTime(1, from)",
         "sound.fader.setValueAtTime(1, note.startS)",
       ],
     ],
@@ -5527,8 +5527,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        "    sound.fader.setValueAtTime(1, time)\n",
-        "    ;(\n      sound.fader as unknown as { cancelAndHoldAtTime?(time: number): void }\n    ).cancelAndHoldAtTime?.(time)\n    sound.fader.setValueAtTime(1, time)\n",
+        "    sound.fader.setValueAtTime(1, from)\n",
+        "    ;(\n      sound.fader as unknown as { cancelAndHoldAtTime?(time: number): void }\n    ).cancelAndHoldAtTime?.(from)\n    sound.fader.setValueAtTime(1, from)\n",
       ],
     ],
     projects: ["unit"],
@@ -5703,8 +5703,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        "Math.min(time + seconds, note.startS + note.lengthS)",
-        "time + seconds",
+        "Math.min(from + seconds, note.startS + note.lengthS)",
+        "from + seconds",
       ],
     ],
     projects: ["unit"],
@@ -5887,6 +5887,17 @@ const mutations = [
       ],
     ],
     projects: ["demo"],
+  },
+  {
+    name: "the audio context output starts a fade at the clock it reads",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "const fadeLeadS = 0.02",
+        "const fadeLeadS = 0",
+      ],
+    ],
+    projects: ["unit", "demo"],
   },
 ]
 

@@ -71,13 +71,14 @@ interface FakeNode {
  * the clock reaches its stop. With `withHold`, its AudioParams have a
  * cancelAndHoldAtTime, as on Chrome, and without it, they don't, as on
  * Firefox. The audio thread can render a block between any two automation
- * calls, so after each one it keeps every note's level at the current time
- * in `renders`.
+ * calls, so after each one it keeps every note's level in `renders`, at
+ * `renderAheadS` past the current time: the audio thread can have rendered
+ * past the `currentTime` a page reads, as Chrome 158 did by about 6 ms.
  */
 export function fakeAudioContext(
-  options: { readonly withHold?: boolean } = {}
+  options: { readonly withHold?: boolean; readonly renderAheadS?: number } = {}
 ) {
-  const { withHold = false } = options
+  const { withHold = false, renderAheadS = 0 } = options
   let currentTime = 0
   let state: AudioContextState = "running"
   let suspendedAt: number | undefined
@@ -87,7 +88,9 @@ export function fakeAudioContext(
   const renders: number[][] = []
   const param = (value: number) => {
     const created = fakeParam(value, withHold, () =>
-      renders.push(oscillators.map((_, i) => heard(i, currentTime)))
+      renders.push(
+        oscillators.map((_, i) => heard(i, currentTime + renderAheadS))
+      )
     )
     params.push(created)
     return created
