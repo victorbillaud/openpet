@@ -77,7 +77,7 @@ interface Playing {
  * each note as a sawtooth through one resonant lowpass filter and a gain
  * envelope, and fades without cancelAndHoldAtTime, which Firefox lacks.
  * `suspend` mutes: it stops the notes not yet started, fades the sounding
- * ones over 15 ms, and suspends the context once they have faded, so no
+ * ones over 15 ms, or by their own end when it comes first, and suspends the context once they have faded, so no
  * frozen tail plays on `resume`.
  */
 export function createAudioContextOutput(
@@ -120,11 +120,13 @@ export function createAudioContextOutput(
 
   function fade(sound: Playing, seconds: number) {
     playing.delete(sound)
+    const { note } = sound
     const time = context.currentTime
+    const end = Math.min(time + seconds, note.startS + note.lengthS)
     sound.gain.cancelScheduledValues(time)
-    sound.gain.setValueAtTime(envelopeAt(sound.note, time), time)
-    sound.gain.linearRampToValueAtTime(0, time + seconds)
-    sound.oscillator.stop(time + seconds)
+    sound.gain.setValueAtTime(envelopeAt(note, time), time)
+    sound.gain.linearRampToValueAtTime(0, end)
+    sound.oscillator.stop(end)
     return new Promise<void>((resolve) => {
       sound.oscillator.addEventListener("ended", () => resolve())
     })

@@ -108,7 +108,7 @@ describe("the AudioContext output", () => {
       ["in its release", 0.2, 1.19],
       ["shorter than its attack and release, after its peak", 0.02, 1.015],
     ])(
-      "fades a note %s from where its gain is, with no jump, to 0 over 15 ms, and never holds",
+      "fades a note %s from where its gain is, with no jump, to 0 over 15 ms or by its own end if that comes first, and never holds",
       (_, lengthS, at) => {
         const { output, advanceTo, gains, oscillators, heard, holds } = setup({
           withHold,
@@ -121,12 +121,13 @@ describe("the AudioContext output", () => {
         sound.fade(0.015)
         expect(Math.abs(gain.valueAt(at) - before)).toBeLessThan(1e-9)
         expect(Math.abs(gain.valueAt(at + 1e-6) - before)).toBeLessThan(1e-4)
-        const fading = times(at, at + 0.015).map((time) => heard(0, time))
+        const end = Math.min(at + 0.015, 1 + lengthS)
+        const fading = times(at, end).map((time) => heard(0, time))
         fading.slice(1).forEach((level, i) => {
           expect(level).toBeLessThanOrEqual(fading[i]!)
         })
-        expect(gain.valueAt(at + 0.015)).toBeCloseTo(0, 9)
-        expect(oscillators[0]!.stopTime).toBeCloseTo(at + 0.015, 9)
+        expect(gain.valueAt(end)).toBeCloseTo(0, 9)
+        expect(oscillators[0]!.stopTime).toBeCloseTo(end, 9)
         expect(holds()).toBe(0)
       }
     )

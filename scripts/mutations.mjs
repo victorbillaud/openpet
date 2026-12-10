@@ -5494,8 +5494,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        "sound.gain.setValueAtTime(envelopeAt(sound.note, time), time)",
-        "sound.gain.setValueAtTime(sound.note.peak, time)",
+        "sound.gain.setValueAtTime(envelopeAt(note, time), time)",
+        "sound.gain.setValueAtTime(note.peak, time)",
       ],
     ],
     projects: ["unit"],
@@ -5516,7 +5516,7 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        "    sound.oscillator.stop(time + seconds)\n",
+        "    sound.oscillator.stop(end)\n",
         "",
       ],
     ],
@@ -5584,6 +5584,17 @@ const mutations = [
         "packages/renderer-web-audio/src/audio-context-output.ts",
         "getOutputTimestamp: () => context.getOutputTimestamp?.() ?? {},",
         "getOutputTimestamp: () => ({}),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output fades a note past its own end",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "Math.min(time + seconds, note.startS + note.lengthS)",
+        "time + seconds",
       ],
     ],
     projects: ["unit"],
