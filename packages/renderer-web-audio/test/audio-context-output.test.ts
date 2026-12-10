@@ -3,6 +3,7 @@ import {
   createAudioContextOutput,
   type AudioContextLike,
   type Note,
+  type ScheduledSound,
 } from "../src/index.ts"
 import { fakeAudioContext } from "./fake-audio-context.ts"
 
@@ -21,6 +22,10 @@ const times = (from: number, to: number) =>
     { length: Math.round((to - from) * 10_000) + 1 },
     (_, i) => from + i / 10_000
   )
+
+/** The largest change between two neighbouring levels. */
+const steepest = (levels: readonly number[]) =>
+  Math.max(...levels.slice(1).map((level, i) => Math.abs(level - levels[i]!)))
 
 /** Lets every promise that can settle now settle. */
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -56,16 +61,17 @@ describe("the AudioContext output", () => {
     expect(output.state).toBe(read)
   })
 
-  test("plays a note as a sawtooth through a resonant lowpass filter and a gain to the destination, gliding from its pitch to its end pitch", () => {
+  test("plays a note as a sawtooth through a resonant lowpass filter, its envelope's gain and its fader's gain to the destination, gliding from its pitch to its end pitch", () => {
     const { output, context, oscillators, filters, gains } = setup()
     output.schedule(note(1))
     const [oscillator] = oscillators
     const [filter] = filters
-    const [gain] = gains
+    const [envelope, fader] = gains
     expect(oscillator!.type).toBe("sawtooth")
     expect(oscillator!.connected).toEqual([filter])
-    expect(filter!.connected).toEqual([gain])
-    expect(gain!.connected).toEqual([context.destination])
+    expect(filter!.connected).toEqual([envelope])
+    expect(envelope!.connected).toEqual([fader])
+    expect(fader!.connected).toEqual([context.destination])
     expect(filter!.type).toBe("lowpass")
     expect(filter!.frequency.value).toBe(1200)
     expect(filter!.Q.value).toBeGreaterThan(1)
@@ -106,31 +112,68 @@ describe("the AudioContext output", () => {
       ["in its attack", 0.2, 1.004],
       ["at its peak", 0.2, 1.1],
       ["in its release", 0.2, 1.19],
+      ["shorter than its attack and release, in its attack", 0.02, 1.002],
       ["shorter than its attack and release, after its peak", 0.02, 1.015],
     ])(
-      "fades a note %s from where its gain is, with no jump, to 0 over 15 ms or by its own end if that comes first, and never holds",
+      "fades a note %s to 0 over 15 ms, or by its own end if that comes first, never stepping faster than its envelope does, even between two automation calls",
       (_, lengthS, at) => {
-        const { output, advanceTo, gains, oscillators, heard, holds } = setup({
+        const own = setup()
+        own.output.schedule(note(1, lengthS))
+        const envelope = times(1, 1 + lengthS).map((time) => own.heard(0, time))
+        const { output, advanceTo, oscillators, heard, renders } = setup({
           withHold,
         })
         const sound = output.schedule(note(1, lengthS))
         advanceTo(at)
-        const gain = gains[0]!.gain
-        const before = gain.valueAt(at)
-        expect(before).toBeGreaterThan(0)
+        const before = times(1, at).map((time) => heard(0, time))
+        const called = renders.length
         sound.fade(0.015)
-        expect(Math.abs(gain.valueAt(at) - before)).toBeLessThan(1e-9)
-        expect(Math.abs(gain.valueAt(at + 1e-6) - before)).toBeLessThan(1e-4)
+        const between = renders.slice(called).map(([level]) => level!)
         const end = Math.min(at + 0.015, 1 + lengthS)
-        const fading = times(at, end).map((time) => heard(0, time))
-        fading.slice(1).forEach((level, i) => {
-          expect(level).toBeLessThanOrEqual(fading[i]!)
-        })
-        expect(gain.valueAt(end)).toBeCloseTo(0, 9)
+        const after = times(at, end + 0.001).map((time) => heard(0, time))
+        expect(between.length).toBeGreaterThan(0)
+        expect(steepest([...before, ...between, ...after])).toBeLessThanOrEqual(
+          steepest(envelope) + 1e-9
+        )
         expect(oscillators[0]!.stopTime).toBeCloseTo(end, 9)
-        expect(holds()).toBe(0)
       }
     )
+
+    test("fades without cancelling or holding any automation, so the envelope keeps its shape", () => {
+      const { output, advanceTo, cancels, holds } = setup({ withHold })
+      const sound = output.schedule(note(1))
+      advanceTo(1.004)
+      sound.fade(0.015)
+      expect(cancels()).toBe(0)
+      expect(holds()).toBe(0)
+    })
+  })
+
+  test("does nothing on a fade or a stop of a note already faded", () => {
+    const levelsAfter = (again: (sound: ScheduledSound) => void) => {
+      const { output, advanceTo, heard } = setup()
+      const sound = output.schedule(note(1))
+      advanceTo(1.1)
+      sound.fade(0.015)
+      advanceTo(1.105)
+      again(sound)
+      advanceTo(1.3)
+      return times(1, 1.3).map((time) => heard(0, time))
+    }
+    const once = levelsAfter(() => {})
+    expect(levelsAfter((sound) => sound.fade(0.015))).toEqual(once)
+    expect(levelsAfter((sound) => sound.stop())).toEqual(once)
+  })
+
+  test("does nothing on a fade of a note already stopped, so it never sounds", () => {
+    const { output, advanceTo, heard } = setup()
+    const sound = output.schedule(note(1))
+    advanceTo(0.5)
+    sound.stop()
+    advanceTo(1.05)
+    sound.fade(0.015)
+    advanceTo(1.3)
+    for (const time of times(0.5, 1.3)) expect(heard(0, time)).toBe(0)
   })
 
   test("suspends the context only once every sounding note has faded over 15 ms, and stops the notes not yet started", async () => {

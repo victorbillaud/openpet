@@ -11,26 +11,31 @@ interface Automation {
  * time, as the Web Audio spec defines setValueAtTime,
  * linearRampToValueAtTime and cancelScheduledValues. Before its first event
  * it holds `value`. With `withHold`, as on Chrome, it has a
- * cancelAndHoldAtTime that only counts its calls.
+ * cancelAndHoldAtTime that only counts its calls. It calls `called` after
+ * each automation call.
  */
-function fakeParam(value: number, withHold: boolean) {
+function fakeParam(value: number, withHold: boolean, called: () => void) {
   let events: Automation[] = []
   function add(automation: Automation) {
     const at = events.findIndex(({ time }) => time > automation.time)
     if (at === -1) events.push(automation)
     else events.splice(at, 0, automation)
+    called()
   }
   return {
     value,
     holds: 0,
+    cancels: 0,
     setValueAtTime(value: number, time: number) {
       add({ ramp: false, value, time })
     },
     linearRampToValueAtTime(value: number, time: number) {
       add({ ramp: true, value, time })
     },
-    cancelScheduledValues(time: number) {
+    cancelScheduledValues(this: { cancels: number }, time: number) {
+      this.cancels++
       events = events.filter((automation) => automation.time < time)
+      called()
     },
     ...(withHold && {
       cancelAndHoldAtTime(this: { holds: number }) {
@@ -52,6 +57,11 @@ function fakeParam(value: number, withHold: boolean) {
 
 export type FakeParam = ReturnType<typeof fakeParam>
 
+interface FakeNode {
+  readonly connected: FakeNode[]
+  readonly gain?: FakeParam
+}
+
 /**
  * An AudioContext whose audio clock moves only when `advanceTo` moves it,
  * and only while it runs. Its state, latencies and timestamp can be set. It
@@ -59,7 +69,9 @@ export type FakeParam = ReturnType<typeof fakeParam>
  * An oscillator sounds from its start until its stop, and fires `ended` when
  * the clock reaches its stop. With `withHold`, its AudioParams have a
  * cancelAndHoldAtTime, as on Chrome, and without it, they don't, as on
- * Firefox.
+ * Firefox. The audio thread can render a block between any two automation
+ * calls, so after each one it keeps every note's level at the current time
+ * in `renders`.
  */
 export function fakeAudioContext(
   options: { readonly withHold?: boolean } = {}
@@ -70,17 +82,21 @@ export function fakeAudioContext(
   let suspendedAt: number | undefined
   const log: string[] = []
   const params: FakeParam[] = []
+  const renders: number[][] = []
   const param = (value: number) => {
-    const created = fakeParam(value, withHold)
+    const created = fakeParam(value, withHold, () =>
+      renders.push(oscillators.map((_, i) => heard(i, currentTime)))
+    )
     params.push(created)
     return created
   }
   const node = () => ({
-    connected: [] as unknown[],
-    connect(destination: unknown) {
-      this.connected.push(destination)
+    connected: [] as FakeNode[],
+    connect(destination: object) {
+      this.connected.push(destination as FakeNode)
     },
   })
+  const destination = node()
   const oscillators: ReturnType<typeof oscillator>[] = []
   const filters: ReturnType<typeof filter>[] = []
   const gains: ReturnType<typeof gain>[] = []
@@ -124,6 +140,23 @@ export function fakeAudioContext(
     return { ...node(), gain: param(1) }
   }
 
+  /**
+   * What the `i`th note sounds at `time`: while its oscillator sounds, the
+   * product of the gains on its way to the destination, else 0.
+   */
+  function heard(i: number, time: number) {
+    const sound = oscillators[i]!
+    if (!sound.soundsAt(time)) return 0
+    let level = 1
+    let next = sound.connected[0]
+    while (next !== destination) {
+      if (next === undefined) return 0
+      level *= next.gain?.valueAt(time) ?? 1
+      next = next.connected[0]
+    }
+    return level
+  }
+
   const context = {
     get state() {
       return state
@@ -136,7 +169,7 @@ export function fakeAudioContext(
     getOutputTimestamp() {
       return { contextTime: currentTime - 0.02, performanceTime: 1000 }
     },
-    destination: node(),
+    destination,
     createOscillator() {
       const created = oscillator()
       oscillators.push(created)
@@ -169,8 +202,11 @@ export function fakeAudioContext(
     filters,
     gains,
     log,
+    renders,
     /** Every cancelAndHoldAtTime call on any of its AudioParams. */
     holds: () => params.reduce((sum, { holds }) => sum + holds, 0),
+    /** Every cancelScheduledValues call on any of its AudioParams. */
+    cancels: () => params.reduce((sum, { cancels }) => sum + cancels, 0),
     /** The audio time `suspend` was called at. */
     suspendedAt: () => suspendedAt,
     setState(next: AudioContextState) {
@@ -189,9 +225,6 @@ export function fakeAudioContext(
         }
       }
     },
-    /** What the `i`th note sounds at `time`: its gain while its oscillator sounds, else 0. */
-    heard(i: number, time: number) {
-      return oscillators[i]!.soundsAt(time) ? gains[i]!.gain.valueAt(time) : 0
-    },
+    heard,
   }
 }

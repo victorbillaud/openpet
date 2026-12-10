@@ -5,7 +5,6 @@ interface AudioParamLike {
   value: number
   setValueAtTime(value: number, time: number): unknown
   linearRampToValueAtTime(value: number, time: number): unknown
-  cancelScheduledValues(time: number): unknown
 }
 
 interface AudioNodeLike {
@@ -57,28 +56,24 @@ function rampsOf(lengthS: number) {
   return { attack: attackS * scale, release: releaseS * scale }
 }
 
-function envelopeAt({ startS, lengthS, peak }: Note, time: number) {
-  const { attack, release } = rampsOf(lengthS)
-  const endS = startS + lengthS
-  if (time <= startS || time >= endS) return 0
-  if (time < startS + attack) return (peak * (time - startS)) / attack
-  if (time > endS - release) return (peak * (endS - time)) / release
-  return peak
-}
-
-interface Playing {
+interface Sound {
   readonly note: Note
   readonly oscillator: OscillatorLike
-  readonly gain: AudioParamLike
+  readonly fader: AudioParamLike
+  /** Stopped or faded, so it takes no other stop or fade. */
+  cut: boolean
 }
 
 /**
  * @experimental An audio output on `context`, which it never creates. It plays
- * each note as a sawtooth through one resonant lowpass filter and a gain
- * envelope, and fades without cancelAndHoldAtTime, which Firefox lacks.
- * `suspend` mutes: it stops the notes not yet started, fades the sounding
- * ones over 15 ms, or by their own end when it comes first, and suspends the context once they have faded, so no
- * frozen tail plays on `resume`.
+ * each note as a sawtooth through one resonant lowpass filter, a gain
+ * envelope and a fader: a second gain, at 1 until a fade ramps it to 0. A
+ * fade never cancels the envelope's automation, since the audio thread can
+ * render a block between two calls, and the envelope would drop to 0 for
+ * it. A second fade or stop does nothing. `suspend` mutes: it stops the
+ * notes not yet started, fades the sounding ones over 15 ms, or by their own
+ * end when it comes first, and suspends the context once they have faded,
+ * so no frozen tail plays on `resume`.
  */
 export function createAudioContextOutput(
   context: AudioContextLike
@@ -86,9 +81,9 @@ export function createAudioContextOutput(
   suspend(): Promise<void>
   resume(): Promise<void>
 } {
-  const playing = new Set<Playing>()
+  const playing = new Set<Sound>()
 
-  function play(note: Note): Playing {
+  function play(note: Note): Sound {
     const endS = note.startS + note.lengthS
     const { attack, release } = rampsOf(note.lengthS)
     const oscillator = context.createOscillator()
@@ -99,33 +94,38 @@ export function createAudioContextOutput(
     filter.type = "lowpass"
     filter.frequency.value = note.filterHz
     filter.Q.value = filterQ
-    const amplifier = context.createGain()
-    const { gain } = amplifier
+    const envelope = context.createGain()
+    const { gain } = envelope
     gain.setValueAtTime(0, note.startS)
     gain.linearRampToValueAtTime(note.peak, note.startS + attack)
     gain.linearRampToValueAtTime(note.peak, endS - release)
     gain.linearRampToValueAtTime(0, endS)
+    const fader = context.createGain()
     oscillator.connect(filter)
-    filter.connect(amplifier)
-    amplifier.connect(context.destination)
+    filter.connect(envelope)
+    envelope.connect(fader)
+    fader.connect(context.destination)
     oscillator.start(note.startS)
     oscillator.stop(endS)
-    return { note, oscillator, gain }
+    return { note, oscillator, fader: fader.gain, cut: false }
   }
 
-  function stop(sound: Playing) {
+  function stop(sound: Sound) {
     playing.delete(sound)
+    if (sound.cut) return
+    sound.cut = true
     sound.oscillator.stop(context.currentTime)
   }
 
-  function fade(sound: Playing, seconds: number) {
+  function fade(sound: Sound, seconds: number) {
     playing.delete(sound)
+    if (sound.cut) return Promise.resolve()
+    sound.cut = true
     const { note } = sound
     const time = context.currentTime
     const end = Math.min(time + seconds, note.startS + note.lengthS)
-    sound.gain.cancelScheduledValues(time)
-    sound.gain.setValueAtTime(envelopeAt(note, time), time)
-    sound.gain.linearRampToValueAtTime(0, end)
+    sound.fader.setValueAtTime(1, time)
+    sound.fader.linearRampToValueAtTime(0, end)
     sound.oscillator.stop(end)
     return new Promise<void>((resolve) => {
       sound.oscillator.addEventListener("ended", () => resolve())

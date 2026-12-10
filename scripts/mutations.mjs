@@ -5490,12 +5490,12 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the audio context output fades from the peak",
+    name: "the audio context output's fader starts its fade at the note's start",
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        "sound.gain.setValueAtTime(envelopeAt(note, time), time)",
-        "sound.gain.setValueAtTime(note.peak, time)",
+        "sound.fader.setValueAtTime(1, time)",
+        "sound.fader.setValueAtTime(1, note.startS)",
       ],
     ],
     projects: ["unit"],
@@ -5505,8 +5505,30 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/audio-context-output.ts",
-        "    sound.gain.cancelScheduledValues(time)\n",
-        "    sound.gain.cancelScheduledValues(time)\n    ;(\n      sound.gain as unknown as { cancelAndHoldAtTime?(time: number): void }\n    ).cancelAndHoldAtTime?.(time)\n",
+        "    sound.fader.setValueAtTime(1, time)\n",
+        "    ;(\n      sound.fader as unknown as { cancelAndHoldAtTime?(time: number): void }\n    ).cancelAndHoldAtTime?.(time)\n    sound.fader.setValueAtTime(1, time)\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output fades a note again",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    if (sound.cut) return Promise.resolve()\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio context output stops a note it has faded",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "    if (sound.cut) return\n",
+        "",
       ],
     ],
     projects: ["unit"],
