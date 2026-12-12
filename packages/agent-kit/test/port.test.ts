@@ -51,6 +51,7 @@ test.each(["abort", "disconnect", "error"] as const)(
 test("replaced, ended and reset turns stay closed", () => {
   const { port, events, text } = setup()
   port.send({ type: "turn.started", id: "a" })
+  port.send({ type: "turn.started", id: "a", agent: "previous" })
   port.startText("m")
   port.send({ type: "session.start" })
   port.pushText("m", "stale")
