@@ -1940,8 +1940,8 @@ const mutations = [
     edits: [
       [
         "scripts/reduce-session.mjs",
-        "denied || (stopped && block.is_error)",
-        "denied",
+        "denied || ruledOut || (stopped && block.is_error)",
+        "denied || ruledOut",
       ],
     ],
     projects: ["scripts"],
@@ -6670,8 +6670,8 @@ const mutations = [
     edits: [
       [
         "scripts/reduce-session.mjs",
-        "denied || (stopped && block.is_error)",
-        "stopped && block.is_error",
+        "denied || ruledOut || (stopped && block.is_error)",
+        "ruledOut || (stopped && block.is_error)",
       ],
     ],
     projects: ["scripts"],
@@ -6888,8 +6888,8 @@ const mutations = [
     edits: [
       [
         "scripts/reduce-session.mjs",
-        "denied || (stopped && block.is_error) || cut",
-        "denied || (stopped && block.is_error)",
+        "denied || ruledOut || (stopped && block.is_error) || cut",
+        "denied || ruledOut || (stopped && block.is_error)",
       ],
     ],
     projects: ["scripts"],
