@@ -134,11 +134,13 @@ function reduceSession(transcript, subagents = []) {
   /**
    * Reads one entry's tool calls and results. A result the user stopped, a
    * rejection followed by an interrupt notice or a tool cut by the user's
-   * interrupt while it ran, is a cancel. A permission the
-   * user decided asks for approval when the call started, and so does a
-   * rejection with no interrupt notice after it, a permission prompt answered
-   * No. A rejection denies it when the result came. A grant has no time of its own, so it comes with
-   * the entry after the call: provisional, from the slice 8a grill (Q13).
+   * interrupt while it ran, is a cancel. A permission the user decided asks
+   * for approval when the call started, and so does a rejection with no
+   * interrupt notice after it, a permission prompt answered No. A rejection
+   * denies it when the result came. A grant has no time of its own, so it
+   * comes with the entry after the call: provisional, from the slice 8a grill
+   * (Q13). A permission rejected by settings, the classifier or a hook,
+   * anything but the user, cancels the tool and asks for no approval.
    * @param {any[]} list
    * @param {number} index
    * @param {string | undefined} agent
@@ -163,6 +165,7 @@ function reduceSession(transcript, subagents = []) {
     const asked = refused || decidedByUser(entry)
     const denied =
       refused || (asked && entry.permissionDecision.decision === "reject")
+    const ruledOut = !asked && entry.permissionDecision?.decision === "reject"
     for (const block of content) {
       if (block.type !== "tool_result" || ended.has(block.tool_use_id)) {
         continue
@@ -180,7 +183,7 @@ function reduceSession(transcript, subagents = []) {
         textOf(block.content)?.startsWith("[Request interrupted by user") ===
           true
       const type =
-        denied || (stopped && block.is_error) || cut
+        denied || ruledOut || (stopped && block.is_error) || cut
           ? "tool.cancelled"
           : block.is_error
             ? "tool.failed"

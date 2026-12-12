@@ -7103,6 +7103,13 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "reducer: a permission rejected by a rule fails the tool",
+    edits: [
+      ["scripts/reduce-session.mjs", "denied || ruledOut ||", "denied ||"],
+    ],
+    projects: ["scripts"],
+  },
 ]
 
 export { mutations }

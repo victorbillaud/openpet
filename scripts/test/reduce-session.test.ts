@@ -570,7 +570,7 @@ describe("reducing approvals and subagents", () => {
   })
 
   test.each(["config", "hook", undefined])(
-    "a permission decided by %s asks for no approval",
+    "a permission rejected by %s asks for no approval and cancels the tool, never a failure",
     (source) => {
       const { events } = reduce([
         prompt(0),
@@ -579,7 +579,8 @@ describe("reducing approvals and subagents", () => {
         turnEnd(3),
       ])
       expect(events.map(([, type]) => type)).not.toContain("approval.requested")
-      expect(events).toContainEqual([2000, "tool.failed", "t1"])
+      expect(events).toContainEqual([2000, "tool.cancelled", "t1"])
+      expect(events.map(([, type]) => type)).not.toContain("tool.failed")
     }
   )
 
