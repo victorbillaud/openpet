@@ -3,12 +3,14 @@
   "events": [
     [0, "session.start"],
     [1000, "turn.started", "turn1"],
-    [25000, "tool.started", "t1"],
-    [25500, "tool.failed", "t1"],
-    [26000, "tool.started", "t2"],
-    [26500, "tool.failed", "t2"],
-    [30000, "tool.started", "t3"],
-    [31000, "tool.succeeded", "t3"],
+    [24000, "turn.started", "sub1", "a1"],
+    [25000, "tool.started", "t1", "a1"],
+    [25500, "tool.failed", "t1", "a1"],
+    [26000, "tool.started", "t2", "a1"],
+    [26500, "tool.failed", "t2", "a1"],
+    [30000, "tool.started", "t3", "a1"],
+    [31000, "tool.succeeded", "t3", "a1"],
+    [32000, "turn.ended", "sub1", "a1"],
     [40000, "turn.ended", "turn1"]
   ],
   "text": [

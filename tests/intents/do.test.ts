@@ -139,7 +139,7 @@ describe("replaying do-tags", () => {
     expect(judged[2]!.pleasantness).toBeGreaterThanOrEqual(-slightly)
   })
 
-  test("the fourth is dropped against the affect: two failures pull pleasantness down, and nothing else holds", () => {
+  test("the fourth is dropped against the affect: a subagent's two failures pull pleasantness down, and nothing else holds, the failure gate included", () => {
     expect(judged[3]).toMatchObject({ pauses: [], held: [] })
     expect(judged[3]!.playing).toBeUndefined()
     expect(judged[3]!.pleasantness).toBeLessThan(-slightly)
@@ -168,5 +168,40 @@ describe("replaying do-tags", () => {
   test("a moment fires, and never while a do's clip plays", () => {
     expect(momentsOf(creature, loadFixture("do-tags"))).not.toEqual([])
     expect(firedWhileDoing).toEqual([])
+  })
+})
+
+describe("a pleasant do after a failure in the same open turn", () => {
+  const failed: Log = [
+    ...working,
+    [1, { type: "tool.started", id: "t1" }],
+    [1.5, { type: "tool.failed", id: "t1" }],
+  ]
+  const later = (log: Log) =>
+    serializeTimeline({
+      seed: 7,
+      tickHz,
+      frames: run(creature, 32, log).frames,
+      events: [],
+    })
+  /** Late enough that a recovery's reaction pause has ended. */
+  const asked = (log: Log): Log => [...log, [30, doing("brighten")]]
+
+  test("is dropped: the timeline equals the one without it", () => {
+    expect(firstDifference(later(asked(failed)), later(failed))).toBeUndefined()
+  })
+
+  test.each<[string, Log]>([
+    [
+      "a later tool's success",
+      [
+        [2, { type: "tool.started", id: "t2" }],
+        [2.5, { type: "tool.succeeded", id: "t2" }],
+      ],
+    ],
+    ["the turn's end", [[10, { type: "turn.ended", id: "turn1" }]]],
+  ])("plays after %s", (_, after) => {
+    const log = [...failed, ...after]
+    expect(firstDifference(later(asked(log)), later(log))).toBeDefined()
   })
 })

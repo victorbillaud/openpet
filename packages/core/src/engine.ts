@@ -769,6 +769,7 @@ export function step(
     clips,
     free,
     { observed, felt },
+    opened.work.unanswered !== undefined,
     characterOf(creature).expressiveness,
     now,
     state.tickHz,

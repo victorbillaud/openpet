@@ -155,8 +155,10 @@ export function sizeOf(felt: Affect, toward: Affect): number {
  * against `player` and `memory` as selection left them. A `do` is ignored
  * unless the creature declares its clip, and dropped while a clip plays or is
  * cued, while a reaction's or a `do`'s pause holds, when `free` says a claim
- * holds one of its channels, or when the observed affect pulls against its
- * direction by more than the creature's "slightly". The one that plays is
+ * holds one of its channels, when the observed affect pulls against its
+ * direction by more than the creature's "slightly", or, for a clip toward
+ * pleasant, while `failing`: the root agent's open turn has a failure with
+ * no success since. The one that plays is
  * sized by the live feel, like a reaction, draws its factor from `doSeed`,
  * and writes a pause that holds every later `do`, never selection.
  */
@@ -168,6 +170,7 @@ export function stepDo(
   clips: Clips,
   free: (clip: string) => boolean,
   affect: { readonly observed: Affect; readonly felt: Affect },
+  failing: boolean,
   expressiveness: number,
   now: number,
   tickHz: number,
@@ -184,7 +187,8 @@ export function stepDo(
           ({ key }) => key.kind === "reaction" || key.kind === "do"
         ) &&
         free(clip) &&
-        pull(affect.observed, clips[clip]!.toward) >= -least
+        pull(affect.observed, clips[clip]!.toward) >= -least &&
+        !(failing && clips[clip]!.toward.pleasantness > 0)
       )
     })
     .at(-1)

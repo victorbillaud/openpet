@@ -1202,6 +1202,143 @@ const mutations = [
     projects: ["aliveness"],
   },
   {
+    name: "a pleasant do plays while the root turn has a failure",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "!(failing && clips[clip]!.toward.pleasantness > 0)",
+        "true",
+      ],
+    ],
+    projects: ["unit", "intents"],
+  },
+  {
+    name: "the do gate drops a do toward anything",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "!(failing && clips[clip]!.toward.pleasantness > 0)",
+        "!failing",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the do gate drops a do with no pleasantness",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "clips[clip]!.toward.pleasantness > 0)",
+        "clips[clip]!.toward.pleasantness >= 0)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the engine never tells do of a failure",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "    opened.work.unanswered !== undefined,\n",
+        "    false,\n",
+      ],
+    ],
+    projects: ["unit", "intents"],
+  },
+  {
+    name: "a root failure with no root turn open gates do",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        'event.type === "tool.failed" && lists.turn.some(ofAgent)',
+        'event.type === "tool.failed"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a subagent's work moves the do gate",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        '    if (agent === undefined) {\n      if (kind === "turn") {',
+        '    if (true) {\n      if (kind === "turn") {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cancelled root tool gates do",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        'event.type === "tool.failed" && lists',
+        '(event.type === "tool.failed" || event.type === "tool.cancelled") && lists',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a success of a tool started before the failure lifts the do gate",
+    edits: [["packages/core/src/work.ts", "start.order > unanswered", "true"]],
+    projects: ["unit"],
+  },
+  {
+    name: "a success with no open start lifts the do gate",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "        start &&\n        unanswered !== undefined &&\n        start.order > unanswered",
+        "        unanswered !== undefined &&\n        (start?.order ?? Infinity) > unanswered",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a root turn's close keeps the do gate",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "        if (start) unanswered = undefined\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an end of a turn that isn't open lifts the do gate",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "        if (start) unanswered = undefined\n",
+        "        unanswered = undefined\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a new root turn keeps the do gate",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        '      if (kind === "turn" && agent === undefined) unanswered = undefined\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "session.start keeps the do gate",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "      lists.approval = []\n      unanswered = undefined\n",
+        "      lists.approval = []\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "held impulses feed the mood",
     edits: [
       [

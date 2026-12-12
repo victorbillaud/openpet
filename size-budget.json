@@ -3,11 +3,11 @@
   "@openpet/behaviors": 3417,
   "@openpet/bridge-ag-ui": 20,
   "@openpet/contract": 263,
-  "@openpet/core": 10989,
+  "@openpet/core": 11082,
   "@openpet/host-terminal": 271,
   "@openpet/host-web": 201,
   "@openpet/renderer-canvas": 1357,
   "@openpet/renderer-text-face": 904,
   "@openpet/renderer-web-audio": 1856,
-  "@openpet/testing": 11064
+  "@openpet/testing": 11159
 }

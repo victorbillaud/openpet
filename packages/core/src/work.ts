@@ -23,6 +23,11 @@ export interface WorkState {
   readonly approvals: readonly Open[]
   /** How many events the run has seen. */
   readonly seen: number
+  /**
+   * The order of the root agent's last `tool.failed` in its open turn, while
+   * no root tool that started after it has succeeded.
+   */
+  readonly unanswered?: number
 }
 
 /** An open entry that closed with no end event of its own. */
@@ -91,7 +96,7 @@ export function stepWork(
     tool: state.tools,
     approval: state.approvals,
   }
-  let { seen } = state
+  let { seen, unanswered } = state
   const tracked: Tracked[] = []
   for (const event of events) {
     work.count++
@@ -100,6 +105,7 @@ export function stepWork(
       lists.turn = []
       lists.tool = []
       lists.approval = []
+      unanswered = undefined
       tracked.push({ event, order, duplicate: false, closed: [], turns: 0 })
       continue
     }
@@ -139,6 +145,7 @@ export function stepWork(
         drop("turn", ofAgent)
         dropTheAgentsWork()
       }
+      if (kind === "turn" && agent === undefined) unanswered = undefined
       const opened = agent === undefined ? { id } : { agent, id }
       lists[kind] = [...lists[kind], { ...opened, at: now, order }]
       tracked.push({ event, order, duplicate: false, closed, turns: turns() })
@@ -147,6 +154,20 @@ export function stepWork(
     if (start) {
       lists[kind] = lists[kind].filter((open) => open !== start)
       if (kind === "turn") dropTheAgentsWork()
+    }
+    if (agent === undefined) {
+      if (kind === "turn") {
+        if (start) unanswered = undefined
+      } else if (event.type === "tool.failed" && lists.turn.some(ofAgent)) {
+        unanswered = order
+      } else if (
+        event.type === "tool.succeeded" &&
+        start &&
+        unanswered !== undefined &&
+        start.order > unanswered
+      ) {
+        unanswered = undefined
+      }
     }
     tracked.push({
       event,
@@ -163,6 +184,7 @@ export function stepWork(
       tools: lists.tool,
       approvals: lists.approval,
       seen,
+      ...(unanswered === undefined ? {} : { unanswered }),
     },
     tracked,
   }

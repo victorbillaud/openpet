@@ -70,7 +70,7 @@ export const creature: Creature = {
     },
     /** Provisional: one failure reaches neutral from the baseline, and a second within the first impulse's 15 s crosses it. Streaks are the signal (agent-integration rates). */
     "tool.failed": { pleasantness: -0.1, energy: 0.1 },
-    /** Provisional: a failed turn weighs as much as a failed tool. failingRepeatedly doesn't count it. */
+    /** Provisional, from the slice 8a grill (decision 12): a failed turn weighs as much as a failed tool. failingRepeatedly doesn't count it. */
     "turn.failed": { pleasantness: -0.1, energy: 0.1 },
     /** Provisional: waiting on the user is not bad news, so energy only. */
     "approval.requested": {
