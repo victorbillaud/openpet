@@ -1,5 +1,5 @@
 import {
-  createIntentParser,
+  createReveal,
   type DroppedIntent,
   type ParsedText,
   type AnchoredIntent,
@@ -99,12 +99,24 @@ export function inputsOf(
     cutAtMs?: number
   }[] = []
   for (const [startMs, text] of fixture.text ?? []) {
-    const parser = createIntentParser(creature.intents)
+    let atMs = startMs
+    const record = (input: Input) => timed.push({ atMs, input })
+    const reveal = createReveal(
+      {
+        showText: (shown) => record({ shown }),
+        endText: () => record({ ended: true }),
+        express: (intent) => record({ intent }),
+        // The fixture already supplies the interrupt, once for all texts.
+        interrupt: () => {},
+      },
+      creature.intents,
+      { manual: true }
+    )
     const parts: ParsedText[] = []
     for (let at = 0; at < text.length; at += chunk) {
-      parts.push(parser.push(text.slice(at, at + chunk)))
+      parts.push(reveal.push(text.slice(at, at + chunk)))
     }
-    parts.push(parser.end())
+    parts.push(reveal.end())
     const stripped = parts.map((part) => part.text).join("")
     const [cutAtMs] = (fixture.interrupts ?? [])
       .filter((atMs) => atMs > startMs)
@@ -116,17 +128,15 @@ export function inputsOf(
       intents: parts.flatMap((part) => part.intents),
       ...(cutAtMs === undefined ? {} : { cutAtMs }),
     })
-    for (let unit = 1; unit <= stripped.length; unit++) {
-      const atMs = shownAt(startMs, unit)
-      if (shows(atMs)) timed.push({ atMs, input: { shown: 1 } })
-    }
-    const endMs = shownAt(startMs, stripped.length)
-    if (shows(endMs)) timed.push({ atMs: endMs, input: { ended: true } })
-    for (const { intents, dropped: lost } of parts) {
-      for (const { offset, intent } of intents) {
-        const atMs = shownAt(startMs, offset)
-        if (shows(atMs)) timed.push({ atMs, input: { intent } })
+    for (let unit = 0; unit <= stripped.length; unit++) {
+      atMs = shownAt(startMs, unit)
+      if (!shows(atMs)) {
+        reveal.cut()
+        break
       }
+      reveal.showTo(unit)
+    }
+    for (const { dropped: lost } of parts) {
       for (const tag of lost) {
         dropped.push({ ...tag, atMs: shownAt(startMs, tag.offset) })
       }

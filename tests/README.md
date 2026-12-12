@@ -2,7 +2,7 @@
 
 Every kind of test in openpet: what it covers, where it lives and the exact command. Every test runs on Vitest from the root, as a project in [vitest.config.ts](../vitest.config.ts). CI runs `pnpm test`, which runs them all.
 
-The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/testing`, so any part, official or not, runs the same ones, and the folders here will run them against the reference parts. No conformance test ships in `@openpet/testing` yet. `tests/determinism`, `tests/aliveness` and `tests/fidelity` hold the first checks, against the behaviors that exist and the text-face renderer.
+The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/testing`, so any part, official or not, runs the same ones, and the folders here will run them against the reference parts. [Bridge conformance](#bridge-conformance) ships there today. `tests/determinism`, `tests/aliveness` and `tests/fidelity` hold the first checks, against the behaviors that exist and the text-face renderer.
 
 ## At a glance
 
@@ -167,7 +167,7 @@ Compare long texts such as timelines with `firstDifference` from [first-differen
 
 ## Replays
 
-`tests/replay/sessions/` holds replay fixtures: lifecycle event types, times and ids. A fixture may also carry `text`: messages the mind streams at a given time, with intent tags inline. The replay feeds each one through the agent kit's parser in chunks and shows it at a constant rate, so each intent fires when the text reaches it, and it reports each code unit of the stripped text to the runtime as it shows, then the text's end. Some are written by hand, such as an error streak, an approval wait and a hidden tab. Others are reduced from real Claude Code sessions with the reducer, which needs a Claude Code CLI transcript and writes the fixture to stdout and a summary to stderr:
+`tests/replay/sessions/` holds replay fixtures: lifecycle event types, times and ids. A fixture may also carry `text`: messages the mind streams at a given time, with intent tags inline. The replay feeds each one through the agent kit's reveal in chunks and shows it at a constant rate, so each intent fires when the text reaches it, and it reports each code unit of the stripped text to the runtime as it shows, then the text's end. Some are written by hand, such as an error streak, an approval wait and a hidden tab. Others are reduced from real Claude Code sessions with the reducer, which needs a Claude Code CLI transcript and writes the fixture to stdout and a summary to stderr:
 
 ```bash
 node scripts/reduce-session.mjs <transcript.jsonl> > tests/replay/sessions/<name>.json
@@ -178,6 +178,10 @@ The reducer also reads the subagents' transcripts that Claude Code keeps beside 
 `tests/replay/replay.ts` drives a fixture through the runtime on a virtual host clock and stops advancing inside a hidden range. The determinism, aliveness and budget tests use it. Its `stepInputsOf` gives the step inputs the runtime gives the engine without running the runtime, and `tests/determinism` checks it matches the runtime over every fixture and over a text a `session.start` and a hidden range cut, where the wake tick keeps only the cut text's end. A fixture's `interrupts` stop each text showing from their time on. The fixture format is provisional, like the input log.
 
 `pnpm demo:web` with `?replay=<fixture>` plays one on the live creature in real time, with its stream and its inputs on a timeline. `pnpm replay` plots every fixture: `affect.pleasantness` and `affect.energy` over engine ticks, with the events and the intents underneath, then a row for each moment the demo creature declares, marked where it fires. It prints each dropped tag to stderr. `pnpm replay error-streak` plots one. The SVGs go to `plots/`, which git ignores, and the command prints their paths.
+
+## Bridge conformance
+
+Run `pnpm vitest run --maxWorkers=1 packages/bridge-ag-ui/test` for the [AG-UI tests](../packages/bridge-ag-ui/test/bridge.test.ts). [`bridgeConformance`](../packages/testing/src/bridge.ts) calls the bridge's check for every state and event pair. It cuts a scripted transport at every boundary, including before the first event and after the last. A disconnect or abort must cancel each remaining turn. An error must fail each one. The bridge must propagate the transport exception. [Broken bridges](../packages/testing/test/bridge.test.ts) exercise the check itself.
 
 ## Planned conformance checks
 

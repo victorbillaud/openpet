@@ -1,11 +1,19 @@
 # @openpet/agent-kit
 
-Connects an agent to an openpet creature through the lifecycle port and intents.
+Connect an agent to a creature with lifecycle events and inline intents.
 
-**Layer:** Agent kit. See [contributing/architecture.md](../../contributing/architecture.md).
+The [agent kit](../../contributing/architecture.md#lifecycle-port) imports only types from core. It never writes channels or bypasses the engine. Its exports are experimental. The contract prompt and snapshots are planned.
 
-The lifecycle port takes a standard set of typed events that agent stacks report, with a plain text stream as the baseline. Success and failure come from observed events, never from the agent's words. The kit generates the contract prompt from a manifest, parses the `feel`, `look` and `do` intents the mind writes inline, drops the ones the manifest doesn't declare, strips them from the text and anchors each one to its place in it. Snapshots answer questions about the creature.
+## Show a plain text stream
 
-**Never:** Setting channels or bypassing the engine. It imports types only from core.
+Give [`createReveal`](src/reveal.ts) the runtime and the creature's declared intents. Push chunks as they arrive. Display the stripped text each call returns, including the last part from `end()`. On a user Stop, call `cut()` to interrupt the runtime and drop unreached intents.
 
-**Exists, experimental:** `createIntentParser`. It takes the mind's streamed text in chunks split anywhere, strips every `feel`, `look` and `do` tag, and returns the stripped text, each declared `feel`, `look` and `do` intent anchored to its offset in that text, and every dropped tag with the reason. Offsets count UTF-16 code units, as `string.length` does. The host calls `runtime.express` once the displayed text is at or past an intent's offset, at once if it already is, drops the intents it hasn't reached when the user cuts the answer off, and decides whether to print what was dropped. The lifecycle port, the contract prompt and snapshots are planned.
+For a paced display, choose manual mode. Call `showTo` at zero and as the displayed length grows. Count UTF-16 code units as `string.length` does. Draw through `shown` so the voice and the intents follow the same text. After `end()`, keep advancing until the last code unit shows.
+
+Use [`createIntentParser`](src/parser.ts) on its own to inspect tags and offsets without a runtime.
+
+## Connect a bridge
+
+Pass a [lifecycle port](src/port.ts) to the bridge. Send observed lifecycle events and identify the root assistant's text by message id. Use the text callback to display stripped chunks and inspect dropped tags. Starting another message ends the previous one. Late chunks and ends for the old id do nothing.
+
+Call `close` in `finally` so every open turn fails on error or cancels on abort or disconnect. No timer does this for you. See the [AG-UI bridge](../bridge-ag-ui/README.md).

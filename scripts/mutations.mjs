@@ -516,8 +516,8 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "text: text.text.slice(0, text.shown),",
-        "text: text.text.slice(0, text.shown + 1),",
+        "text.text.slice(0, text.display.shown)",
+        "text.text.slice(0, text.display.shown + 1)",
       ],
     ],
     projects: ["demo"],
@@ -527,19 +527,19 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "runtime.showText(text.shown - before)",
-        "runtime.showText(text.shown - before + 1)",
+        "showText: (units) => runtime.showText(units)",
+        "showText: (units) => runtime.showText(units+1)",
       ],
     ],
     projects: ["demo", "determinism"],
   },
   {
-    name: "the web demo expresses an intent a code unit after its text reaches it",
+    name: "the web demo drops an intent at the end of the text",
     edits: [
       [
         "demos/web/play.ts",
-        "({ offset }) => offset <= text.shown",
-        "({ offset }) => offset < text.shown",
+        "runtime.express(intent)\n          if",
+        "if (display.shown < text.length) runtime.express(intent)\n          if",
       ],
     ],
     projects: ["demo", "determinism"],
@@ -560,8 +560,8 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "      if (text.shown > before) runtime.showText(text.shown - before)\n      if (text.shown === length) {\n        runtime.endText()\n        text.ended = true\n      }\n",
-        "      if (text.shown === length) {\n        runtime.endText()\n        text.ended = true\n      }\n      if (text.shown > before) runtime.showText(text.shown - before)\n",
+        "showText: (units) => runtime.showText(units)",
+        "showText: (units) => {runtime.endText(); runtime.showText(units)}",
       ],
     ],
     projects: ["demo", "determinism"],
@@ -571,8 +571,8 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "        runtime.endText()\n        text.ended = true\n",
-        "        text.ended = true\n",
+        "        endText: () => runtime.endText()",
+        "        endText: () => {}",
       ],
     ],
     projects: ["demo", "determinism"],
@@ -5642,7 +5642,7 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "        if (rowOf({ intent }) !== -1) sent++\n",
+        "          if (rowOf({ intent }) !== -1) sent++\n",
         "",
       ],
     ],
@@ -6616,8 +6616,8 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "      if (text.atMs <= atMs) text.ended = true\n",
-        "",
+        "if (!text.ended && text.atMs <= atMs)",
+        "if (false)",
       ],
     ],
     projects: ["demo"],
@@ -7131,6 +7131,749 @@ const mutations = [
       ],
     ],
     projects: ["scripts"],
+  },
+  {
+    name: "reveal waits for the host even on arrival",
+    edits: [
+      [
+        "packages/agent-kit/src/reveal.ts",
+        "if (!manual) showTo(arrived)",
+        "if (!manual) showTo(0)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal drops late tags",
+    edits: [
+      [
+        "packages/agent-kit/src/reveal.ts",
+        "else if (shown !== undefined) showTo(shown)",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal expresses before the display starts",
+    edits: [
+      [
+        "packages/agent-kit/src/reveal.ts",
+        "let shown: number | undefined",
+        "let shown: number | undefined = 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal counts tag characters as available",
+    edits: [["packages/agent-kit/src/reveal.ts", "total > arrived", "false"]],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal repeats a reached intent",
+    edits: [
+      [
+        "packages/agent-kit/src/reveal.ts",
+        "if (reached) pending = pending.slice(reached)",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal leaves the voice running on cut",
+    edits: [["packages/agent-kit/src/reveal.ts", "runtime.interrupt()", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal reports a pending end after a cut",
+    edits: [
+      [
+        "packages/agent-kit/src/reveal.ts",
+        "      finished = true\n      pending = []",
+        "      pending = []",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal releases the held prefix after a cut",
+    edits: [["packages/agent-kit/src/reveal.ts", "      parser.end()\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal expresses an intent one code unit late",
+    edits: [
+      ["packages/agent-kit/src/reveal.ts", "offset > total", "offset >= total"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port fails turns on disconnect",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        'reason === "error"',
+        'reason !== "abort"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port leaves child turns open",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "for (const [agent, id] of turns) {",
+        "for (const [agent, id] of turns) { if (agent) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port reorders duplicate starts",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "if (turns.get(agent) === id) return",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port forgets an open turn after a stale end",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        'type.startsWith("turn.") && turns.get(agent) === id',
+        'type.startsWith("turn.")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port keeps turns after reset",
+    edits: [
+      ["packages/agent-kit/src/port.ts", "turns.clear()\n        text", "text"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port closes turns twice",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "        turns.clear()\n      }",
+        "      }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port repeats a text start",
+    edits: [
+      ["packages/agent-kit/src/port.ts", "if (text?.id === id) return", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port accepts a late delta",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "if (text?.id !== id) return",
+        "if (!text) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port ends the current message on a stale end",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "if (text?.id === id) finish()",
+        "finish()",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port drops the previous message end",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "      finish()\n      text =",
+        "      text =",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port forgets to interrupt after an ended text",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "else if (turns.size) runtime.interrupt()",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port ends an aborted message normally",
+    edits: [["packages/agent-kit/src/port.ts", 'reason !== "abort"', "true"]],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance skips the final cut",
+    edits: [
+      [
+        "packages/testing/src/bridge.ts",
+        "count <= script.length",
+        "count < script.length",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance skips the empty cut",
+    edits: [
+      ["packages/testing/src/bridge.ts", "let count = 0", "let count = 1"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance skips a table column",
+    edits: [
+      [
+        "packages/testing/src/bridge.ts",
+        "of events) await",
+        "of events.slice(1)) await",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance skips abort",
+    edits: [
+      [
+        "packages/testing/src/bridge.ts",
+        '["disconnect", "abort", "error"]',
+        '["disconnect", "error"]',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance accepts a stranded turn",
+    edits: [["packages/testing/src/bridge.ts", "if (open.size)", "if (false)"]],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance accepts the wrong outcome",
+    edits: [
+      ["packages/testing/src/bridge.ts", "event.type !== expected || ", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance accepts swallowed errors",
+    edits: [
+      [
+        "packages/testing/src/bridge.ts",
+        'if (exit !== "disconnect" && !rethrown)',
+        "if (false)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance accepts an early stop",
+    edits: [["packages/testing/src/bridge.ts", "if (!cut)", "if (false)"]],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance accepts extra closures",
+    edits: [
+      [
+        "packages/testing/src/bridge.ts",
+        "open.get(event.agent) !== event.id",
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI starts another turn on resume",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'waiting: "resume"',
+        'waiting: "start"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI closes the turn on an interrupt",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'duringRun("pause")',
+        'duringRun("end")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI misses a run error during a wait",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'waiting: "fail"',
+        'waiting: "ignore"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI turns a child error into an ordinary end",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'duringRun("turn.failed")',
+        'duringRun("turn.ended")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI accepts tool starts outside a run",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'duringRun("tool")',
+        '{idle:"tool",running:"tool",waiting:"tool"}',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI misses a tool call",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'duringRun("tool")',
+        'duringRun("ignore")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI drops a text end",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'duringRun("endText")',
+        'duringRun("ignore")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI mistakes an unrelated event for a run failure",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'other: { idle: "ignore", running: "ignore"',
+        'other: { idle: "ignore", running: "fail"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI accepts a foreign run body",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "foreign = threadId !== thread",
+        "foreign = false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI accepts an old run finish",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "threadId !== thread || runId !== run",
+        "threadId !== thread",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI reuses a tool across root turns",
+    edits: [["packages/bridge-ag-ui/src/index.ts", "tools.clear()", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI keeps a stale approval across root turns",
+    edits: [["packages/bridge-ag-ui/src/index.ts", "pending.clear()", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI accepts resume input from another thread",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "input.threadId === thread",
+        "true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI skips resume input history",
+    edits: [
+      ["packages/bridge-ag-ui/src/index.ts", "messages(input.messages)", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI counts an error twice",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'calls.set(toolCallId, "retired")',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI re-arms a repeated tool start",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "if (calls.has(toolCallId)) break",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI repeats an old child failure on resume",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'calls?.forEach((_, key) => calls.set(key, "retired"))',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI treats every tool result as an error",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'typeof error !== "string"',
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI misses empty typed errors",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'typeof error !== "string"',
+        '!error || typeof error !== "string"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI attributes child failures to the root",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "const calls = tools.get(agent)\n      if",
+        "const calls = tools.get(undefined)\n      if",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI grants without a matching interrupt",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "!pending.has(interruptId)",
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI resolves an approval twice",
+    edits: [
+      ["packages/bridge-ag-ui/src/index.ts", "pending.delete(interruptId)", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI accepts unknown response statuses",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'status !== "resolved" && status !== "cancelled"',
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI grants a cancelled reply",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'status === "cancelled" || isDenied(payload)',
+        "isDenied(payload)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI ignores a denial in the payload",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "payload.approved === false",
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI bypasses a producer denial test",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "|| isDenied(payload)",
+        "|| denied(payload)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI puts a suspended child's approval on its closed turn",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'id(subagentRunId) && children.get(subagentRunId) === "open"',
+        "id(subagentRunId)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI loses approval ownership on resume",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "const owner = pending.get(interruptId)",
+        "const owner = undefined",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI speaks a child message",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "remember(messageId, agent) &&\n            !agent",
+        "remember(messageId, agent)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI leaks a child delta into a root message",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "!agent && id(messageId) && typeof event.delta",
+        "id(messageId) && typeof event.delta",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI voices a user message",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'event.role === "assistant"',
+        "true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI leaves text open across an approval",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'finishText()\n          phase = "waiting"',
+        'phase = "waiting"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI omits cleanup on transport exits",
+    edits: [["packages/bridge-ag-ui/src/index.ts", "port.close(reason)", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI mistakes abort for error",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'error.name === "AbortError"',
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI forgets older runs during a second wait",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "runs.has(runId)",
+        "runId === run",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI retains a child's calls after an unmatched terminal event",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'retire(agent)\n            children.set(agent, "closed")',
+        'if (previous !== "open") break\n            retire(agent)\n            children.set(agent, "closed")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI masks a transport exception with a close error",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'if (reason === "disconnect") throw closeError',
+        "throw closeError",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI swallows a standalone close error",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'if (reason === "disconnect") throw closeError',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI leaves children open until transport exit on a run error",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'port.close("error")',
+        'port.send({ type: "turn.failed", id: turn })',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI forgets the streamed assistant's ownership",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "remember(messageId, agent) &&",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI forgets the assistant owner supplied by history",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "remember(result.id, agent)",
+        "continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI accepts an explicitly conflicting tool owner",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "if (agent !== undefined && owner !== agent) break",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI reassigns a child message to the root",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "return assistants.get(messageId) === agent",
+        "return true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI charges a late child failure to the continuation",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'if (previous === "closed") retire(agent)',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI drops a late attributed tool start",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "if (!id(toolCallId)) break",
+        'if (!id(toolCallId) || (agent && children.get(agent) === "closed")) break',
+      ],
+    ],
+    projects: ["unit"],
   },
 ]
 
