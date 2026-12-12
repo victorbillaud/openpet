@@ -1136,6 +1136,72 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "the demo creature appraises a grant",
+    edits: [
+      [
+        "demos/creature.ts",
+        "    // A cancel, a grant and a denial have no entry",
+        '    "approval.granted": { pleasantness: 0.1 },\n    // A cancel, a grant and a denial have no entry',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "the demo creature's denial leaves the approval held",
+    edits: [
+      [
+        "demos/creature.ts",
+        'holdsUntil: ["approval.granted", "approval.denied"]',
+        'holdsUntil: ["approval.granted"]',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "the demo creature's failed turn leaves the turn held",
+    edits: [
+      [
+        "demos/creature.ts",
+        'holdsUntil: ["turn.ended", "turn.failed", "turn.cancelled"]',
+        'holdsUntil: ["turn.ended", "turn.cancelled"]',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "the demo creature's cancelled turn leaves the turn held",
+    edits: [
+      [
+        "demos/creature.ts",
+        'holdsUntil: ["turn.ended", "turn.failed", "turn.cancelled"]',
+        'holdsUntil: ["turn.ended", "turn.failed"]',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "the demo creature's failed turn weighs less than a failed tool",
+    edits: [
+      [
+        "demos/creature.ts",
+        '"turn.failed": { pleasantness: -0.1, energy: 0.1 }',
+        '"turn.failed": { pleasantness: -0.05, energy: 0.1 }',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "the demo creature's failingRepeatedly counts failed turns",
+    edits: [
+      [
+        "demos/creature.ts",
+        'on: "tool.failed",\n      counts: "tool.failed",',
+        'on: "turn.failed",\n      counts: "turn.failed",',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
     name: "held impulses feed the mood",
     edits: [
       [

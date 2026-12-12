@@ -117,8 +117,8 @@ describe.each([1, 0.5])(
       ...creature,
       character: { ...creature.character!, expressiveness },
     })
-    const hold = (log: Log) =>
-      offsets(run(subject, 1, log), "pleasantness").slice(at(0.4))
+    const hold = (log: Log, from = subject) =>
+      offsets(run(from, 1, log), "pleasantness").slice(at(0.4))
     const clearly = 0.2 * expressiveness
 
     test("an observed affect under the creature's slightly shows in full, plus the feel", () => {
@@ -134,10 +134,17 @@ describe.each([1, 0.5])(
     })
 
     test("an observed affect at the creature's slightly keeps half of it", () => {
-      const resolved: Log = [[0, { type: "approval.granted", id: "a1" }]]
+      const bigger: Creature = {
+        ...subject,
+        appraisal: {
+          ...subject.appraisal,
+          "tool.succeeded": { pleasantness: 0.1 },
+        },
+      }
+      const success: Log = [[0, { type: "tool.succeeded", id: "t1" }]]
       const observed = 0.1 * expressiveness
-      const felt = hold([...resolved, [0, feel("concerned", "clearly")]])
-      for (const offset of hold(resolved)) {
+      const felt = hold([...success, [0, feel("concerned", "clearly")]], bigger)
+      for (const offset of hold(success, bigger)) {
         expect(offset).toBeCloseTo(observed, 12)
       }
       for (const offset of felt) expect(offset).toBeCloseTo(observed / 2, 12)

@@ -50,7 +50,7 @@ export const creature: Creature = {
       energy: 0.15,
       /** A restarted turn holds full size; a recovery would shrink the hold for the whole turn. */
       recoveryMs: 0,
-      holdsUntil: ["turn.ended"],
+      holdsUntil: ["turn.ended", "turn.failed", "turn.cancelled"],
       /** Provisional: covers 95 of 98 measured turns; 3 ran up to ~28 min. It caps only the energy: attention keeps the turn open until it ends. */
       holdCapMs: 960_000,
     },
@@ -70,10 +70,15 @@ export const creature: Creature = {
     },
     /** Provisional: one failure reaches neutral from the baseline, and a second within the first impulse's 15 s crosses it. Streaks are the signal (agent-integration rates). */
     "tool.failed": { pleasantness: -0.1, energy: 0.1 },
+    /** Provisional: a failed turn weighs as much as a failed tool. failingRepeatedly doesn't count it. */
+    "turn.failed": { pleasantness: -0.1, energy: 0.1 },
     /** Provisional: waiting on the user is not bad news, so energy only. */
-    "approval.requested": { energy: 0.3, holdsUntil: ["approval.granted"] },
-    /** Provisional: half of Vector's median event. */
-    "approval.granted": { pleasantness: 0.1 },
+    "approval.requested": {
+      energy: 0.3,
+      holdsUntil: ["approval.granted", "approval.denied"],
+    },
+    // A cancel, a grant and a denial have no entry: none of them says how
+    // the work went.
   },
   moments: {
     /** Provisional: streaks of 3 or more are 1% of error streaks in main sessions and 5% in subagents (agent-integration rates). Hades' barks cool down a median 40 s (motion-and-feel knowledge). */
