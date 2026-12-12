@@ -629,7 +629,7 @@ export function step(
   const { memory, released, fired } = stepMemory(
     state.memory,
     creature.moments ?? {},
-    input.events,
+    opened.tracked,
     skippedTicks > 0,
     now,
     state.tickHz,

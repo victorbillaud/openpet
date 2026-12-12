@@ -83,7 +83,7 @@ export const creature: Creature = {
       atLeast: 3,
       cooldownMs: 40_000,
     },
-    /** A success while a failure is remembered ends it, related or not. */
+    /** A success ends the failures its agent had before that tool started, related or not. */
     recovered: {
       on: "tool.succeeded",
       counts: "tool.failed",

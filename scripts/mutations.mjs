@@ -1047,6 +1047,95 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "a moment counts every agent's facts",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "fact.agent === agent &&\n          (!moment.releases",
+        "(!moment.releases",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a release counts the failures after its tool started",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "(start !== undefined && fact.order! < start.order)",
+        "start !== undefined",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a release counts with no open start",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "(start !== undefined && fact.order! < start.order)",
+        "(start === undefined || fact.order! < start.order)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "memory keeps a fact with the same type, agent and id",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        'return !(\n            fact.key.kind === "event" &&',
+        "return !(\n            false &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "memory replaces another agent's fact with the same id",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "fact.agent === agent &&\n            fact.cause === cause.cause",
+        "fact.cause === cause.cause",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a fact forgets its agent",
+    edits: [["packages/core/src/moments.ts", "          ...ofAgent,\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "a release ends another agent's impulse with the same id",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "          fact.agent === impulse.cause.agent &&\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "every event takes the same place in the order",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "const order = seen++",
+        "const order = seen",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an end hands memory no start",
+    edits: [
+      ["packages/core/src/work.ts", "      ...(start ? { start } : {}),\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "held impulses feed the mood",
     edits: [
       [
@@ -2085,8 +2174,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "    input.events,\n    skippedTicks > 0,\n    now,\n    state.tickHz,\n    work\n  )\n  const intents:",
-        "    input.events,\n    skippedTicks > 0,\n    state.lived,\n    state.tickHz,\n    work\n  )\n  const intents:",
+        "    opened.tracked,\n    skippedTicks > 0,\n    now,\n    state.tickHz,\n    work\n  )\n  const intents:",
+        "    opened.tracked,\n    skippedTicks > 0,\n    state.lived,\n    state.tickHz,\n    work\n  )\n  const intents:",
       ],
     ],
     projects: ["unit"],
@@ -3160,8 +3249,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/work.ts",
-        "    if (start) {\n      if (isOpen) {",
-        "    if (start) {\n      if (false) {",
+        "    if (starts) {\n      if (start) {",
+        "    if (starts) {\n      if (false) {",
       ],
     ],
     projects: ["unit"],
@@ -3171,8 +3260,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/work.ts",
-        "    if (start) {\n      if (isOpen) {",
-        "    if (start) {\n      if (isOpen) lists[kind] = lists[kind].filter((open) => !matches(open))\n      if (false) {",
+        "    if (starts) {\n      if (start) {",
+        "    if (starts) {\n      if (start) lists[kind] = lists[kind].filter((open) => open !== start)\n      if (false) {",
       ],
     ],
     projects: ["unit"],
@@ -4118,8 +4207,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/work.ts",
-        "tracked.push({ event, duplicate: false, closed, turns: lists.turn.length })",
-        "tracked.push({ event, duplicate: false, closed, turns: isOpen ? lists.turn.length : -1 })",
+        "      closed,\n      turns: turns(),\n    })",
+        "      closed,\n      turns: start ? turns() : -1,\n    })",
       ],
     ],
     projects: ["unit"],

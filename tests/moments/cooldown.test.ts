@@ -33,6 +33,7 @@ test("a moment fired before a session.start in the same tick is not reported", (
     events: [
       [0, "session.start"],
       [1000, "tool.failed", "t1"],
+      [1500, "tool.started", "t2"],
       [2000, "tool.succeeded", "t2"],
     ],
   }

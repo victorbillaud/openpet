@@ -1,0 +1,18 @@
+{
+  "seconds": 40,
+  "events": [
+    [0, "session.start"],
+    [1000, "turn.started", "turn1"],
+    [1500, "turn.started", "sub1", "a1"],
+    [2000, "tool.started", "t1"],
+    [2500, "tool.started", "t2", "a1"],
+    [3000, "tool.started", "t3"],
+    [4000, "tool.failed", "t1"],
+    [5000, "tool.succeeded", "t2", "a1"],
+    [6000, "tool.succeeded", "t3"],
+    [9000, "tool.started", "t4"],
+    [10000, "tool.succeeded", "t4"],
+    [12000, "turn.ended", "sub1", "a1"],
+    [20000, "turn.ended", "turn1"]
+  ]
+}

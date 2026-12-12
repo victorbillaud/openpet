@@ -424,6 +424,7 @@ export function stepAffect(
         return (
           fact.key.kind === "event" &&
           fact.key.name === impulse.cause.type &&
+          fact.agent === impulse.cause.agent &&
           fact.cause === impulse.cause.id
         )
       })

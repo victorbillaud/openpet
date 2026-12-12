@@ -34,7 +34,10 @@ test("while a yawn holds the eyes and mouth, a recovery plays nothing and its po
   const yawning = () => Object.hasOwn(state.claims, "yawn")
 
   while (!yawning()) advance()
-  advance([{ type: "tool.failed", id: "t1" }])
+  advance([
+    { type: "tool.failed", id: "t1" },
+    { type: "tool.started", id: "t2" },
+  ])
   advance([{ type: "tool.succeeded", id: "t2" }])
   expect(yawning()).toBe(true)
   expect(state.player.play).toBeUndefined()
@@ -42,7 +45,10 @@ test("while a yawn holds the eyes and mouth, a recovery plays nothing and its po
   expect(state.memory.some(({ key }) => key.kind === "reaction")).toBe(false)
 
   while (yawning()) advance()
-  advance([{ type: "tool.failed", id: "t3" }])
+  advance([
+    { type: "tool.failed", id: "t3" },
+    { type: "tool.started", id: "t4" },
+  ])
   advance([{ type: "tool.succeeded", id: "t4" }])
   expect(yawning()).toBe(false)
   expect(state.player.play?.clip).toMatch(/^(relief|brighten)$/)

@@ -9,6 +9,8 @@ export interface Open {
   readonly id: string
   /** The lived tick it started on. */
   readonly at: number
+  /** Its start's place among all the events the run has seen. */
+  readonly order: number
 }
 
 /**
@@ -19,6 +21,8 @@ export interface WorkState {
   readonly turns: readonly Open[]
   readonly tools: readonly Open[]
   readonly approvals: readonly Open[]
+  /** How many events the run has seen. */
+  readonly seen: number
 }
 
 /** An open entry that closed with no end event of its own. */
@@ -29,6 +33,10 @@ export interface Closed extends Open {
 /** One event, as the open work read it. */
 export interface Tracked {
   readonly event: LifecycleEvent
+  /** Its place among all the events the run has seen. */
+  readonly order: number
+  /** The open start an end closed. */
+  readonly start?: Open
   /** A start whose agent and id are already open: it changes nothing. */
   readonly duplicate: boolean
   /** What closed silently with it. */
@@ -41,6 +49,7 @@ export const noWork: WorkState = Object.freeze({
   turns: [],
   tools: [],
   approvals: [],
+  seen: 0,
 })
 
 /** Each event type but `session.start`: what it opens or closes, and whether it is a start. */
@@ -82,20 +91,22 @@ export function stepWork(
     tool: state.tools,
     approval: state.approvals,
   }
+  let { seen } = state
   const tracked: Tracked[] = []
   for (const event of events) {
     work.count++
+    const order = seen++
     if (event.type === "session.start") {
       lists.turn = []
       lists.tool = []
       lists.approval = []
-      tracked.push({ event, duplicate: false, closed: [], turns: 0 })
+      tracked.push({ event, order, duplicate: false, closed: [], turns: 0 })
       continue
     }
     // send rejects unknown types, but step takes its input straight.
     if (!Object.hasOwn(roles, event.type)) continue
     const { agent, id } = event
-    const [kind, start] = roles[event.type]
+    const [kind, starts] = roles[event.type]
     const matches = (open: Open) => {
       work.count++
       return open.id === id && open.agent === agent
@@ -117,33 +128,42 @@ export function stepWork(
       drop("tool", ofAgent)
       drop("approval", ofAgent)
     }
-    const isOpen = lists[kind].some(matches)
-    if (start) {
-      if (isOpen) {
-        tracked.push({
-          event,
-          duplicate: true,
-          closed,
-          turns: lists.turn.length,
-        })
+    const start = lists[kind].find(matches)
+    const turns = () => lists.turn.length
+    if (starts) {
+      if (start) {
+        tracked.push({ event, order, duplicate: true, closed, turns: turns() })
         continue
       }
       if (kind === "turn" && lists.turn.some(ofAgent)) {
         drop("turn", ofAgent)
         dropTheAgentsWork()
       }
-      lists[kind] = [
-        ...lists[kind],
-        agent === undefined ? { id, at: now } : { agent, id, at: now },
-      ]
-    } else if (isOpen) {
-      lists[kind] = lists[kind].filter((open) => !matches(open))
+      const opened = agent === undefined ? { id } : { agent, id }
+      lists[kind] = [...lists[kind], { ...opened, at: now, order }]
+      tracked.push({ event, order, duplicate: false, closed, turns: turns() })
+      continue
+    }
+    if (start) {
+      lists[kind] = lists[kind].filter((open) => open !== start)
       if (kind === "turn") dropTheAgentsWork()
     }
-    tracked.push({ event, duplicate: false, closed, turns: lists.turn.length })
+    tracked.push({
+      event,
+      order,
+      ...(start ? { start } : {}),
+      duplicate: false,
+      closed,
+      turns: turns(),
+    })
   }
   return {
-    work: { turns: lists.turn, tools: lists.tool, approvals: lists.approval },
+    work: {
+      turns: lists.turn,
+      tools: lists.tool,
+      approvals: lists.approval,
+      seen,
+    },
     tracked,
   }
 }

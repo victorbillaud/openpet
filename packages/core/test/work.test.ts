@@ -6,6 +6,7 @@ import {
   type Creature,
   type EngineState,
   type LifecycleEvent,
+  type Open,
   type WorkState,
 } from "../src/index.ts"
 
@@ -42,7 +43,13 @@ function workOf(
   return after
 }
 
-const ids = (open: WorkState[keyof WorkState]) =>
+const listsOf = ({ turns, tools, approvals }: WorkState) => ({
+  turns,
+  tools,
+  approvals,
+})
+
+const ids = (open: readonly Open[]) =>
   open.map(({ agent, id }) => (agent === undefined ? id : `${agent}/${id}`))
 
 const root = (type: LifecycleEvent["type"], id: string): LifecycleEvent =>
@@ -66,8 +73,8 @@ describe("the open work", () => {
       5: [root("tool.started", "x"), root("approval.requested", "x")],
       6: [root("approval.requested", "x")],
     })
-    expect(after[6]!.tools).toEqual([{ id: "x", at: 0 }])
-    expect(after[6]!.approvals).toEqual([{ id: "x", at: 5 }])
+    expect(after[6]!.tools).toEqual([{ id: "x", at: 0, order: 0 }])
+    expect(after[6]!.approvals).toEqual([{ id: "x", at: 5, order: 2 }])
   })
 
   test("closes nothing on an end with no open start, or one of another kind", () => {
@@ -75,7 +82,7 @@ describe("the open work", () => {
       0: [root("turn.started", "x"), root("tool.started", "y")],
       1: [root("tool.succeeded", "x"), root("turn.ended", "y")],
     })
-    expect(after[1]).toEqual(after[0])
+    expect(listsOf(after[1]!)).toEqual(listsOf(after[0]!))
   })
 
   test.each(["turn.ended", "turn.failed", "turn.cancelled"] as const)(
@@ -148,7 +155,7 @@ describe("the open work", () => {
       },
     })
     expect(after[1]!.turns).toEqual([])
-    expect(after[1]!.tools).toEqual([{ id: "x", at: 1001 }])
+    expect(after[1]!.tools).toEqual([{ id: "x", at: 1001, order: 2 }])
   })
 
   test("session.start closes everything", () => {
@@ -162,8 +169,9 @@ describe("the open work", () => {
     })
     expect(after[1]).toEqual({
       turns: [],
-      tools: [{ id: "y", at: 1 }],
+      tools: [{ id: "y", at: 1, order: 4 }],
       approvals: [],
+      seen: 5,
     })
   })
 
@@ -172,6 +180,16 @@ describe("the open work", () => {
       0: [root("turn.started", "t1")],
       1: [{ type: "turn.paused", id: "t1" } as unknown as LifecycleEvent],
     })
-    expect(after[1]).toEqual(after[0])
+    expect(listsOf(after[1]!)).toEqual(listsOf(after[0]!))
+  })
+
+  test("gives each event its place among all the events the run has seen", () => {
+    const after = workOf({
+      0: [root("turn.started", "t1"), sub("tool.started", "x")],
+      2: [{ type: "session.start" }, root("tool.started", "y")],
+    })
+    expect(after[0]!.seen).toBe(2)
+    expect(after[0]!.tools).toEqual([{ agent: "a1", id: "x", at: 0, order: 1 }])
+    expect(after[2]!.tools).toEqual([{ id: "y", at: 2, order: 3 }])
   })
 })

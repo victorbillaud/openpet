@@ -1,5 +1,6 @@
 import type { LifecycleEvent } from "./events.ts"
 import { msToTicks } from "./time.ts"
+import type { Tracked } from "./work.ts"
 
 type EventType = LifecycleEvent["type"]
 
@@ -21,26 +22,35 @@ export type FactKey =
 /** @experimental Something the creature remembers, kept in the engine state. */
 export interface Fact {
   readonly key: FactKey
+  /** The agent of the event that wrote it, missing for the root agent. */
+  readonly agent?: string
   /** The id of the event that wrote it, when it has one. */
   readonly cause?: string
+  /** The place among all the events the run has seen of the event that wrote it. */
+  readonly order?: number
   /** The lived tick at which it is gone. */
   readonly until: number
 }
 
 /**
  * @experimental A named moment. When an event of type `on` arrives and the
- * live facts of `counts`, that event's own included, reach `atLeast`, it
- * fires, then can't fire again for `cooldownMs` of lived time, at least one
- * tick. That it fired recently is a fact of its own, which lasts
- * `memoryDefaults.factMs` whatever the cooldown. Only observed lifecycle
- * events fire it.
+ * live facts of `counts` from that event's agent, its own included, reach
+ * `atLeast`, it fires, then can't fire again for `cooldownMs` of lived
+ * time, at least one tick. That it fired recently is a fact of its own, which
+ * lasts `memoryDefaults.factMs` whatever the cooldown. Only observed
+ * lifecycle events fire it.
  */
 export interface Moment {
   readonly on: EventType
   readonly counts: EventType
   readonly atLeast: number
   readonly cooldownMs: number
-  /** Ends the affect of the events it counted, and forgets them. */
+  /**
+   * Ends the affect of the events it counted, and forgets them. It then
+   * counts only the facts that arrived before the start its event ends, so a
+   * tool that started before a failure never releases it, and an end with no
+   * open start counts nothing.
+   */
   readonly releases?: true
 }
 
@@ -55,7 +65,8 @@ export const memoryDefaults = Object.freeze({
 /**
  * Forgets the facts gone by `now`, the lived tick, in one step however long
  * the gap before it. Then, for each event in order, remembers it if a moment
- * counts its type and fires the moments it reaches, in name order. On the
+ * counts its type, in place of a fact of the same type, agent and id, and
+ * fires the moments it reaches, in name order. On the
  * tick after a skipped gap, `waking`, events write no fact, so they fire
  * nothing, but `session.start` still clears memory. Returns the facts that
  * releasing moments forgot, so the affect can end what they caused, and the
@@ -64,7 +75,7 @@ export const memoryDefaults = Object.freeze({
 export function stepMemory(
   memory: readonly Fact[],
   moments: Moments,
-  events: readonly LifecycleEvent[],
+  tracked: readonly Tracked[],
   waking: boolean,
   now: number,
   tickHz: number,
@@ -84,7 +95,7 @@ export function stepMemory(
   work.count += names.length
   const counted = new Set(names.map((name) => moments[name]!.counts))
   const factTicks = msToTicks(memoryDefaults.factMs, tickHz)
-  for (const event of events) {
+  for (const { event, order, start } of tracked) {
     work.count++
     if (event.type === "session.start") {
       facts = []
@@ -92,13 +103,25 @@ export function stepMemory(
       fired.length = 0
     }
     if (waking) continue
+    const { agent } = "id" in event ? event : { agent: undefined }
     const cause = "id" in event ? { cause: event.id } : {}
+    const ofAgent = agent === undefined ? {} : { agent }
     if (counted.has(event.type)) {
       facts = [
-        ...facts,
+        ...facts.filter((fact) => {
+          work.count++
+          return !(
+            fact.key.kind === "event" &&
+            fact.key.name === event.type &&
+            fact.agent === agent &&
+            fact.cause === cause.cause
+          )
+        }),
         {
           key: { kind: "event", name: event.type },
+          ...ofAgent,
           ...cause,
+          order,
           until: now + factTicks,
         },
       ]
@@ -112,7 +135,12 @@ export function stepMemory(
       )
       if (cooling) continue
       const remembered = facts.filter(
-        ({ key }) => key.kind === "event" && key.name === moment.counts
+        (fact) =>
+          fact.key.kind === "event" &&
+          fact.key.name === moment.counts &&
+          fact.agent === agent &&
+          (!moment.releases ||
+            (start !== undefined && fact.order! < start.order))
       )
       work.count += facts.length * 2
       if (remembered.length < moment.atLeast) continue

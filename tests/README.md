@@ -68,6 +68,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 - **Thresholds cool down.** No moment fires again within its cooldown on lived time, however many events arrive. The error streak fires both of the demo's moments.
 - **Recovered ends a failure.** On `one-failure-recovers`, the failure stays on the face for less time after the success than it does without moments.
+- **Only a later start of the same agent recovers.** On `parallel-probe`, neither a subagent's success nor a root tool that started before the failure fires `recovered`. The root tool that starts after it does.
 - **Only a recovery changes the timeline.** Every frame before the first `recovered` is the same as without moments, a fixture's timeline differs from one without moments exactly when `recovered` fires in it, and failures with no later success give the same timeline.
 
 **Facts expire** is in core's unit tests, `packages/core/test/moments.test.ts`. A fact stops counting toward a moment at its expiry tick, also when that tick is inside a skipped gap. The same file checks each threshold just below, at and above its count, that a cooldown ends on its exact tick while the fact that the moment fired outlives a cooldown of 0, that events on the tick after a skipped gap fire nothing, that a success resets the streak, and that a release falls over its whole duration.
