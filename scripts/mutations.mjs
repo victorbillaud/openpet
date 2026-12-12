@@ -7406,6 +7406,354 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "AG-UI starts another turn on resume",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'waiting: "resume"',
+        'waiting: "start"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI closes the turn on an interrupt",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'duringRun("pause")',
+        'duringRun("end")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI misses a run error during a wait",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'waiting: "fail"',
+        'waiting: "ignore"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI turns a child error into an ordinary end",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'duringRun("turn.failed")',
+        'duringRun("turn.ended")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI accepts tool starts outside a run",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'duringRun("tool")',
+        '{idle:"tool",running:"tool",waiting:"tool"}',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI misses a tool call",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'duringRun("tool")',
+        'duringRun("ignore")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI drops a text end",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'duringRun("endText")',
+        'duringRun("ignore")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI mistakes an unrelated event for a run failure",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'other: { idle: "ignore", running: "ignore"',
+        'other: { idle: "ignore", running: "fail"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI accepts a foreign run body",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "foreign = threadId !== thread",
+        "foreign = false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI accepts an old run finish",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "threadId !== thread || runId !== run",
+        "threadId !== thread",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI reuses a tool across root turns",
+    edits: [["packages/bridge-ag-ui/src/index.ts", "tools.clear()", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI keeps a stale approval across root turns",
+    edits: [["packages/bridge-ag-ui/src/index.ts", "pending.clear()", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI accepts resume input from another thread",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "input.threadId === thread",
+        "true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI skips resume input history",
+    edits: [
+      ["packages/bridge-ag-ui/src/index.ts", "messages(input.messages)", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI counts an error twice",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'calls.set(toolCallId, "retired")',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI re-arms a repeated tool start",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "if (calls.has(toolCallId)) break",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI repeats an old child failure on resume",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'calls?.forEach((_, key) => calls.set(key, "retired"))',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI treats every tool result as an error",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'typeof error !== "string"',
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI misses empty typed errors",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'typeof error !== "string"',
+        '!error || typeof error !== "string"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI attributes child failures to the root",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "const calls = tools.get(agent)\n      if",
+        "const calls = tools.get(undefined)\n      if",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI grants without a matching interrupt",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "!pending.has(interruptId)",
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI resolves an approval twice",
+    edits: [
+      ["packages/bridge-ag-ui/src/index.ts", "pending.delete(interruptId)", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI accepts unknown response statuses",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'status !== "resolved" && status !== "cancelled"',
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI grants a cancelled reply",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'status === "cancelled" || isDenied(payload)',
+        "isDenied(payload)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI ignores a denial in the payload",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "payload.approved === false",
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI bypasses a producer denial test",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "|| isDenied(payload)",
+        "|| denied(payload)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI puts a suspended child's approval on its closed turn",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "id(subagentRunId) && children.has(subagentRunId)",
+        "id(subagentRunId)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI loses approval ownership on resume",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "const owner = pending.get(interruptId)",
+        "const owner = undefined",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI speaks a child message",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "!agent &&\n            id(messageId)",
+        "id(messageId)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI leaks a child delta into a root message",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "!agent && id(messageId) && typeof event.delta",
+        "id(messageId) && typeof event.delta",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI voices a user message",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'event.role === "assistant"',
+        "true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI leaves text open across an approval",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'finishText()\n          phase = "waiting"',
+        'phase = "waiting"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI omits cleanup on transport exits",
+    edits: [["packages/bridge-ag-ui/src/index.ts", "port.close(reason)", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI mistakes abort for error",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'error.name === "AbortError"',
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }

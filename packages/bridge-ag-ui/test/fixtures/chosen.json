@@ -1,0 +1,63 @@
+[
+  {
+    "type": "RUN_STARTED",
+    "threadId": "id-1",
+    "runId": "id-2"
+  },
+  {
+    "type": "TOOL_CALL_START",
+    "toolCallId": "id-5",
+    "toolCallName": "schedule_meeting",
+    "parentMessageId": "id-6"
+  },
+  {
+    "type": "TOOL_CALL_END",
+    "toolCallId": "id-5"
+  },
+  {
+    "type": "RUN_FINISHED",
+    "threadId": "id-1",
+    "runId": "id-2",
+    "outcome": {
+      "type": "interrupt",
+      "interrupts": [
+        {
+          "id": "tool:call_schedule_meeting_1:schedule_meeting",
+          "reason": "schedule_meeting"
+        }
+      ]
+    }
+  },
+  {
+    "type": "RUN_STARTED",
+    "threadId": "id-1",
+    "runId": "id-7",
+    "input": {
+      "threadId": "id-1",
+      "runId": "id-7",
+      "resume": [
+        {
+          "interruptId": "tool:call_schedule_meeting_1:schedule_meeting",
+          "status": "resolved",
+          "payload": {
+            "chosen_time": "2026-09-12T10:00:00.000Z",
+            "chosen_label": "Sat, Sep 12, 10:00 AM"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "type": "TOOL_CALL_RESULT",
+    "messageId": "id-8",
+    "toolCallId": "id-5"
+  },
+  {
+    "type": "RUN_FINISHED",
+    "threadId": "id-1",
+    "runId": "id-7",
+    "outcome": {
+      "type": "success"
+    }
+  }
+]

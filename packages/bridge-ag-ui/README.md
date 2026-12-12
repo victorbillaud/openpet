@@ -1,11 +1,19 @@
 # @openpet/bridge-ag-ui
 
-Translates an AG-UI event stream into openpet lifecycle events.
+Connect an AG-UI thread to one creature through the [lifecycle port](../agent-kit/README.md). This [agent bridge](../../contributing/architecture.md#lifecycle-port) contains no creature logic. Its API is experimental.
 
-**Layer:** Agent bridges. See [contributing/architecture.md](../../contributing/architecture.md).
+## Feed one thread
 
-The one standard bridge in V1. It turns an AG-UI stream into the lifecycle port's events. Bridges for other agent stacks follow the same shape.
+Give [`bridgeAgUi`](src/index.ts) a port and an ordered iterable or async iterable of decoded [events](https://docs.ag-ui.com/concepts/events). Expand text and tool call chunks with your AG-UI client first. Use a separate stream and port per thread. Events such as `RUN_ERROR` carry no thread id.
 
-**Never:** Creature logic.
+Keep the stream open across [interrupts](https://docs.ag-ui.com/concepts/interrupts) and resumed runs. The first run identifies the turn. An interrupt asks for approval and leaves the turn open. If the producer omits `RUN_STARTED.input`, attach the actual input you sent. Only a recorded reply to a pending interrupt can grant or deny it. By default, a resolved reply denies only when `payload.approved === false`. Otherwise it grants. Supply `isDenied` to override that test. A cancelled reply always denies.
 
-Nothing is implemented yet.
+End the stream on disconnect. Throw an error named `AbortError` on a user Stop. The bridge closes the port in `finally` and propagates transport errors. Only the root assistant's text reaches the creature.
+
+## Check attribution
+
+A [subagent](https://docs.ag-ui.com/concepts/subagents) run has its own turn. Suspension ends that turn. A later start can reuse the subagent id. If no child turn remains open when an interrupt arrives, the root owns the approval and its reply.
+
+Use fresh tool call ids on continuation. The bridge checks [tool messages](https://docs.ag-ui.com/concepts/messages#tool-messages) in snapshots and run input against calls observed in this turn. Only a string error signals failure. A tool result alone reports no outcome. Without a child lifecycle, an attributed tool still belongs to that child. The root turn cannot clear it. It can remain open until a typed failure, a matching child turn closes, a session reset or the engine's flood limit.
+
+The [tests](test/bridge.test.ts) replay two reduced [AG-UI Dojo recordings](https://github.com/ag-ui-protocol/ag-ui/blob/a22e1f3e0e8518701f8c40fe9c6e2494433ef021/apps/dojo/e2e/tests/awsStrandsTypescriptTests/interruptPage.event-trace.ts). [Chosen](test/fixtures/chosen.json) and [cancelled](test/fixtures/cancelled.json) retain the run and tool boundaries and the recorded replies. This producer records cancellation inside a resolved payload, so the test supplies its denial rule.

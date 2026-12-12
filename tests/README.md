@@ -167,7 +167,7 @@ Compare long texts such as timelines with `firstDifference` from [first-differen
 
 ## Replays
 
-`tests/replay/sessions/` holds replay fixtures: lifecycle event types, times and ids. A fixture may also carry `text`: messages the mind streams at a given time, with intent tags inline. The replay feeds each one through the agent kit's parser in chunks and shows it at a constant rate, so each intent fires when the text reaches it, and it reports each code unit of the stripped text to the runtime as it shows, then the text's end. Some are written by hand, such as an error streak, an approval wait and a hidden tab. Others are reduced from real Claude Code sessions with the reducer, which needs a Claude Code CLI transcript and writes the fixture to stdout and a summary to stderr:
+`tests/replay/sessions/` holds replay fixtures: lifecycle event types, times and ids. A fixture may also carry `text`: messages the mind streams at a given time, with intent tags inline. The replay feeds each one through the agent kit's reveal in chunks and shows it at a constant rate, so each intent fires when the text reaches it, and it reports each code unit of the stripped text to the runtime as it shows, then the text's end. Some are written by hand, such as an error streak, an approval wait and a hidden tab. Others are reduced from real Claude Code sessions with the reducer, which needs a Claude Code CLI transcript and writes the fixture to stdout and a summary to stderr:
 
 ```bash
 node scripts/reduce-session.mjs <transcript.jsonl> > tests/replay/sessions/<name>.json
@@ -181,7 +181,7 @@ The reducer also reads the subagents' transcripts that Claude Code keeps beside 
 
 ## Bridge conformance
 
-Run `pnpm vitest run --project unit` for the bridge tests. [`bridgeConformance`](../packages/testing/src/bridge.ts) calls the bridge's check for every state and event pair. It cuts a scripted transport at every boundary, including before the first event and after the last. A disconnect or abort must cancel each remaining turn. An error must fail each one. The bridge must propagate the transport exception. [Broken bridges](../packages/testing/test/bridge.test.ts) exercise the check itself.
+Run `pnpm vitest run --maxWorkers=1 packages/bridge-ag-ui/test` for the [AG-UI tests](../packages/bridge-ag-ui/test/bridge.test.ts). [`bridgeConformance`](../packages/testing/src/bridge.ts) calls the bridge's check for every state and event pair. It cuts a scripted transport at every boundary, including before the first event and after the last. A disconnect or abort must cancel each remaining turn. An error must fail each one. The bridge must propagate the transport exception. [Broken bridges](../packages/testing/test/bridge.test.ts) exercise the check itself.
 
 ## Planned conformance checks
 
