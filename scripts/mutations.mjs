@@ -1851,8 +1851,8 @@ const mutations = [
     edits: [
       [
         "scripts/reduce-session.mjs",
-        "||\n      isInterrupt(entry)\n",
-        "||\n      false\n",
+        "} else if (isInterrupt(entry)) {",
+        "} else if (false) {",
       ],
     ],
     projects: ["scripts"],
@@ -1935,12 +1935,12 @@ const mutations = [
     projects: ["scripts"],
   },
   {
-    name: "a user rejection counts as a failure",
+    name: "a user's stop counts as a failure",
     edits: [
       [
         "scripts/reduce-session.mjs",
-        "        if (rejected && block.is_error) continue\n",
-        "",
+        "denied || (stopped && block.is_error)",
+        "denied",
       ],
     ],
     projects: ["scripts"],
@@ -1959,7 +1959,7 @@ const mutations = [
   {
     name: "a rejection needs no interrupt after it",
     edits: [
-      ["scripts/reduce-session.mjs", "isInterrupt(entries[index + 1])", "true"],
+      ["scripts/reduce-session.mjs", "isInterrupt(list[index + 1])", "true"],
     ],
     projects: ["scripts"],
   },
@@ -6646,6 +6646,119 @@ const mutations = [
     name: "the timeline marks no interrupt",
     edits: [["demos/lanes.ts", '  "interrupt",\n', ""]],
     projects: ["demo"],
+  },
+  {
+    name: "reducer: an interrupt notice ends the turn as done",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'events.push([at, "turn.cancelled", openTurn])',
+        'events.push([at, "turn.ended", openTurn])',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: a user's rejection reads as a grant",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'entry.permissionDecision.decision === "reject"',
+        "false",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: a user's denial fails the tool",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "denied || (stopped && block.is_error)",
+        "stopped && block.is_error",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: a decision by config asks for approval",
+    edits: [
+      ["scripts/reduce-session.mjs", '.startsWith("user_")', ".length > 0"],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: no approval is asked",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'push(call.at, "approval.requested", id, agent)',
+        "0",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: a grant comes with the tool's result",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'else push(timeOf(call.next), "approval.granted", id, agent)',
+        'else push(at, "approval.granted", id, agent)',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: subagents are dropped",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "runs.forEach((run, i) => {",
+        "[].forEach((run, i) => {",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: subagents are named in the order given",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        ".sort((a, b) => Date.parse(a[0].timestamp) - Date.parse(b[0].timestamp))",
+        ".sort(() => 0)",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: subagents' times count from the main transcript alone",
+    edits: [
+      ["scripts/reduce-session.mjs", "[...entries, ...runs.flat()]", "entries"],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: an interrupted subagent ends as done",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'isInterrupt(last) ? "turn.cancelled" : "turn.ended"',
+        '"turn.ended"',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: subagents' events carry no agent",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "agent === undefined ? [at, type, id] : [at, type, id, agent]",
+        "[at, type, id]",
+      ],
+    ],
+    projects: ["scripts"],
   },
 ]
 

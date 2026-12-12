@@ -102,6 +102,30 @@ const entries = [
     message: { content: "<task-notification>agent done" },
   },
   { type: "system", subtype: "away_summary", timestamp: at(41) },
+  {
+    type: "assistant",
+    timestamp: at(42),
+    message: {
+      content: [
+        { type: "tool_use", id: "toolu_SECRET_C", name: "Edit", input: {} },
+      ],
+    },
+  },
+  { type: "attachment", timestamp: at(43), attachment: { type: "secret" } },
+  {
+    type: "user",
+    timestamp: at(46),
+    permissionDecision: {
+      decision: "accept",
+      source: "user_secret",
+      reasonType: "secret",
+    },
+    message: {
+      content: [
+        { type: "tool_result", tool_use_id: "toolu_SECRET_C", content: "ok" },
+      ],
+    },
+  },
   { type: "system", subtype: "turn_duration", timestamp: at(50) },
   {
     type: "user",
@@ -131,13 +155,58 @@ function peerMessage(seconds: number) {
   }
 }
 
-const transcript = entries.map((entry) => JSON.stringify(entry)).join("\n")
-const fixture = reduceSession(transcript)
+const subagent = [
+  {
+    type: "user",
+    isSidechain: true,
+    agentId: "secret-agent",
+    timestamp: at(42),
+    message: { content: "secret task" },
+  },
+  {
+    type: "assistant",
+    isSidechain: true,
+    agentId: "secret-agent",
+    timestamp: at(45),
+    message: {
+      content: [{ type: "tool_use", id: "toolu_SECRET_SUB", name: "Grep" }],
+    },
+  },
+  {
+    type: "user",
+    isSidechain: true,
+    agentId: "secret-agent",
+    timestamp: at(47),
+    message: {
+      content: [
+        {
+          type: "tool_result",
+          tool_use_id: "toolu_SECRET_SUB",
+          is_error: true,
+          content: "secret error",
+        },
+      ],
+    },
+  },
+  {
+    type: "assistant",
+    isSidechain: true,
+    agentId: "secret-agent",
+    timestamp: at(48),
+    message: { content: [{ type: "text", text: "secret answer" }] },
+  },
+]
+
+const lines = (list: object[]) =>
+  list.map((entry) => JSON.stringify(entry)).join("\n")
+const transcript = lines(entries)
+const fixture = reduceSession(transcript, [lines(subagent)])
 
 const eventTypes = [
   "session.start",
   "turn.started",
   "turn.ended",
+  "turn.cancelled",
   "tool.started",
   "tool.succeeded",
   "tool.failed",
@@ -154,7 +223,7 @@ function strings(value: unknown): string[] {
 }
 
 describe("reducing a Claude Code session", () => {
-  test("maps prompts, tool calls, results and turn ends to timed events", () => {
+  test("maps prompts, tool calls, results, approvals, turn ends and subagents to timed events", () => {
     expect(fixture.events).toEqual([
       [0, "session.start"],
       [2000, "turn.started", "turn1"],
@@ -162,8 +231,16 @@ describe("reducing a Claude Code session", () => {
       [5000, "tool.started", "t2"],
       [8000, "tool.succeeded", "t2"],
       [8000, "tool.failed", "t1"],
-      [9000, "turn.ended", "turn1"],
+      [9000, "turn.cancelled", "turn1"],
       [40000, "turn.started", "turn2"],
+      [42000, "tool.started", "t3"],
+      [42000, "approval.requested", "t3"],
+      [42000, "turn.started", "turn4", "a1"],
+      [43000, "approval.granted", "t3"],
+      [45000, "tool.started", "t4", "a1"],
+      [46000, "tool.succeeded", "t3"],
+      [47000, "tool.failed", "t4", "a1"],
+      [48000, "turn.ended", "turn4", "a1"],
       [50000, "turn.ended", "turn2"],
       [60000, "turn.started", "turn3"],
       [70000, "turn.ended", "turn3"],
@@ -172,7 +249,7 @@ describe("reducing a Claude Code session", () => {
 
   test("a message from another session starts a turn only when none is open", () => {
     const starts = fixture.events.filter(([, type]) => type === "turn.started")
-    expect(starts.map(([at]) => at)).toEqual([2000, 40000, 60000])
+    expect(starts.map(([at]) => at)).toEqual([2000, 40000, 42000, 60000])
   })
 
   test("ends the replay 30 s after the last event", () => {
@@ -183,18 +260,18 @@ describe("reducing a Claude Code session", () => {
     const ids = fixture.events.flatMap(([, type, id]) =>
       id && type.startsWith("tool.") ? [id] : []
     )
-    expect(ids).toEqual(["t1", "t2", "t2", "t1"])
+    expect(ids).toEqual(["t1", "t2", "t2", "t1", "t3", "t4", "t3", "t4"])
   })
 
   test("keeps no string from the transcript other than event types", () => {
     const output = formatFixture(fixture)
-    for (const value of strings(entries)) {
+    for (const value of strings([...entries, ...subagent])) {
       if (output.includes(value)) {
         expect(eventTypes.some((type) => type.includes(value))).toBe(true)
       }
     }
     for (const value of strings(JSON.parse(output))) {
-      expect(eventTypes.includes(value) || /^(t|turn)\d+$/.test(value)).toBe(
+      expect(eventTypes.includes(value) || /^(t|turn|a)\d+$/.test(value)).toBe(
         true
       )
     }
@@ -232,7 +309,7 @@ const interrupt = (seconds: number) => ({
 })
 
 describe("reducing edge cases", () => {
-  test("an interrupt notice ends the open turn at its time, once", () => {
+  test("an interrupt notice cancels the open turn at its time, once", () => {
     const { events } = reduce([
       prompt(0),
       toolUse(1, "a"),
@@ -243,7 +320,7 @@ describe("reducing edge cases", () => {
     ])
     expect(events.filter(([, type]) => type.startsWith("turn."))).toEqual([
       [0, "turn.started", "turn1"],
-      [3000, "turn.ended", "turn1"],
+      [3000, "turn.cancelled", "turn1"],
       [10000, "turn.started", "turn2"],
       [12000, "turn.ended", "turn2"],
     ])
@@ -311,7 +388,7 @@ describe("reducing edge cases", () => {
     ])
   })
 
-  test("a tool call the user rejected is neither a success nor a failure", () => {
+  test("a tool call the user stopped is cancelled, neither a success nor a failure", () => {
     const { events } = reduce([
       prompt(0),
       toolUse(1, "a"),
@@ -337,7 +414,8 @@ describe("reducing edge cases", () => {
       [0, "session.start"],
       [0, "turn.started", "turn1"],
       [1000, "tool.started", "t1"],
-      [2000, "turn.ended", "turn1"],
+      [2000, "tool.cancelled", "t1"],
+      [2000, "turn.cancelled", "turn1"],
     ])
   })
 
@@ -374,5 +452,132 @@ describe("reducing edge cases", () => {
       turnEnd(3),
     ])
     expect(events).toContainEqual([2000, "tool.failed", "t1"])
+  })
+})
+
+describe("reducing approvals and subagents", () => {
+  const decided = (
+    seconds: number,
+    decision: string,
+    source: string,
+    extra: object = {}
+  ) => ({
+    type: "user",
+    timestamp: at(seconds),
+    permissionDecision: { decision, source },
+    message: {
+      content: [
+        {
+          type: "tool_result",
+          tool_use_id: "a",
+          ...(decision === "reject" ? { is_error: true } : {}),
+        },
+      ],
+    },
+    ...extra,
+  })
+  const other = (seconds: number) => ({
+    type: "progress",
+    timestamp: at(seconds),
+  })
+
+  test("a permission the user granted asks when the call starts, and grants with the entry after the call", () => {
+    const { events } = reduce([
+      prompt(0),
+      toolUse(1, "a"),
+      other(4),
+      decided(9, "accept", "user_once"),
+      turnEnd(10),
+    ])
+    expect(events.filter(([, type]) => !type.startsWith("turn."))).toEqual([
+      [0, "session.start"],
+      [1000, "tool.started", "t1"],
+      [1000, "approval.requested", "t1"],
+      [4000, "approval.granted", "t1"],
+      [9000, "tool.succeeded", "t1"],
+    ])
+  })
+
+  test("a permission the user rejected denies the approval at the result, and cancels the tool once", () => {
+    const { events } = reduce([
+      prompt(0),
+      toolUse(1, "a"),
+      decided(6, "reject", "user_reject", {
+        toolUseResult: "User rejected tool use",
+      }),
+      interrupt(6),
+      turnEnd(7),
+    ])
+    expect(events).toEqual([
+      [0, "session.start"],
+      [0, "turn.started", "turn1"],
+      [1000, "tool.started", "t1"],
+      [1000, "approval.requested", "t1"],
+      [6000, "approval.denied", "t1"],
+      [6000, "tool.cancelled", "t1"],
+      [6000, "turn.cancelled", "turn1"],
+    ])
+  })
+
+  test("a permission the user rejected cancels the tool with no interrupt notice after it", () => {
+    const { events } = reduce([
+      prompt(0),
+      toolUse(1, "a"),
+      decided(6, "reject", "user_reject"),
+      turnEnd(7),
+    ])
+    expect(events).toContainEqual([6000, "approval.denied", "t1"])
+    expect(events).toContainEqual([6000, "tool.cancelled", "t1"])
+    expect(events.map(([, type]) => type)).not.toContain("tool.failed")
+  })
+
+  test.each(["config", "hook", undefined])(
+    "a permission decided by %s asks for no approval",
+    (source) => {
+      const { events } = reduce([
+        prompt(0),
+        toolUse(1, "a"),
+        decided(2, "reject", source as string),
+        turnEnd(3),
+      ])
+      expect(events.map(([, type]) => type)).not.toContain("approval.requested")
+      expect(events).toContainEqual([2000, "tool.failed", "t1"])
+    }
+  )
+
+  const run = (from: number, to: number, last: object = {}) =>
+    lines([
+      {
+        type: "user",
+        isSidechain: true,
+        timestamp: at(from),
+        message: { content: "go" },
+      },
+      { type: "assistant", isSidechain: true, timestamp: at(to), ...last },
+    ])
+
+  test("names subagents in order of their first entry, each one turn from its first entry to its last", () => {
+    const { events } = reduceSession(lines([prompt(10), turnEnd(30)]), [
+      run(20, 25),
+      run(5, 8),
+    ])
+    expect(events.filter(([, , , agent]) => agent)).toEqual([
+      [0, "turn.started", "turn2", "a1"],
+      [3000, "turn.ended", "turn2", "a1"],
+      [15000, "turn.started", "turn3", "a2"],
+      [20000, "turn.ended", "turn3", "a2"],
+    ])
+  })
+
+  test("a subagent that ends on an interrupt notice is cancelled", () => {
+    const { events } = reduceSession(lines([prompt(0), turnEnd(30)]), [
+      run(2, 9, {
+        type: "user",
+        message: {
+          content: [{ type: "text", text: "[Request interrupted by user]" }],
+        },
+      }),
+    ])
+    expect(events).toContainEqual([9000, "turn.cancelled", "turn2", "a1"])
   })
 })
