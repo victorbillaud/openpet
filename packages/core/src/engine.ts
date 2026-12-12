@@ -822,7 +822,14 @@ export function step(
     opened.tracked,
     intents.look,
     creature.intents?.look ?? [],
-    { wake: skippedTicks > 0, interrupted },
+    {
+      wake: skippedTicks > 0,
+      interrupted,
+      away,
+      wasAway: state.presence === "away",
+      entered: presence === "here" && state.presence !== "here",
+      shown: input.shown,
+    },
     now,
     state.tickHz,
     work

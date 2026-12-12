@@ -28,6 +28,48 @@ const runOf = perFixture((name) => {
   }
 })
 
+function textStates(inputs: readonly StepInput[]) {
+  let open = false
+  return inputs.map((input) => {
+    if (
+      input.interrupted ||
+      input.events.some((e) => e.type === "session.start")
+    )
+      open = false
+    let ended = false
+    for (const segment of input.shown) {
+      open ||= segment.units > 0
+      if (segment.ended && open) {
+        open = false
+        ended = input.skippedTicks === 0
+      }
+    }
+    return { open, ended }
+  })
+}
+
+test.each(["long-answer", "plain-text"])(
+  "%s starts facing the user and spends most of the text there, with breaks",
+  (name) => {
+    const { looks, inputs } = runOf(name)
+    const texts = textStates(inputs)
+    const first = texts.findIndex((text) => text.open)
+    const end = texts.findIndex((text) => text.ended)
+    const speaking = looks.filter(
+      (look) => look.tick >= first && look.tick < end
+    )
+    expect(speaking[0]!.target).toBe("user")
+    expect(speaking.some((look) => look.target === "away")).toBe(true)
+    let direct = 0
+    for (const [i, look] of speaking.entries()) {
+      expect(look.rule).toBe(6)
+      if (look.target === "user")
+        direct += (speaking[i + 1]?.tick ?? end) - look.tick
+    }
+    expect(direct).toBeGreaterThan((end - first) / 2)
+  }
+)
+
 const turnEnds = new Set(["turn.ended", "turn.failed", "turn.cancelled"])
 
 const looksAt = (input: StepInput, target: string) =>
@@ -52,7 +94,8 @@ describe.each(fixtureNames())("replaying %s", (name) => {
     inputs = run.inputs
   })
 
-  test("a look at the user starts only under an approval, a look intent at the user, or the close of the last open turn", () => {
+  test("a user look has an approval, request, open text or debt from a turn or text", () => {
+    const texts = textStates(inputs)
     let lastAtUser = -1
     for (const [i, look] of looks.entries()) {
       if (look.target !== "user") continue
@@ -70,9 +113,14 @@ describe.each(fixtureNames())("replaying %s", (name) => {
             input.skippedTicks === 0 &&
             input.events.some(({ type }) => turnEnds.has(type))
         )
-      expect(look.approvals > 0 || asked || owed, `tick ${look.tick}`).toBe(
-        true
-      )
+      const speaking = texts[look.tick]!.open
+      const ended =
+        look.turns === 0 &&
+        texts.slice(lastAtUser + 1, look.tick + 1).some((text) => text.ended)
+      expect(
+        look.approvals > 0 || asked || speaking || ended || owed,
+        `tick ${look.tick}`
+      ).toBe(true)
       lastAtUser = look.tick
     }
   })
@@ -165,20 +213,29 @@ describe("look-tags", () => {
     resolved = tickOf(inputs, "approval.granted")
   })
 
-  test("each declared look shows as exactly one look at its target, the newest of one tick's", () => {
-    expect(asked.map(({ target }) => target)).toEqual([
+  test("the latest waiting look wins and a request for the speaking look drops", () => {
+    expect(intents.map(({ target }) => target)).toEqual([
       "user",
+      "work",
+      "work",
       "work",
       "user",
       "work",
       "user",
     ])
-    const shown = intents.filter(
-      ({ tick }, i) =>
-        (tick < requested || tick >= resolved) && intents[i + 1]?.tick !== tick
+    for (const i of [0, 4]) {
+      const current = looks
+        .filter((look) => look.tick < intents[i]!.tick)
+        .at(-1)
+      expect(current).toMatchObject({ rule: 6, target: "user" })
+    }
+    expect(intents[3]!.tick).toBe(intents[4]!.tick)
+    expect(intents[6]!.tick - intents[5]!.tick).toBeLessThan(
+      ticks(attentionDefaults.minGazeHoldMs)
     )
-    expect(shown.map(({ target }) => target)).toEqual(
-      asked.map(({ target }) => target)
+    const shown = [intents[2]!, intents[6]!]
+    expect(asked.map(({ target }) => target)).toEqual(
+      shown.map(({ target }) => target)
     )
     for (const [i, look] of asked.entries()) {
       expect(look.tick).toBeGreaterThanOrEqual(shown[i]!.tick)

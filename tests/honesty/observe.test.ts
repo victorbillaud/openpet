@@ -7,7 +7,7 @@ import { observed } from "./observed.ts"
 describe("what the checks read", () => {
   test("the look's rule", () => {
     const rules = new Set(observed("look-tags").map(({ rule }) => rule))
-    expect([...rules].sort()).toEqual([1, 2, 3, 4, 5])
+    expect([...rules].sort()).toEqual([1, 2, 3, 4, 5, 6])
   })
 
   test("pleasantness less the baseline", () => {

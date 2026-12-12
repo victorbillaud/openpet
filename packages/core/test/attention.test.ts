@@ -370,11 +370,11 @@ describe("the look intent", () => {
       const received = seen(
         looking,
         1800,
-        { 0: { events: [at("turn.started")] }, 600: asks("away") },
+        { 0: { events: [at("turn.started")] }, [minHold + 1]: asks("away") },
         seed
       )
       const all = looks(received)
-      const index = all.findIndex(({ start }) => start >= 600)
+      const index = all.findIndex(({ start }) => start >= 2 * minHold)
       const asked = all[index]!
       expect(asked.target).toBe("away")
       expect(within(asked, minHold, maxHold)).toBe(true)
@@ -493,13 +493,27 @@ describe("the look intent", () => {
     expect(run(looking, 1200, { ...log, [tick]: both }).states).toEqual(without)
   })
 
-  test("away while looking away gives a new spot", () => {
-    const { states } = run(looking, 600, { 300: asks("away") })
-    const asked = states
-      .slice(300)
-      .find(({ attention }) => attention.look.rule === 2)
-    expect(asked?.attention.look.target).toBe("away")
+  test("dense away requests leave idle looks at their drawn spots and lengths", () => {
+    const dense = Object.fromEntries(
+      Array.from({ length: 1200 }, (_, tick) => [tick, asks("away")])
+    )
+    expect(seen(looking, 1200, dense)).toEqual(seen(looking, 1200))
   })
+
+  test.each(["work", "user"] as const)(
+    "dense %s requests leave its breaks intact",
+    (target) => {
+      const log: Record<number, Tick> = {
+        0:
+          target === "work"
+            ? { events: [at("turn.started")] }
+            : { shown: [{ units: 1, ended: false }] },
+      }
+      const without = seen(looking, 2400, log)
+      for (let tick = minHold + 1; tick < 2400; tick++) log[tick] = asks(target)
+      expect(seen(looking, 2400, log)).toEqual(without)
+    }
+  )
 
   test.each([90, 30])(
     "a newer look replaces a running one from an earlier intent once it has held its minimum: %i ticks apart",

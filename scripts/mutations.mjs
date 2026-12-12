@@ -3131,7 +3131,7 @@ const mutations = [
   {
     name: "an approval doesn't draw attention",
     edits: [
-      ["packages/core/src/attention.ts", "? approvals.length > 0", "? false"],
+      ["packages/core/src/attention.ts", "1: approvals.length > 0", "1: false"],
     ],
     projects: ["unit"],
   },
@@ -3364,7 +3364,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'const target = rule === 1 ? "user" : "work"',
+        "const target = focus[rule]!",
         'const target = "user"',
       ],
     ],
@@ -3546,7 +3546,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "let owed = wake ? undefined : attention.owed",
+        "let owed = wake && !tick.wasAway ? undefined : attention.owed",
         "let owed = attention.owed",
       ],
     ],
@@ -3639,8 +3639,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'asked = target !== "away" && target === look.target ? undefined : target',
-        'asked ??= target !== "away" && target === look.target ? undefined : target',
+        "asked = repeats ? undefined : target",
+        "asked ??= repeats ? undefined : target",
       ],
     ],
     projects: ["unit"],
@@ -3694,8 +3694,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "let asked = wake || cut.interrupted ? undefined : attention.asked",
-        "let asked = cut.interrupted ? undefined : attention.asked",
+        "let asked = wake || tick.interrupted ? undefined : attention.asked",
+        "let asked = tick.interrupted ? undefined : attention.asked",
       ],
     ],
     projects: ["unit"],
@@ -3732,19 +3732,19 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'asked = target !== "away" && target === look.target ? undefined : target',
+        "asked = repeats ? undefined : target",
         "asked = target",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "a look away while looking away is dropped",
+    name: "a look away while looking away restarts it",
     edits: [
       [
         "packages/core/src/attention.ts",
-        'asked = target !== "away" && target === look.target ? undefined : target',
-        "asked = target === look.target ? undefined : target",
+        "asked = repeats ? undefined : target",
+        'asked = target !== "away" && repeats ? undefined : target',
       ],
     ],
     projects: ["unit"],
@@ -3754,8 +3754,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'asked = target !== "away" && target === look.target ? undefined : target',
-        'if (target === "away" || target !== look.target) asked = target',
+        "asked = repeats ? undefined : target",
+        "if (!repeats) asked = target",
       ],
     ],
     projects: ["unit"],
@@ -4118,8 +4118,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "? turns.length > 0",
-        "? turns.length >= 0",
+        "3: turns.length > 0",
+        "3: turns.length >= 0",
       ],
     ],
     projects: ["attention"],
@@ -4129,7 +4129,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'const target = rule === 1 ? "user" : "work"',
+        "const target = focus[rule]!",
         'const target = "work"',
       ],
     ],
@@ -4151,8 +4151,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'asked = target !== "away" && target === look.target ? undefined : target',
-        'asked ??= target !== "away" && target === look.target ? undefined : target',
+        "asked = repeats ? undefined : target",
+        "asked ??= repeats ? undefined : target",
       ],
     ],
     projects: ["attention"],
@@ -6532,7 +6532,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "let asked = wake || cut.interrupted ? undefined : attention.asked",
+        "let asked = wake || tick.interrupted ? undefined : attention.asked",
         "let asked = wake ? undefined : attention.asked",
       ],
     ],
@@ -8035,6 +8035,313 @@ const mutations = [
       ],
     ],
     projects: ["demo"],
+  },
+
+  {
+    name: "presence: repeated here renews contact",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'presence === "here" && state.presence !== "here"',
+        'presence === "here"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: entering here never renews contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "tick.entered || tick.interrupted",
+        "tick.interrupted",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: Stop never renews contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "tick.entered || tick.interrupted",
+        "tick.entered",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: root starts never renew contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!duplicate && event.agent === undefined",
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: duplicate starts renew contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!duplicate && event.agent === undefined",
+        "event.agent === undefined",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: subagent starts renew contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!duplicate && event.agent === undefined",
+        "!duplicate",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: breaks spend contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'look.target === "user" && !speaking',
+        "!speaking",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: approvals spend contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!speaking && approvals.length === 0",
+        "!speaking",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: text spends contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!speaking && approvals.length === 0",
+        "approvals.length === 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: streaming renews contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "const engagement = connected",
+        "const engagement = connected || speaking",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: user requests outlive contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "const blocked = away || engagement === 0",
+        "const blocked = away",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: user requests start while away",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "const blocked = away || engagement === 0",
+        "const blocked = engagement === 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a blocked user request finishes in full",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        '? look.target === "user" && blocked',
+        "? false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: approvals look at an absent user",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "1: approvals.length > 0 && !away",
+        "1: approvals.length > 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: an owed look starts while away",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "4: owed === true && !away",
+        "4: owed === true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: returning across a gap loses the held look",
+    edits: [
+      ["packages/core/src/attention.ts", "wake && !tick.wasAway", "wake"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a break accepts its own target",
+    edits: [
+      ["packages/core/src/attention.ts", " || target === focus[look.rule]", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: speech beats an approval",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "[1, 2, 6, 3, 4, 5]",
+        "[6, 1, 2, 3, 4, 5]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: speech beats an intent",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "[1, 2, 6, 3, 4, 5]",
+        "[1, 6, 2, 3, 4, 5]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a turn beats speaking",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "[1, 2, 6, 3, 4, 5]",
+        "[1, 2, 3, 6, 4, 5]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: attention ignores shown text",
+    edits: [["packages/core/src/attention.ts", "of tick.shown", "of []"]],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: speaking looks while away",
+    edits: [
+      ["packages/core/src/attention.ts", "6: speaking && !away", "6: speaking"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: speaking needs engagement",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "6: speaking && !away",
+        "6: speaking && !blocked",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: the first speaking look is averted",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "look.target === target\n          ?",
+        "(look.target === target || (rule === 6 && look.rule !== 6))\n          ?",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: an empty end earns a look",
+    edits: [["packages/core/src/attention.ts", "ended && speaking", "ended"]],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a text end never earns a look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (!wake) owed = true",
+        "if (false) owed = true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a text end on waking earns a look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (!wake) owed = true",
+        "owed = true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: Stop keeps the text open",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!tick.interrupted && attention.speaking",
+        "attention.speaking",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a restart keeps the text open",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'case "session.start":\n        speaking = false',
+        'case "session.start":',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: waking closes an open text",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!tick.interrupted && attention.speaking",
+        "!wake && !tick.interrupted && attention.speaking",
+      ],
+    ],
+    projects: ["unit"],
   },
 ]
 

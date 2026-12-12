@@ -240,7 +240,7 @@ export interface Started {
   readonly target: AttentionTarget
   readonly x: number
   readonly y: number
-  /** 1: an approval, 2: a look intent, 3: a turn, 4: a turn just ended, 5: idle. */
+  /** 1: an approval, 2: a look intent, 3: a turn, 4: owed, 5: idle, 6: speaking. */
   readonly rule: number
   /** The turns open and the approvals pending as it starts. */
   readonly turns: number

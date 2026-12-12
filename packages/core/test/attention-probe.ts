@@ -10,7 +10,7 @@ import {
   type Behavior,
   type Creature,
   type EngineState,
-  type Intent,
+  type StepInput,
   type Intents,
   type LifecycleEvent,
 } from "../src/index.ts"
@@ -47,12 +47,7 @@ export const creatureWith = (
   intents: Intents = {}
 ): Creature => ({ behaviors: [probe], appraisal, intents })
 
-export interface Tick {
-  readonly events?: readonly LifecycleEvent[]
-  readonly intents?: readonly Intent[]
-  readonly skippedTicks?: number
-  readonly interrupted?: true
-}
+export type Tick = Partial<StepInput>
 
 /** What the probe received on each tick, and the state after it. */
 export function run(
@@ -65,18 +60,12 @@ export function run(
   const received: Attention[] = []
   const states: EngineState[] = []
   for (let tick = 0; tick < total; tick++) {
-    const {
-      events = [],
-      intents = [],
-      skippedTicks = 0,
-      interrupted,
-    } = log[tick] ?? {}
     const next = step(creature, state, {
-      events,
-      intents,
+      events: [],
+      intents: [],
       shown: [],
-      skippedTicks,
-      ...(interrupted ? { interrupted } : {}),
+      skippedTicks: 0,
+      ...log[tick],
     })
     const { channels } = next.frame
     received.push({
