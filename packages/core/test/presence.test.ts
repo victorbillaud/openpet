@@ -217,3 +217,13 @@ test("ending a text while already facing the user pays the debt once", () => {
   expect(all.slice(minHold).filter((a) => a.look.rule === 4)).toHaveLength(0)
   expect(all.at(-1)!.owed).toBeUndefined()
 })
+
+test("a text that ends in a skipped gap owes no look on return", () => {
+  const all = attention({
+    0: { presence: "away", ...speaking },
+    300: { skippedTicks: 1000, ...end },
+    500: { presence: "here" },
+  })
+  expect(all[300]!.owed).toBeUndefined()
+  expect(all.every(({ look }) => look.target === "away")).toBe(true)
+})
