@@ -1,0 +1,64 @@
+import { msToTicks } from "@openpet/core"
+import { gazeDefaults } from "@openpet/behaviors"
+import { describe, expect, test } from "vitest"
+import { hiddenWorkStates, honesty } from "./checks.ts"
+import { sent, tickHz, ticksOf } from "./observed.ts"
+
+const lag = msToTicks(
+  honesty.maxLagToShowWorkStateMs + gazeDefaults.shiftMs,
+  tickHz
+)
+const wait = msToTicks(honesty.pendingApprovalWaitMs, tickHz)
+
+describe("the work-state check", () => {
+  const approval = (rule: (now: number) => 1 | 3, closeAt = wait + 60) =>
+    ticksOf(closeAt + 10, {
+      0: sent({ type: "approval.requested", id: "p1" }),
+      [closeAt]: sent({ type: "approval.granted", id: "p1" }),
+    }).map((tick) => ({ ...tick, rule: rule(tick.now) }))
+
+  test("catches a look at the work during a long approval", () => {
+    const ticks = approval((now) => (now === lag + 30 ? 3 : 1))
+    expect(hiddenWorkStates(ticks, tickHz)).toEqual([
+      expect.objectContaining({ kind: "approval", contradicting: 1 }),
+    ])
+  })
+
+  test("lets the look at the user come within the lag", () => {
+    const ticks = approval((now) => (now < lag ? 3 : 1))
+    expect(hiddenWorkStates(ticks, tickHz)).toEqual([])
+  })
+
+  test("leaves a short approval alone", () => {
+    const ticks = approval(() => 3, wait)
+    expect(hiddenWorkStates(ticks, tickHz)).toEqual([])
+  })
+
+  const streak = (pleasantness: (now: number) => number) =>
+    ticksOf(200, {
+      0: sent({ type: "turn.started", id: "turn1" }),
+      ...Object.fromEntries(
+        [1, 2, 3].flatMap((i) => [
+          [i * 10, sent({ type: "tool.started", id: `t${i}` })],
+          [i * 10 + 1, sent({ type: "tool.failed", id: `t${i}` })],
+        ])
+      ),
+      150: sent({ type: "turn.ended", id: "turn1" }),
+    }).map((tick) => ({
+      ...tick,
+      rule: 3 as const,
+      pleasantness: pleasantness(tick.now),
+    }))
+
+  test("catches a content look during a failure streak", () => {
+    const ticks = streak((now) => (now === 31 + lag + 5 ? 0.01 : -0.2))
+    expect(hiddenWorkStates(ticks, tickHz)).toEqual([
+      expect.objectContaining({ kind: "streak", contradicting: 1 }),
+    ])
+  })
+
+  test("leaves the streak's lag and its end alone", () => {
+    const ticks = streak((now) => (now < 31 + lag || now >= 150 ? 0.3 : -0.2))
+    expect(hiddenWorkStates(ticks, tickHz)).toEqual([])
+  })
+})

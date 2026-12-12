@@ -6760,6 +6760,133 @@ const mutations = [
     ],
     projects: ["scripts"],
   },
+  {
+    name: "honesty: no claimed-success check",
+    edits: [
+      ["tests/honesty/checks.ts", "tick.picked.pleasant > 0 &&", "false &&"],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: a success answers every failure",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "agent.failed = agent.failed.filter((f) => f.order > start)",
+        "agent.failed = []",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: an approval must show with no lag",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "from: tick.now + lag,\n          ticks: 0,",
+        "from: tick.now,\n          ticks: 0,",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: a short approval is judged",
+    edits: [["tests/honesty/checks.ts", "now - asked > wait && ", ""]],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: no work-state check",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "return [...found, ...[...streaks.values()].filter(share)]",
+        "return []",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: no cancel check",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "return ticks.filter(\n    ({ events, born, fired, picked }) =>",
+        "return ticks.filter(\n    ({ events, born, fired, picked }) => false &&",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: words never decide anything",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "return at === -1 && a.length === b.length ? undefined : Math.max(at, 0)",
+        "return undefined",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: no waiting check",
+    edits: [["tests/honesty/checks.ts", "  return found\n}", "  return []\n}"]],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: observe reads no rule",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "rule: after.attention.look.rule,",
+        "rule: 1,",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: observe never sees a pick",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "play && play.tick === 0 && play !== before.player.play",
+        "false",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: observe reads every pick as a reaction",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        'reaction: fresh.some(({ key }) => key.kind === "reaction"),',
+        "reaction: true,",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: observe keeps the baseline in pleasantness",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        'frame.channels["affect.pleasantness"]! - baseline',
+        'frame.channels["affect.pleasantness"]!',
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: observe sees no impulse born",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        ".filter(({ bornAt }) => bornAt === now)",
+        ".filter(() => false)",
+      ],
+    ],
+    projects: ["honesty"],
+  },
 ]
 
 export { mutations }
