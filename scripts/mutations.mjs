@@ -7209,6 +7209,124 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "the port fails turns on disconnect",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        'reason === "error"',
+        'reason !== "abort"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port leaves child turns open",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "for (const [agent, id] of turns) {",
+        "for (const [agent, id] of turns) { if (agent) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port reorders duplicate starts",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "if (turns.get(agent) === id) return",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port forgets an open turn after a stale end",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        'type.startsWith("turn.") && turns.get(agent) === id',
+        'type.startsWith("turn.")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port keeps turns after reset",
+    edits: [
+      ["packages/agent-kit/src/port.ts", "turns.clear()\n        text", "text"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port closes turns twice",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "        turns.clear()\n      }",
+        "      }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port repeats a text start",
+    edits: [
+      ["packages/agent-kit/src/port.ts", "if (text?.id === id) return", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port accepts a late delta",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "if (text?.id !== id) return",
+        "if (!text) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port ends the current message on a stale end",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "if (text?.id === id) finish()",
+        "finish()",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port drops the previous message end",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "      finish()\n      text =",
+        "      text =",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port forgets to interrupt after an ended text",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "else if (turns.size) runtime.interrupt()",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the port ends an aborted message normally",
+    edits: [["packages/agent-kit/src/port.ts", 'reason !== "abort"', "true"]],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }
