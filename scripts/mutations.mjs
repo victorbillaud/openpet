@@ -8522,6 +8522,12 @@ const mutations = [
     ],
     projects: ["honesty"],
   },
+
+  {
+    name: "presence: replay runs before the first visible advance",
+    edits: [["tests/replay/replay.ts", "origin ??= now", "origin ??= 0"]],
+    projects: ["determinism"],
+  },
 ]
 
 export { mutations }

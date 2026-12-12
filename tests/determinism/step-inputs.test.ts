@@ -161,3 +161,25 @@ test("replay records only effective levels, even with repeated reports inside a 
   ).toEqual(changes)
   expect([...stepInputsOf(creature, fixture)]).toEqual(given)
 })
+
+test("the first visible advance sets the clock for queued and later presence reports", () => {
+  const fixture: Fixture = {
+    seconds: 2,
+    hidden: [[0, 1000]],
+    events: [],
+    presence: [
+      [200, "away"],
+      [1100, "here"],
+    ],
+  }
+  given.length = 0
+  const result = replay(creature, fixture, 7)
+  expect(result.frames).toHaveLength(61)
+  expect(result.presence).toEqual([
+    [0, "away"],
+    [4, "here"],
+  ])
+  const inputs = [...stepInputsOf(creature, fixture)]
+  expect(inputs).toHaveLength(given.length)
+  expect(inputs).toEqual(given)
+})

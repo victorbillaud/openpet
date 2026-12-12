@@ -147,6 +147,7 @@ export function* stepInputsOf(
   let applied: Presence = "unsure"
   let presence: Presence = "unsure"
   let interrupted = false
+  let origin: number | undefined
   let tick = 0
   let skipped = 0
   let next = 0
@@ -175,7 +176,8 @@ export function* stepInputsOf(
       }
     }
     if (hidden.some(([from, to]) => from <= now && now < to)) continue
-    const elapsed = Math.floor((now * tickHz) / 1000)
+    origin ??= now
+    const elapsed = Math.floor(((now - origin) * tickHz) / 1000)
     const behind = elapsed - skipped + 1 - tick
     let skippedTicks = behind > longGap ? behind - 1 : 0
     skipped += skippedTicks
