@@ -370,7 +370,7 @@
   "a look at the place already looked at starts a new look": {
     "unit": "packages/core/test/attention.test.ts"
   },
-  "a look away while looking away is dropped": {
+  "a look away while looking away restarts it": {
     "unit": "packages/core/test/attention.test.ts"
   },
   "a look ignores the minimum hold": {
@@ -1234,6 +1234,48 @@
   "no look reaches attention": {
     "intents": "tests/intents/look.test.ts"
   },
+  "no-contact: a break renews engagement": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: a crossing one tick shorter than a shift counts as a look": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: a look lasting exactly one shift is ignored": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: an absent user excuses speech": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: an evicted approval stays pending": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: an evicted turn keeps its approvals": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: an open text renews engagement": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: an outgoing shift uses up the owed look": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: an owed exemption lasts through departure": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: an owed look is exempt one tick too long": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: an unmatched end owes a look": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: every look after one end is exempt": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: exactly one remaining shift cannot pay a debt": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "no-contact: one extra tick is allowed": {
+    "attention": "tests/attention/anti-patterns.test.ts"
+  },
   "one agent's success answers every agent's failure": {
     "unit": "packages/core/test/clips.test.ts"
   },
@@ -1242,6 +1284,183 @@
   },
   "opposite feels sum instead of the newest winning": {
     "unit": "packages/core/test/intents.test.ts"
+  },
+  "presence: Stop keeps the text open": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: Stop never renews contact": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: a blocked user request finishes in full": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: a break accepts its own target": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "presence: a current user look on wake cannot pay the saved look": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: a gap forgets availability": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "presence: a restart keeps the text open": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: a text end never earns a look": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: a text end on waking earns a look": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: a turn beats speaking": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: a work intent leaves a second look due": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: a work intent pays debt even during an open turn": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: an empty end earns a look": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: an expired user look clears the saved look on wake": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: an owed look starts while away": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: approvals look at an absent user": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: approvals spend contact": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: attention ignores shown text": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "presence: breaks spend contact": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: duplicate starts renew contact": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: energy can lift babble while away": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "presence: entering here never renews contact": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: leaving cuts a closing figure": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "presence: recorder logs repeated levels": {
+    "determinism": "tests/determinism/step-inputs.test.ts"
+  },
+  "presence: recorder reports one tick late": {
+    "determinism": "tests/determinism/step-inputs.test.ts"
+  },
+  "presence: repeated here renews contact": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: repeated levels reach the step": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "presence: replay logs repeated levels": {
+    "determinism": "tests/determinism/step-inputs.test.ts"
+  },
+  "presence: replay look starts forget the last availability report": {
+    "attention": "tests/attention/replays.test.ts"
+  },
+  "presence: replay loses a change in a gap": {
+    "determinism": "tests/determinism/step-inputs.test.ts"
+  },
+  "presence: replay runs before the first visible advance": {
+    "determinism": "tests/determinism/step-inputs.test.ts"
+  },
+  "presence: returning across a gap loses the held look": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: root starts never renew contact": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: selection uses its pool chance away": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "presence: serialization loses the schedule": {
+    "determinism": "tests/determinism/step-inputs.test.ts"
+  },
+  "presence: silence changes one tick late": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "presence: speaking looks while away": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: speaking needs engagement": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: speech beats an approval": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: speech beats an intent": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: streaming renews contact": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: subagent starts renew contact": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: text spends contact": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: the first report sticks": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "presence: the first selection away always plays": {
+    "unit": "packages/core/test/selection.test.ts"
+  },
+  "presence: the first speaking look is averted": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: the first text away always speaks": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "presence: the level reverts on each tick": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "presence: the runtime accepts unknown levels": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "presence: the work check demands approval looks while away": {
+    "honesty": "tests/honesty/work-state.test.ts"
+  },
+  "presence: the work check denies the minimum hold on return": {
+    "honesty": "tests/honesty/work-state.test.ts"
+  },
+  "presence: the work check misses a late approval on return": {
+    "honesty": "tests/honesty/work-state.test.ts"
+  },
+  "presence: the work check restarts the pending wait on return": {
+    "honesty": "tests/honesty/work-state.test.ts"
+  },
+  "presence: user requests outlive contact": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: user requests start while away": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: wake alternates against an unseen focus": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "presence: wake spaces a new spot from an unseen look": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "presence: waking closes an open text": {
+    "unit": "packages/core/test/presence.test.ts"
+  },
+  "presence: web playback ignores reports": {
+    "demo": "tests/demo/web-play.test.ts"
   },
   "recovered releases nothing": {
     "unit": "packages/core/test/moments.test.ts"
