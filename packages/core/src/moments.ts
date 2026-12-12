@@ -68,7 +68,7 @@ export const memoryDefaults = Object.freeze({
  * its type, in place of a fact of the same type, agent and id, and fires the
  * moments it reaches, in name order. On the tick after a skipped gap, `waking`,
  * events write no fact, so they fire nothing, but `session.start` still clears
- * memory. Returns the facts that releasing moments forgot, so the affect can
+ * memory. A duplicate start writes nothing and fires nothing. Returns the facts that releasing moments forgot, so the affect can
  * end what they caused, and the moments that fired, in firing order.
  */
 export function stepMemory(
@@ -94,14 +94,14 @@ export function stepMemory(
   work.count += names.length
   const counted = new Set(names.map((name) => moments[name]!.counts))
   const factTicks = msToTicks(memoryDefaults.factMs, tickHz)
-  for (const { event, order, start } of tracked) {
+  for (const { event, order, start, duplicate } of tracked) {
     work.count++
     if (event.type === "session.start") {
       facts = []
       released.length = 0
       fired.length = 0
     }
-    if (waking) continue
+    if (waking || duplicate) continue
     const { agent } = "id" in event ? event : { agent: undefined }
     const cause = "id" in event ? { cause: event.id } : {}
     const ofAgent = agent === undefined ? {} : { agent }

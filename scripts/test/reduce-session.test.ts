@@ -437,6 +437,36 @@ describe("reducing edge cases", () => {
     expect(events).toContainEqual([2000, "tool.failed", "t1"])
   })
 
+  test("a tool the user's interrupt cut while it ran is cancelled, never failed", () => {
+    const { events } = reduce([
+      prompt(0),
+      toolUse(1, "a"),
+      {
+        type: "user",
+        timestamp: at(2),
+        message: {
+          content: [
+            {
+              type: "tool_result",
+              tool_use_id: "a",
+              is_error: true,
+              content: "[Request interrupted by user for tool use]",
+            },
+          ],
+        },
+      },
+      interrupt(2),
+      turnEnd(3),
+    ])
+    expect(events).toEqual([
+      [0, "session.start"],
+      [0, "turn.started", "turn1"],
+      [1000, "tool.started", "t1"],
+      [2000, "tool.cancelled", "t1"],
+      [2000, "turn.cancelled", "turn1"],
+    ])
+  })
+
   test("a rejected tool result with no interrupt after it is still a failure", () => {
     const { events } = reduce([
       prompt(0),

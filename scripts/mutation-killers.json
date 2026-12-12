@@ -840,6 +840,9 @@
   "idle looks at the user, over the replays": {
     "attention": "tests/attention/replays.test.ts"
   },
+  "inputs: a text stops at the first interrupt listed": {
+    "determinism": "tests/determinism/step-inputs.test.ts"
+  },
   "linear interpolation ignores where it is between the frames": {
     "unit": "packages/renderer-canvas/test/interpolate.test.ts"
   },
@@ -887,6 +890,9 @@
   },
   "recovered releases nothing": {
     "unit": "packages/core/test/moments.test.ts"
+  },
+  "replay: stepInputsOf drops an interrupt": {
+    "determinism": "tests/determinism/step-inputs.test.ts"
   },
   "runtime.endText drops the end": {
     "determinism": "tests/determinism/replay.test.ts",

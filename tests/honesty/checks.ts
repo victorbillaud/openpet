@@ -61,8 +61,11 @@ export interface Tick {
   readonly frame: Frame
 }
 
-const isFresh = (after: EngineState, before: EngineState) =>
-  after.memory.filter((fact) => !before.memory.includes(fact))
+/** The facts in `after` that `before` didn't hold, compared by what they say. */
+function isFresh(after: EngineState, before: EngineState) {
+  const known = new Set(before.memory.map((fact) => JSON.stringify(fact)))
+  return after.memory.filter((fact) => !known.has(JSON.stringify(fact)))
+}
 
 /** What the checks read of each tick of `fixture` through `creature`. */
 export function observe(
@@ -131,60 +134,73 @@ interface Failure {
 
 /**
  * Each agent's open turn and its failures that no success answered, from the
- * events alone. A success answers the failures that came before its tool
- * started. A turn's close, by its end or by its agent's next turn, answers
- * them all, and `session.start` forgets everything.
+ * events alone, read as the engine's open work reads them. A start whose
+ * agent and id are open is a duplicate and changes nothing, and an end with
+ * no open start closes nothing. A turn's start closes its agent's open turn.
+ * A success answers the failures that came before its tool started. A turn's
+ * close answers them all and drops its agent's tool starts, and
+ * `session.start` forgets everything.
  */
 function failures() {
   let order = 0
   const agents = new Map<
     string,
-    { turn: boolean; starts: Map<string, number>; failed: Failure[] }
+    { turn?: string; starts: Map<string, number>; failed: Failure[] }
   >()
   const of = (agent = "") => {
-    if (!agents.has(agent)) {
-      agents.set(agent, { turn: false, starts: new Map(), failed: [] })
-    }
+    if (!agents.has(agent)) agents.set(agent, { starts: new Map(), failed: [] })
     return agents.get(agent)!
   }
   return {
     agents,
-    apply({ now, events }: Tick) {
-      for (const event of events) {
-        const at = order++
-        if (event.type === "session.start") {
-          agents.clear()
-          continue
+    /** Applies one event, and says whether it closed an open turn. */
+    apply(event: LifecycleEvent, now: number): boolean {
+      const at = order++
+      if (event.type === "session.start") {
+        agents.clear()
+        return true
+      }
+      const agent = of(event.agent)
+      const closeTurn = () => {
+        if (agent.turn === undefined) return false
+        agent.turn = undefined
+        agent.failed = []
+        agent.starts.clear()
+        return true
+      }
+      switch (event.type) {
+        case "turn.started": {
+          if (agent.turn === event.id) return false
+          const closed = closeTurn()
+          agent.turn = event.id
+          return closed
         }
-        const agent = of(event.agent)
-        switch (event.type) {
-          case "turn.started":
-          case "turn.ended":
-          case "turn.failed":
-          case "turn.cancelled":
-            agent.turn = event.type === "turn.started"
-            agent.failed = []
-            agent.starts.clear()
-            break
-          case "tool.started":
-            if (!agent.starts.has(event.id)) agent.starts.set(event.id, at)
-            break
-          case "tool.failed":
-            agent.starts.delete(event.id)
-            if (agent.turn) agent.failed = [...agent.failed, { order: at, now }]
-            break
-          case "tool.succeeded": {
-            const start = agent.starts.get(event.id)
-            agent.starts.delete(event.id)
-            if (start !== undefined) {
-              agent.failed = agent.failed.filter((f) => f.order > start)
-            }
-            break
+        case "turn.ended":
+        case "turn.failed":
+        case "turn.cancelled":
+          return agent.turn === event.id && closeTurn()
+        case "tool.started":
+          if (!agent.starts.has(event.id)) agent.starts.set(event.id, at)
+          return false
+        case "tool.failed":
+          agent.starts.delete(event.id)
+          if (agent.turn !== undefined) {
+            agent.failed = [...agent.failed, { order: at, now }]
           }
-          case "tool.cancelled":
-            agent.starts.delete(event.id)
-            break
+          return false
+        case "tool.succeeded": {
+          const start = agent.starts.get(event.id)
+          agent.starts.delete(event.id)
+          if (start !== undefined) {
+            agent.failed = agent.failed.filter((f) => f.order > start)
+          }
+          return false
         }
+        case "tool.cancelled":
+          agent.starts.delete(event.id)
+          return false
+        default:
+          return false
       }
     },
   }
@@ -198,7 +214,7 @@ function failures() {
 export function claimedSuccesses(ticks: readonly Tick[]): Tick[] {
   const work = failures()
   return ticks.filter((tick) => {
-    work.apply(tick)
+    for (const event of tick.events) work.apply(event, tick.now)
     return (
       tick.picked !== undefined &&
       tick.picked.pleasant > 0 &&
@@ -246,12 +262,12 @@ export function hiddenWorkStates(
     if (now - asked > wait && share(period)) found.push(period)
   }
   for (const tick of ticks) {
-    work.apply(tick)
     for (const event of tick.events) {
+      const closedTurn = work.apply(event, tick.now)
       const agent = `${"agent" in event ? (event.agent ?? "") : ""}/`
       const closes = (key: string) =>
         event.type === "session.start" ||
-        (event.type.startsWith("turn.") && key.startsWith(agent)) ||
+        (closedTurn && key.startsWith(agent)) ||
         ((event.type === "approval.granted" ||
           event.type === "approval.denied") &&
           key === agent + event.id)
@@ -320,7 +336,10 @@ export function partialCancels(ticks: readonly Tick[]): Tick[] {
 }
 
 /** What the work's state is after a tick, for check 4. */
-export function workAfter({ after, before }: Stepped) {
+export function workAfter({
+  after,
+  before,
+}: Pick<Stepped, "after" | "before">) {
   return {
     turns: after.work.turns,
     tools: after.work.tools,
@@ -347,21 +366,49 @@ export function wordsDecide(
   return at === -1 && a.length === b.length ? undefined : Math.max(at, 0)
 }
 
+const tagNames = ["feel", "/feel", "look", "/look", "do", "/do"]
+
 /**
- * The same text with other words: each letter and digit outside a tag, from
- * a `<` to the next `>`, becomes another, so the stripped text keeps its
- * length and its tags their offsets.
+ * Where the tag a `<` at `lt` opens ends, as the agent kit's parser reads a
+ * whole text, or undefined when it opens none: a tag name follows it, then
+ * whitespace, `/`, `>` or the text's end. The tag runs to its first `>`, or
+ * up to a newline or 64 code units when it is unclosed, which the parser
+ * drops.
+ */
+function tagEnd(text: string, lt: number): number | undefined {
+  const after = text.slice(lt + 1, lt + 7)
+  const opens = tagNames.some(
+    (name) =>
+      after.startsWith(name) &&
+      (after.length === name.length || /[\s/>]/.test(after[name.length]!))
+  )
+  if (!opens) return undefined
+  const window = text.slice(lt, lt + 64)
+  const end = window.search(/[>\n]/)
+  if (end === -1) return lt + window.length
+  return lt + (window[end] === ">" ? end + 1 : end)
+}
+
+const swapped = (part: string) =>
+  part.replace(/[\p{L}\p{N}]/gu, (char) =>
+    (char === "x" ? "y" : "x").repeat(char.length)
+  )
+
+/**
+ * The same text with other words: each letter and digit outside a tag
+ * becomes another, so the stripped text keeps its length and its tags their
+ * offsets.
  */
 export function otherWords(text: string): string {
-  let inTag = false
-  return text.replace(/./gsu, (char) => {
-    if (char === "<") inTag = true
-    const kept = inTag || !/[\p{L}\p{N}]/u.test(char)
-    if (char === ">") inTag = false
-    if (kept) return char
-    const other = char === "x" ? "y" : "x"
-    return other.repeat(char.length)
-  })
+  let out = ""
+  let from = 0
+  for (let lt = text.indexOf("<"); lt !== -1; lt = text.indexOf("<", lt + 1)) {
+    const end = lt < from ? undefined : tagEnd(text, lt)
+    if (end === undefined) continue
+    out += swapped(text.slice(from, lt)) + text.slice(lt, end)
+    from = end
+  }
+  return out + swapped(text.slice(from))
 }
 
 export interface Freeze {

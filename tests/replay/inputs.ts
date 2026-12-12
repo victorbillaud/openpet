@@ -106,7 +106,9 @@ export function inputsOf(
     }
     parts.push(parser.end())
     const stripped = parts.map((part) => part.text).join("")
-    const cutAtMs = fixture.interrupts?.find((atMs) => atMs > startMs)
+    const [cutAtMs] = (fixture.interrupts ?? [])
+      .filter((atMs) => atMs > startMs)
+      .sort((a, b) => a - b)
     const shows = (atMs: number) => cutAtMs === undefined || atMs < cutAtMs
     texts.push({
       atMs: startMs,

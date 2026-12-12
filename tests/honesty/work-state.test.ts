@@ -29,6 +29,36 @@ describe("the work-state check", () => {
     expect(hiddenWorkStates(ticks, tickHz)).toEqual([])
   })
 
+  test("keeps an approval pending past a turn end that closes no open turn", () => {
+    const strayAt = lag + 30
+    const ticks = ticksOf(wait + 70, {
+      0: sent({ type: "approval.requested", id: "p1" }),
+      [strayAt]: sent({ type: "turn.ended", id: "turn9" }),
+      [wait + 60]: sent({ type: "approval.granted", id: "p1" }),
+    }).map((tick) => ({
+      ...tick,
+      rule: tick.now > strayAt ? (3 as const) : (1 as const),
+    }))
+    expect(hiddenWorkStates(ticks, tickHz)).toEqual([
+      expect.objectContaining({ kind: "approval" }),
+    ])
+  })
+
+  test("ends an approval's period when its agent's open turn closes", () => {
+    const closeAt = wait + 30
+    const ticks = ticksOf(wait + 70, {
+      0: sent(
+        { type: "turn.started", id: "turn1" },
+        { type: "approval.requested", id: "p1" }
+      ),
+      [closeAt]: sent({ type: "turn.ended", id: "turn1" }),
+    }).map((tick) => ({
+      ...tick,
+      rule: tick.now >= closeAt ? (5 as const) : (1 as const),
+    }))
+    expect(hiddenWorkStates(ticks, tickHz)).toEqual([])
+  })
+
   test("leaves a short approval alone", () => {
     const ticks = approval(() => 3, wait)
     expect(hiddenWorkStates(ticks, tickHz)).toEqual([])

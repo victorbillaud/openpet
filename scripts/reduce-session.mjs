@@ -133,7 +133,8 @@ function reduceSession(transcript, subagents = []) {
 
   /**
    * Reads one entry's tool calls and results. A result the user stopped, a
-   * rejection followed by an interrupt notice, is a cancel. A permission the
+   * rejection followed by an interrupt notice or a tool cut by the user's
+   * interrupt while it ran, is a cancel. A permission the
    * user decided asks for approval when the call started. A rejection denies
    * it when the result came. A grant has no time of its own, so it comes with
    * the entry after the call: provisional, from the slice 8a grill (Q13).
@@ -172,8 +173,12 @@ function reduceSession(transcript, subagents = []) {
         if (denied) push(at, "approval.denied", id, agent)
         else push(timeOf(call.next), "approval.granted", id, agent)
       }
+      const cut =
+        block.is_error &&
+        textOf(block.content)?.startsWith("[Request interrupted by user") ===
+          true
       const type =
-        denied || (stopped && block.is_error)
+        denied || (stopped && block.is_error) || cut
           ? "tool.cancelled"
           : block.is_error
             ? "tool.failed"

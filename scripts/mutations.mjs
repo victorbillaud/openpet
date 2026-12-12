@@ -2495,7 +2495,13 @@ const mutations = [
   },
   {
     name: "a wake tick's events write facts and fire moments",
-    edits: [["packages/core/src/moments.ts", "    if (waking) continue\n", ""]],
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "    if (waking || duplicate) continue\n",
+        "    if (duplicate) continue\n",
+      ],
+    ],
     projects: ["unit"],
   },
   {
@@ -6886,6 +6892,95 @@ const mutations = [
       ],
     ],
     projects: ["honesty"],
+  },
+  {
+    name: "reducer: a tool the interrupt cut while it ran fails",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "denied || (stopped && block.is_error) || cut",
+        "denied || (stopped && block.is_error)",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "memory: a duplicate start writes its fact again",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "if (waking || duplicate) continue",
+        "if (waking) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "honesty: a duplicate turn start closes the open turn",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "          if (agent.turn === event.id) return false\n",
+        "",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: a turn end with no open start closes the turn",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "return agent.turn === event.id && closeTurn()",
+        "return closeTurn()",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: any turn event closes its agent's approvals",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "(closedTurn && key.startsWith(agent))",
+        '(event.type.startsWith("turn.") && key.startsWith(agent))',
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: every < opens a tag",
+    edits: [
+      ["tests/honesty/checks.ts", "  if (!opens) return undefined\n", ""],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: a fact is fresh by identity",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "!known.has(JSON.stringify(fact))",
+        "!before.memory.includes(fact)",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "replay: stepInputsOf drops an interrupt",
+    edits: [
+      [
+        "tests/replay/replay.ts",
+        "        shown = []\n        interrupted = true\n",
+        "        shown = []\n        interrupted = false\n",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "inputs: a text stops at the first interrupt listed",
+    edits: [["tests/replay/inputs.ts", "\n      .sort((a, b) => a - b)", ""]],
+    projects: ["determinism"],
   },
 ]
 

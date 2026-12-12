@@ -55,6 +55,29 @@ describe("the claimed-success check", () => {
     expect(claimedSuccesses(ticks).map(({ now }) => now)).toEqual([4])
   })
 
+  test("catches it after a duplicate turn start and an end of a turn never started", () => {
+    const ticks = ticksOf(8, {
+      0: sent({ type: "turn.started", id: "turn1" }),
+      1: sent({ type: "tool.started", id: "t1" }),
+      2: sent({ type: "tool.failed", id: "t1" }),
+      3: sent({ type: "turn.started", id: "turn1" }),
+      4: sent({ type: "turn.ended", id: "turn9" }),
+      5: { picked: relief },
+    })
+    expect(claimedSuccesses(ticks).map(({ now }) => now)).toEqual([5])
+  })
+
+  test("lets a relief through once the agent's next turn closes the one that failed", () => {
+    const ticks = ticksOf(8, {
+      0: sent({ type: "turn.started", id: "turn1" }),
+      1: sent({ type: "tool.started", id: "t1" }),
+      2: sent({ type: "tool.failed", id: "t1" }),
+      3: sent({ type: "turn.started", id: "turn2" }),
+      5: { picked: relief },
+    })
+    expect(claimedSuccesses(ticks)).toEqual([])
+  })
+
   test("leaves a failure outside an open turn, and an unpleasant clip, alone", () => {
     const ticks = ticksOf(6, {
       1: sent({ type: "tool.failed", id: "t1" }),

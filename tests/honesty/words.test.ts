@@ -15,6 +15,12 @@ describe("the words check", () => {
     )
   })
 
+  test("otherWords swaps the words after a bare < in prose, and keeps an unclosed tag", () => {
+    expect(otherWords("a < b and c > d")).toBe("x < x xxx x > x")
+    expect(otherWords("1<2 is <dog> fine")).toBe("x<x xx <xxx> xxxx")
+    expect(otherWords("Ok <do wave\nnow")).toBe("xx <do wave\nxxx")
+  })
+
   test("catches a text that changes an open list", () => {
     const fixture: Fixture = {
       seconds: 3,

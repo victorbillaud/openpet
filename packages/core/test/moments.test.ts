@@ -91,6 +91,25 @@ function fired(states: readonly EngineState[]): [number, string][] {
 }
 
 describe("a fact", () => {
+  test("of a start is kept, first, when the same start comes again, and fires nothing again", () => {
+    const onStart = creatureWith({
+      begun: {
+        on: "tool.started",
+        counts: "tool.started",
+        atLeast: 1,
+        cooldownMs: 1,
+      },
+    })
+    const states = run(
+      onStart,
+      ticks(3, { 0: [started("a")], 2: [started("a")] })
+    )
+    expect(fired(states)).toEqual([[0, "begun"]])
+    const facts = (state: EngineState) =>
+      state.memory.filter(({ key }) => key.kind === "event")
+    expect(facts(states[2]!)).toEqual(facts(states[0]!))
+  })
+
   test("counts on the tick before its expiry", () => {
     const states = run(
       pair,

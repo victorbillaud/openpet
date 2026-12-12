@@ -1,4 +1,7 @@
 import { describe, expect, test } from "vitest"
+import { createState, defaultTickHz } from "@openpet/core"
+import { creature } from "../../demos/creature.ts"
+import { workAfter } from "./checks.ts"
 import { observed } from "./observed.ts"
 
 describe("what the checks read", () => {
@@ -35,6 +38,19 @@ describe("what the checks read", () => {
       )
     ).toBe(true)
     expect(ticks.some(({ fired }) => fired.includes("tool.failed"))).toBe(true)
+  })
+
+  test("a fact is fresh by what it says, not by which object holds it", () => {
+    const state = createState(creature, { seed: 7, tickHz: defaultTickHz })
+    const fact = {
+      key: { kind: "moment", name: "recovered" },
+      until: 100,
+    } as const
+    const before = { ...state, memory: [fact] }
+    const kept = { ...state, memory: [{ ...fact, key: { ...fact.key } }] }
+    const again = { ...state, memory: [{ ...fact, until: 200 }] }
+    expect(workAfter({ before, after: kept }).fired).toEqual([])
+    expect(workAfter({ before, after: again }).fired).toEqual(["recovered"])
   })
 
   test("when a text streams and when input comes", () => {
