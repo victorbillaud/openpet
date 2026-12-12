@@ -10,7 +10,7 @@ pnpm demo:web                # serves the pages and prints the address. Takes --
 
 It serves three pages: the creature at `/`, the [listening page](#the-listening-page) at `/listen.html`, and the [sync page](#the-sync-page) at `/sync.html`.
 
-Open the address. The toolbar picks the scenario, live or a fixture, and the seed, and restarts the run or copies its link. Every change starts a new run without reloading the page, and the address keeps the scenario and the seed: `?seed=7&replay=error-streak` opens that fixture at seed 7. A fixture plays at seed 7 unless `?seed` says otherwise, and live picks a random seed.
+Open the address. The toolbar picks the scenario, live or a fixture, and the seed, restarts the run, stops the agent or copies the run's link. **Stop** is the user's interrupt, `runtime.interrupt()`: the open text stops showing and the creature's voice stops with it. Every change starts a new run without reloading the page, and the address keeps the scenario and the seed: `?seed=7&replay=error-streak` opens that fixture at seed 7. A fixture plays at seed 7 unless `?seed` says otherwise, and live picks a random seed.
 
 ![The page halfway through error-streak: the creature, the stream and the timeline](screenshots/error-streak.png)
 

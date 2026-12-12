@@ -88,11 +88,14 @@ export const SessionToolbar = memo(function SessionToolbar({
   fixtures,
   onSession,
   onRestart,
+  onStop,
 }: {
   readonly session: Session
   readonly fixtures: readonly string[]
   readonly onSession: (session: Session) => void
   readonly onRestart: () => void
+  /** The user's Stop, `runtime.interrupt()`. */
+  readonly onStop: () => void
 }) {
   const [seed, setSeed] = useState<number | null>(session.seed)
   const [copied, setCopied] = useState(false)
@@ -153,6 +156,18 @@ export const SessionToolbar = memo(function SessionToolbar({
           </svg>
         </ToolbarButton>
         <TooltipContent>Restart</TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <ToolbarButton
+          render={<TooltipTrigger render={<Button />} />}
+          aria-label="Stop"
+          onClick={onStop}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="4" y="4" width="8" height="8" rx="1" />
+          </svg>
+        </ToolbarButton>
+        <TooltipContent>Stop</TooltipContent>
       </Tooltip>
       <Tooltip
         closeOnPress={false}

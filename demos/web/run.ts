@@ -18,7 +18,7 @@ export function startRun(options: {
   }
   readonly onViewError: (view: ViewName, error: unknown) => void
   readonly onAudioError: (error: unknown) => void
-}): { show(view: ViewName): void; stop(): void } {
+}): { show(view: ViewName): void; interrupt(): void; stop(): void } {
   const { draws, shown, audio, seed, replay, onViewError, onAudioError } =
     options
   const views = createViews({ ...draws, shown })
@@ -34,11 +34,13 @@ export function startRun(options: {
       }
     },
   })
-  const run = createWebHost().run(
-    replay ? play(runtime, creature, replay.fixture, replay.watch) : runtime
-  )
+  const driven = replay
+    ? play(runtime, creature, replay.fixture, replay.watch)
+    : runtime
+  const run = createWebHost().run(driven)
   return {
     show: views.show,
+    interrupt: () => driven.interrupt(),
     stop() {
       run.stop()
       // The views draw on their own clock, so stopping the host leaves them drawing.
