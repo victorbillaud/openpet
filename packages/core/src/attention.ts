@@ -315,6 +315,7 @@ export function stepAttention(
     "away",
     holdMs,
   ]
+  const from = wake ? attention.given : look
   const atUser = look.target === "user" && (!wake || now < look.until)
   for (const rule of rules) {
     if (rule === 2) {
@@ -332,13 +333,13 @@ export function stepAttention(
     } else if (rule !== 5) {
       const target = focus[rule]!
       next =
-        look.target === target
+        from.target === target
           ? [rule, "away", breakMs]
           : [rule, target, holdMs]
       break
     }
   }
   return result(
-    startLook(attention.seed, ...next, look, attention.workSide, now, tickHz)
+    startLook(attention.seed, ...next, from, attention.workSide, now, tickHz)
   )
 }

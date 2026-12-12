@@ -54,6 +54,33 @@ test.each(["long-answer", "plain-text"])(
   }
 )
 
+test.each([
+  [1100, 5050, "away"],
+  [0, 1050, "user"],
+] as const)(
+  "speech from %i ms with a gap at %i ms resumes the unseen %s target",
+  (start, hide, target) => {
+    const fixture = {
+      seconds: 18,
+      events: [],
+      text: [[start, "x".repeat(910)]],
+      hidden: [[hide, hide + 4000]],
+    } as const
+    const inputs = [...stepInputsOf(creature, fixture)]
+    const wake = inputs.findIndex((input) => input.skippedTicks > 0)
+    const looks = looksOf(creature, fixture)
+    for (const tick of [wake - 1, wake]) {
+      expect(looks.find((look) => look.tick === tick)).toMatchObject({
+        target,
+        rule: 6,
+      })
+    }
+    expect(
+      unblinkingStares(replay(creature, fixture, 7).frames, tickHz)
+    ).toEqual([])
+  }
+)
+
 const turnEnds = new Set(["turn.ended", "turn.failed", "turn.cancelled"])
 
 const looksAt = (input: StepInput, target: string) =>

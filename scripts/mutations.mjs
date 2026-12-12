@@ -3375,7 +3375,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'look.target === target\n          ? [rule, "away", breakMs]',
+        'from.target === target\n          ? [rule, "away", breakMs]',
         'false\n          ? [rule, "away", breakMs]',
       ],
     ],
@@ -4136,7 +4136,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'look.target === target\n          ? [rule, "away", breakMs]\n          : [rule, target, holdMs]',
+        'from.target === target\n          ? [rule, "away", breakMs]\n          : [rule, target, holdMs]',
         "[rule, target, holdMs]",
       ],
     ],
@@ -8273,8 +8273,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "look.target === target\n          ?",
-        "(look.target === target || (rule === 6 && look.rule !== 6))\n          ?",
+        "from.target === target\n          ?",
+        "(from.target === target || (rule === 6 && look.rule !== 6))\n          ?",
       ],
     ],
     projects: ["unit"],
@@ -8590,6 +8590,29 @@ const mutations = [
     name: "presence: a work intent pays debt even during an open turn",
     edits: [
       ["packages/core/src/attention.ts", "rules[1] === 4 && atUser", "atUser"],
+    ],
+    projects: ["unit"],
+  },
+
+  {
+    name: "presence: wake alternates against an unseen focus",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "from.target === target",
+        "look.target === target",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: wake spaces a new spot from an unseen look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "startLook(attention.seed, ...next, from,",
+        "startLook(attention.seed, ...next, look,",
+      ],
     ],
     projects: ["unit"],
   },

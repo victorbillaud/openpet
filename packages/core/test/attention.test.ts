@@ -638,6 +638,45 @@ describe("a wake tick", () => {
   })
   const gap = ticks(600_000)
 
+  test.each([
+    ["turn.started", "work"],
+    ["approval.requested", "user"],
+  ] as const)(
+    "resumes %s from the last target handed to behaviors",
+    (type, target) => {
+      const start = { events: [at(type)] }
+      const first = run(creature, minHold + 1, { 0: start }).states[minHold]!
+        .attention.look
+      expect(first.target).toBe(target)
+      for (const last of [minHold, first.until]) {
+        const { received, states } = run(creature, last + 3, {
+          0: start,
+          [last + 1]: { skippedTicks: gap },
+        })
+        const unseen = states[last]!.attention.look
+        expect(unseen.since).toBe(last)
+        expect(received[last + 1]!.target).not.toBe(unseen.target)
+        expect(received[last + 2]!.target).toBe(unseen.target)
+      }
+    }
+  )
+
+  test("a new away spot on wake stays clear of the last visible spot", () => {
+    const seed = 8
+    const last = run(creature, 1, {}, seed).states[0]!.attention.look.until
+    const { received } = run(
+      creature,
+      last + 3,
+      { [last + 1]: { skippedTicks: gap } },
+      seed
+    )
+    const from = received[last + 1]!
+    const to = received[last + 2]!
+    expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeGreaterThanOrEqual(
+      attentionDefaults.minShift
+    )
+  })
+
   test("hands behaviors the look they were last handed when a look started on the last tick before the gap", () => {
     const last = starts[1]!
     const { received, states } = run(creature, last + 3, {
