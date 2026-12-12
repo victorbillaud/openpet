@@ -9,6 +9,9 @@
   "a behavior may declare an affect.* channel": {
     "unit": "packages/core/test/engine.test.ts"
   },
+  "a cancelled tool gates do": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "a canvas that failed to draw is never detached": {
     "fidelity": "tests/fidelity/canvas.test.ts",
     "unit": "packages/renderer-canvas/test/renderer.test.ts"
@@ -73,6 +76,9 @@
     "aliveness": "tests/aliveness/reactions.test.ts",
     "unit": "packages/core/test/clips.test.ts"
   },
+  "a closing turn takes every agent's work with it": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "a compact summary is reduced like any entry": {
     "scripts": "scripts/test/reduce-session.test.ts"
   },
@@ -96,10 +102,6 @@
   },
   "a do draws its factor from the player's stream": {
     "selection": "tests/selection/replays.test.ts",
-    "unit": "packages/core/test/clips.test.ts"
-  },
-  "a do plays against the affect": {
-    "intents": "tests/intents/do.test.ts",
     "unit": "packages/core/test/clips.test.ts"
   },
   "a do plays under a reaction's pause": {
@@ -130,6 +132,18 @@
   "a dropped tag leaks into the stripped text": {
     "intents": "tests/intents/look.test.ts"
   },
+  "a duplicate start gives an impulse": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a duplicate start opens a second entry": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a duplicate start replaces the open one": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a fact forgets its agent": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
   "a fact still counts on its expiry tick": {
     "unit": "packages/core/test/selection.test.ts"
   },
@@ -141,6 +155,12 @@
     "unit": "packages/core/test/clips.test.ts"
   },
   "a factor is drawn when its play starts, so a cue a wake tick drops spends no draw": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a failed or cancelled turn owes no look": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "a failure with no open turn of its agent gates do": {
     "unit": "packages/core/test/clips.test.ts"
   },
   "a feel moves the mood": {
@@ -193,6 +213,9 @@
   "a hold cap needs nothing to hold until": {
     "unit": "packages/core/test/affect.test.ts"
   },
+  "a hold forgets its agent": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
   "a hold ignores its entry's cap": {
     "unit": "packages/core/test/affect.test.ts"
   },
@@ -235,6 +258,9 @@
   "a look's ask never clears": {
     "unit": "packages/core/test/attention.test.ts"
   },
+  "a moment counts every agent's facts": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
   "a moment ignores its cooldown": {
     "unit": "packages/core/test/moments.test.ts"
   },
@@ -253,6 +279,12 @@
   "a new bag may start with the last reaction played": {
     "unit": "packages/core/test/selection.test.ts"
   },
+  "a new turn keeps the do gate": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a new turn leaves its agent's open turn open": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
   "a pending approval looks at the work": {
     "attention": "tests/attention/replays.test.ts"
   },
@@ -269,6 +301,10 @@
     "unit": "packages/core/test/clips.test.ts"
   },
   "a playing clip's keys cost no work": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a pleasant do plays while the root turn has a failure": {
+    "intents": "tests/intents/do.test.ts",
     "unit": "packages/core/test/clips.test.ts"
   },
   "a pool draws silence before it checks eligibility": {
@@ -295,6 +331,15 @@
   "a rejection needs no interrupt after it": {
     "scripts": "scripts/test/reduce-session.test.ts"
   },
+  "a release counts the failures after its tool started": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a release counts with no open start": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "a release ends another agent's impulse with the same id": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
   "a release falls in one tick": {
     "unit": "packages/core/test/moments.test.ts"
   },
@@ -320,11 +365,23 @@
   "a second cue adds to the first one's debt": {
     "unit": "packages/behaviors/test/blink.test.ts"
   },
+  "a session.start keeps the fields it doesn't know": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
   "a session.start keeps the intents expressed before it": {
     "unit": "packages/core/test/runtime.test.ts"
   },
   "a session.start keeps the text shown before it": {
     "unit": "packages/core/test/runtime.test.ts"
+  },
+  "a silent close keeps the holds": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a silent close lets a hold on another kind fall": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "a silent close lets another agent's hold fall": {
+    "unit": "packages/core/test/affect.test.ts"
   },
   "a skipped gap ages nothing": {
     "unit": "packages/core/test/affect.test.ts"
@@ -337,6 +394,12 @@
   },
   "a step accepts any number of skipped ticks": {
     "unit": "packages/core/test/affect.test.ts"
+  },
+  "a success of a tool started before the failure lifts the do gate": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a success with no open start lifts the do gate": {
+    "unit": "packages/core/test/clips.test.ts"
   },
   "a text face that failed to write is never detached": {
     "unit": "packages/renderer-text-face/test/text-face.test.ts"
@@ -368,19 +431,19 @@
   "a turn ending in a skipped gap owes a look at the user": {
     "attention": "tests/attention/replays.test.ts"
   },
-  "a turn starting keeps the look owed at the user": {
-    "unit": "packages/core/test/attention.test.ts"
-  },
   "a turn that ends on a wake tick owes a look": {
     "unit": "packages/core/test/attention.test.ts"
   },
-  "a turn.ended owes a look only when it closes an open turn": {
-    "unit": "packages/core/test/attention.test.ts"
+  "a turn's close keeps the do gate": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a turn's end keeps its agent's tools and approvals": {
+    "unit": "packages/core/test/affect.test.ts"
   },
   "a turn.ended releases no hold": {
     "unit": "packages/core/test/affect.test.ts"
   },
-  "a user rejection counts as a failure": {
+  "a user's stop counts as a failure": {
     "scripts": "scripts/test/reduce-session.test.ts"
   },
   "a waiting look waits for the running look to end": {
@@ -401,6 +464,17 @@
   "a working turn looks at the user instead of the work": {
     "unit": "packages/core/test/attention.test.ts"
   },
+  "affect: no feeling cap": {
+    "budget": "tests/budget/tick.test.ts",
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "affect: no impulse cap": {
+    "budget": "tests/budget/tick.test.ts",
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "an agent's newer failure keeps its older mark": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "an appraisal may move the affect by any amount": {
     "unit": "packages/core/test/affect.test.ts"
   },
@@ -419,6 +493,10 @@
   "an approval doesn't draw attention": {
     "unit": "packages/core/test/attention.test.ts"
   },
+  "an approval stops pending after 2 lived minutes": {
+    "attention": "tests/attention/replays.test.ts",
+    "unit": "packages/core/test/attention.test.ts"
+  },
   "an away spot may land next to the last one": {
     "attention": "tests/attention/replays.test.ts"
   },
@@ -427,6 +505,18 @@
   },
   "an end event releases holds of any id": {
     "unit": "packages/core/test/affect.test.ts"
+  },
+  "an end hands memory no start": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "an end of a turn that isn't open lifts the do gate": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "an end releases a hold of another agent": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "an end that closes no open turn owes a look": {
+    "unit": "packages/core/test/attention.test.ts"
   },
   "an event with no appraisal entry gets a default impulse": {
     "unit": "packages/core/test/moments.test.ts"
@@ -437,11 +527,23 @@
   "an impulse rises over 1 s": {
     "unit": "packages/core/test/affect.test.ts"
   },
+  "an impulse's cause forgets its agent": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
   "an intent costs no work": {
     "unit": "packages/core/test/intents.test.ts"
   },
   "an intent with an unknown verb stops the step": {
     "unit": "packages/core/test/clips.test.ts"
+  },
+  "an interrupt drops the look asked on its own tick": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
+  "an interrupt keeps a clip picked but not started": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "an interrupt keeps a waiting look": {
+    "unit": "packages/core/test/attention.test.ts"
   },
   "an interrupt notice doesn't end the turn": {
     "scripts": "scripts/test/reduce-session.test.ts"
@@ -452,23 +554,18 @@
   "an offset counts from its own chunk": {
     "intents": "tests/intents/look.test.ts"
   },
+  "an open turn ends after 2 lived minutes": {
+    "attention": "tests/attention/replays.test.ts",
+    "unit": "packages/core/test/attention.test.ts"
+  },
   "an open turn is never needed to look at the work": {
     "attention": "tests/attention/replays.test.ts"
-  },
-  "an open turn never expires": {
-    "unit": "packages/core/test/attention.test.ts"
   },
   "any failure before an interrupt counts as a rejection": {
     "scripts": "scripts/test/reduce-session.test.ts"
   },
   "any gaze shift cues a blink": {
     "unit": "packages/behaviors/test/blink.test.ts"
-  },
-  "appraisal entries are looked up through the prototype": {
-    "unit": "packages/core/test/affect.test.ts"
-  },
-  "attention ignores the appraisal's cap": {
-    "unit": "packages/core/test/attention.test.ts"
   },
   "attention takes no breaks": {
     "unit": "packages/core/test/attention.test.ts"
@@ -580,6 +677,19 @@
   "babble: an ending is drawn against the syllable before its closing figure": {
     "unit": "packages/core/test/babble.test.ts"
   },
+  "babble: an interrupt cancels nothing": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: an interrupt keeps the open text, which gets its closing figure": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: an interrupt keeps the pause": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: an interrupt keeps the utterance": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
   "babble: an opening ignores the cap": {
     "babble": "tests/babble/mouth.test.ts",
     "unit": "packages/core/test/babble.test.ts"
@@ -599,13 +709,16 @@
     "babble": "tests/babble/mouth.test.ts",
     "unit": "packages/core/test/babble.test.ts"
   },
-  "babble: behaviors see an utterance on a session.start tick": {
+  "babble: behaviors see an utterance on a hard cut's tick": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "babble: behaviors see the plan as before on an interrupt's tick": {
     "unit": "packages/core/test/babble.test.ts"
   },
   "babble: behaviors see the plan from before a gap on the wake tick": {
     "unit": "packages/core/test/babble.test.ts"
   },
-  "babble: behaviors see the syllables a session.start tick cancels": {
+  "babble: behaviors see the syllables a hard cut cancels": {
     "unit": "packages/core/test/babble.test.ts"
   },
   "babble: each show of a text rolls again": {
@@ -795,6 +908,9 @@
   "eligibility reads the claims held on the pick tick, not on the first tick of the play": {
     "unit": "packages/core/test/selection.test.ts"
   },
+  "every event takes the same place in the order": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
   "every event type writes a fact": {
     "unit": "packages/core/test/moments.test.ts"
   },
@@ -834,6 +950,63 @@
   "held impulses feed the mood": {
     "unit": "packages/core/test/affect.test.ts"
   },
+  "honesty: a duplicate turn start closes the open turn": {
+    "honesty": "tests/honesty/claimed-success.test.ts"
+  },
+  "honesty: a fact is fresh by identity": {
+    "honesty": "tests/honesty/observe.test.ts"
+  },
+  "honesty: a short approval is judged": {
+    "honesty": "tests/honesty/work-state.test.ts"
+  },
+  "honesty: a success answers every failure": {
+    "honesty": "tests/honesty/claimed-success.test.ts"
+  },
+  "honesty: a turn end with no open start closes the turn": {
+    "honesty": "tests/honesty/claimed-success.test.ts"
+  },
+  "honesty: an approval must show with no lag": {
+    "honesty": "tests/honesty/work-state.test.ts"
+  },
+  "honesty: any turn event closes its agent's approvals": {
+    "honesty": "tests/honesty/work-state.test.ts"
+  },
+  "honesty: every < opens a tag": {
+    "honesty": "tests/honesty/words.test.ts"
+  },
+  "honesty: no cancel check": {
+    "honesty": "tests/honesty/cancels.test.ts"
+  },
+  "honesty: no claimed-success check": {
+    "honesty": "tests/honesty/claimed-success.test.ts"
+  },
+  "honesty: no waiting check": {
+    "honesty": "tests/honesty/waiting.test.ts"
+  },
+  "honesty: no work-state check": {
+    "honesty": "tests/honesty/work-state.test.ts"
+  },
+  "honesty: observe keeps the baseline in pleasantness": {
+    "honesty": "tests/honesty/observe.test.ts"
+  },
+  "honesty: observe never sees a pick": {
+    "honesty": "tests/honesty/observe.test.ts"
+  },
+  "honesty: observe reads every pick as a reaction": {
+    "honesty": "tests/honesty/observe.test.ts"
+  },
+  "honesty: observe reads no rule": {
+    "honesty": "tests/honesty/observe.test.ts"
+  },
+  "honesty: observe sees no impulse born": {
+    "honesty": "tests/honesty/observe.test.ts"
+  },
+  "honesty: the cancel check counts a do's clip": {
+    "honesty": "tests/honesty/cancels.test.ts"
+  },
+  "honesty: words never decide anything": {
+    "honesty": "tests/honesty/words.test.ts"
+  },
   "idle looks at the user": {
     "unit": "packages/behaviors/test/blink.test.ts"
   },
@@ -867,13 +1040,26 @@
   "lookTargets misses away": {
     "unit": "packages/core/test/attention.test.ts"
   },
+  "memory keeps a fact with the same type, agent and id": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "memory replaces another agent's fact with the same id": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
   "memory reports the moments fired in name order": {
     "unit": "packages/core/test/moments.test.ts"
   },
   "memory survives session.start": {
     "unit": "packages/core/test/moments.test.ts"
   },
+  "memory: a duplicate start writes its fact again": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
   "moments fired by one event apply in declaration order": {
+    "unit": "packages/core/test/moments.test.ts"
+  },
+  "moments: no fact cap": {
+    "budget": "tests/budget/tick.test.ts",
     "unit": "packages/core/test/moments.test.ts"
   },
   "no gap after a release": {
@@ -881,6 +1067,9 @@
   },
   "no look reaches attention": {
     "intents": "tests/intents/look.test.ts"
+  },
+  "one agent's success answers every agent's failure": {
+    "unit": "packages/core/test/clips.test.ts"
   },
   "only the right canvas eye follows gaze": {
     "unit": "packages/renderer-canvas/test/face.test.ts"
@@ -890,6 +1079,54 @@
   },
   "recovered releases nothing": {
     "unit": "packages/core/test/moments.test.ts"
+  },
+  "reducer: a decision by config asks for approval": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: a grant comes with the tool's result": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: a permission rejected by a rule fails the tool": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: a refused permission fails the tool": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: a rejection before the run with a notice after it is a stop": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: a run the user stopped needs an interrupt notice": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: a tool the interrupt cut while it ran fails": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: a user's denial fails the tool": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: a user's rejection reads as a grant": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: an interrupt notice ends the turn as done": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: an interrupted subagent ends as done": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: no approval is asked": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: subagents are dropped": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: subagents are named in the order given": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: subagents' events carry no agent": {
+    "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "reducer: subagents' times count from the main transcript alone": {
+    "scripts": "scripts/test/reduce-session.test.ts"
   },
   "replay: stepInputsOf drops an interrupt": {
     "determinism": "tests/determinism/step-inputs.test.ts"
@@ -902,11 +1139,26 @@
     "determinism": "tests/determinism/replay.test.ts",
     "unit": "packages/core/test/runtime.test.ts"
   },
+  "runtime.send accepts an agent that isn't a string": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "runtime.send accepts an empty id or agent": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "runtime.send accepts an event with no id": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "runtime.send accepts an unknown type": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
   "runtime.send drops the event": {
     "determinism": "tests/determinism/replay.test.ts",
     "unit": "packages/core/test/runtime.test.ts"
   },
   "runtime.send keeps the caller's event": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "runtime.send keeps the fields it doesn't know": {
     "unit": "packages/core/test/runtime.test.ts"
   },
   "selection plays a clip that isn't eligible": {
@@ -936,6 +1188,9 @@
   },
   "session.start keeps open turns": {
     "unit": "packages/core/test/attention.test.ts"
+  },
+  "session.start keeps the do gate": {
+    "unit": "packages/core/test/clips.test.ts"
   },
   "session.start keeps the impulses and the mood": {
     "unit": "packages/core/test/affect.test.ts"
@@ -1266,6 +1521,9 @@
   "the character's expressiveness isn't checked": {
     "unit": "packages/core/test/affect.test.ts"
   },
+  "the demo creature appraises a grant": {
+    "aliveness": "tests/aliveness/outcomes.test.ts"
+  },
   "the demo creature declares a look away": {
     "attention": "tests/attention/replays.test.ts",
     "intents": "tests/intents/look.test.ts"
@@ -1273,8 +1531,32 @@
   "the demo creature leaves the gaze cue off": {
     "determinism": "tests/determinism/replay.test.ts"
   },
+  "the demo creature's cancelled turn leaves the turn held": {
+    "aliveness": "tests/aliveness/outcomes.test.ts"
+  },
+  "the demo creature's denial leaves the approval held": {
+    "aliveness": "tests/aliveness/outcomes.test.ts"
+  },
+  "the demo creature's failed turn leaves the turn held": {
+    "aliveness": "tests/aliveness/outcomes.test.ts"
+  },
+  "the demo creature's failed turn weighs less than a failed tool": {
+    "aliveness": "tests/aliveness/outcomes.test.ts"
+  },
+  "the demo creature's failingRepeatedly counts failed turns": {
+    "aliveness": "tests/aliveness/outcomes.test.ts"
+  },
   "the demo creature's success counts a little more": {
     "determinism": "tests/determinism/replay.test.ts"
+  },
+  "the do gate drops a do toward anything": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "the do gate drops a do with no pleasantness": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "the do gate reads only the root agent": {
+    "unit": "packages/core/test/clips.test.ts"
   },
   "the do pause holds only the same clip": {
     "unit": "packages/core/test/clips.test.ts"
@@ -1287,6 +1569,10 @@
   },
   "the engine follows an undeclared look target": {
     "intents": "tests/intents/look.test.ts"
+  },
+  "the engine never tells do of a failure": {
+    "intents": "tests/intents/do.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
   },
   "the engine plays an undeclared do": {
     "intents": "tests/intents/do.test.ts",
@@ -1384,6 +1670,9 @@
   "the listening page keeps the old voice after a voice change": {
     "demo": "tests/demo/web-listen.test.ts"
   },
+  "the listening page leaves the volume slider unexplained": {
+    "demo": "tests/demo/web-listen.test.ts"
+  },
   "the listening page pins the affect in the frame the canvas gets": {
     "demo": "tests/demo/web-listen.test.ts"
   },
@@ -1391,6 +1680,15 @@
     "demo": "tests/demo/web-listen.test.ts"
   },
   "the listening page's failure streak never fails": {
+    "demo": "tests/demo/web-listen.test.ts"
+  },
+  "the listening page's small voice sits past its slider": {
+    "demo": "tests/demo/web-listen.test.ts"
+  },
+  "the listening page's tense mood pins energy past its slider": {
+    "demo": "tests/demo/web-listen.test.ts"
+  },
+  "the listening page's voice presets start with a tuned voice": {
     "demo": "tests/demo/web-listen.test.ts"
   },
   "the look handed to behaviors is never kept": {
@@ -1426,6 +1724,12 @@
   },
   "the oldest of two looks wins": {
     "unit": "packages/core/test/attention.test.ts"
+  },
+  "the open work keys on the id alone": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "the open work records no silent close": {
+    "unit": "packages/core/test/affect.test.ts"
   },
   "the owed look at the user starts while already looking at the user": {
     "unit": "packages/core/test/attention.test.ts"
@@ -1467,6 +1771,10 @@
   "the recorder drops events": {
     "unit": "packages/testing/test/recorder.test.ts"
   },
+  "the replay shows a text past an interrupt": {
+    "demo": "tests/demo/web-marks.test.ts",
+    "determinism": "tests/determinism/replay.test.ts"
+  },
   "the runtime doesn't sum the text shown between two ticks": {
     "unit": "packages/core/test/runtime.test.ts"
   },
@@ -1487,7 +1795,14 @@
   "the runtime keeps the text shown across a skipped gap": {
     "unit": "packages/core/test/runtime.test.ts"
   },
+  "the runtime marks every tick after an interrupt": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
   "the runtime never passes the skipped ticks": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime never tells the engine of an interrupt": {
     "determinism": "tests/determinism/replay.test.ts",
     "unit": "packages/core/test/runtime.test.ts"
   },
@@ -1504,6 +1819,12 @@
   },
   "the runtime sends each event again at every tick": {
     "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime's interrupt keeps the intents queued before it": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "the runtime's interrupt keeps the text shown before it": {
     "unit": "packages/core/test/runtime.test.ts"
   },
   "the shown affect isn't clamped to ±1": {
@@ -1601,7 +1922,7 @@
     "fidelity": "tests/fidelity/text-face.test.ts",
     "unit": "packages/renderer-text-face/test/text-face.test.ts"
   },
-  "the web demo counts an event with no mark as a sent mark": {
+  "the timeline marks no interrupt": {
     "demo": "tests/demo/web-marks.test.ts"
   },
   "the web demo ends a text before its last code units": {
@@ -1612,6 +1933,9 @@
     "demo": "tests/demo/web-marks.test.ts",
     "determinism": "tests/determinism/web-replay.test.ts"
   },
+  "the web demo forgets a Stop's line": {
+    "demo": "tests/demo/web-play.test.ts"
+  },
   "the web demo leaves intents out of the marks it counts as sent": {
     "demo": "tests/demo/web-marks.test.ts"
   },
@@ -1620,6 +1944,10 @@
   },
   "the web demo never ends a text": {
     "demo": "tests/demo/web-play.test.ts",
+    "determinism": "tests/determinism/web-replay.test.ts"
+  },
+  "the web demo never tells the runtime of an interrupt": {
+    "demo": "tests/demo/web-marks.test.ts",
     "determinism": "tests/determinism/web-replay.test.ts"
   },
   "the web demo passes a mark only after its time": {
@@ -1635,6 +1963,9 @@
     "demo": "tests/demo/web-marks.test.ts"
   },
   "the web demo shows a code unit a frame after its time": {
+    "demo": "tests/demo/web-play.test.ts"
+  },
+  "the web demo shows a text past an interrupt": {
     "demo": "tests/demo/web-play.test.ts"
   },
   "the web demo shows a view it doesn't have": {
@@ -1742,5 +2073,21 @@
   },
   "two reactions play in one tick: the pause reads only the memory before selection": {
     "unit": "packages/core/test/selection.test.ts"
+  },
+  "work: a closing turn takes every agent's tools and approvals": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "work: a turn the cap closes keeps its agent's failure mark": {
+    "unit": "packages/core/test/work.test.ts"
+  },
+  "work: a turn the cap closes keeps its agent's tools and approvals": {
+    "unit": "packages/core/test/work.test.ts"
+  },
+  "work: no cap on the open lists": {
+    "budget": "tests/budget/tick.test.ts",
+    "unit": "packages/core/test/work.test.ts"
+  },
+  "work: the cap closes the newest open start": {
+    "unit": "packages/core/test/work.test.ts"
   }
 }

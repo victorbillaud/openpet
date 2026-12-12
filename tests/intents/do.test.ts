@@ -205,3 +205,28 @@ describe("a pleasant do after a failure in the same open turn", () => {
     expect(firstDifference(later(asked(log)), later(log))).toBeDefined()
   })
 })
+
+describe("a pleasant do once the failing turn has ended", () => {
+  const ended: Log = [
+    [0, { type: "session.start" }],
+    [0.2, { type: "turn.started", id: "turn1" }],
+    [0.5, { type: "tool.started", id: "t1" }],
+    [1, { type: "tool.failed", id: "t1" }],
+    [1.5, { type: "tool.started", id: "t2" }],
+    [2, { type: "tool.failed", id: "t2" }],
+    [2.2, { type: "turn.ended", id: "turn1" }],
+  ]
+  const asked: Log = [...ended, [3, doing("relief")]]
+
+  test("is dropped by the affect alone: no failure gate, pause or clip holds it", () => {
+    const before = run(creature, 3, ended).state
+    expect(before.work.unanswered).toEqual([])
+    expect(before.player.play).toBeUndefined()
+    expect(
+      before.memory.filter(
+        ({ key }) => key.kind === "reaction" || key.kind === "do"
+      )
+    ).toEqual([])
+    expect(firstDifference(timeline(asked), timeline(ended))).toBeUndefined()
+  })
+})
