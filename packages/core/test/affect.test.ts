@@ -656,3 +656,125 @@ describe("boundaries", () => {
     expect(() => createState(creature, { seed: 1, tickHz })).not.toThrow()
   })
 })
+
+describe("holds, by agent and id", () => {
+  type Log = Readonly<
+    Record<
+      number,
+      | readonly LifecycleEvent[]
+      | { skipped: number; events: readonly LifecycleEvent[] }
+    >
+  >
+  /** The impulses after each tick. */
+  function impulsesOf(creature: Creature, ticks: number, log: Log) {
+    let state = createState(creature, { seed: 1, tickHz })
+    const out: EngineState["affect"]["impulses"][] = []
+    for (let tick = 0; tick < ticks; tick++) {
+      const entry = log[tick] ?? []
+      const { skipped, events } =
+        "skipped" in entry ? entry : { skipped: 0, events: entry }
+      state = step(creature, state, {
+        events,
+        intents: [],
+        shown: [],
+        skippedTicks: skipped,
+      }).state
+      out.push(state.affect.impulses)
+    }
+    return out
+  }
+  const held = (impulse: { readonly hold?: unknown }) =>
+    impulse.hold !== undefined
+  const of = (agent: string, event: LifecycleEvent) =>
+    ({ ...event, agent }) as LifecycleEvent
+
+  test("an end lets fall only the hold of its own agent and id", () => {
+    const after = impulsesOf(waiting, at(5), {
+      0: [requested("a")],
+      [at(1)]: [of("a1", requested("a"))],
+      [at(2)]: [of("a2", resolved("a"))],
+      [at(3)]: [of("a1", resolved("a"))],
+    })
+    expect(after[at(2)]!.filter(held)).toHaveLength(2)
+    const [root, sub] = after[at(3)]!
+    expect(root!.hold).toEqual({ id: "a", until: ["approval.granted"] })
+    expect(sub).toMatchObject({
+      cause: { type: "approval.requested", agent: "a1", id: "a" },
+      fallsFrom: at(3),
+    })
+    expect(held(sub!)).toBe(false)
+  })
+
+  test("a duplicate start does nothing, and the first one's hold stays", () => {
+    const once = impulsesOf(waiting, at(5), { 0: [requested("a")] })
+    expect(
+      impulsesOf(waiting, at(5), {
+        0: [requested("a")],
+        [at(3)]: [requested("a")],
+      })
+    ).toEqual(once)
+  })
+
+  const working = creatureWith({
+    "turn.started": { energy: 0.3, holdsUntil: ["turn.ended"] },
+    "approval.requested": { energy: 0.2, holdsUntil: ["approval.granted"] },
+  })
+
+  test("a new turn closes its agent's last turn and approval silently, and their holds fall from then", () => {
+    const after = impulsesOf(working, at(5), {
+      0: [turnStarted("t1"), requested("p")],
+      [at(1)]: [of("a1", requested("p"))],
+      [at(3)]: [turnStarted("t2")],
+    })
+    const [t1, p, sub, t2] = after[at(3)]!
+    for (const silent of [t1!, p!]) {
+      expect(held(silent)).toBe(false)
+      expect(silent.fallsFrom).toBe(at(3))
+    }
+    expect(held(sub!)).toBe(true)
+    expect(t2).toMatchObject({ cause: { id: "t2" }, bornAt: at(3) })
+    expect(held(t2!)).toBe(true)
+  })
+
+  test("a turn's end lets its agent's approvals fall, with no appraisal of their end", () => {
+    const after = impulsesOf(working, at(5), {
+      0: [turnStarted("t1"), requested("p")],
+      [at(3)]: [turnEnded("t1")],
+    })
+    expect(after[at(3)]).toHaveLength(2)
+    expect(after[at(3)]!.some(held)).toBe(false)
+  })
+
+  test("a silent close lets fall only the holds on its own kind's ends", () => {
+    const creature = creatureWith({
+      "turn.started": { energy: 0.3, holdsUntil: ["turn.ended"] },
+      "tool.failed": { pleasantness: -0.2, holdsUntil: ["tool.succeeded"] },
+    })
+    const after = impulsesOf(creature, at(5), {
+      0: [turnStarted("x")],
+      [at(1)]: [toolStarted("x"), failed("x")],
+      [at(3)]: [turnStarted("y")],
+    })
+    const [turn, failure] = after[at(3)]!
+    expect(turn!.cause.type).toBe("turn.started")
+    expect(held(turn!)).toBe(false)
+    expect(failure!.cause.type).toBe("tool.failed")
+    expect(held(failure!)).toBe(true)
+  })
+
+  const repeating = creatureWith({
+    "tool.failed": { pleasantness: -0.2, recoveryMs: 0 },
+  })
+
+  test.each([0, 1000])(
+    "on a tick after %i skipped ticks only the first event of a type gives an impulse, even one that recovers at once",
+    (skipped) => {
+      const after = impulsesOf(repeating, 3, {
+        1: { skipped, events: [failed("a"), failed("b")] },
+        2: [failed("c")],
+      })
+      expect(after[1]!.map(({ cause }) => cause.id)).toEqual(["a"])
+      expect(after[2]!.map(({ cause }) => cause.id)).toEqual(["a", "c"])
+    }
+  )
+})

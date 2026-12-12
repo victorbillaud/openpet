@@ -656,7 +656,7 @@ export function step(
     creature.appraisal ?? {},
     creature.intents?.feel ?? [],
     released,
-    { ...input, intents: intents.feel },
+    { tracked: opened.tracked, intents: intents.feel, skippedTicks },
     now,
     state.tickHz,
     work

@@ -204,9 +204,8 @@ export function stepAttention(
   const { turns, approvals } = open
   let owed = wake ? undefined : attention.owed
   let asked = wake ? undefined : attention.asked
-  for (const { event, duplicate, turns: left } of tracked) {
+  for (const { event, turns: left } of tracked) {
     work.count++
-    if (duplicate) continue
     switch (event.type) {
       case "session.start":
         owed = undefined

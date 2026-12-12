@@ -949,7 +949,101 @@ const mutations = [
   },
   {
     name: "an end event releases holds of any id",
-    edits: [["packages/core/src/affect.ts", "hold.id !== event.id || ", ""]],
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "hold.id === event.id &&\n          hold.agent === event.agent &&",
+        "hold.agent === event.agent &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an end releases a hold of another agent",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "hold.id === event.id &&\n          hold.agent === event.agent &&",
+        "hold.id === event.id &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a hold forgets its agent",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "            ...(agent === undefined ? {} : { agent }),\n            id: event.id,\n            until",
+        "            id: event.id,\n            until",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an impulse's cause forgets its agent",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "                ...(agent === undefined ? {} : { agent }),\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a duplicate start gives an impulse",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "    work.count++\n    if (duplicate) continue\n",
+        "    work.count++\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a silent close keeps the holds",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "for (const { kind, agent, id } of closed) {",
+        "for (const { kind, agent, id } of []) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a silent close lets another agent's hold fall",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "hold.id === id &&\n          hold.agent === agent &&",
+        "hold.id === id &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a silent close lets a hold on another kind fall",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "hold.until.some((type) => type.startsWith(`${kind}.`))",
+        "true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the open work records no silent close",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "        else closed.push({ kind: from, ...open })\n",
+        "",
+      ],
+    ],
     projects: ["unit"],
   },
   {
@@ -968,8 +1062,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "!hold.until.includes(event.type)",
-        '!hold.until.includes(event.type) || event.type === "turn.ended"',
+        "hold.until.includes(event.type)\n",
+        'hold.until.includes(event.type) && event.type !== "turn.ended"\n',
       ],
     ],
     projects: ["unit"],
@@ -1089,8 +1183,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "      : undefined\n    if (!entry) continue",
-        "      : { energy: 0.1 }\n    if (!entry) continue",
+        "appraisal[event.type]\n    if (!entry) continue",
+        "appraisal[event.type] ?? { energy: 0.1 }\n    if (!entry) continue",
       ],
     ],
     projects: ["unit"],
@@ -1824,17 +1918,6 @@ const mutations = [
         "packages/core/src/runtime.ts",
         'if (type === "session.start") return Object.freeze({ type })',
         'if (type === "session.start") return Object.freeze({ ...event })',
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "appraisal entries are looked up through the prototype",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        "Object.hasOwn(appraisal, event.type)\n      ? appraisal[event.type]",
-        "event.type in appraisal\n      ? appraisal[event.type]",
       ],
     ],
     projects: ["unit"],
@@ -4035,8 +4118,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/work.ts",
-        "tracked.push({ event, duplicate: false, turns: lists.turn.length })",
-        "tracked.push({ event, duplicate: false, turns: isOpen ? lists.turn.length : -1 })",
+        "tracked.push({ event, duplicate: false, closed, turns: lists.turn.length })",
+        "tracked.push({ event, duplicate: false, closed, turns: isOpen ? lists.turn.length : -1 })",
       ],
     ],
     projects: ["unit"],

@@ -21,11 +21,18 @@ export interface WorkState {
   readonly approvals: readonly Open[]
 }
 
+/** An open entry that closed with no end event of its own. */
+export interface Closed extends Open {
+  readonly kind: Kind
+}
+
 /** One event, as the open work read it. */
 export interface Tracked {
   readonly event: LifecycleEvent
   /** A start whose agent and id are already open: it changes nothing. */
   readonly duplicate: boolean
+  /** What closed silently with it. */
+  readonly closed: readonly Closed[]
   /** How many turns are open once it applied. */
   readonly turns: number
 }
@@ -82,7 +89,7 @@ export function stepWork(
       lists.turn = []
       lists.tool = []
       lists.approval = []
-      tracked.push({ event, duplicate: false, turns: 0 })
+      tracked.push({ event, duplicate: false, closed: [], turns: 0 })
       continue
     }
     // send rejects unknown types, but step takes its input straight.
@@ -97,8 +104,14 @@ export function stepWork(
       work.count++
       return open.agent === agent
     }
+    const closed: Closed[] = []
     const drop = (from: Kind, which: (open: Open) => boolean) => {
-      lists[from] = lists[from].filter((open) => !which(open))
+      const kept: Open[] = []
+      for (const open of lists[from]) {
+        if (!which(open)) kept.push(open)
+        else closed.push({ kind: from, ...open })
+      }
+      lists[from] = kept
     }
     const dropTheAgentsWork = () => {
       drop("tool", ofAgent)
@@ -110,6 +123,7 @@ export function stepWork(
         tracked.push({
           event,
           duplicate: true,
+          closed,
           turns: lists.turn.length,
         })
         continue
@@ -126,7 +140,7 @@ export function stepWork(
       lists[kind] = lists[kind].filter((open) => !matches(open))
       if (kind === "turn") dropTheAgentsWork()
     }
-    tracked.push({ event, duplicate: false, turns: lists.turn.length })
+    tracked.push({ event, duplicate: false, closed, turns: lists.turn.length })
   }
   return {
     work: { turns: lists.turn, tools: lists.tool, approvals: lists.approval },
