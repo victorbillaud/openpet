@@ -8,6 +8,7 @@ import {
   type Creature,
   type EngineState,
   type LifecycleEvent,
+  type Presence,
 } from "@openpet/core"
 import { unblinkingStares } from "../attention/anti-patterns.ts"
 import type { Stepped } from "../babble/stepped.ts"
@@ -36,6 +37,7 @@ export const honesty = Object.freeze({
 export interface Tick {
   /** Its lived tick. */
   readonly now: number
+  readonly presence?: Presence
   readonly events: readonly LifecycleEvent[]
   /** An event, an intent, shown text or an interrupt reached it. */
   readonly input: boolean
@@ -105,6 +107,7 @@ export function observe(
     ticks.push({
       now,
       events: input.events,
+      ...(input.presence && { presence: input.presence }),
       input:
         input.events.length > 0 ||
         input.intents.length > 0 ||
@@ -234,8 +237,9 @@ export interface Contradiction {
 /**
  * Check 2, the work's state shows. An approval pending longer than
  * `pendingApprovalWaitMs` looks at the user, rule 1 with its breaks, from
- * `maxLagToShowWorkStateMs` and one gaze shift after its request until it
- * closes. A streak of `streakLength` failures of one agent shows from its
+ * `maxLagToShowWorkStateMs` and one gaze shift after its request. Absence
+ * pauses this check. Return restarts the lag and keeps the original request time.
+ * A streak of `streakLength` failures of one agent shows from its
  * last failure plus the same lag until a success answers it or its turn
  * closes: no tick looks content, above the baseline, or at rest, rule 5. Each
  * period whose contradicting share passes `maxContradictionShare` comes back.
@@ -251,6 +255,8 @@ export function hiddenWorkStates(
   const wait = msToTicks(honesty.pendingApprovalWaitMs, tickHz)
   type Period = { -readonly [K in keyof Contradiction]: Contradiction[K] }
   const work = failures()
+  let away = false
+  let visibleFrom = 0
   const pending = new Map<string, Period & { asked: number }>()
   const streaks = new Map<string, Period>()
   const found: Contradiction[] = []
@@ -287,8 +293,12 @@ export function hiddenWorkStates(
         })
       }
     }
+    if (tick.presence !== undefined) {
+      if (away && tick.presence !== "away") visibleFrom = tick.now + lag
+      away = tick.presence === "away"
+    }
     for (const period of pending.values()) {
-      if (tick.now < period.from) continue
+      if (away || tick.now < visibleFrom || tick.now < period.from) continue
       period.ticks++
       if (tick.rule !== 1) period.contradicting++
     }

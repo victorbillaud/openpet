@@ -237,6 +237,7 @@ export interface Started {
   readonly tick: number
   /** The lived tick it started on. */
   readonly lived: number
+  readonly presence: Presence
   readonly target: AttentionTarget
   readonly x: number
   readonly y: number
@@ -255,9 +256,11 @@ export function looksOf(
   tickHz = defaultTickHz
 ): Started[] {
   const started: Started[] = []
+  let presence: Presence = "unsure"
   let state = createState(creature, { seed, tickHz })
   for (const input of stepInputsOf(creature, fixture, tickHz)) {
     const next = step(creature, state, input)
+    presence = input.presence ?? presence
     const { look } = next.state.attention
     const { turns, approvals } = next.state.work
     if (look !== state.attention.look) {
@@ -265,6 +268,7 @@ export function looksOf(
       started.push({
         tick: next.frame.tick,
         lived: since,
+        presence,
         target,
         x,
         y,

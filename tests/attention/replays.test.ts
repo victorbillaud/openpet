@@ -69,6 +69,22 @@ const arrived = (
   test: (input: StepInput) => boolean
 ) => inputs.slice(after + 1, upTo + 1).some(test)
 
+const forbiddenStart = ({ target, approvals, presence }: Started) =>
+  presence === "away" ? target === "user" : target === "work" && approvals > 0
+
+test("approval-return waits for the current work look to finish its minimum hold", () => {
+  const { looks, inputs } = runOf("approval-return")
+  const back = inputs.findIndex((input) => input.presence === "here")
+  const work = looks.filter((look) => look.tick < back).at(-1)!
+  const approval = looks.find((look) => look.tick >= back)!
+  expect(work).toMatchObject({ target: "work", approvals: 1, presence: "away" })
+  expect(approval).toMatchObject({ target: "user", rule: 1, presence: "here" })
+  expect(approval.tick).toBeGreaterThan(back)
+  expect(approval.tick - work.tick).toBe(ticks(attentionDefaults.minGazeHoldMs))
+  expect(forbiddenStart({ ...work, tick: back, presence: "here" })).toBe(true)
+  expect(forbiddenStart({ ...approval, presence: "away" })).toBe(true)
+})
+
 describe.each(fixtureNames())("replaying %s", (name) => {
   let looks: Started[]
   let inputs: StepInput[]
@@ -120,11 +136,8 @@ describe.each(fixtureNames())("replaying %s", (name) => {
     }
   })
 
-  test("no look at the work starts while an approval is pending", () => {
-    const atWork = looks.filter(
-      ({ target, approvals }) => target === "work" && approvals > 0
-    )
-    expect(atWork).toEqual([])
+  test("no user look starts while away and no work look starts during an available approval", () => {
+    expect(looks.filter(forbiddenStart)).toEqual([])
   })
 
   test("no gaze holds one spot too long or spends too long on the user without contact", () => {

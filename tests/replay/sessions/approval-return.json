@@ -1,0 +1,12 @@
+{
+  "seconds": 10,
+  "events": [
+    [0, "turn.started", "r"],
+    [100, "approval.requested", "p"],
+    [9100, "approval.granted", "p"]
+  ],
+  "presence": [
+    [0, "away"],
+    [7000, "here"]
+  ]
+}

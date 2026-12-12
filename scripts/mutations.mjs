@@ -8466,6 +8466,62 @@ const mutations = [
     ],
     projects: ["attention"],
   },
+
+  {
+    name: "presence: replay look starts forget the last availability report",
+    edits: [
+      [
+        "tests/replay/replay.ts",
+        "presence = input.presence ?? presence",
+        'presence = input.presence ?? "unsure"',
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "presence: the work check demands approval looks while away",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "away || tick.now < visibleFrom",
+        "tick.now < visibleFrom",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "presence: the work check denies the minimum hold on return",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "visibleFrom = tick.now + lag",
+        "visibleFrom = tick.now",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "presence: the work check restarts the pending wait on return",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "now - asked > wait",
+        "now - Math.max(asked, visibleFrom - lag) > wait",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "presence: the work check misses a late approval on return",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "tick.now < visibleFrom",
+        "tick.now <= visibleFrom",
+      ],
+    ],
+    projects: ["honesty"],
+  },
 ]
 
 export { mutations }
