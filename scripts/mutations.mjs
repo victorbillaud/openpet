@@ -7327,6 +7327,85 @@ const mutations = [
     edits: [["packages/agent-kit/src/port.ts", 'reason !== "abort"', "true"]],
     projects: ["unit"],
   },
+  {
+    name: "bridge conformance skips the final cut",
+    edits: [
+      [
+        "packages/testing/src/bridge.ts",
+        "count <= script.length",
+        "count < script.length",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance skips the empty cut",
+    edits: [
+      ["packages/testing/src/bridge.ts", "let count = 0", "let count = 1"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance skips a table column",
+    edits: [
+      [
+        "packages/testing/src/bridge.ts",
+        "of events) await",
+        "of events.slice(1)) await",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance skips abort",
+    edits: [
+      [
+        "packages/testing/src/bridge.ts",
+        '["disconnect", "abort", "error"]',
+        '["disconnect", "error"]',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance accepts a stranded turn",
+    edits: [["packages/testing/src/bridge.ts", "if (open.size)", "if (false)"]],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance accepts the wrong outcome",
+    edits: [
+      ["packages/testing/src/bridge.ts", "event.type !== expected || ", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance accepts swallowed errors",
+    edits: [
+      [
+        "packages/testing/src/bridge.ts",
+        'if (exit !== "disconnect" && !rethrown)',
+        "if (false)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance accepts an early stop",
+    edits: [["packages/testing/src/bridge.ts", "if (!cut)", "if (false)"]],
+    projects: ["unit"],
+  },
+  {
+    name: "bridge conformance accepts extra closures",
+    edits: [
+      [
+        "packages/testing/src/bridge.ts",
+        "open.get(event.agent) !== event.id",
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }

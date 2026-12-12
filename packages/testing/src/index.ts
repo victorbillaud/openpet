@@ -71,3 +71,5 @@ export function serializeTimeline(timeline: Timeline): string {
 export function serializeEvents(timeline: Timeline): string {
   return timeline.events.map((event) => JSON.stringify(event) + "\n").join("")
 }
+
+export { bridgeConformance } from "./bridge.ts"
