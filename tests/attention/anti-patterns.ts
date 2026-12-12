@@ -112,6 +112,7 @@ export function noContactStares(
   })
   // A shift between two spots away can cross the user without landing there.
   let through = 0
+  let crossing = false
   for (const [i, input] of inputs.entries()) {
     const wake = input.skippedTicks > 0
     if (wake && presence !== "away") owed = false
@@ -159,18 +160,16 @@ export function noContactStares(
     if (i >= through) {
       through = i + 1
       while (facing[through]) through++
-      if (through - i < shift) {
-        exempt = through
-        continue
-      }
+      crossing = through - i < shift
     }
+    if (crossing) continue
     if (presence !== "away") {
       if (approvals.size || text.open) continue
-      if (owed && !turns.size) {
+      if (owed && !turns.size && through - i >= shift) {
         owed = false
         exempt = Math.min(through, i + longest)
       }
-    }
+    } else exempt = 0
     if (i < exempt) continue
     if (++spent === limit + 1) stares.push(frames[i]!.tick)
   }

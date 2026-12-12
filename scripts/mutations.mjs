@@ -8371,8 +8371,8 @@ const mutations = [
     edits: [
       [
         "tests/attention/anti-patterns.ts",
-        "if (owed && !turns.size) {\n        owed = false",
-        "if (owed && !turns.size) {",
+        "if (owed && !turns.size && through - i >= shift) {\n        owed = false",
+        "if (owed && !turns.size && through - i >= shift) {",
       ],
     ],
     projects: ["attention"],
@@ -8404,8 +8404,8 @@ const mutations = [
     edits: [
       [
         "tests/attention/anti-patterns.ts",
-        "if (through - i < shift)",
-        "if (through - i < shift - 1)",
+        "crossing = through - i < shift",
+        "crossing = through - i < shift - 1",
       ],
     ],
     projects: ["attention"],
@@ -8415,8 +8415,8 @@ const mutations = [
     edits: [
       [
         "tests/attention/anti-patterns.ts",
-        "if (through - i < shift)",
-        "if (through - i <= shift)",
+        "crossing = through - i < shift",
+        "crossing = through - i <= shift",
       ],
     ],
     projects: ["attention"],
@@ -8527,6 +8527,34 @@ const mutations = [
     name: "presence: replay runs before the first visible advance",
     edits: [["tests/replay/replay.ts", "origin ??= now", "origin ??= 0"]],
     projects: ["determinism"],
+  },
+
+  {
+    name: "no-contact: an owed exemption lasts through departure",
+    edits: [["tests/attention/anti-patterns.ts", "else exempt = 0", ""]],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: an outgoing shift uses up the owed look",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "through - i >= shift",
+        "through - i >= shift - 1",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: exactly one remaining shift cannot pay a debt",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "through - i >= shift",
+        "through - i > shift",
+      ],
+    ],
+    projects: ["attention"],
   },
 ]
 

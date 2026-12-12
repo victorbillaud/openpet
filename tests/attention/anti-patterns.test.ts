@@ -2,11 +2,14 @@ import type { Frame } from "@openpet/contract"
 import { gazeDefaults } from "@openpet/behaviors"
 import {
   attentionDefaults,
+  createState,
+  step,
   defaultTickHz,
   msToTicks,
   type StepInput,
 } from "@openpet/core"
 import { describe, expect, test } from "vitest"
+import { creature } from "../../demos/creature.ts"
 import { workDefaults } from "../../packages/core/src/work.ts"
 import {
   noContactStares,
@@ -102,11 +105,14 @@ describe("the no-contact half", () => {
     expect(check(holding(0, limit + 1, 0))).toEqual([limit])
   })
 
-  test("catches repeated looks across breaks even though each hold passes", () => {
-    const frames = Array.from({ length: 6 }, (_, i) => [
+  const repeatedLooks = () =>
+    Array.from({ length: 6 }, (_, i) => [
       ...holding(240 * i, 180, 0),
       ...holding(240 * i + 180, 60, 0.6),
     ]).flat()
+
+  test("catches repeated looks across breaks even though each hold passes", () => {
+    const frames = repeatedLooks()
     expect(unblinkingStares(frames, tickHz)).toEqual([])
     expect(check(frames)).toEqual([limit + 300])
     expect(
@@ -156,6 +162,63 @@ describe("the no-contact half", () => {
     ]
     expect(check(frames.slice(0, -1), log)).toEqual([])
     expect(check(frames, log)).toEqual([start + longest])
+  })
+
+  test("leaving ends the exemption on that tick, even within a hold", () => {
+    const frames = repeatedLooks()
+    const end = { shown: [{ units: 1, ended: true }] }
+    expect(check(frames, { 65: { ...end, presence: "away" } })).toEqual([
+      limit + 300,
+    ])
+    expect(check(frames, { 65: end, 66: { presence: "away" } })).toEqual([
+      limit + 301,
+    ])
+  })
+
+  test("a departing gaze pays the debt only with at least one shift left facing the user", () => {
+    const shift = msToTicks(gazeDefaults.shiftMs, tickHz)
+    const second = limit + tickHz
+    const third = second + 2 * tickHz
+    const frames = [
+      ...holding(0, limit, 0),
+      ...holding(limit, tickHz, 0.6),
+      ...holding(second, tickHz, 0),
+      ...holding(second + tickHz, tickHz, 0.6),
+      ...holding(third, tickHz, 0),
+    ]
+    const end = { shown: [{ units: 1, ended: true }] }
+    expect(check(frames, { [limit - shift + 1]: end })).toEqual([third])
+    expect(check(frames, { [limit - shift]: end })).toEqual([second + shift])
+  })
+
+  test("a shift toward requested work leaves the next genuine look for each text end", () => {
+    let state = createState(creature, { seed: 7, tickHz })
+    const frames: Frame[] = []
+    const inputs: StepInput[] = []
+    let paid = 0
+    for (let tick = 0; tick < 3360; tick++) {
+      const offset = tick % 480
+      const input: StepInput = {
+        events: [],
+        skippedTicks: 0,
+        intents: offset === 120 ? [{ verb: "look", target: "work" }] : [],
+        shown:
+          offset === 1
+            ? [{ units: 1, ended: false }]
+            : offset === 121
+              ? [{ units: 0, ended: true }]
+              : [],
+      }
+      const next = step(creature, state, input)
+      const { look } = next.state.attention
+      if (look.rule === 4 && look.since === tick) paid++
+      state = next.state
+      frames.push(next.frame)
+      inputs.push(input)
+    }
+    expect(paid).toBe(7)
+    expect(unblinkingStares(frames, tickHz)).toEqual([])
+    expect(noContactStares(frames, inputs, tickHz)).toEqual([])
   })
 
   test("an evicted approval cannot excuse a stare after all others close", () => {
