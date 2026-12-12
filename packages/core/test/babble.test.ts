@@ -1334,3 +1334,38 @@ describe("createState rejects", () => {
     ).toThrow("babble")
   })
 })
+
+test("away rolls maximum silence even for a lively first text and saves an unspent opening", () => {
+  const creature = lively(1)
+  const input = { events: [], intents: [], shown: [end(100)], skippedTicks: 0 }
+  let speaks = 0
+  for (let seed = 0; seed < 100; seed++) {
+    const state = run(creature, settled, { 0: { events: [turnStarted] } }, seed)
+      .states[settled]!
+    const away = step(creature, state, { ...input, presence: "away" })
+    const opens =
+      nextRandom(state.babble.seed).value >= babbleDefaults.silenceBounds[1]
+    expect(away.state.babble.spoken).toBe(opens)
+    if (opens) speaks++
+    else
+      expect(
+        step(creature, away.state, { ...input, presence: "here" }).state.babble
+          .spoken
+      ).toBe(true)
+  }
+  expect(speaks).toBeGreaterThan(0)
+})
+
+test("leaving during an utterance keeps its opening and closing figure", () => {
+  const input = { events: [], intents: [], shown: [show(200)], skippedTicks: 0 }
+  const state = step(
+    babbler,
+    createState(babbler, { seed: 1, tickHz }),
+    input
+  ).state
+  for (const shown of [[show(20)], [end()]]) {
+    expect(
+      step(babbler, state, { ...input, shown, presence: "away" }).state.babble
+    ).toEqual(step(babbler, state, { ...input, shown }).state.babble)
+  }
+})

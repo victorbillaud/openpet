@@ -117,6 +117,7 @@ describe("the web host", () => {
       express() {},
       showText() {},
       endText() {},
+      presence() {},
       interrupt() {},
     }
     expect(() => createWebHost(display).run(failing)).toThrow(/NaN/)

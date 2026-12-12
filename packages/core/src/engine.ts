@@ -128,6 +128,9 @@ export interface Creature {
   readonly babble?: true
 }
 
+/** @experimental The host's report of the user's availability. */
+export type Presence = "here" | "away" | "unsure"
+
 /** @experimental */
 export interface EngineState {
   readonly tick: number
@@ -152,11 +155,14 @@ export interface EngineState {
   readonly player: Player
   readonly attention: AttentionState
   readonly babble: BabbleState
+  readonly presence: Presence
   readonly work: WorkState
 }
 
 /** @experimental What reaches the engine at one tick boundary. */
 export interface StepInput {
+  /** A change of availability, applied before this tick's events. */
+  readonly presence?: Presence
   readonly events: readonly LifecycleEvent[]
   /** They apply after the events. */
   readonly intents: readonly Intent[]
@@ -464,6 +470,7 @@ export function createState(
   return {
     tick: 0,
     lived: 0,
+    presence: "unsure",
     tickHz: options.tickHz,
     behaviors: Object.fromEntries(
       behaviors.map((behavior) => [
@@ -521,6 +528,8 @@ export function step(
       `Skipped ticks must be a whole number from 0, not ${skippedTicks}.`
     )
   }
+  const presence = input.presence ?? state.presence
+  const away = presence === "away"
   const now = state.lived + skippedTicks
   const interrupted = input.interrupted === true
   const work = { count: 0 }
@@ -755,6 +764,7 @@ export function step(
     creature.pools ?? {},
     fired,
     restarted,
+    away,
     (clip) => played === undefined && free(clip),
     now,
     state.tickHz,
@@ -794,6 +804,7 @@ export function step(
           skippedTicks,
           restarted,
           interrupted,
+          away,
           shown: input.shown,
           mouthFree:
             !taken.has(mouth) &&
@@ -822,6 +833,7 @@ export function step(
       ...state,
       tick: state.tick + 1,
       lived: now + 1,
+      presence,
       behaviors: Object.fromEntries(
         states.filter(([name]) => name !== play?.clip)
       ),

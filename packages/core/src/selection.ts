@@ -42,7 +42,7 @@ export interface SelectionState {
  * For each moment fired this tick, in name order, plays one reaction from its
  * pool or none. A pool plays nothing while a reaction's pause is live, or
  * when none of the reactions it could draw is `eligible`, and then nothing
- * advances. Otherwise it plays on its first firing in a session, and after
+ * advances. Unless the user is away it plays on its first firing, and after
  * that stays silent at its chance. It plays every reaction once before
  * repeating, and a new bag never starts with the last one played. A play
  * writes the pause to memory, so at most one reaction plays per tick, and
@@ -55,6 +55,7 @@ export function stepSelection(
   pools: Pools,
   fired: readonly string[],
   restarted: boolean,
+  away: boolean,
   eligible: (reaction: string) => boolean,
   now: number,
   tickHz: number,
@@ -70,7 +71,9 @@ export function stepSelection(
     if (!Object.hasOwn(pools, name)) continue
     work.count += facts.length
     if (facts.some(({ key }) => key.kind === "reaction")) continue
-    const { reactions, silence = selectionDefaults.silence } = pools[name]!
+    const { reactions, silence: chance = selectionDefaults.silence } =
+      pools[name]!
+    const silence = away ? selectionDefaults.silenceBounds[1] : chance
     const bag = Object.hasOwn(played, name) ? played[name] : undefined
     const fresh = !bag?.left.length
     const drawable = fresh
@@ -81,7 +84,7 @@ export function stepSelection(
     work.count += reactions.length * 2
     const candidates = drawable.filter(eligible)
     if (candidates.length === 0) continue
-    if (bag) {
+    if (bag || away) {
       const roll = nextRandom(seed)
       seed = roll.seed
       if (roll.value < silence) continue

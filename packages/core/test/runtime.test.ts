@@ -845,3 +845,61 @@ describe("interrupt", () => {
     expect(inputs.filter((input) => input.interrupted)).toHaveLength(1)
   })
 })
+
+describe("presence", () => {
+  const make = () =>
+    createRuntime({
+      creature: { behaviors: [] },
+      seed: 1,
+      tickHz: 10,
+      renderers: [],
+    })
+
+  test("queues only a change to the last level, before events, through every cut", () => {
+    const runtime = make()
+    stepped.mockClear()
+    runtime.presence("unsure")
+    runtime.advance(0)
+    runtime.presence("here")
+    runtime.presence("away")
+    runtime.presence("away")
+    runtime.interrupt()
+    runtime.send({ type: "session.start" })
+    runtime.advance(5000)
+    runtime.presence("here")
+    runtime.presence("away")
+    runtime.advance(5100)
+    runtime.send({ type: "session.start" })
+    runtime.advance(10000)
+    runtime.presence("here")
+    runtime.advance(10200)
+    runtime.presence("here")
+    runtime.advance(10300)
+    runtime.presence("unsure")
+    runtime.advance(10400)
+    expect(stepped.mock.calls.map(([, , input]) => input!.presence)).toEqual([
+      undefined,
+      "away",
+      undefined,
+      undefined,
+      "here",
+      undefined,
+      undefined,
+      "unsure",
+    ])
+    expect(stepped.mock.calls.map(([, state]) => state.presence)).toEqual([
+      "unsure",
+      "unsure",
+      "away",
+      "away",
+      "away",
+      "here",
+      "here",
+      "here",
+    ])
+  })
+
+  test("rejects an unknown level", () => {
+    expect(() => make().presence("idle" as never)).toThrow(TypeError)
+  })
+})

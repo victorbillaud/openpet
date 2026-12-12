@@ -151,6 +151,7 @@ export function play(
   let stream: readonly StreamEntry[] = []
   return {
     tickHz: runtime.tickHz,
+    presence: (value) => runtime.presence(value),
     send: (event) => runtime.send(event),
     express: (intent) => runtime.express(intent),
     showText: (codeUnits) => runtime.showText(codeUnits),

@@ -2614,7 +2614,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/selection.ts",
-        "    if (bag) {\n",
+        "    if (bag || away) {\n",
         "    if (true) {\n",
       ],
     ],
@@ -2636,8 +2636,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/selection.ts",
-        "const { reactions, silence = selectionDefaults.silence } = pools[name]!",
-        "const { reactions } = pools[name]!\n    const silence = selectionDefaults.silence",
+        "const { reactions, silence: chance = selectionDefaults.silence } =\n      pools[name]!",
+        "const { reactions } = pools[name]!\n    const chance = selectionDefaults.silence",
       ],
     ],
     projects: ["unit"],
@@ -2692,11 +2692,11 @@ const mutations = [
       [
         "packages/core/src/selection.ts",
         "    const candidates = drawable.filter(",
-        "    if (bag) {\n      const roll = nextRandom(seed)\n      seed = roll.seed\n      if (roll.value < silence) continue\n    }\n    const candidates = drawable.filter(",
+        "    if (bag || away) {\n      const roll = nextRandom(seed)\n      seed = roll.seed\n      if (roll.value < silence) continue\n    }\n    const candidates = drawable.filter(",
       ],
       [
         "packages/core/src/selection.ts",
-        "    if (candidates.length === 0) continue\n    if (bag) {\n      const roll = nextRandom(seed)\n      seed = roll.seed\n      if (roll.value < silence) continue\n    }\n",
+        "    if (candidates.length === 0) continue\n    if (bag || away) {\n      const roll = nextRandom(seed)\n      seed = roll.seed\n      if (roll.value < silence) continue\n    }\n",
         "    if (candidates.length === 0) continue\n",
       ],
     ],
@@ -4947,7 +4947,11 @@ const mutations = [
   {
     name: "babble: the first text of a session rolls",
     edits: [
-      ["packages/core/src/babble.ts", "    if (!spoken) return true\n", ""],
+      [
+        "packages/core/src/babble.ts",
+        "    if (!spoken && !tick.away) return true\n",
+        "",
+      ],
     ],
     projects: ["unit"],
   },
@@ -7871,6 +7875,110 @@ const mutations = [
         "packages/bridge-ag-ui/src/index.ts",
         "if (!id(toolCallId)) break",
         'if (!id(toolCallId) || (agent && children.get(agent) === "closed")) break',
+      ],
+    ],
+    projects: ["unit"],
+  },
+
+  {
+    name: "presence: the runtime accepts unknown levels",
+    edits: [
+      ["packages/core/src/runtime.ts", 'value !== "here" &&', "false &&"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: the first report sticks",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "presence = value",
+        "if (presence === state.presence) presence = value",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: repeated levels reach the step",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "presence === state.presence ? {} : { presence }",
+        "{ presence }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a gap forgets availability",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "if (skippedTicks > 0) {",
+        'if (skippedTicks > 0) { presence = "unsure"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: the level reverts on each tick",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "input.presence ?? state.presence",
+        'input.presence ?? "unsure"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: silence changes one tick late",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'const away = presence === "away"',
+        'const away = state.presence === "away"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: the first selection away always plays",
+    edits: [["packages/core/src/selection.ts", "if (bag || away)", "if (bag)"]],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: selection uses its pool chance away",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "away ? selectionDefaults.silenceBounds[1] : chance",
+        "chance",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: the first text away always speaks",
+    edits: [
+      ["packages/core/src/babble.ts", "!spoken && !tick.away", "!spoken"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: energy can lift babble while away",
+    edits: [
+      ["packages/core/src/babble.ts", "tick.away ? high : high -", "high -"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: leaving cuts a closing figure",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "if (text.speaks) {",
+        "if (text.speaks && !tick.away) {",
       ],
     ],
     projects: ["unit"],

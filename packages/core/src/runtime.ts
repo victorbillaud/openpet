@@ -1,6 +1,6 @@
 import type { Renderer } from "@openpet/contract"
 import type { ShownText } from "./babble.ts"
-import { createState, step, type Creature } from "./engine.ts"
+import { createState, step, type Creature, type Presence } from "./engine.ts"
 import { lifecycleEventTypes, type LifecycleEvent } from "./events.ts"
 import type { Intent } from "./intents.ts"
 import { defaultTickHz, msToTicks } from "./time.ts"
@@ -46,6 +46,8 @@ export interface Runtime {
    * engine ignores it.
    */
   send(event: LifecycleEvent): void
+  /** The last level reported before a tick wins. Repeats have no effect. */
+  presence(value: Presence): void
   /** Queues an intent for the next tick. It carries no timing. */
   express(intent: Intent): void
   /**
@@ -97,6 +99,7 @@ export function createRuntime(options: {
   let state = createState(creature, { seed: options.seed, tickHz })
   let origin: number | undefined
   let skipped = 0
+  let presence = state.presence
   let pending: LifecycleEvent[] = []
   let expressed: Intent[] = []
   let shown: ShownText[] = []
@@ -105,6 +108,12 @@ export function createRuntime(options: {
 
   return {
     tickHz,
+    presence(value) {
+      if (value !== "here" && value !== "away" && value !== "unsure") {
+        throw new TypeError("Presence must be here, away or unsure.")
+      }
+      presence = value
+    },
     send(event) {
       const copy = copyOf(event)
       if (copy.type === "session.start") {
@@ -148,6 +157,7 @@ export function createRuntime(options: {
       }
       while (state.tick <= elapsed - skipped) {
         const next = step(creature, state, {
+          ...(presence === state.presence ? {} : { presence }),
           events: pending,
           intents: expressed,
           shown: Object.freeze(shown),
