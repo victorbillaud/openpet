@@ -12,8 +12,12 @@ End the stream on disconnect. Throw an error named `AbortError` on a user Stop. 
 
 ## Check attribution
 
+A run error fails every open turn at once, including children that never reported an end. The same port can take the next request.
+
 A [subagent](https://docs.ag-ui.com/concepts/subagents) run has its own turn. Suspension ends that turn. A later start can reuse the subagent id. If no child turn remains open when an interrupt arrives, the root owns the approval and its reply.
 
-Use fresh tool call ids on continuation. The bridge checks [tool messages](https://docs.ag-ui.com/concepts/messages#tool-messages) in snapshots and run input against calls observed in this turn. Only a string error signals failure. A tool result alone reports no outcome. Without a child lifecycle, an attributed tool still belongs to that child. The root turn cannot clear it. It can remain open until a typed failure, a matching child turn closes, a session reset or the engine's flood limit.
+An untagged tool call inherits the owner of the assistant message named by `parentMessageId` when the stream or history identifies that owner. The bridge ignores conflicting starts. A result keeps its own attribution.
+
+Use fresh tool call ids on continuation. A child can report calls after it finishes. Its next start retires those calls. The bridge checks [tool messages](https://docs.ag-ui.com/concepts/messages#tool-messages) in snapshots and run input against calls observed in this turn. Only a string error signals failure. A tool result alone reports no outcome. Without a child lifecycle, an attributed tool still belongs to that child. The root turn cannot clear it. It can remain open until a typed failure arrives, a matching child turn closes, the session resets or the engine drops it at the flood limit.
 
 The [tests](test/bridge.test.ts) replay two reduced [AG-UI Dojo recordings](https://github.com/ag-ui-protocol/ag-ui/blob/a22e1f3e0e8518701f8c40fe9c6e2494433ef021/apps/dojo/e2e/tests/awsStrandsTypescriptTests/interruptPage.event-trace.ts). [Chosen](test/fixtures/chosen.json) and [cancelled](test/fixtures/cancelled.json) retain the run and tool boundaries and the recorded replies. This producer records cancellation inside a resolved payload, so the test supplies its denial rule.

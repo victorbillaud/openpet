@@ -41,7 +41,8 @@ export async function bridgeAgUi(
   let run = ""
   let message: string | undefined
   const runs = new Set<string>()
-  const children = new Set<string>()
+  const children = new Map<string, "open" | "closed">()
+  const assistants = new Map<string, string | undefined>()
   const pending = new Map<string, string | undefined>()
   const tools = new Map<string | undefined, Calls>()
 
@@ -49,12 +50,22 @@ export async function bridgeAgUi(
     if (message !== undefined) port.endText(message)
     message = undefined
   }
+  const retire = (agent: string) => {
+    const calls = tools.get(agent)
+    calls?.forEach((_, key) => calls.set(key, "retired"))
+  }
+  const remember = (messageId: string, agent: string | undefined) => {
+    if (assistants.has(messageId)) return assistants.get(messageId) === agent
+    assistants.set(messageId, agent)
+    return true
+  }
   const messages = (value: unknown) => {
     for (const result of records(value)) {
       const { role, toolCallId, error, subagentRunId: agent } = result
+      if (agent !== undefined && !id(agent)) continue
+      if (role === "assistant" && id(result.id)) remember(result.id, agent)
       if (role !== "tool" || typeof error !== "string" || !id(toolCallId))
         continue
-      if (agent !== undefined && !id(agent)) continue
       const calls = tools.get(agent)
       if (calls?.get(toolCallId) === "open") {
         calls.set(toolCallId, "retired")
@@ -124,6 +135,8 @@ export async function bridgeAgUi(
             turn = run
             pending.clear()
             tools.clear()
+            assistants.clear()
+            children.clear()
             port.send({ type: "turn.started", id: turn })
           }
           runs.add(run)
@@ -146,7 +159,7 @@ export async function bridgeAgUi(
           for (const { id: key, subagentRunId } of interrupts) {
             if (!id(key) || pending.has(key)) continue
             const owner =
-              id(subagentRunId) && children.has(subagentRunId)
+              id(subagentRunId) && children.get(subagentRunId) === "open"
                 ? subagentRunId
                 : undefined
             pending.set(key, owner)
@@ -159,38 +172,49 @@ export async function bridgeAgUi(
           break
         }
         case "fail":
+          port.close("error")
+          children.clear()
+          message = undefined
+          phase = "idle"
+          break
         case "end":
           finishText()
-          port.send({
-            type: action === "fail" ? "turn.failed" : "turn.ended",
-            id: turn,
-          })
+          port.send({ type: "turn.ended", id: turn })
           phase = "idle"
           break
         case "turn.started":
         case "turn.ended":
-        case "turn.failed":
+        case "turn.failed": {
           if (!agent) break
+          const previous = children.get(agent)
           if (action === "turn.started") {
-            if (children.has(agent)) break
-            children.add(agent)
+            if (previous === "open") break
+            if (previous === "closed") retire(agent)
+            children.set(agent, "open")
           } else {
-            const calls = tools.get(agent)
-            calls?.forEach((_, key) => calls.set(key, "retired"))
-            if (!children.delete(agent)) break
+            retire(agent)
+            children.set(agent, "closed")
+            if (previous !== "open") break
           }
           port.send({ type: action, id: agent, agent })
           break
+        }
         case "tool": {
           if (!id(toolCallId)) break
-          const calls: Calls = tools.get(agent) ?? new Map()
+          const parent = event.parentMessageId
+          let owner = agent
+          if (id(parent) && assistants.has(parent)) {
+            owner = assistants.get(parent)
+            if (agent !== undefined && owner !== agent) break
+          }
+          const calls: Calls = tools.get(owner) ?? new Map()
           if (calls.has(toolCallId)) break
           calls.set(toolCallId, "open")
-          tools.set(agent, calls)
+          tools.set(owner, calls)
           port.send({
             type: "tool.started",
             id: toolCallId,
-            ...(agent ? { agent } : {}),
+            ...(owner ? { agent: owner } : {}),
           })
           break
         }
@@ -199,9 +223,10 @@ export async function bridgeAgUi(
           break
         case "startText":
           if (
-            !agent &&
             id(messageId) &&
-            (event.role === "assistant" || event.role === undefined)
+            (event.role === "assistant" || event.role === undefined) &&
+            remember(messageId, agent) &&
+            !agent
           ) {
             message = messageId
             port.startText(message)

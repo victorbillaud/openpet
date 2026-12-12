@@ -7677,7 +7677,7 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        "id(subagentRunId) && children.has(subagentRunId)",
+        'id(subagentRunId) && children.get(subagentRunId) === "open"',
         "id(subagentRunId)",
       ],
     ],
@@ -7699,8 +7699,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        "!agent &&\n            id(messageId)",
-        "id(messageId)",
+        "remember(messageId, agent) &&\n            !agent",
+        "remember(messageId, agent)",
       ],
     ],
     projects: ["unit"],
@@ -7770,8 +7770,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        "const calls = tools.get(agent)\n            calls?.",
-        "if (!children.has(agent)) break\n            const calls = tools.get(agent)\n            calls?.",
+        'retire(agent)\n            children.set(agent, "closed")',
+        'if (previous !== "open") break\n            retire(agent)\n            children.set(agent, "closed")',
       ],
     ],
     projects: ["unit"],
@@ -7794,6 +7794,83 @@ const mutations = [
         "packages/bridge-ag-ui/src/index.ts",
         'if (reason === "disconnect") throw closeError',
         "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI leaves children open until transport exit on a run error",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'port.close("error")',
+        'port.send({ type: "turn.failed", id: turn })',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI forgets the streamed assistant's ownership",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "remember(messageId, agent) &&",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI forgets the assistant owner supplied by history",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "remember(result.id, agent)",
+        "continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI accepts an explicitly conflicting tool owner",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "if (agent !== undefined && owner !== agent) break",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI reassigns a child message to the root",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "return assistants.get(messageId) === agent",
+        "return true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI charges a late child failure to the continuation",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'if (previous === "closed") retire(agent)',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI drops a late attributed tool start",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "if (!id(toolCallId)) break",
+        'if (!id(toolCallId) || (agent && children.get(agent) === "closed")) break',
       ],
     ],
     projects: ["unit"],

@@ -260,8 +260,8 @@ test("root assistant text alone reaches the runtime, including an unfinished mes
     start,
     { ...message, role: "user" },
     content,
-    { ...message, ...sub },
-    content,
+    { ...message, ...sub, messageId: "child" },
+    { ...content, messageId: "child" },
     message,
     { ...content, ...sub },
     { ...endText, ...sub },
@@ -427,7 +427,9 @@ async function check(phase: Phase, column: keyof typeof examples) {
     effects.length = 0
     yield { ...tool, toolCallId: "probe" }
     yield error
-    const types = effects.filter((e) => typeof e === "object")
+    const types = effects.filter(
+      (e) => typeof e === "object" && e !== null && !("agent" in e)
+    )
     const failure = phase === "idle" ? { ...failed, id: "two" } : failed
     expect(types, `after ${phase} × ${column}`).toEqual(
       next === "idle"
@@ -439,9 +441,7 @@ async function check(phase: Phase, column: keyof typeof examples) {
   }
   await bridgeAgUi(
     {
-      send(event) {
-        effects.push(event)
-      },
+      ...connect((event) => effects.push(event)),
       startText() {
         effects.push("startText")
       },
@@ -451,7 +451,6 @@ async function check(phase: Phase, column: keyof typeof examples) {
       endText() {
         effects.push("endText")
       },
-      close() {},
     },
     transport()
   )
@@ -626,7 +625,7 @@ test.each([
       { ...tool, ...sub },
       terminal,
       pause,
-      resume,
+      { ...resume, input: { ...resume.input, messages } },
       child,
       { ...tool, ...sub, toolCallId: "fresh" },
       { ...snapshot, messages },
@@ -713,3 +712,132 @@ test.each(["error", "abort", "disconnect"] as const)(
     expect(events).toEqual([opened, reason === "error" ? failed : cancelled])
   }
 )
+
+test("a run error closes all outstanding turns before reading the next request", async () => {
+  const events: LifecycleEvent[] = []
+  const text: unknown[] = []
+  async function* transport() {
+    yield start
+    yield child
+    yield { ...tool, subagentRunId: "s" }
+    yield message
+    yield content
+    yield error
+    expect(events).toEqual([
+      opened,
+      childStart,
+      { ...started, agent: "s" },
+      failed,
+      { ...childStart, type: "turn.failed" },
+    ])
+    expect(text.at(-1)).toBe("end")
+    events.length = 0
+    yield resumed
+    yield child
+    yield finishChild
+    yield done
+  }
+  await bridgeAgUi(
+    connect((event) => events.push(event), text),
+    transport()
+  )
+  expect(events).toEqual([
+    { ...opened, id: "two" },
+    childStart,
+    childEnd,
+    { ...ended, id: "two" },
+  ])
+})
+
+const assistant = { id: "m", role: "assistant", subagentRunId: "s" }
+const inherited = { ...tool, parentMessageId: "m" }
+test.each(["stream", "snapshot", "input"])(
+  "tool starts inherit the assistant owner from %s",
+  async (source) => {
+    const history = { messages: [assistant] }
+    const before =
+      source === "stream"
+        ? [start, { ...message, subagentRunId: "s" }]
+        : source === "snapshot"
+          ? [start, { ...snapshot, ...history }]
+          : [{ ...start, input: history }]
+    const result = await observe([
+      ...before,
+      inherited,
+      snapshot,
+      { ...snapshot, messages: [{ ...failure, subagentRunId: "s" }] },
+      end,
+    ])
+    expect(result.events).toEqual([
+      opened,
+      { ...started, agent: "s" },
+      { ...toolFailed, agent: "s" },
+      ended,
+    ])
+    expect(result.text).toEqual([])
+  }
+)
+
+test("conflicting ownership can neither reassign a message nor attribute its tools to a different agent", async () => {
+  const stream = [
+    start,
+    { ...snapshot, messages: [assistant] },
+    message,
+    content,
+    { ...inherited, subagentRunId: "other" },
+    inherited,
+    { ...message, messageId: "root" },
+    { ...tool, parentMessageId: "root", subagentRunId: "s", toolCallId: "bad" },
+    end,
+  ]
+  const result = await observe(stream)
+  expect(result.events).toEqual([opened, { ...started, agent: "s" }, ended])
+  expect(result.text).toEqual(["end"])
+})
+
+test("late child tools count until the next start, which retires them without reporting an outcome", async () => {
+  const sub = { subagentRunId: "s" }
+  const messages = [
+    { ...failure, ...sub },
+    { ...failure, ...sub, toolCallId: "fresh" },
+  ]
+  const late = [
+    start,
+    child,
+    { ...finishChild, outcome: { type: "suspended" } },
+    { ...tool, ...sub },
+  ]
+  expect(
+    (await observe([...late, { ...snapshot, messages }, end])).events
+  ).toEqual([
+    opened,
+    childStart,
+    childEnd,
+    { ...started, agent: "s" },
+    { ...toolFailed, agent: "s" },
+    ended,
+  ])
+  const result = await observe([
+    ...late,
+    pause,
+    resume,
+    child,
+    { ...tool, ...sub, toolCallId: "fresh" },
+    { ...snapshot, messages },
+    finishChild,
+    done,
+  ])
+  expect(result.events).toEqual([
+    opened,
+    childStart,
+    childEnd,
+    { ...started, agent: "s" },
+    request,
+    grant,
+    childStart,
+    { ...started, id: "fresh", agent: "s" },
+    { ...toolFailed, id: "fresh", agent: "s" },
+    childEnd,
+    ended,
+  ])
+})
