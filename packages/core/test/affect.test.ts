@@ -71,7 +71,7 @@ const requested = (id: string): LifecycleEvent => ({
   id,
 })
 const resolved = (id: string): LifecycleEvent => ({
-  type: "approval.resolved",
+  type: "approval.granted",
   id,
 })
 
@@ -94,7 +94,7 @@ const busyFor = (seconds: number) =>
 
 const failing = creatureWith({ "tool.failed": { pleasantness: -0.2 } })
 const waiting = creatureWith({
-  "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+  "approval.requested": { energy: 0.3, holdsUntil: ["approval.granted"] },
 })
 
 describe("the impulses", () => {
@@ -247,7 +247,7 @@ describe("holds", () => {
       const capped = creatureWith({
         "approval.requested": {
           energy: 0.3,
-          holdsUntil: ["approval.resolved"],
+          holdsUntil: ["approval.granted"],
           holdCapMs,
         },
       })
@@ -270,8 +270,8 @@ describe("holds", () => {
 
   test("an end event with no matching start releases nothing, and its own entry still applies", () => {
     const pleased = creatureWith({
-      "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
-      "approval.resolved": { pleasantness: 0.1 },
+      "approval.requested": { energy: 0.3, holdsUntil: ["approval.granted"] },
+      "approval.granted": { pleasantness: 0.1 },
     })
     const ticks = run(pleased, at(4), {
       0: [requested("a")],
@@ -465,7 +465,7 @@ describe("session.start", () => {
 describe("a skipped gap", () => {
   const creature = creatureWith({
     "tool.failed": { pleasantness: -0.2 },
-    "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+    "approval.requested": { energy: 0.3, holdsUntil: ["approval.granted"] },
   })
   const start = step(creature, createState(creature, { seed: 1, tickHz }), {
     events: [requested("a"), failed("t1")],
@@ -493,7 +493,7 @@ describe("a skipped gap", () => {
 
   test("leaves the mood where a held impulse alone would move it", () => {
     const held = creatureWith({
-      "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+      "approval.requested": { energy: 0.3, holdsUntil: ["approval.granted"] },
     })
     const state = step(held, createState(held, { seed: 1, tickHz }), {
       events: [requested("a")],
@@ -512,7 +512,7 @@ describe("a skipped gap", () => {
 
   test("released as the creature wakes, a hold moved no mood during the gap", () => {
     const held = creatureWith({
-      "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+      "approval.requested": { energy: 0.3, holdsUntil: ["approval.granted"] },
     })
     const state = step(held, createState(held, { seed: 1, tickHz }), {
       events: [requested("a")],
@@ -631,7 +631,7 @@ describe("boundaries", () => {
     const creature = creatureWith({
       "approval.requested": {
         energy: 0.1,
-        holdsUntil: ["approval.resolved"],
+        holdsUntil: ["approval.granted"],
         holdCapMs: 1e307,
       },
     })
@@ -642,7 +642,7 @@ describe("boundaries", () => {
     const creature = creatureWith({
       "approval.requested": {
         energy: 0.1,
-        holdsUntil: ["approval.resolved"],
+        holdsUntil: ["approval.granted"],
         holdCapMs: 0,
       },
     })

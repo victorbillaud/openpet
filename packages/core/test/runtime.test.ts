@@ -138,7 +138,7 @@ describe("the runtime", () => {
         "turn.started": { energy: 0.5 },
         "approval.requested": {
           energy: 0.5,
-          holdsUntil: ["approval.resolved"],
+          holdsUntil: ["approval.granted"],
         },
       },
     }

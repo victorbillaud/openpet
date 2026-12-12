@@ -134,7 +134,7 @@ describe.each([1, 0.5])(
     })
 
     test("an observed affect at the creature's slightly keeps half of it", () => {
-      const resolved: Log = [[0, { type: "approval.resolved", id: "a1" }]]
+      const resolved: Log = [[0, { type: "approval.granted", id: "a1" }]]
       const observed = 0.1 * expressiveness
       const felt = hold([...resolved, [0, feel("concerned", "clearly")]])
       for (const offset of hold(resolved)) {

@@ -256,7 +256,7 @@ export function stepAttention(
         approvals = opened(approvals, event.id, event.type)
         asked = undefined
         break
-      case "approval.resolved":
+      case "approval.granted":
         approvals = closed(approvals, event.id)
         break
     }

@@ -101,7 +101,7 @@ test("an approval beats a working turn, and work comes back once it resolves", (
   const received = seen(creatureWith(), 1800, {
     0: { events: [at("turn.started")] },
     600: { events: [at("approval.requested")] },
-    1200: { events: [at("approval.resolved")] },
+    1200: { events: [at("approval.granted")] },
   })
   const during = received.slice(600 + minHold + 2, 1200)
   expect(during.some(({ target }) => target === "user")).toBe(true)
@@ -179,7 +179,7 @@ describe("caps", () => {
 
   test.each([
     ["turn.started", "turn.ended", "work"],
-    ["approval.requested", "approval.resolved", "user"],
+    ["approval.requested", "approval.granted", "user"],
   ] as const)(
     "%s counts until exactly its cap, its entry's or the default",
     (type, end, target) => {
@@ -352,7 +352,7 @@ describe("the look intent", () => {
     const received = seen(looking, 1800, {
       1: asks("work"),
       2: { events: [at("approval.requested")] },
-      600: { events: [at("approval.resolved")] },
+      600: { events: [at("approval.granted")] },
     })
     expect(received.some(({ target }) => target === "work")).toBe(false)
   })

@@ -58,7 +58,7 @@ describe.each([1, 2, 3])("a dense random log, seed %i", (seed) => {
     "turn.started",
     "turn.ended",
     "approval.requested",
-    "approval.resolved",
+    "approval.granted",
   ] as const
   const log: Record<number, Tick> = {}
   let random = seed

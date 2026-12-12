@@ -7,7 +7,7 @@
     [6200, "tool.succeeded", "t1"],
     [8000, "tool.started", "t2"],
     [8050, "approval.requested", "a1"],
-    [20000, "approval.resolved", "a1"],
+    [20000, "approval.granted", "a1"],
     [21500, "tool.succeeded", "t2"],
     [25000, "turn.ended", "turn1"]
   ],

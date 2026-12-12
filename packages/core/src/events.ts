@@ -11,4 +11,4 @@ export type LifecycleEvent =
   | { readonly type: "tool.succeeded"; readonly id: string }
   | { readonly type: "tool.failed"; readonly id: string }
   | { readonly type: "approval.requested"; readonly id: string }
-  | { readonly type: "approval.resolved"; readonly id: string }
+  | { readonly type: "approval.granted"; readonly id: string }

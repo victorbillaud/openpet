@@ -182,7 +182,7 @@ describe("in the engine", () => {
   const events: Readonly<Record<number, readonly LifecycleEvent[]>> = {
     600: [{ type: "turn.started", id: "t" }],
     1800: [{ type: "approval.requested", id: "a" }],
-    2400: [{ type: "approval.resolved", id: "a" }],
+    2400: [{ type: "approval.granted", id: "a" }],
     3000: [{ type: "turn.ended", id: "t" }],
   }
 

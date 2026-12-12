@@ -115,7 +115,7 @@ describe("approval-wait", () => {
     looks = run.looks
     const { inputs } = run
     const requested = tickOf(inputs, "approval.requested")
-    resolved = tickOf(inputs, "approval.resolved")
+    resolved = tickOf(inputs, "approval.granted")
     // The demo creature leaves approval.requested at the default cap of
     // 2 min, so attention counts the approval pending for only that long.
     capped = requested + ticks(120_000)
@@ -163,7 +163,7 @@ describe("look-tags", () => {
       )
     )
     requested = tickOf(inputs, "approval.requested")
-    resolved = tickOf(inputs, "approval.resolved")
+    resolved = tickOf(inputs, "approval.granted")
   })
 
   test("each declared look shows as exactly one look at its target, the newest of one tick's", () => {

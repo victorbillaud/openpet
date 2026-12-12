@@ -142,7 +142,7 @@ const eventTypes = [
   "tool.succeeded",
   "tool.failed",
   "approval.requested",
-  "approval.resolved",
+  "approval.granted",
 ]
 
 function strings(value: unknown): string[] {

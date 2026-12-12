@@ -71,9 +71,9 @@ export const creature: Creature = {
     /** Provisional: one failure reaches neutral from the baseline, and a second within the first impulse's 15 s crosses it. Streaks are the signal (agent-integration rates). */
     "tool.failed": { pleasantness: -0.1, energy: 0.1 },
     /** Provisional: waiting on the user is not bad news, so energy only. */
-    "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+    "approval.requested": { energy: 0.3, holdsUntil: ["approval.granted"] },
     /** Provisional: half of Vector's median event. */
-    "approval.resolved": { pleasantness: 0.1 },
+    "approval.granted": { pleasantness: 0.1 },
   },
   moments: {
     /** Provisional: streaks of 3 or more are 1% of error streaks in main sessions and 5% in subagents (agent-integration rates). Hades' barks cool down a median 40 s (motion-and-feel knowledge). */
