@@ -1,12 +1,16 @@
 import {
   attentionDefaults,
   createState,
+  defaultTickHz,
+  msToTicks,
   nextRandom,
   step,
   type Attention,
   type AttentionState,
 } from "@openpet/core"
 import { beforeAll, describe, expect, test } from "vitest"
+import { creature } from "../../demos/creature.ts"
+import { loadFixture, looksOf, stepInputsOf } from "../replay/replay.ts"
 import {
   at,
   creatureWith,
@@ -162,5 +166,32 @@ describe("idle looks away, over 20 seeds and 30 lived minutes each", () => {
     ).length
     expect(changes / started.length).toBeGreaterThan(0.45)
     expect(changes / started.length).toBeLessThan(0.55)
+  })
+})
+
+describe("approval-long, an approval pending for 30 min in an open turn", () => {
+  test("keeps attention on the user, with breaks away, for the whole wait", () => {
+    const fixture = loadFixture("approval-long")
+    const inputs = [...stepInputsOf(creature, fixture, defaultTickHz)]
+    const tickOf = (type: string) =>
+      inputs.findIndex((input) => input.events.some((e) => e.type === type))
+    const requested = tickOf("approval.requested")
+    const granted = tickOf("approval.granted")
+    const ticks = (ms: number) => msToTicks(ms, defaultTickHz)
+    expect(granted - requested).toBeGreaterThanOrEqual(ticks(30 * 60_000))
+    const waiting = looksOf(creature, fixture).filter(
+      ({ tick }) => tick > requested && tick < granted
+    )
+    expect(waiting.length).toBeGreaterThan(
+      ticks(30 * 60_000) /
+        ticks(attentionDefaults.maxGazeHoldMs + attentionDefaults.maxBreakMs)
+    )
+    for (const look of waiting) {
+      expect(look).toMatchObject({ rule: 1, approvals: 1 })
+      expect(["user", "away"]).toContain(look.target)
+    }
+    expect(waiting.at(-1)!.tick).toBeGreaterThan(
+      granted - ticks(attentionDefaults.maxGazeHoldMs)
+    )
   })
 })

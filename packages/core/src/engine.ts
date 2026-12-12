@@ -52,6 +52,7 @@ import {
   type SelectionState,
 } from "./selection.ts"
 import { msToTicks } from "./time.ts"
+import { noWork, stepWork, type WorkState } from "./work.ts"
 
 /** @experimental */
 export const claimDefaults = Object.freeze({
@@ -151,6 +152,7 @@ export interface EngineState {
   readonly player: Player
   readonly attention: AttentionState
   readonly babble: BabbleState
+  readonly work: WorkState
 }
 
 /** @experimental What reaches the engine at one tick boundary. */
@@ -483,6 +485,7 @@ export function createState(
       spoken: false,
       syllables: [],
     },
+    work: noWork,
   }
 }
 
@@ -541,6 +544,7 @@ export function step(
   const looking: Attention = Object.freeze(
     skippedTicks > 0 ? state.attention.given : { target, x, y }
   )
+  const opened = stepWork(state.work, input.events, now, work)
   const restarted = input.events.some(({ type }) => {
     work.count++
     return type === "session.start"
@@ -794,8 +798,8 @@ export function step(
 
   const attention = stepAttention(
     state.attention,
-    creature.appraisal ?? {},
-    input.events,
+    opened.work,
+    opened.tracked,
     intents.look,
     creature.intents?.look ?? [],
     skippedTicks > 0,
@@ -820,6 +824,7 @@ export function step(
       player: done.player,
       attention: { ...attention, given: looking },
       babble: babbled.babble,
+      work: opened.work,
     },
     frame: Object.freeze({
       tick: state.tick,

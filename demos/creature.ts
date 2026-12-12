@@ -51,7 +51,7 @@ export const creature: Creature = {
       /** A restarted turn holds full size; a recovery would shrink the hold for the whole turn. */
       recoveryMs: 0,
       holdsUntil: ["turn.ended"],
-      /** Provisional: covers 95 of 98 measured turns; 3 ran up to ~28 min. */
+      /** Provisional: covers 95 of 98 measured turns; 3 ran up to ~28 min. It caps only the energy: attention keeps the turn open until it ends. */
       holdCapMs: 960_000,
     },
     /** Provisional: the work settles. Half of Vector's median event. */

@@ -225,7 +225,8 @@ export function looksOf(
   let state = createState(creature, { seed, tickHz })
   for (const input of stepInputsOf(creature, fixture, tickHz)) {
     const next = step(creature, state, input)
-    const { look, turns, approvals } = next.state.attention
+    const { look } = next.state.attention
+    const { turns, approvals } = next.state.work
     if (look !== state.attention.look) {
       const { target, x, y, since, rule } = look
       started.push({

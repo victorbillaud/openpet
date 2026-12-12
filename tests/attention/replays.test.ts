@@ -108,7 +108,6 @@ const tickOf = (inputs: readonly StepInput[], type: string, from = 0) =>
 describe("approval-wait", () => {
   let looks: Started[]
   let resolved: number
-  let capped: number
   let waiting: Started[]
   beforeAll(() => {
     const run = runOf("approval-wait")
@@ -116,10 +115,7 @@ describe("approval-wait", () => {
     const { inputs } = run
     const requested = tickOf(inputs, "approval.requested")
     resolved = tickOf(inputs, "approval.granted")
-    // The demo creature leaves approval.requested at the default cap of
-    // 2 min, so attention counts the approval pending for only that long.
-    capped = requested + ticks(120_000)
-    waiting = looks.filter(({ tick }) => tick >= requested && tick < capped)
+    waiting = looks.filter(({ tick }) => tick >= requested && tick < resolved)
   })
 
   test("alternates looks at the user with breaks away while the approval is pending", () => {
@@ -139,10 +135,11 @@ describe("approval-wait", () => {
     }
   })
 
-  test("goes back to the open turn's work once the approval's cap ends it, before it resolves", () => {
-    const after = looks.filter(({ tick }) => tick > capped && tick < resolved)
-    expect(after.some(({ target }) => target === "work")).toBe(true)
-    expect(after.every(({ approvals }) => approvals === 0)).toBe(true)
+  test("goes back to the open turn's work only once the approval is granted, 5 min later", () => {
+    expect(waiting.length).toBeGreaterThan(70)
+    expect(waiting.some(({ target }) => target === "work")).toBe(false)
+    const after = looks.filter(({ tick }) => tick > resolved)
+    expect(after.find(({ target }) => target !== "away")?.target).toBe("work")
   })
 })
 

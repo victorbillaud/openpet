@@ -3031,9 +3031,9 @@ const mutations = [
     name: "a tool event opens a turn",
     edits: [
       [
-        "packages/core/src/attention.ts",
-        '      case "turn.started":\n',
-        '      case "tool.started":\n      case "turn.started":\n',
+        "packages/core/src/work.ts",
+        '"tool.started": ["tool", true]',
+        '"tool.started": ["turn", true]',
       ],
     ],
     projects: ["unit"],
@@ -3051,19 +3051,100 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "an open turn never expires",
+    name: "an open turn ends after 2 lived minutes",
     edits: [
-      ["packages/core/src/attention.ts", "return until > now", "return true"],
+      [
+        "packages/core/src/work.ts",
+        "    turn: state.turns,\n",
+        "    turn: state.turns.filter(({ at }) => now - at < 7200),\n",
+      ],
+    ],
+    projects: ["unit", "attention"],
+  },
+  {
+    name: "an approval stops pending after 2 lived minutes",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "    approval: state.approvals,\n",
+        "    approval: state.approvals.filter(({ at }) => now - at < 7200),\n",
+      ],
+    ],
+    projects: ["unit", "attention"],
+  },
+  {
+    name: "a duplicate start opens a second entry",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "    if (start) {\n      if (isOpen) {",
+        "    if (start) {\n      if (false) {",
+      ],
     ],
     projects: ["unit"],
   },
   {
-    name: "attention ignores the appraisal's cap",
+    name: "a duplicate start replaces the open one",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "    if (start) {\n      if (isOpen) {",
+        "    if (start) {\n      if (isOpen) lists[kind] = lists[kind].filter((open) => !matches(open))\n      if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a new turn leaves its agent's open turn open",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        'if (kind === "turn" && lists.turn.some(ofAgent)) {',
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a turn's end keeps its agent's tools and approvals",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        '      if (kind === "turn") dropTheAgentsWork()\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a closing turn takes every agent's work with it",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "return open.agent === agent",
+        "return true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the open work keys on the id alone",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "return open.id === id && open.agent === agent",
+        "return open.id === id",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a failed or cancelled turn owes no look",
     edits: [
       [
         "packages/core/src/attention.ts",
-        "holdCapMsOf(appraisal, type)",
-        "holdCapMsOf({}, type)",
+        '      case "turn.failed":\n      case "turn.cancelled":\n',
+        "",
       ],
     ],
     projects: ["unit"],
@@ -3073,26 +3154,15 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "if (turns.length === 0 && !wake) owed = true",
-        "if (turns.length === 0) owed = true",
+        "if (left === 0 && !wake) owed = true",
+        "if (left === 0) owed = true",
       ],
     ],
     projects: ["unit"],
   },
   {
     name: "session.start keeps open turns",
-    edits: [["packages/core/src/attention.ts", "        turns = []\n", ""]],
-    projects: ["unit"],
-  },
-  {
-    name: "a turn starting keeps the look owed at the user",
-    edits: [
-      [
-        "packages/core/src/attention.ts",
-        "        turns = opened(turns, event.id, event.type)\n        owed = undefined\n",
-        "        turns = opened(turns, event.id, event.type)\n",
-      ],
-    ],
+    edits: [["packages/core/src/work.ts", "      lists.turn = []\n", ""]],
     projects: ["unit"],
   },
   {
@@ -3226,8 +3296,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "approvals = opened(approvals, event.id, event.type)\n        asked = undefined\n",
-        "approvals = opened(approvals, event.id, event.type)\n",
+        '      case "approval.requested":\n        asked = undefined\n',
+        '      case "approval.requested":\n',
       ],
     ],
     projects: ["unit"],
@@ -3727,8 +3797,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "if (turns.length === 0 && !wake) owed = true",
-        "if (turns.length === 0) owed = true",
+        "if (left === 0 && !wake) owed = true",
+        "if (left === 0) owed = true",
       ],
     ],
     projects: ["attention"],
@@ -3964,9 +4034,9 @@ const mutations = [
     name: "a turn.ended owes a look only when it closes an open turn",
     edits: [
       [
-        "packages/core/src/attention.ts",
-        "turns = closed(turns, event.id)\n        if (turns.length === 0 && !wake) owed = true",
-        "if (turns.some(({ id }) => id === event.id) && closed(turns, event.id).length === 0 && !wake) owed = true\n        turns = closed(turns, event.id)",
+        "packages/core/src/work.ts",
+        "tracked.push({ event, duplicate: false, turns: lists.turn.length })",
+        "tracked.push({ event, duplicate: false, turns: isOpen ? lists.turn.length : -1 })",
       ],
     ],
     projects: ["unit"],
