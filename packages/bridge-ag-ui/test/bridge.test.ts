@@ -609,3 +609,107 @@ test("a snapshot cannot charge a suspended child's error to its continuation", a
     ended,
   ])
 })
+
+test.each([
+  { ...finishChild, outcome: { type: "suspended" } },
+  { type: "SUBAGENT_ERROR", subagentRunId: "s" },
+])(
+  "$type without a start retires calls without inventing a turn end",
+  async (terminal) => {
+    const sub = { subagentRunId: "s" }
+    const messages = [
+      { ...failure, ...sub },
+      { ...failure, ...sub, toolCallId: "fresh" },
+    ]
+    const result = await observe([
+      start,
+      { ...tool, ...sub },
+      terminal,
+      pause,
+      resume,
+      child,
+      { ...tool, ...sub, toolCallId: "fresh" },
+      { ...snapshot, messages },
+      finishChild,
+      done,
+    ])
+    expect(result.events).toEqual([
+      opened,
+      { ...started, agent: "s" },
+      request,
+      grant,
+      childStart,
+      { ...started, id: "fresh", agent: "s" },
+      { ...toolFailed, id: "fresh", agent: "s" },
+      childEnd,
+      ended,
+    ])
+  }
+)
+
+test("replaying an earlier run start cannot consume a second resume", async () => {
+  const next = {
+    ...done,
+    outcome: { type: "interrupt", interrupts: [{ id: "next" }] },
+  }
+  const third = {
+    ...start,
+    runId: "three",
+    input: { resume: [{ interruptId: "next", status: "cancelled" }] },
+  }
+  const result = await observe([
+    start,
+    pause,
+    resume,
+    next,
+    start,
+    third,
+    { ...end, runId: "three" },
+  ])
+  expect(result.events).toEqual([
+    opened,
+    request,
+    grant,
+    { ...request, id: "next" },
+    { ...deny, id: "next" },
+    ended,
+  ])
+})
+
+test.each(["error", "abort", "disconnect"] as const)(
+  "preserves the first exception on %s and still closes the turn",
+  async (reason) => {
+    const original = Object.assign(new Error("transport"), {
+      name: reason === "abort" ? "AbortError" : "Error",
+    })
+    const display = new Error("display")
+    const events: LifecycleEvent[] = []
+    const port = createLifecyclePort(
+      {
+        send(event) {
+          events.push(event)
+        },
+        express() {},
+        showText() {},
+        endText() {},
+        interrupt() {
+          throw display
+        },
+      },
+      undefined,
+      (_, part) => {
+        if (part.text === "<") throw display
+      }
+    )
+    async function* transport() {
+      yield start
+      yield message
+      yield { ...content, delta: "hello<" }
+      if (reason !== "disconnect") throw original
+    }
+    await expect(bridgeAgUi(port, transport())).rejects.toBe(
+      reason === "disconnect" ? display : original
+    )
+    expect(events).toEqual([opened, reason === "error" ? failed : cancelled])
+  }
+)

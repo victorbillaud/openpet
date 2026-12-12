@@ -8,7 +8,7 @@ Give [`bridgeAgUi`](src/index.ts) a port and an ordered iterable or async iterab
 
 Keep the stream open across [interrupts](https://docs.ag-ui.com/concepts/interrupts) and resumed runs. The first run identifies the turn. An interrupt asks for approval and leaves the turn open. If the producer omits `RUN_STARTED.input`, attach the actual input you sent. Only a recorded reply to a pending interrupt can grant or deny it. By default, a resolved reply denies only when `payload.approved === false`. Otherwise it grants. Supply `isDenied` to override that test. A cancelled reply always denies.
 
-End the stream on disconnect. Throw an error named `AbortError` on a user Stop. The bridge closes the port in `finally` and propagates transport errors. Only the root assistant's text reaches the creature.
+End the stream on disconnect. Throw an error named `AbortError` on a user Stop. The bridge closes the port in `finally` and propagates the original exception even if closing also fails. On normal stream end, a close error reaches the caller. Only the root assistant's text reaches the creature.
 
 ## Check attribution
 

@@ -7754,6 +7754,50 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "AG-UI forgets older runs during a second wait",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "runs.has(runId)",
+        "runId === run",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI retains a child's calls after an unmatched terminal event",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "const calls = tools.get(agent)\n            calls?.",
+        "if (!children.has(agent)) break\n            const calls = tools.get(agent)\n            calls?.",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI masks a transport exception with a close error",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'if (reason === "disconnect") throw closeError',
+        "throw closeError",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI swallows a standalone close error",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'if (reason === "disconnect") throw closeError',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }

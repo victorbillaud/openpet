@@ -40,6 +40,7 @@ export async function bridgeAgUi(
   let turn = ""
   let run = ""
   let message: string | undefined
+  const runs = new Set<string>()
   const children = new Set<string>()
   const pending = new Map<string, string | undefined>()
   const tools = new Map<string | undefined, Calls>()
@@ -115,15 +116,17 @@ export async function bridgeAgUi(
           break
         case "start":
         case "resume": {
-          if (!id(runId) || runId === run) break
+          if (!id(runId) || runs.has(runId)) break
           run = runId
           phase = "running"
           if (action === "start") {
+            runs.clear()
             turn = run
             pending.clear()
             tools.clear()
             port.send({ type: "turn.started", id: turn })
           }
+          runs.add(run)
           if (
             object(input) &&
             (input.threadId === undefined || input.threadId === thread) &&
@@ -172,9 +175,9 @@ export async function bridgeAgUi(
             if (children.has(agent)) break
             children.add(agent)
           } else {
-            if (!children.delete(agent)) break
             const calls = tools.get(agent)
             calls?.forEach((_, key) => calls.set(key, "retired"))
+            if (!children.delete(agent)) break
           }
           port.send({ type: action, id: agent, agent })
           break
@@ -217,6 +220,11 @@ export async function bridgeAgUi(
     reason = object(error) && error.name === "AbortError" ? "abort" : "error"
     throw error
   } finally {
-    port.close(reason)
+    try {
+      port.close(reason)
+    } catch (closeError) {
+      // A transport or processing error is already on its way to the caller.
+      if (reason === "disconnect") throw closeError
+    }
   }
 }
