@@ -61,9 +61,7 @@ export function play(
 ): Runtime {
   const { inputs, texts, dropped } = inputsOf(creature, fixture)
   const events = inputs.flatMap(({ atMs, input }) =>
-    input.event
-      ? [{ atMs, event: input.event, marked: rowOf(input) !== -1 }]
-      : []
+    input.event ? [{ atMs, event: input.event }] : []
   )
   let sent = 0
   const reveals = texts.map((text) => ({
@@ -131,12 +129,12 @@ export function play(
         next < events.length && isDue(events[next]!.atMs, elapsed);
         next++
       ) {
-        const { atMs, event, marked } = events[next]!
+        const { atMs, event } = events[next]!
         // A `session.start` drops what was reported before it, so what showed
         // before an event is reported before it, as the replay does.
         reveal((at) => at < atMs)
         runtime.send(event)
-        if (marked) sent++
+        sent++
       }
       reveal((at) => isDue(at, elapsed))
       runtime.advance(now)

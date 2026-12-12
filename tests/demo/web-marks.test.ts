@@ -95,7 +95,7 @@ describe("the web demo's timeline marks", () => {
         seconds: 10,
         events: [
           [1000, "session.start"],
-          [2000, "turn.started"],
+          [2000, "turn.started", "turn1"],
         ],
       },
       (playback) => sent.push(playback.sent)
@@ -108,8 +108,7 @@ describe("the web demo's timeline marks", () => {
     seconds: 3,
     events: [
       [0, "session.start"],
-      [50, "user.typed"],
-      [2000, "turn.started"],
+      [2000, "turn.started", "turn1"],
     ],
     text: [
       [0, "A first text that reaches its tag late. <feel curious clearly/>"],
@@ -119,7 +118,7 @@ describe("the web demo's timeline marks", () => {
 
   test.each([
     ["feel-tags", loadFixture("feel-tags")],
-    ["two texts that overlap, among events with no mark", overlapping],
+    ["two texts that overlap, among text inputs with no mark", overlapping],
   ])(
     "have passed exactly when play has sent their inputs: %s",
     (_, fixture) => {

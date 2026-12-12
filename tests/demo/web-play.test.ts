@@ -109,7 +109,7 @@ describe("the web demo's playback", () => {
     const { watched } = playAt(
       {
         seconds: 5,
-        events: [[1000, "turn.started"]],
+        events: [[1000, "turn.started", "turn1"]],
         text: [[1000, "<feel hesitant slightly/>Hi"]],
       },
       [0, 1000]

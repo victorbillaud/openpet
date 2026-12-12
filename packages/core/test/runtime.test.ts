@@ -718,3 +718,81 @@ describe("the runtime", () => {
     ).toThrow(/twice/)
   })
 })
+
+describe("send", () => {
+  const sent = (...events: LifecycleEvent[]) => {
+    stepped.mockClear()
+    const runtime = createRuntime({
+      creature: { behaviors: [noise] },
+      seed: 1,
+      renderers: [],
+    })
+    for (const event of events) runtime.send(event)
+    runtime.advance(0)
+    return stepped.mock.calls[0]![2]!.events
+  }
+
+  test.each([
+    "turn.started",
+    "turn.ended",
+    "turn.failed",
+    "turn.cancelled",
+    "tool.started",
+    "tool.succeeded",
+    "tool.failed",
+    "tool.cancelled",
+    "approval.requested",
+    "approval.granted",
+    "approval.denied",
+  ] as const)("queues a %s with its id and agent", (type) => {
+    expect(sent({ type, id: "x1", agent: "a1" })).toEqual([
+      { type, id: "x1", agent: "a1" },
+    ])
+  })
+
+  test.each<[string, unknown]>([
+    ["no object", "turn.started"],
+    ["null", null],
+    ["an unknown type", { type: "approval.resolved", id: "a1" }],
+    ["no id", { type: "tool.failed" }],
+    ["an empty id", { type: "tool.failed", id: "" }],
+    ["an id that isn't a string", { type: "tool.failed", id: 3 }],
+    ["an empty agent", { type: "tool.failed", id: "t1", agent: "" }],
+    [
+      "an agent that isn't a string",
+      { type: "tool.failed", id: "t1", agent: 1 },
+    ],
+  ])("throws a TypeError on an event with %s", (_, event) => {
+    const runtime = createRuntime({
+      creature: { behaviors: [noise] },
+      seed: 1,
+      renderers: [],
+    })
+    expect(() => runtime.send(event as LifecycleEvent)).toThrow(TypeError)
+  })
+
+  test("copies only the known fields, frozen", () => {
+    const events = sent(
+      { type: "session.start", id: "s1" } as LifecycleEvent,
+      {
+        type: "tool.failed",
+        id: "t1",
+        exitCode: 1,
+        text: "the tests failed",
+      } as LifecycleEvent,
+      { type: "tool.succeeded", id: "t2", agent: undefined }
+    )
+    expect(events).toStrictEqual([
+      { type: "session.start" },
+      { type: "tool.failed", id: "t1" },
+      { type: "tool.succeeded", id: "t2" },
+    ])
+    expect(events.every(Object.isFrozen)).toBe(true)
+  })
+
+  test("never throws on a duplicate", () => {
+    const start = { type: "turn.started", id: "turn1" } as const
+    const end = { type: "turn.ended", id: "turn1" } as const
+    expect(sent(start, start, end, end)).toEqual([start, start, end, end])
+  })
+})

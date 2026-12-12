@@ -1,7 +1,7 @@
 import type { Renderer } from "@openpet/contract"
 import type { ShownText } from "./babble.ts"
 import { createState, step, type Creature } from "./engine.ts"
-import type { LifecycleEvent } from "./events.ts"
+import { lifecycleEventTypes, type LifecycleEvent } from "./events.ts"
 import type { Intent } from "./intents.ts"
 import { defaultTickHz, msToTicks } from "./time.ts"
 
@@ -13,12 +13,38 @@ const longGapMs = 2000
 
 const bareEnd: ShownText = Object.freeze({ units: 0, ended: true })
 
+const nonEmpty = (value: unknown) => typeof value === "string" && value !== ""
+
+function copyOf(event: LifecycleEvent): LifecycleEvent {
+  if (typeof event !== "object" || event === null) {
+    throw new TypeError("A lifecycle event must be an object.")
+  }
+  const { type } = event
+  if (!lifecycleEventTypes.includes(type)) {
+    throw new TypeError(`${String(type)} isn't a lifecycle event type.`)
+  }
+  if (type === "session.start") return Object.freeze({ type })
+  const { id, agent } = event
+  if (!nonEmpty(id)) {
+    throw new TypeError(`A ${type} event's id must be a non-empty string.`)
+  }
+  if (agent !== undefined && !nonEmpty(agent)) {
+    throw new TypeError(`A ${type} event's agent must be a non-empty string.`)
+  }
+  return Object.freeze(agent === undefined ? { type, id } : { type, id, agent })
+}
+
 /** @experimental */
 export interface Runtime {
   readonly tickHz: number
   /** Runs every tick due by `now`, a reading of the host's monotonic clock in ms. */
   advance(now: number): void
-  /** Queues an event for the next tick. */
+  /**
+   * Queues a copy of the event's known fields for the next tick. Throws a
+   * TypeError on a malformed event: a bridge that sends one has a bug, and
+   * the engine can't guess what it meant. A duplicate isn't malformed: the
+   * engine ignores it.
+   */
   send(event: LifecycleEvent): void
   /** Queues an intent for the next tick. It carries no timing. */
   express(intent: Intent): void
@@ -69,11 +95,12 @@ export function createRuntime(options: {
   return {
     tickHz,
     send(event) {
-      if (event.type === "session.start") {
+      const copy = copyOf(event)
+      if (copy.type === "session.start") {
         expressed = []
         shown = []
       }
-      pending.push(Object.freeze({ ...event }))
+      pending.push(copy)
     },
     express(intent) {
       expressed.push(Object.freeze({ ...intent }))

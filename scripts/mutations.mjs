@@ -1227,13 +1227,7 @@ const mutations = [
   },
   {
     name: "runtime.send drops the event",
-    edits: [
-      [
-        "packages/core/src/runtime.ts",
-        "      pending.push(Object.freeze({ ...event }))\n",
-        "",
-      ],
-    ],
+    edits: [["packages/core/src/runtime.ts", "      pending.push(copy)\n", ""]],
     projects: ["unit", "determinism"],
   },
   {
@@ -1312,8 +1306,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/runtime.ts",
-        '      if (event.type === "session.start") {\n        expressed = []\n',
-        '      if (event.type === "session.start") {\n',
+        '      if (copy.type === "session.start") {\n        expressed = []\n',
+        '      if (copy.type === "session.start") {\n',
       ],
     ],
     projects: ["unit"],
@@ -1766,8 +1760,70 @@ const mutations = [
     edits: [
       [
         "packages/core/src/runtime.ts",
-        "pending.push(Object.freeze({ ...event }))",
+        "pending.push(copy)",
         "pending.push(event)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send accepts an unknown type",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "if (!lifecycleEventTypes.includes(type)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send accepts an event with no id",
+    edits: [
+      ["packages/core/src/runtime.ts", "if (!nonEmpty(id)) {", "if (false) {"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send accepts an empty id or agent",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        'typeof value === "string" && value !== ""',
+        'typeof value === "string"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send accepts an agent that isn't a string",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "if (agent !== undefined && !nonEmpty(agent)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send keeps the fields it doesn't know",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "return Object.freeze(agent === undefined ? { type, id } : { type, id, agent })",
+        "return Object.freeze({ ...event })",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a session.start keeps the fields it doesn't know",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        'if (type === "session.start") return Object.freeze({ type })',
+        'if (type === "session.start") return Object.freeze({ ...event })',
       ],
     ],
     projects: ["unit"],
@@ -4887,8 +4943,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/runtime.ts",
-        '      if (event.type === "session.start") {\n        expressed = []\n        shown = []\n',
-        '      if (event.type === "session.start") {\n        expressed = []\n',
+        '      if (copy.type === "session.start") {\n        expressed = []\n        shown = []\n',
+        '      if (copy.type === "session.start") {\n        expressed = []\n',
       ],
     ],
     projects: ["unit"],
@@ -5145,13 +5201,6 @@ const mutations = [
       ],
     ],
     projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the web demo counts an event with no mark as a sent mark",
-    edits: [
-      ["demos/web/play.ts", "marked: rowOf(input) !== -1", "marked: true"],
-    ],
-    projects: ["demo"],
   },
   {
     name: "the web demo leaves intents out of the marks it counts as sent",

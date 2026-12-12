@@ -19,6 +19,7 @@ export interface Fixture {
     atMs: number,
     type: string,
     id?: string,
+    agent?: string,
   ])[]
   readonly text?: readonly (readonly [atMs: number, text: string])[]
 }
@@ -63,10 +64,14 @@ export function inputsOf(
   chunk = defaultChunk
 ) {
   const timed: { atMs: number; input: Input }[] = fixture.events.map(
-    ([atMs, type, id]) => ({
+    ([atMs, type, id, agent]) => ({
       atMs,
       input: {
-        event: (id === undefined ? { type } : { type, id }) as LifecycleEvent,
+        event: (id === undefined
+          ? { type }
+          : agent === undefined
+            ? { type, id }
+            : { type, id, agent }) as LifecycleEvent,
       },
     })
   )
