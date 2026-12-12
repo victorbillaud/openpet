@@ -24,10 +24,18 @@ export interface WorkState {
   /** How many events the run has seen. */
   readonly seen: number
   /**
-   * The order of the root agent's last `tool.failed` in its open turn, while
-   * no root tool that started after it has succeeded.
+   * Each agent whose open turn has a failure no success answered, with the
+   * order of its last `tool.failed`, while no tool of that agent that
+   * started after it has succeeded.
    */
-  readonly unanswered?: number
+  readonly unanswered: readonly Unanswered[]
+}
+
+/** @experimental An agent's last failure that no success answered. */
+export interface Unanswered {
+  /** Missing for the root agent. */
+  readonly agent?: string
+  readonly order: number
 }
 
 /** An open entry that closed with no end event of its own. */
@@ -55,6 +63,7 @@ export const noWork: WorkState = Object.freeze({
   tools: [],
   approvals: [],
   seen: 0,
+  unanswered: [],
 })
 
 /** Each event type but `session.start`: what it opens or closes, and whether it is a start. */
@@ -98,6 +107,12 @@ export function stepWork(
   }
   let { seen, unanswered } = state
   const tracked: Tracked[] = []
+  const answer = (agent: string | undefined) => {
+    unanswered = unanswered.filter((mark) => {
+      work.count++
+      return mark.agent !== agent
+    })
+  }
   for (const event of events) {
     work.count++
     const order = seen++
@@ -105,7 +120,7 @@ export function stepWork(
       lists.turn = []
       lists.tool = []
       lists.approval = []
-      unanswered = undefined
+      unanswered = []
       tracked.push({ event, order, duplicate: false, closed: [], turns: 0 })
       continue
     }
@@ -145,7 +160,7 @@ export function stepWork(
         drop("turn", ofAgent)
         dropTheAgentsWork()
       }
-      if (kind === "turn" && agent === undefined) unanswered = undefined
+      if (kind === "turn") answer(agent)
       const opened = agent === undefined ? { id } : { agent, id }
       lists[kind] = [...lists[kind], { ...opened, at: now, order }]
       tracked.push({ event, order, duplicate: false, closed, turns: turns() })
@@ -155,19 +170,17 @@ export function stepWork(
       lists[kind] = lists[kind].filter((open) => open !== start)
       if (kind === "turn") dropTheAgentsWork()
     }
-    if (agent === undefined) {
-      if (kind === "turn") {
-        if (start) unanswered = undefined
-      } else if (event.type === "tool.failed" && lists.turn.some(ofAgent)) {
-        unanswered = order
-      } else if (
-        event.type === "tool.succeeded" &&
-        start &&
-        unanswered !== undefined &&
-        start.order > unanswered
-      ) {
-        unanswered = undefined
-      }
+    if (kind === "turn") {
+      if (start) answer(agent)
+    } else if (event.type === "tool.failed" && lists.turn.some(ofAgent)) {
+      answer(agent)
+      unanswered = [
+        ...unanswered,
+        agent === undefined ? { order } : { agent, order },
+      ]
+    } else if (event.type === "tool.succeeded" && start) {
+      const mark = unanswered.find((each) => each.agent === agent)
+      if (mark && start.order > mark.order) answer(agent)
     }
     tracked.push({
       event,
@@ -184,7 +197,7 @@ export function stepWork(
       tools: lists.tool,
       approvals: lists.approval,
       seen,
-      ...(unanswered === undefined ? {} : { unanswered }),
+      unanswered,
     },
     tracked,
   }

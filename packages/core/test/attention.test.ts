@@ -138,20 +138,29 @@ describe("the end of the last open turn", () => {
     }
   )
 
-  // turn.ended is observed, and rule 4 is "the turn just ended", so an end
-  // with no turn open still owes its look.
-  test("owes one look at the user when the turn that ends was never started", () => {
-    const received = seen(creatureWith(), 900, {
-      300: { events: [at("turn.ended", "t1")] },
-    })
-    expect(received.slice(0, 300).some(({ target }) => target === "user")).toBe(
-      false
-    )
-    const users = looks(received.slice(300)).filter(
-      ({ target }) => target === "user"
-    )
-    expect(users).toHaveLength(1)
-  })
+  test.each([
+    [
+      "the turn that ends was never started",
+      0,
+      { 300: { events: [at("turn.ended", "t1")] } },
+    ],
+    [
+      "the same turn ends twice",
+      1,
+      {
+        0: { events: [at("turn.started", "t1")] },
+        300: { events: [at("turn.ended", "t1")] },
+        3000: { events: [at("turn.ended", "t1")] },
+      },
+    ],
+  ] as const)(
+    "owes no look for an end that closes nothing: %s",
+    (_, owed, log) => {
+      const received = seen(creatureWith(), 3000 + 3600, log)
+      const users = looks(received).filter(({ target }) => target === "user")
+      expect(users).toHaveLength(owed)
+    }
+  )
 
   test("owes nothing when a turn starts on the same tick", () => {
     const received = seen(creatureWith(), 600 + 3600, {

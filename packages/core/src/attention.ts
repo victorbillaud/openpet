@@ -206,7 +206,7 @@ export function stepAttention(
   const { wake } = cut
   let owed = wake ? undefined : attention.owed
   let asked = wake || cut.interrupted ? undefined : attention.asked
-  for (const { event, turns: left } of tracked) {
+  for (const { event, start, turns: left } of tracked) {
     work.count++
     switch (event.type) {
       case "session.start":
@@ -216,7 +216,7 @@ export function stepAttention(
       case "turn.ended":
       case "turn.failed":
       case "turn.cancelled":
-        if (left === 0 && !wake) owed = true
+        if (start && left === 0 && !wake) owed = true
         break
       case "approval.requested":
         asked = undefined

@@ -882,12 +882,53 @@ describe("a do toward pleasant", () => {
     expect(played(failing)).toBeUndefined()
   })
 
+  const subFailing: Readonly<Record<number, readonly LifecycleEvent[]>> = {
+    0: [root("turn.started", "r"), sub("turn.started", "s")],
+    1: [sub("tool.started", "t1")],
+    2: [sub("tool.failed", "t1")],
+  }
+
+  test("is dropped while a subagent's open turn has a failure with no success since", () => {
+    expect(played(subFailing)).toBeUndefined()
+  })
+
+  test.each<[string, readonly LifecycleEvent[]]>([
+    [
+      "a root tool's success",
+      [root("tool.started", "t2"), root("tool.succeeded", "t2")],
+    ],
+    ["the root turn's end", [root("turn.ended", "r")]],
+  ])("stays dropped for a subagent's failure after %s", (_, events) => {
+    expect(played({ ...subFailing, 3: events })).toBeUndefined()
+  })
+
+  test.each<[string, readonly LifecycleEvent[]]>([
+    [
+      "a later tool of the subagent succeeds",
+      [sub("tool.started", "t2"), sub("tool.succeeded", "t2")],
+    ],
+    ["the subagent's turn ends", [sub("turn.ended", "s")]],
+  ])("plays once %s", (_, events) => {
+    expect(played({ ...subFailing, 3: events })).toBe("flick")
+  })
+
   test.each(["shrug", "perk"])(
     "of %s, a clip not toward pleasant, still plays then",
     (clip) => {
       expect(played(failing, clip)).toBe(clip)
     }
   )
+
+  test("stays dropped when a newer failure came after the succeeding tool started", () => {
+    expect(
+      played({
+        ...failing,
+        3: [root("tool.started", "t2")],
+        4: [root("tool.started", "t3"), root("tool.failed", "t3")],
+        5: [root("tool.succeeded", "t2")],
+      })
+    ).toBeUndefined()
+  })
 
   test("plays once a root tool that started after the failure succeeds", () => {
     expect(
@@ -931,9 +972,9 @@ describe("a do toward pleasant", () => {
       { 0: [root("tool.failed", "t1")] },
     ],
     [
-      "a subagent's failure",
+      "a subagent's failure with no turn of its own open",
       {
-        0: [root("turn.started", "r"), sub("turn.started", "s")],
+        0: [root("turn.started", "r")],
         1: [sub("tool.failed", "t1")],
       },
     ],

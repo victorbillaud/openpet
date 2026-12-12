@@ -467,7 +467,7 @@ describe("reducing edge cases", () => {
     ])
   })
 
-  test("a rejected tool result with no interrupt after it is still a failure", () => {
+  test("a rejection with no interrupt notice after it is a denied approval, never a failure", () => {
     const { events } = reduce([
       prompt(0),
       toolUse(1, "a"),
@@ -481,7 +481,15 @@ describe("reducing edge cases", () => {
       },
       turnEnd(3),
     ])
-    expect(events).toContainEqual([2000, "tool.failed", "t1"])
+    expect(events).toEqual([
+      [0, "session.start"],
+      [0, "turn.started", "turn1"],
+      [1000, "tool.started", "t1"],
+      [1000, "approval.requested", "t1"],
+      [2000, "approval.denied", "t1"],
+      [2000, "tool.cancelled", "t1"],
+      [3000, "turn.ended", "turn1"],
+    ])
   })
 })
 

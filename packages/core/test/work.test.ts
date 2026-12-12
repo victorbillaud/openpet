@@ -172,6 +172,7 @@ describe("the open work", () => {
       tools: [{ id: "y", at: 1, order: 4 }],
       approvals: [],
       seen: 5,
+      unanswered: [],
     })
   })
 

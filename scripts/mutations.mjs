@@ -1233,14 +1233,14 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "    opened.work.unanswered !== undefined,\n",
+        "    opened.work.unanswered.length > 0,\n",
         "    false,\n",
       ],
     ],
     projects: ["unit", "intents"],
   },
   {
-    name: "a root failure with no root turn open gates do",
+    name: "a failure with no open turn of its agent gates do",
     edits: [
       [
         "packages/core/src/work.ts",
@@ -1251,18 +1251,18 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "a subagent's work moves the do gate",
+    name: "the do gate reads only the root agent",
     edits: [
       [
-        "packages/core/src/work.ts",
-        '    if (agent === undefined) {\n      if (kind === "turn") {',
-        '    if (true) {\n      if (kind === "turn") {',
+        "packages/core/src/engine.ts",
+        "    opened.work.unanswered.length > 0,\n",
+        "    opened.work.unanswered.some(({ agent }) => agent === undefined),\n",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "a cancelled root tool gates do",
+    name: "a cancelled tool gates do",
     edits: [
       [
         "packages/core/src/work.ts",
@@ -1274,7 +1274,7 @@ const mutations = [
   },
   {
     name: "a success of a tool started before the failure lifts the do gate",
-    edits: [["packages/core/src/work.ts", "start.order > unanswered", "true"]],
+    edits: [["packages/core/src/work.ts", "start.order > mark.order", "true"]],
     projects: ["unit"],
   },
   {
@@ -1282,20 +1282,21 @@ const mutations = [
     edits: [
       [
         "packages/core/src/work.ts",
-        "        start &&\n        unanswered !== undefined &&\n        start.order > unanswered",
-        "        unanswered !== undefined &&\n        (start?.order ?? Infinity) > unanswered",
+        'event.type === "tool.succeeded" && start)',
+        'event.type === "tool.succeeded")',
+      ],
+      [
+        "packages/core/src/work.ts",
+        "if (mark && start.order > mark.order)",
+        "if (mark && (start?.order ?? Infinity) > mark.order)",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "a root turn's close keeps the do gate",
+    name: "a turn's close keeps the do gate",
     edits: [
-      [
-        "packages/core/src/work.ts",
-        "        if (start) unanswered = undefined\n",
-        "",
-      ],
+      ["packages/core/src/work.ts", "      if (start) answer(agent)\n", ""],
     ],
     projects: ["unit"],
   },
@@ -1304,18 +1305,18 @@ const mutations = [
     edits: [
       [
         "packages/core/src/work.ts",
-        "        if (start) unanswered = undefined\n",
-        "        unanswered = undefined\n",
+        "      if (start) answer(agent)\n",
+        "      answer(agent)\n",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "a new root turn keeps the do gate",
+    name: "a new turn keeps the do gate",
     edits: [
       [
         "packages/core/src/work.ts",
-        '      if (kind === "turn" && agent === undefined) unanswered = undefined\n',
+        '      if (kind === "turn") answer(agent)\n',
         "",
       ],
     ],
@@ -1326,7 +1327,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/work.ts",
-        "      lists.approval = []\n      unanswered = undefined\n",
+        "      lists.approval = []\n      unanswered = []\n",
         "      lists.approval = []\n",
       ],
     ],
@@ -1950,8 +1951,8 @@ const mutations = [
     edits: [
       [
         "scripts/reduce-session.mjs",
-        'entry.toolUseResult === "User rejected tool use" &&',
-        "",
+        "const stopped = rejected && isInterrupt(list[index + 1])",
+        "const stopped = isInterrupt(list[index + 1])",
       ],
     ],
     projects: ["scripts"],
@@ -3529,8 +3530,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "if (left === 0 && !wake) owed = true",
-        "if (left === 0) owed = true",
+        "if (start && left === 0 && !wake) owed = true",
+        "if (start && left === 0) owed = true",
       ],
     ],
     projects: ["unit"],
@@ -4172,8 +4173,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "if (left === 0 && !wake) owed = true",
-        "if (left === 0) owed = true",
+        "if (start && left === 0 && !wake) owed = true",
+        "if (start && left === 0) owed = true",
       ],
     ],
     projects: ["attention"],
@@ -4404,17 +4405,6 @@ const mutations = [
       ],
     ],
     projects: ["intents"],
-  },
-  {
-    name: "a turn.ended owes a look only when it closes an open turn",
-    edits: [
-      [
-        "packages/core/src/work.ts",
-        "      closed,\n      turns: turns(),\n    })",
-        "      closed,\n      turns: start ? turns() : -1,\n    })",
-      ],
-    ],
-    projects: ["unit"],
   },
   {
     name: "the fox takes channels out of their range as they come",
@@ -6981,6 +6971,50 @@ const mutations = [
     name: "inputs: a text stops at the first interrupt listed",
     edits: [["tests/replay/inputs.ts", "\n      .sort((a, b) => a - b)", ""]],
     projects: ["determinism"],
+  },
+  {
+    name: "one agent's success answers every agent's failure",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "      return mark.agent !== agent\n",
+        "      return false\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an agent's newer failure keeps its older mark",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "      answer(agent)\n      unanswered = [",
+        "      unanswered = [",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an end that closes no open turn owes a look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (start && left === 0 && !wake) owed = true",
+        "if (left === 0 && !wake) owed = true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reducer: a refused permission fails the tool",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "const refused = rejected && !stopped",
+        "const refused = false",
+      ],
+    ],
+    projects: ["scripts"],
   },
 ]
 

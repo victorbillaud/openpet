@@ -139,7 +139,7 @@ describe("replaying do-tags", () => {
     expect(judged[2]!.pleasantness).toBeGreaterThanOrEqual(-slightly)
   })
 
-  test("the fourth is dropped against the affect: a subagent's two failures pull pleasantness down, and nothing else holds, the failure gate included", () => {
+  test("the fourth is dropped: a subagent's two failures pull pleasantness down and arm the failure gate, and nothing else holds", () => {
     expect(judged[3]).toMatchObject({ pauses: [], held: [] })
     expect(judged[3]!.playing).toBeUndefined()
     expect(judged[3]!.pleasantness).toBeLessThan(-slightly)

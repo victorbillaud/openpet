@@ -135,8 +135,9 @@ function reduceSession(transcript, subagents = []) {
    * Reads one entry's tool calls and results. A result the user stopped, a
    * rejection followed by an interrupt notice or a tool cut by the user's
    * interrupt while it ran, is a cancel. A permission the
-   * user decided asks for approval when the call started. A rejection denies
-   * it when the result came. A grant has no time of its own, so it comes with
+   * user decided asks for approval when the call started, and so does a
+   * rejection with no interrupt notice after it, a permission prompt answered
+   * No. A rejection denies it when the result came. A grant has no time of its own, so it comes with
    * the entry after the call: provisional, from the slice 8a grill (Q13).
    * @param {any[]} list
    * @param {number} index
@@ -156,11 +157,12 @@ function reduceSession(transcript, subagents = []) {
       return
     }
     if (entry.type !== "user") return
-    const stopped =
-      entry.toolUseResult === "User rejected tool use" &&
-      isInterrupt(list[index + 1])
-    const asked = decidedByUser(entry)
-    const denied = asked && entry.permissionDecision.decision === "reject"
+    const rejected = entry.toolUseResult === "User rejected tool use"
+    const stopped = rejected && isInterrupt(list[index + 1])
+    const refused = rejected && !stopped
+    const asked = refused || decidedByUser(entry)
+    const denied =
+      refused || (asked && entry.permissionDecision.decision === "reject")
     for (const block of content) {
       if (block.type !== "tool_result" || ended.has(block.tool_use_id)) {
         continue
