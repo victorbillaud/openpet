@@ -139,7 +139,7 @@ describe("replaying do-tags", () => {
     expect(judged[2]!.pleasantness).toBeGreaterThanOrEqual(-slightly)
   })
 
-  test("the fourth is dropped against the affect: two failures pull pleasantness down, and nothing else holds", () => {
+  test("the fourth is dropped: a subagent's two failures pull pleasantness down and arm the failure gate, and nothing else holds", () => {
     expect(judged[3]).toMatchObject({ pauses: [], held: [] })
     expect(judged[3]!.playing).toBeUndefined()
     expect(judged[3]!.pleasantness).toBeLessThan(-slightly)
@@ -168,5 +168,65 @@ describe("replaying do-tags", () => {
   test("a moment fires, and never while a do's clip plays", () => {
     expect(momentsOf(creature, loadFixture("do-tags"))).not.toEqual([])
     expect(firedWhileDoing).toEqual([])
+  })
+})
+
+describe("a pleasant do after a failure in the same open turn", () => {
+  const failed: Log = [
+    ...working,
+    [1, { type: "tool.started", id: "t1" }],
+    [1.5, { type: "tool.failed", id: "t1" }],
+  ]
+  const later = (log: Log) =>
+    serializeTimeline({
+      seed: 7,
+      tickHz,
+      frames: run(creature, 32, log).frames,
+      events: [],
+    })
+  /** Late enough that a recovery's reaction pause has ended. */
+  const asked = (log: Log): Log => [...log, [30, doing("brighten")]]
+
+  test("is dropped: the timeline equals the one without it", () => {
+    expect(firstDifference(later(asked(failed)), later(failed))).toBeUndefined()
+  })
+
+  test.each<[string, Log]>([
+    [
+      "a later tool's success",
+      [
+        [2, { type: "tool.started", id: "t2" }],
+        [2.5, { type: "tool.succeeded", id: "t2" }],
+      ],
+    ],
+    ["the turn's end", [[10, { type: "turn.ended", id: "turn1" }]]],
+  ])("plays after %s", (_, after) => {
+    const log = [...failed, ...after]
+    expect(firstDifference(later(asked(log)), later(log))).toBeDefined()
+  })
+})
+
+describe("a pleasant do once the failing turn has ended", () => {
+  const ended: Log = [
+    [0, { type: "session.start" }],
+    [0.2, { type: "turn.started", id: "turn1" }],
+    [0.5, { type: "tool.started", id: "t1" }],
+    [1, { type: "tool.failed", id: "t1" }],
+    [1.5, { type: "tool.started", id: "t2" }],
+    [2, { type: "tool.failed", id: "t2" }],
+    [2.2, { type: "turn.ended", id: "turn1" }],
+  ]
+  const asked: Log = [...ended, [3, doing("relief")]]
+
+  test("is dropped by the affect alone: no failure gate, pause or clip holds it", () => {
+    const before = run(creature, 3, ended).state
+    expect(before.work.unanswered).toEqual([])
+    expect(before.player.play).toBeUndefined()
+    expect(
+      before.memory.filter(
+        ({ key }) => key.kind === "reaction" || key.kind === "do"
+      )
+    ).toEqual([])
+    expect(firstDifference(timeline(asked), timeline(ended))).toBeUndefined()
   })
 })

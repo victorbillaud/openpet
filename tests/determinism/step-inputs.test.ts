@@ -65,6 +65,15 @@ describe.each([
   })
 })
 
+test("a text stops at the earliest interrupt after it, however the fixture lists them", () => {
+  const fixture = loadFixture("interrupt")
+  const sorted = inputsOf(creature, { ...fixture, interrupts: [3000, 12_000] })
+  expect(sorted.texts[0]!.cutAtMs).toBe(3000)
+  expect(
+    inputsOf(creature, { ...fixture, interrupts: [12_000, 3000] })
+  ).toEqual(sorted)
+})
+
 test("the cut fixture drops shown text and an intent, and keeps the end the hidden range cut", () => {
   given.length = 0
   replay(creature, cut, 7)

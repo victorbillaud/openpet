@@ -1,11 +1,9 @@
 import { beforeAll, describe, expect, test } from "vitest"
-import { affectDefaults } from "../src/affect.ts"
 import {
   attentionDefaults,
   createState,
   lookTargets,
   nextRandom,
-  type Appraisal,
   type Attention,
   type AttentionTarget,
   type Behavior,
@@ -101,7 +99,7 @@ test("an approval beats a working turn, and work comes back once it resolves", (
   const received = seen(creatureWith(), 1800, {
     0: { events: [at("turn.started")] },
     600: { events: [at("approval.requested")] },
-    1200: { events: [at("approval.resolved")] },
+    1200: { events: [at("approval.granted")] },
   })
   const during = received.slice(600 + minHold + 2, 1200)
   expect(during.some(({ target }) => target === "user")).toBe(true)
@@ -126,46 +124,74 @@ describe("the end of the last open turn", () => {
     expect(within(users[0]!, minHold, maxHold)).toBe(true)
   })
 
-  // turn.ended is observed, and rule 4 is "the turn just ended", so an end
-  // with no turn open still owes its look.
-  test.each<[string, Appraisal, Readonly<Record<number, Tick>>]>([
-    ["was never started", {}, {}],
-    [
-      "already ran out at its cap",
-      { "turn.started": { holdsUntil: ["turn.ended"], holdCapMs: 2000 } },
-      { 0: { events: [at("turn.started", "t1")] } },
-    ],
-  ])(
-    "owes one look at the user when the turn that ends %s",
-    (_, appraisal, log) => {
-      const end = ticks(2000) + 300
-      const received = seen(creatureWith(appraisal), end + 600, {
-        ...log,
-        [end]: { events: [at("turn.ended", "t1")] },
+  test.each(["turn.failed", "turn.cancelled"] as const)(
+    "owes one look at the user when it ends with %s",
+    (end) => {
+      const received = seen(creatureWith(), 600 + 3600, {
+        0: { events: [at("turn.started")] },
+        600: { events: [at(end)] },
       })
-      expect(
-        received.slice(0, end).some(({ target }) => target === "user")
-      ).toBe(false)
-      const users = looks(received.slice(end)).filter(
+      const users = looks(received.slice(600)).filter(
         ({ target }) => target === "user"
       )
       expect(users).toHaveLength(1)
     }
   )
 
-  test("owes nothing when a turn starts on the same tick, even once that turn runs out", () => {
-    const capped = creatureWith({
-      "turn.started": { holdsUntil: ["turn.ended"], holdCapMs: 15_000 },
-    })
-    const received = seen(capped, 600 + ticks(15_000) + 600, {
+  test.each([
+    [
+      "the turn that ends was never started",
+      0,
+      { 300: { events: [at("turn.ended", "t1")] } },
+    ],
+    [
+      "the same turn ends twice",
+      1,
+      {
+        0: { events: [at("turn.started", "t1")] },
+        300: { events: [at("turn.ended", "t1")] },
+        3000: { events: [at("turn.ended", "t1")] },
+      },
+    ],
+  ] as const)(
+    "owes no look for an end that closes nothing: %s",
+    (_, owed, log) => {
+      const received = seen(creatureWith(), 3000 + 3600, log)
+      const users = looks(received).filter(({ target }) => target === "user")
+      expect(users).toHaveLength(owed)
+    }
+  )
+
+  test("owes nothing when a turn starts on the same tick", () => {
+    const received = seen(creatureWith(), 600 + 3600, {
       0: { events: [at("turn.started", "t1")] },
       600: { events: [at("turn.ended", "t1"), at("turn.started", "t2")] },
     })
     expect(received.some(({ target }) => target === "user")).toBe(false)
   })
+
+  test("owes nothing when the agent's next turn closes it", () => {
+    const received = seen(creatureWith(), 600 + 3600, {
+      0: { events: [at("turn.started", "t1")] },
+      600: { events: [at("turn.started", "t2")] },
+    })
+    expect(received.some(({ target }) => target === "user")).toBe(false)
+  })
+
+  test("owes nothing while another agent's turn is open", () => {
+    const sub = { type: "turn.started", id: "t1", agent: "a1" } as const
+    const received = seen(creatureWith(), 600 + 3600, {
+      0: { events: [at("turn.started", "t1"), sub] },
+      600: { events: [at("turn.ended", "t1")] },
+    })
+    expect(received.some(({ target }) => target === "user")).toBe(false)
+    expect(
+      received.slice(600 + minHold + 2).some(({ target }) => target === "work")
+    ).toBe(true)
+  })
 })
 
-describe("caps", () => {
+describe("with no timer", () => {
   /** The target on the wake tick after a gap, with `type` opened on tick 0. */
   const targetAt = (
     creature: Creature,
@@ -179,25 +205,35 @@ describe("caps", () => {
 
   test.each([
     ["turn.started", "turn.ended", "work"],
-    ["approval.requested", "approval.resolved", "user"],
+    ["approval.requested", "approval.granted", "user"],
   ] as const)(
-    "%s counts until exactly its cap, its entry's or the default",
+    "%s keeps its look for 30 lived minutes, whatever cap the affect holds it for",
     (type, end, target) => {
       const capped = creatureWith({
         [type]: { holdsUntil: [end], holdCapMs: 2000 },
       })
-      expect(targetAt(capped, type, ticks(2000) - 1)).toBe(target)
-      expect(targetAt(capped, type, ticks(2000))).toBe("away")
-      const plain = creatureWith()
-      expect(targetAt(plain, type, ticks(2000))).toBe(target)
-      expect(targetAt(plain, type, ticks(affectDefaults.holdCapMs) - 1)).toBe(
-        target
-      )
-      expect(targetAt(plain, type, ticks(affectDefaults.holdCapMs))).toBe(
-        "away"
-      )
+      for (const creature of [creatureWith(), capped]) {
+        expect(targetAt(creature, type, ticks(30 * 60_000))).toBe(target)
+      }
     }
   )
+
+  test("an approval stays pending until its agent's turn closes", () => {
+    const received = seen(creatureWith(), 1800, {
+      0: { events: [at("turn.started", "t1")] },
+      10: { events: [at("approval.requested", "a1")] },
+      600: { events: [at("turn.ended", "t1")] },
+    })
+    expect(
+      received
+        .slice(10 + minHold + 2, 600)
+        .every(({ target }) => target !== "work")
+    ).toBe(true)
+    const users = looks(received.slice(600 + maxHold + maxBreak)).filter(
+      ({ target }) => target === "user"
+    )
+    expect(users).toEqual([])
+  })
 })
 
 describe("a wake tick", () => {
@@ -230,6 +266,20 @@ describe("a wake tick", () => {
       }).some(user)
     ).toBe(false)
   })
+})
+
+test("an interrupt leaves open work and its looks as they were", () => {
+  const log = {
+    0: { events: [at("turn.started")] },
+    300: { events: [at("approval.requested")] },
+  }
+  expect(
+    seen(creatureWith(), 1800, {
+      ...log,
+      200: { interrupted: true },
+      900: { interrupted: true },
+    })
+  ).toEqual(seen(creatureWith(), 1800, log))
 })
 
 test("session.start closes every open turn and approval", () => {
@@ -352,7 +402,7 @@ describe("the look intent", () => {
     const received = seen(looking, 1800, {
       1: asks("work"),
       2: { events: [at("approval.requested")] },
-      600: { events: [at("approval.resolved")] },
+      600: { events: [at("approval.granted")] },
     })
     expect(received.some(({ target }) => target === "work")).toBe(false)
   })
@@ -503,6 +553,21 @@ describe("the look intent", () => {
       2: { skippedTicks: 10 },
     })
     expect(received.some(({ target }) => target === "work")).toBe(false)
+  })
+
+  test("waiting is dropped by an interrupt", () => {
+    const received = seen(looking, 1200, {
+      1: asks("work"),
+      2: { interrupted: true },
+    })
+    expect(received.some(({ target }) => target === "work")).toBe(false)
+  })
+
+  test("asked on an interrupt's tick is kept", () => {
+    const received = seen(looking, 1200, {
+      2: { ...asks("work"), interrupted: true },
+    })
+    expect(received.some(({ target }) => target === "work")).toBe(true)
   })
 
   test("leaves feel as it was", () => {

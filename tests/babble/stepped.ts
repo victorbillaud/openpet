@@ -122,9 +122,9 @@ export function playedOf(ticks: readonly Stepped[]) {
 
 /**
  * Each text over `ticks`, as the engine reads `StepInput.shown`, with the
- * syllables of its utterances that weren't cancelled. A `session.start`
- * ends the open text. A syllable belongs to the last text that spoke: a new
- * text speaks only once the last one's utterances are planned.
+ * syllables of its utterances that weren't cancelled. A `session.start` or an
+ * interrupt ends the open text. A syllable belongs to the last text that spoke:
+ * a new text speaks only once the last one's utterances are planned.
  */
 export function textsOf(ticks: readonly Stepped[]): SpokenText[] {
   const cancelled = cancelledOf(ticks)
@@ -134,7 +134,8 @@ export function textsOf(ticks: readonly Stepped[]): SpokenText[] {
   for (const { input, after, frame, events } of ticks) {
     if (
       open !== undefined &&
-      input.events.some(({ type }) => type === "session.start")
+      (input.interrupted ||
+        input.events.some(({ type }) => type === "session.start"))
     ) {
       texts[open]!.endedMs = frame.timeMs
       open = undefined

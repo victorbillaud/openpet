@@ -492,3 +492,41 @@ describe("work", () => {
     expect(three - two).toBe(two - one)
   })
 })
+
+describe("an interrupt", () => {
+  const creature: Creature = {
+    behaviors: [noise],
+    appraisal: { "tool.failed": { pleasantness: -0.4, energy: 0.3 } },
+    intents: { feel: ["curious"] },
+  }
+  const states = (cut: Readonly<Record<number, true>>) => {
+    let state = createState(creature, { seed: 1, tickHz: 60 })
+    const all = []
+    for (let tick = 0; tick < 300; tick++) {
+      const next = step(creature, state, {
+        events: tick === 10 ? [{ type: "tool.failed", id: "t1" }] : [],
+        intents:
+          tick === 20
+            ? [{ verb: "feel", emotion: "curious", level: "clearly" }]
+            : [],
+        shown: [],
+        skippedTicks: 0,
+        ...(cut[tick] ? { interrupted: true } : {}),
+      })
+      all.push(next)
+      state = next.state
+    }
+    return all
+  }
+
+  test("leaves the mood, memory and frames as they were", () => {
+    const plain = states({})
+    const cut = states({ 10: true, 30: true, 200: true })
+    expect(cut.map(({ state }) => [state.affect, state.memory])).toEqual(
+      plain.map(({ state }) => [state.affect, state.memory])
+    )
+    expect(cut.map(({ frame }) => frame)).toEqual(
+      plain.map(({ frame }) => frame)
+    )
+  })
+})

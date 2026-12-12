@@ -128,6 +128,7 @@ export function* stepInputsOf(
   let events: LifecycleEvent[] = []
   let intents: Intent[] = []
   let shown: ShownText[] = []
+  let interrupted = false
   let tick = 0
   let skipped = 0
   let next = 0
@@ -146,6 +147,10 @@ export function* stepInputsOf(
       } else if ("shown" in input) {
         const units = (open ? shown.pop()!.units : 0) + input.shown
         shown.push({ units, ended: false })
+      } else if ("interrupt" in input) {
+        intents = []
+        shown = []
+        interrupted = true
       } else {
         shown.push({ units: open ? shown.pop()!.units : 0, ended: true })
       }
@@ -162,11 +167,18 @@ export function* stepInputsOf(
         : []
     }
     for (; tick <= elapsed - skipped; tick++) {
-      yield { events, intents, shown, skippedTicks }
+      yield {
+        events,
+        intents,
+        shown,
+        skippedTicks,
+        ...(interrupted ? { interrupted } : {}),
+      }
       events = []
       intents = []
       shown = []
       skippedTicks = 0
+      interrupted = false
     }
   }
 }
@@ -225,7 +237,8 @@ export function looksOf(
   let state = createState(creature, { seed, tickHz })
   for (const input of stepInputsOf(creature, fixture, tickHz)) {
     const next = step(creature, state, input)
-    const { look, turns, approvals } = next.state.attention
+    const { look } = next.state.attention
+    const { turns, approvals } = next.state.work
     if (look !== state.attention.look) {
       const { target, x, y, since, rule } = look
       started.push({
@@ -277,7 +290,9 @@ export function playsOf(
     const next = step(creature, state, input)
     const before = state.player.play
     const { play } = next.state.player
-    const dropped = input.skippedTicks > 0 && before?.tick === 0
+    const dropped =
+      (input.skippedTicks > 0 || input.interrupted === true) &&
+      before?.tick === 0
     if (reacting && before && play !== before && !dropped) {
       lengths[lengths.length - 1]!++
     }

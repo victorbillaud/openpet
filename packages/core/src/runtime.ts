@@ -1,7 +1,7 @@
 import type { Renderer } from "@openpet/contract"
 import type { ShownText } from "./babble.ts"
 import { createState, step, type Creature } from "./engine.ts"
-import type { LifecycleEvent } from "./events.ts"
+import { lifecycleEventTypes, type LifecycleEvent } from "./events.ts"
 import type { Intent } from "./intents.ts"
 import { defaultTickHz, msToTicks } from "./time.ts"
 
@@ -13,12 +13,38 @@ const longGapMs = 2000
 
 const bareEnd: ShownText = Object.freeze({ units: 0, ended: true })
 
+const nonEmpty = (value: unknown) => typeof value === "string" && value !== ""
+
+function copyOf(event: LifecycleEvent): LifecycleEvent {
+  if (typeof event !== "object" || event === null) {
+    throw new TypeError("A lifecycle event must be an object.")
+  }
+  const { type } = event
+  if (!lifecycleEventTypes.includes(type)) {
+    throw new TypeError(`${String(type)} isn't a lifecycle event type.`)
+  }
+  if (type === "session.start") return Object.freeze({ type })
+  const { id, agent } = event
+  if (!nonEmpty(id)) {
+    throw new TypeError(`A ${type} event's id must be a non-empty string.`)
+  }
+  if (agent !== undefined && !nonEmpty(agent)) {
+    throw new TypeError(`A ${type} event's agent must be a non-empty string.`)
+  }
+  return Object.freeze(agent === undefined ? { type, id } : { type, id, agent })
+}
+
 /** @experimental */
 export interface Runtime {
   readonly tickHz: number
   /** Runs every tick due by `now`, a reading of the host's monotonic clock in ms. */
   advance(now: number): void
-  /** Queues an event for the next tick. */
+  /**
+   * Queues a copy of the event's known fields for the next tick. Throws a
+   * TypeError on a malformed event: a bridge that sends one has a bug, and
+   * the engine can't guess what it meant. A duplicate isn't malformed: the
+   * engine ignores it.
+   */
   send(event: LifecycleEvent): void
   /** Queues an intent for the next tick. It carries no timing. */
   express(intent: Intent): void
@@ -29,6 +55,15 @@ export interface Runtime {
   showText(codeUnits: number): void
   /** Reports that the text shown has ended, for the next tick. */
   endText(): void
+  /**
+   * The user's Stop, a hard cut on the next tick. It drops the intents and
+   * the text shown queued before it, ends included, and keeps what comes
+   * after it. On its tick the engine cancels the syllables timed at that tick
+   * or later, ends the open text with no closing figure, and drops a waiting
+   * look and a clip picked but not yet started. A clip already showing, the
+   * mood and memory are kept.
+   */
+  interrupt(): void
 }
 
 /**
@@ -40,7 +75,8 @@ export interface Runtime {
  * `session.start` drops the intents expressed and the text shown before it,
  * so none outlives the session's reset. A skipped gap drops the intents and
  * the code units shown, so none fires long after its text, and keeps one
- * bare end if it dropped any end, so the next text shown is a new one.
+ * bare end if it dropped any end, so the next text shown is a new one. An
+ * interrupt drops both, ends included, since the engine ends the text itself.
  * A renderer that throws is detached and reported once to `onRendererError`,
  * after the frame has reached every other renderer. The other renderers and
  * the engine keep running.
@@ -64,16 +100,18 @@ export function createRuntime(options: {
   let pending: LifecycleEvent[] = []
   let expressed: Intent[] = []
   let shown: ShownText[] = []
+  let interrupted = false
   const open = () => shown.at(-1)?.ended === false
 
   return {
     tickHz,
     send(event) {
-      if (event.type === "session.start") {
+      const copy = copyOf(event)
+      if (copy.type === "session.start") {
         expressed = []
         shown = []
       }
-      pending.push(Object.freeze({ ...event }))
+      pending.push(copy)
     },
     express(intent) {
       expressed.push(Object.freeze({ ...intent }))
@@ -92,6 +130,11 @@ export function createRuntime(options: {
       const units = open() ? shown.pop()!.units : 0
       shown.push(Object.freeze({ units, ended: true }))
     },
+    interrupt() {
+      expressed = []
+      shown = []
+      interrupted = true
+    },
     advance(now) {
       if (!Number.isFinite(now)) return
       origin ??= now
@@ -109,11 +152,13 @@ export function createRuntime(options: {
           intents: expressed,
           shown: Object.freeze(shown),
           skippedTicks,
+          ...(interrupted ? { interrupted } : {}),
         })
         pending = []
         expressed = []
         shown = []
         skippedTicks = 0
+        interrupted = false
         state = next.state
         const failures: [Renderer, unknown][] = []
         for (const renderer of renderers) {

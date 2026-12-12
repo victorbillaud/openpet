@@ -1,7 +1,6 @@
-import { holdCapMsOf, type Appraisal } from "./affect.ts"
-import type { LifecycleEvent } from "./events.ts"
 import { nextRandom, randomInt } from "./random.ts"
 import { msToTicks } from "./time.ts"
+import type { Tracked, WorkState } from "./work.ts"
 
 /** @experimental What the creature can look at, the words of a look intent. */
 export const lookTargets = Object.freeze({
@@ -73,19 +72,10 @@ interface Look extends Attention {
   readonly rule: Rule
 }
 
-/** An open turn or a pending approval, counted until its cap. */
-interface Open {
-  readonly id: string
-  /** On the lived clock. */
-  readonly until: number
-}
-
 /** @experimental */
 export interface AttentionState {
   readonly seed: number
   readonly workSide: -1 | 1
-  readonly turns: readonly Open[]
-  readonly approvals: readonly Open[]
   readonly look: Look
   /**
    * The look behaviors were handed on the last step. A wake tick hands them
@@ -191,73 +181,45 @@ export function initialAttention(seed: number, tickHz: number): AttentionState {
   return {
     seed: first.seed,
     workSide,
-    turns: [],
-    approvals: [],
     look: first.look,
     given: { target: first.look.target, x: first.look.x, y: first.look.y },
   }
 }
 
-/** `wake`: a skipped gap came before this tick. */
+/**
+ * Reads the open work once the tick's events applied. `cut.wake`: a skipped
+ * gap came before this tick. `cut.interrupted`: the user's interrupt did,
+ * which drops a waiting look.
+ */
 export function stepAttention(
   attention: AttentionState,
-  appraisal: Appraisal,
-  events: readonly LifecycleEvent[],
+  open: WorkState,
+  tracked: readonly Tracked[],
   looks: readonly LookIntent[],
   declared: readonly AttentionTarget[],
-  wake: boolean,
+  cut: { readonly wake: boolean; readonly interrupted: boolean },
   now: number,
   tickHz: number,
   work: { count: number }
 ): AttentionState {
-  const live = (open: readonly Open[]) =>
-    open.filter(({ until }) => {
-      work.count++
-      return until > now
-    })
-  const opened = (
-    open: readonly Open[],
-    id: string,
-    type: "turn.started" | "approval.requested"
-  ) => [
-    ...open.filter((entry) => {
-      work.count++
-      return entry.id !== id
-    }),
-    { id, until: now + msToTicks(holdCapMsOf(appraisal, type), tickHz) },
-  ]
-  const closed = (open: readonly Open[], id: string) =>
-    open.filter((entry) => {
-      work.count++
-      return entry.id !== id
-    })
-  let turns = live(attention.turns)
-  let approvals = live(attention.approvals)
+  const { turns, approvals } = open
+  const { wake } = cut
   let owed = wake ? undefined : attention.owed
-  let asked = wake ? undefined : attention.asked
-  for (const event of events) {
+  let asked = wake || cut.interrupted ? undefined : attention.asked
+  for (const { event, start, turns: left } of tracked) {
     work.count++
     switch (event.type) {
       case "session.start":
-        turns = []
-        approvals = []
         owed = undefined
         asked = undefined
-        break
-      case "turn.started":
-        turns = opened(turns, event.id, event.type)
-        owed = undefined
         break
       case "turn.ended":
-        turns = closed(turns, event.id)
-        if (turns.length === 0 && !wake) owed = true
+      case "turn.failed":
+      case "turn.cancelled":
+        if (start && left === 0 && !wake) owed = true
         break
       case "approval.requested":
-        approvals = opened(approvals, event.id, event.type)
         asked = undefined
-        break
-      case "approval.resolved":
-        approvals = closed(approvals, event.id)
         break
     }
   }
@@ -291,8 +253,6 @@ export function stepAttention(
   const kept = {
     seed: attention.seed,
     workSide: attention.workSide,
-    turns,
-    approvals,
     given: attention.given,
   }
   const pending = () => ({

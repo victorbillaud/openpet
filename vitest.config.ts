@@ -72,6 +72,13 @@ export default defineConfig({
           ...replays,
         },
       },
+      {
+        test: {
+          name: "honesty",
+          include: ["tests/honesty/**/*.test.ts"],
+          ...replays,
+        },
+      },
     ],
   },
 })

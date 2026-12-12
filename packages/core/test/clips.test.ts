@@ -16,6 +16,7 @@ import {
   type EngineState,
   type Fact,
   type Intent,
+  type LifecycleEvent,
   type StepInput,
 } from "../src/index.ts"
 import { streamSeed } from "../src/random.ts"
@@ -165,15 +166,16 @@ describe("a play", () => {
     expect(frames[17]!["face.mouthOpenness"]).toBe(0.5)
   })
 
-  test("goes on across a skipped gap and session.start", () => {
+  test("goes on across a skipped gap, an interrupt and session.start", () => {
     const creature = playing("swing", swing)
     const plain = run(creature, 30, { 0: fail }).frames
-    const interrupted = run(creature, 30, {
+    const cut = run(creature, 30, {
       0: fail,
       3: { skippedTicks: 600 },
       4: { events: [{ type: "session.start" }] },
+      5: { interrupted: true },
     }).frames
-    expect(interrupted.map((channels) => channels[mouth])).toEqual(
+    expect(cut.map((channels) => channels[mouth])).toEqual(
       plain.map((channels) => channels[mouth])
     )
   })
@@ -759,19 +761,25 @@ describe("a do", () => {
     expect(states[tick]!.selection).toEqual(states[tick - 1]!.selection)
   })
 
-  test("cued before a skipped gap keeps its pause and its draw spent", () => {
-    const { states } = run(creature, pauseTicks - 9, {
+  test.each<[string, Partial<StepInput>]>([
+    ["a skipped gap", { skippedTicks: 10 }],
+    ["an interrupt", { interrupted: true }],
+  ])("cued before %s keeps its pause and its draw spent", (_, cut) => {
+    const expiry = pauseTicks - (cut.skippedTicks ?? 0)
+    const { states } = run(creature, expiry + 1, {
       0: doing("flick"),
-      1: { skippedTicks: 10 },
+      1: cut,
       2: doing("wink"),
-      [pauseTicks - 10]: doing("wink"),
+      [expiry - 1]: doing("wink"),
+      [expiry]: doing("wink"),
     })
     const [first, second] = factorsAt(1, 2, "do")
     expect(states[0]!.player.play!.factor).toBe(first)
     expect(states[1]!.player.play).toBeUndefined()
     expect(states[1]!.memory).toEqual(states[0]!.memory)
     expect(states[2]!.player.play).toBeUndefined()
-    expect(states[pauseTicks - 10]!.player.play).toMatchObject({
+    expect(states[expiry - 1]!.player.play).toBeUndefined()
+    expect(states[expiry]!.player.play).toMatchObject({
       clip: "wink",
       factor: second,
     })
@@ -832,3 +840,149 @@ test.each(["wave", "constructor"])(
     expect(unknown.frames).toEqual(quiet.frames)
   }
 )
+
+describe("a do toward pleasant", () => {
+  const flick = clipOf({
+    [mouth]: [
+      [50, 0.5],
+      [100, 0],
+    ],
+  })
+  const creature: Creature = {
+    behaviors: [],
+    clips: {
+      flick,
+      shrug: { ...flick, toward: { pleasantness: -1, energy: 0 } },
+      perk: { ...flick, toward: { pleasantness: 0, energy: 1 } },
+    },
+    intents: { do: ["flick", "shrug", "perk"] },
+  }
+  type Type = LifecycleEvent["type"]
+  const root = (type: Type, id: string) => ({ type, id }) as LifecycleEvent
+  const sub = (type: Type, id: string) =>
+    ({ type, id, agent: "a1" }) as LifecycleEvent
+  const failing: Readonly<Record<number, readonly LifecycleEvent[]>> = {
+    0: [root("turn.started", "r"), root("tool.started", "t0")],
+    1: [root("tool.started", "t1")],
+    2: [root("tool.failed", "t1")],
+  }
+  /** The clip the do of `clip` on the last tick plays, after `log`. */
+  function played(
+    log: Readonly<Record<number, readonly LifecycleEvent[]>>,
+    clip = "flick"
+  ) {
+    const last = Math.max(...Object.keys(log).map(Number)) + 1
+    const inputs: Record<number, Partial<StepInput>> = {}
+    for (const [tick, events] of Object.entries(log)) inputs[+tick] = { events }
+    inputs[last] = { intents: [{ verb: "do", clip }] }
+    return run(creature, last + 1, inputs).states[last]!.player.play?.clip
+  }
+
+  test("is dropped while the root agent's open turn has a failure with no success since", () => {
+    expect(played(failing)).toBeUndefined()
+  })
+
+  const subFailing: Readonly<Record<number, readonly LifecycleEvent[]>> = {
+    0: [root("turn.started", "r"), sub("turn.started", "s")],
+    1: [sub("tool.started", "t1")],
+    2: [sub("tool.failed", "t1")],
+  }
+
+  test("is dropped while a subagent's open turn has a failure with no success since", () => {
+    expect(played(subFailing)).toBeUndefined()
+  })
+
+  test.each<[string, readonly LifecycleEvent[]]>([
+    [
+      "a root tool's success",
+      [root("tool.started", "t2"), root("tool.succeeded", "t2")],
+    ],
+    ["the root turn's end", [root("turn.ended", "r")]],
+  ])("stays dropped for a subagent's failure after %s", (_, events) => {
+    expect(played({ ...subFailing, 3: events })).toBeUndefined()
+  })
+
+  test.each<[string, readonly LifecycleEvent[]]>([
+    [
+      "a later tool of the subagent succeeds",
+      [sub("tool.started", "t2"), sub("tool.succeeded", "t2")],
+    ],
+    ["the subagent's turn ends", [sub("turn.ended", "s")]],
+  ])("plays once %s", (_, events) => {
+    expect(played({ ...subFailing, 3: events })).toBe("flick")
+  })
+
+  test.each(["shrug", "perk"])(
+    "of %s, a clip not toward pleasant, still plays then",
+    (clip) => {
+      expect(played(failing, clip)).toBe(clip)
+    }
+  )
+
+  test("stays dropped when a newer failure came after the succeeding tool started", () => {
+    expect(
+      played({
+        ...failing,
+        3: [root("tool.started", "t2")],
+        4: [root("tool.started", "t3"), root("tool.failed", "t3")],
+        5: [root("tool.succeeded", "t2")],
+      })
+    ).toBeUndefined()
+  })
+
+  test("plays once a root tool that started after the failure succeeds", () => {
+    expect(
+      played({
+        ...failing,
+        3: [root("tool.started", "t2")],
+        4: [root("tool.succeeded", "t2")],
+      })
+    ).toBe("flick")
+  })
+
+  test.each<[string, readonly LifecycleEvent[]]>([
+    ["a root tool that started before it", [root("tool.succeeded", "t0")]],
+    ["a tool with no open start", [root("tool.succeeded", "t9")]],
+    [
+      "another agent's tool",
+      [sub("turn.started", "s"), sub("tool.started", "t2")],
+    ],
+  ])("stays dropped after a success of %s", (_, events) => {
+    const log = { ...failing, 3: events, 4: [sub("tool.succeeded", "t2")] }
+    expect(played(log)).toBeUndefined()
+  })
+
+  test.each<[string, readonly LifecycleEvent[]]>([
+    ["turn.ended", [root("turn.ended", "r")]],
+    ["turn.failed", [root("turn.failed", "r")]],
+    ["turn.cancelled", [root("turn.cancelled", "r")]],
+    ["a new root turn", [root("turn.started", "r2")]],
+    ["session.start", [{ type: "session.start" }]],
+  ])("plays once %s closes the root turn", (_, events) => {
+    expect(played({ ...failing, 3: events })).toBe("flick")
+  })
+
+  test("stays dropped after an end of a turn that isn't open", () => {
+    expect(played({ ...failing, 3: [root("turn.ended", "x")] })).toBeUndefined()
+  })
+
+  test.each<[string, Readonly<Record<number, readonly LifecycleEvent[]>>]>([
+    [
+      "a root failure with no root turn open",
+      { 0: [root("tool.failed", "t1")] },
+    ],
+    [
+      "a subagent's failure with no turn of its own open",
+      {
+        0: [root("turn.started", "r")],
+        1: [sub("tool.failed", "t1")],
+      },
+    ],
+    [
+      "a cancelled root tool",
+      { 0: [root("turn.started", "r"), root("tool.cancelled", "t1")] },
+    ],
+  ])("plays after %s", (_, log) => {
+    expect(played(log)).toBe("flick")
+  })
+})

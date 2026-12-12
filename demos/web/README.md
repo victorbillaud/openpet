@@ -10,7 +10,7 @@ pnpm demo:web                # serves the pages and prints the address. Takes --
 
 It serves three pages: the creature at `/`, the [listening page](#the-listening-page) at `/listen.html`, and the [sync page](#the-sync-page) at `/sync.html`.
 
-Open the address. The toolbar picks the scenario, live or a fixture, and the seed, and restarts the run or copies its link. Every change starts a new run without reloading the page, and the address keeps the scenario and the seed: `?seed=7&replay=error-streak` opens that fixture at seed 7. A fixture plays at seed 7 unless `?seed` says otherwise, and live picks a random seed.
+Open the address. The toolbar picks the scenario, live or a fixture, and the seed, restarts the run, stops the agent or copies the run's link. **Stop** is the user's interrupt, `runtime.interrupt()`: the open text stops showing and the creature's voice stops with it. Every change starts a new run without reloading the page, and the address keeps the scenario and the seed: `?seed=7&replay=error-streak` opens that fixture at seed 7. A fixture plays at seed 7 unless `?seed` says otherwise, and live picks a random seed.
 
 ![The page halfway through error-streak: the creature, the stream and the timeline](screenshots/error-streak.png)
 
@@ -19,7 +19,7 @@ While a fixture plays, the page shows:
 - **Stream.** The fixture's text as it streams, each event's name as it arrives, and each tag the parser dropped with its reason.
 - **Timeline.** Every event, `feel` and `look` intent of the fixture, one row per type, the rows the `pnpm replay` plot uses. The playhead moves with the run, and a mark darkens once its input is sent. Hover or focus a mark to see what it is and when.
 
-One reveal per text owns how many code units show ([`play.ts`](play.ts)). The stream's text and the `showText`, `express` and `endText` calls all read that count, so the engine is told what the page shows. Each input lands on the first display frame after its time, not on the replay's 50 ms steps, so the page can differ from the fixture's snapshot by a tick here and there. The page ignores the fixture's hidden ranges: hide the tab yourself.
+One reveal per text owns how many code units show ([`play.ts`](play.ts)). The stream's text and the `showText`, `express` and `endText` calls all read that count, so the engine is told what the page shows. Each input lands on the first display frame after its time, not on the replay's 50 ms steps, so the page can differ from the fixture's snapshot by a tick here and there. The page ignores the fixture's hidden ranges: hide the tab yourself. A fixture's interrupts play as Stop does, and the `interrupt` fixture has one.
 
 The page is React with UI SDK parts (`@ui-sdk/react`), root dev dependencies that no package ships. `serve.ts` bundles `main.tsx` with esbuild and serves it from memory. The logic the components use lives in plain modules with tests in [`tests/demo/`](../../tests/demo/).
 

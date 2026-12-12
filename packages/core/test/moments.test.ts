@@ -7,18 +7,21 @@ import {
   type LifecycleEvent,
   type Moments,
 } from "../src/index.ts"
-import { stepMemory } from "../src/moments.ts"
+import { memoryDefaults, stepMemory } from "../src/moments.ts"
+import { noWork, stepWork } from "../src/work.ts"
 
 const tickHz = 60
 const at = (seconds: number) => Math.round(seconds * tickHz)
 const factTicks = at(20)
 
 const failed = (id: string): LifecycleEvent => ({ type: "tool.failed", id })
+const started = (id: string): LifecycleEvent => ({ type: "tool.started", id })
 const succeeded = (id: string): LifecycleEvent => ({
   type: "tool.succeeded",
   id,
 })
-const started = (id: string): LifecycleEvent => ({ type: "tool.started", id })
+/** A tool that starts and succeeds at once. */
+const succeeds = (id: string): LifecycleEvent[] => [started(id), succeeded(id)]
 const sessionStart: LifecycleEvent = { type: "session.start" }
 
 const failingRepeatedly = {
@@ -88,6 +91,25 @@ function fired(states: readonly EngineState[]): [number, string][] {
 }
 
 describe("a fact", () => {
+  test("of a start is kept, first, when the same start comes again, and fires nothing again", () => {
+    const onStart = creatureWith({
+      begun: {
+        on: "tool.started",
+        counts: "tool.started",
+        atLeast: 1,
+        cooldownMs: 1,
+      },
+    })
+    const states = run(
+      onStart,
+      ticks(3, { 0: [started("a")], 2: [started("a")] })
+    )
+    expect(fired(states)).toEqual([[0, "begun"]])
+    const facts = (state: EngineState) =>
+      state.memory.filter(({ key }) => key.kind === "event")
+    expect(facts(states[2]!)).toEqual(facts(states[0]!))
+  })
+
   test("counts on the tick before its expiry", () => {
     const states = run(
       pair,
@@ -138,7 +160,7 @@ describe("a fact", () => {
   })
 
   test("is written only for an event type a moment counts", () => {
-    const states = run(pair, [{ events: [started("t1"), succeeded("t1")] }])
+    const states = run(pair, [{ events: [started("t1"), ...succeeds("t1")] }])
     expect(states[0]!.memory).toEqual([])
   })
 
@@ -163,7 +185,7 @@ describe("a moment's fact that it fired recently", () => {
   test("outlives a cooldown of 0 until its own expiry", () => {
     const states = run(
       quick,
-      ticks(factTicks + 2, { 0: [failed("t1")], 1: [succeeded("t2")] })
+      ticks(factTicks + 2, { 0: [failed("t1")], 1: [...succeeds("t2")] })
     )
     expect(fired(states)).toEqual([[1, "recovered"]])
     expect(recoveredFacts(states[factTicks]!)).toHaveLength(1)
@@ -175,8 +197,8 @@ describe("a moment's fact that it fired recently", () => {
       quick,
       ticks(3, {
         0: [failed("t1")],
-        1: [succeeded("t2"), failed("t3"), succeeded("t4")],
-        2: [succeeded("t5")],
+        1: [...succeeds("t2"), failed("t3"), ...succeeds("t4")],
+        2: [...succeeds("t5")],
       })
     )
     expect(fired(states)).toEqual([
@@ -190,8 +212,8 @@ describe("a moment's fact that it fired recently", () => {
       quick,
       ticks(3, {
         0: [failed("t1")],
-        1: [succeeded("t2"), failed("t3")],
-        2: [succeeded("t4")],
+        1: [...succeeds("t2"), failed("t3")],
+        2: [...succeeds("t4")],
       })
     )
     expect(recoveredFacts(states[2]!)).toEqual([
@@ -224,15 +246,21 @@ describe("on the tick after a skipped gap", () => {
 
 describe("stepMemory", () => {
   const firedBy = (events: readonly LifecycleEvent[]) =>
-    stepMemory([], { failingRepeatedly, recovered }, events, false, 0, tickHz, {
-      count: 0,
-    }).fired
+    stepMemory(
+      [],
+      { failingRepeatedly, recovered },
+      stepWork(noWork, events, 0, { count: 0 }).tracked,
+      false,
+      0,
+      tickHz,
+      { count: 0 }
+    ).fired
 
   test("returns the moments that fired, in firing order", () => {
     expect(
       firedBy([
         failed("t1"),
-        succeeded("t2"),
+        ...succeeds("t2"),
         failed("t3"),
         failed("t4"),
         failed("t5"),
@@ -241,9 +269,9 @@ describe("stepMemory", () => {
   })
 
   test("drops the moments fired before a session.start in its tick", () => {
-    expect(firedBy([failed("t1"), succeeded("t2"), sessionStart])).toEqual([])
+    expect(firedBy([failed("t1"), ...succeeds("t2"), sessionStart])).toEqual([])
     expect(
-      firedBy([failed("t1"), sessionStart, failed("t3"), succeeded("t4")])
+      firedBy([failed("t1"), sessionStart, failed("t3"), ...succeeds("t4")])
     ).toEqual(["recovered"])
   })
 })
@@ -305,7 +333,7 @@ describe("a moment that releases", () => {
       ticks(at(4), {
         [at(0)]: [failed("t1")],
         [at(1)]: [failed("t2")],
-        [at(2)]: [succeeded("t3")],
+        [at(2)]: [...succeeds("t3")],
         [at(3)]: [failed("t4")],
       })
     )
@@ -313,7 +341,7 @@ describe("a moment that releases", () => {
   })
 
   test("doesn't fire with no failure to recover from", () => {
-    const states = run(demoLike, [{ events: [succeeded("t1")] }])
+    const states = run(demoLike, [{ events: [...succeeds("t1")] }])
     expect(fired(states)).toEqual([])
   })
 
@@ -326,7 +354,7 @@ describe("a moment that releases", () => {
       demoLike,
       ticks(released + at(1) + 1, {
         0: [failed("t1")],
-        [released]: [succeeded("t2")],
+        [released]: [...succeeds("t2")],
       })
     )
     expect(failureImpulses(states[released]!)).toHaveLength(1)
@@ -337,7 +365,7 @@ describe("a moment that releases", () => {
   test("leaves the failure's impulse to its own fall without it", () => {
     const states = run(
       creatureWith({ failingRepeatedly }),
-      ticks(at(7), { 0: [failed("t1")], [at(5)]: [succeeded("t2")] })
+      ticks(at(7), { 0: [failed("t1")], [at(5)]: [...succeeds("t2")] })
     )
     expect(failureImpulses(states[at(7) - 1]!)).toHaveLength(1)
   })
@@ -354,18 +382,19 @@ describe("a moment that releases", () => {
       appraised,
       ticks(at(2) + 1, {
         0: [started("t1"), failed("t1")],
-        [at(1)]: [succeeded("t2")],
+        [at(1)]: [...succeeds("t2")],
       })
     )
-    expect(states[at(2)]!.affect.impulses).toEqual([
-      expect.objectContaining({ cause: { type: "tool.started", id: "t1" } }),
+    expect(states[at(2)]!.affect.impulses.map(({ cause }) => cause)).toEqual([
+      { type: "tool.started", id: "t1" },
+      { type: "tool.started", id: "t2" },
     ])
   })
 
   test("releases nothing across a session.start in the same tick", () => {
     const states = run(creatureWith({ recovered }), [
       { events: [failed("t1")] },
-      { events: [succeeded("t2"), sessionStart, failed("t1")] },
+      { events: [...succeeds("t2"), sessionStart, failed("t1")] },
     ])
     expect(states[1]!.affect.impulses).toEqual([
       expect.not.objectContaining({ releasedAt: expect.anything() }),
@@ -377,12 +406,121 @@ describe("a moment that releases", () => {
       creatureWith({ recovered }),
       ticks(at(3), {
         0: [failed("t1")],
-        [at(1)]: [succeeded("t2"), failed("t3")],
+        [at(1)]: [...succeeds("t2"), failed("t3")],
       })
     )
     expect(failureImpulses(states[at(3) - 1]!)).toEqual([
       expect.objectContaining({ cause: { type: "tool.failed", id: "t3" } }),
     ])
+  })
+})
+
+describe("by agent", () => {
+  const of = (agent: string, events: readonly LifecycleEvent[]) =>
+    events.map((event) => ({ ...event, agent }) as LifecycleEvent)
+
+  test("a moment counts only the facts of its event's agent", () => {
+    const states = run(
+      demoLike,
+      ticks(at(5), {
+        [at(0)]: [failed("t1")],
+        [at(1)]: of("a1", [failed("t2")]),
+        [at(2)]: [failed("t3")],
+        [at(3)]: of("a1", [failed("t4")]),
+        [at(4)]: [failed("t5")],
+      })
+    )
+    expect(fired(states)).toEqual([[at(4), "failingRepeatedly"]])
+  })
+
+  test("another agent's success releases nothing", () => {
+    const states = run(
+      demoLike,
+      ticks(at(3), {
+        [at(0)]: [failed("t1")],
+        [at(1)]: of("a1", succeeds("t2")),
+      })
+    )
+    expect(fired(states)).toEqual([])
+    expect(states[at(3) - 1]!.memory).toEqual([
+      expect.objectContaining({ key: { kind: "event", name: "tool.failed" } }),
+    ])
+  })
+
+  test("a release ends only its own agent's impulse with the same id", () => {
+    const states = run(
+      creatureWith({ recovered }),
+      ticks(at(4), {
+        0: [failed("t1")],
+        [at(1)]: of("a1", [failed("t1")]),
+        [at(2)]: succeeds("t2"),
+      })
+    )
+    expect(
+      states[at(4) - 1]!.affect.impulses.map(({ cause }) => cause)
+    ).toEqual([{ type: "tool.failed", agent: "a1", id: "t1" }])
+  })
+
+  test("a fact replaces the one with the same type, agent and id", () => {
+    const states = run(
+      pair,
+      ticks(3, {
+        0: [failed("t1")],
+        1: [failed("t1")],
+        2: of("a1", [failed("t1")]),
+      })
+    )
+    expect(fired(states)).toEqual([])
+    expect(states[1]!.memory).toEqual([
+      expect.objectContaining({ cause: "t1", until: 1 + factTicks }),
+    ])
+    expect(states[2]!.memory).toHaveLength(2)
+  })
+})
+
+describe("a release", () => {
+  test("ends only the failures that arrived before the succeeding tool started", () => {
+    const states = run(
+      demoLike,
+      ticks(at(3), {
+        [at(0)]: [started("t2")],
+        [at(1)]: [failed("t1"), succeeded("t2")],
+        [at(2)]: succeeds("t3"),
+      })
+    )
+    expect(fired(states)).toEqual([[at(2), "recovered"]])
+  })
+
+  test.each([
+    ["after", [failed("t1"), started("t2")], true],
+    ["before", [started("t2"), failed("t1")], false],
+  ] as const)(
+    "on one tick, counts a failure that came %s the tool's start in the tick's order",
+    (_, first, fires) => {
+      const states = run(demoLike, [
+        { events: first },
+        { events: [succeeded("t2")] },
+      ])
+      expect(fired(states)).toEqual(fires ? [[1, "recovered"]] : [])
+    }
+  )
+
+  test("ends nothing when the success has no open start", () => {
+    const states = run(
+      demoLike,
+      ticks(2, { 0: [failed("t1")], 1: [succeeded("t2")] })
+    )
+    expect(fired(states)).toEqual([])
+    expect(states[1]!.memory).toHaveLength(1)
+  })
+
+  test("ends nothing on a wake tick, even with the tool's start open", () => {
+    const states = run(demoLike, [
+      { events: [failed("t1"), started("t2")] },
+      { events: [succeeded("t2")], skippedTicks: 5 },
+    ])
+    expect(fired(states)).toEqual([])
+    expect(states[1]!.memory).toHaveLength(1)
   })
 })
 
@@ -400,7 +538,7 @@ test("moments fired by one event apply in name order, however declared", () => {
     atLeast: 1,
     cooldownMs: 1,
   } as const
-  const log = ticks(2, { 0: [failed("t1")], 1: [succeeded("t2")] })
+  const log = ticks(2, { 0: [failed("t1")], 1: [...succeeds("t2")] })
   const ab = run(creatureWith({ a: forgets, b: counts }), log)
   const ba = run(creatureWith({ b: counts, a: forgets }), log)
   expect(fired(ab)).toEqual([[1, "a"]])
@@ -425,4 +563,33 @@ describe("createState", () => {
       ).toThrow(RangeError)
     }
   )
+})
+
+test("memory keeps its newest facts of events up to the cap, and every other fact", () => {
+  const creature = creatureWith({
+    first: {
+      on: "tool.failed",
+      counts: "tool.failed",
+      atLeast: 1,
+      cooldownMs: 60_000,
+    },
+    never: {
+      on: "tool.failed",
+      counts: "tool.failed",
+      atLeast: 1000,
+      cooldownMs: 0,
+    },
+  })
+  const count = memoryDefaults.maxFacts + 6
+  const states = run(
+    creature,
+    Array.from({ length: count }, (_, i) => ({ events: [failed(`f${i}`)] }))
+  )
+  const { memory } = states.at(-1)!
+  const events = memory.filter(({ key }) => key.kind === "event")
+  expect(events).toHaveLength(memoryDefaults.maxFacts)
+  expect(events[0]!.cause).toBe(`f${count - memoryDefaults.maxFacts}`)
+  expect(
+    memory.map(({ key }) => key.kind).filter((kind) => kind !== "event")
+  ).toEqual(["moment", "cooldown"])
 })

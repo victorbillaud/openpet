@@ -419,13 +419,7 @@ const mutations = [
   },
   {
     name: "the web demo's playback counts time from zero, not its first advance",
-    edits: [
-      [
-        "demos/web/play.ts",
-        "const elapsed = now - start",
-        "const elapsed = now",
-      ],
-    ],
+    edits: [["demos/web/play.ts", "elapsed = now - start", "elapsed = now"]],
     projects: ["demo"],
   },
   {
@@ -555,8 +549,8 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "for (const text of reveals) {",
-        "for (const text of reveals.toReversed()) {",
+        "for (const text of reveals) {\n      if (text.ended",
+        "for (const text of reveals.toReversed()) {\n      if (text.ended",
       ],
     ],
     projects: ["demo"],
@@ -949,7 +943,394 @@ const mutations = [
   },
   {
     name: "an end event releases holds of any id",
-    edits: [["packages/core/src/affect.ts", "hold.id !== event.id || ", ""]],
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "hold.id === event.id &&\n          hold.agent === event.agent &&",
+        "hold.agent === event.agent &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an end releases a hold of another agent",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "hold.id === event.id &&\n          hold.agent === event.agent &&",
+        "hold.id === event.id &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a hold forgets its agent",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "            ...(agent === undefined ? {} : { agent }),\n            id: event.id,\n            until",
+        "            id: event.id,\n            until",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an impulse's cause forgets its agent",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "                ...(agent === undefined ? {} : { agent }),\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a duplicate start gives an impulse",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "    work.count++\n    if (duplicate) continue\n",
+        "    work.count++\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a silent close keeps the holds",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "for (const { kind, agent, id } of closed) {",
+        "for (const { kind, agent, id } of []) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a silent close lets another agent's hold fall",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "hold.id === id &&\n          hold.agent === agent &&",
+        "hold.id === id &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a silent close lets a hold on another kind fall",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "hold.until.some((type) => type.startsWith(`${kind}.`))",
+        "true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the open work records no silent close",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "        else closed.push({ kind: from, ...open })\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a moment counts every agent's facts",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "fact.agent === agent &&\n          (!moment.releases",
+        "(!moment.releases",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a release counts the failures after its tool started",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "(start !== undefined && fact.order! < start.order)",
+        "start !== undefined",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a release counts with no open start",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "(start !== undefined && fact.order! < start.order)",
+        "(start === undefined || fact.order! < start.order)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "memory keeps a fact with the same type, agent and id",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        'return !(\n            fact.key.kind === "event" &&',
+        "return !(\n            false &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "memory replaces another agent's fact with the same id",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "fact.agent === agent &&\n            fact.cause === cause.cause",
+        "fact.cause === cause.cause",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a fact forgets its agent",
+    edits: [["packages/core/src/moments.ts", "          ...ofAgent,\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "a release ends another agent's impulse with the same id",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "          fact.agent === impulse.cause.agent &&\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "every event takes the same place in the order",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "const order = seen++",
+        "const order = seen",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an end hands memory no start",
+    edits: [
+      ["packages/core/src/work.ts", "      ...(start ? { start } : {}),\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the demo creature appraises a grant",
+    edits: [
+      [
+        "demos/creature.ts",
+        "    // A cancel, a grant and a denial have no entry",
+        '    "approval.granted": { pleasantness: 0.1 },\n    // A cancel, a grant and a denial have no entry',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "the demo creature's denial leaves the approval held",
+    edits: [
+      [
+        "demos/creature.ts",
+        'holdsUntil: ["approval.granted", "approval.denied"]',
+        'holdsUntil: ["approval.granted"]',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "the demo creature's failed turn leaves the turn held",
+    edits: [
+      [
+        "demos/creature.ts",
+        'holdsUntil: ["turn.ended", "turn.failed", "turn.cancelled"]',
+        'holdsUntil: ["turn.ended", "turn.cancelled"]',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "the demo creature's cancelled turn leaves the turn held",
+    edits: [
+      [
+        "demos/creature.ts",
+        'holdsUntil: ["turn.ended", "turn.failed", "turn.cancelled"]',
+        'holdsUntil: ["turn.ended", "turn.failed"]',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "the demo creature's failed turn weighs less than a failed tool",
+    edits: [
+      [
+        "demos/creature.ts",
+        '"turn.failed": { pleasantness: -0.1, energy: 0.1 }',
+        '"turn.failed": { pleasantness: -0.05, energy: 0.1 }',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "the demo creature's failingRepeatedly counts failed turns",
+    edits: [
+      [
+        "demos/creature.ts",
+        'on: "tool.failed",\n      counts: "tool.failed",',
+        'on: "turn.failed",\n      counts: "turn.failed",',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a pleasant do plays while the root turn has a failure",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "!(failing && clips[clip]!.toward.pleasantness > 0)",
+        "true",
+      ],
+    ],
+    projects: ["unit", "intents"],
+  },
+  {
+    name: "the do gate drops a do toward anything",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "!(failing && clips[clip]!.toward.pleasantness > 0)",
+        "!failing",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the do gate drops a do with no pleasantness",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "clips[clip]!.toward.pleasantness > 0)",
+        "clips[clip]!.toward.pleasantness >= 0)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the engine never tells do of a failure",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "    opened.work.unanswered.length > 0,\n",
+        "    false,\n",
+      ],
+    ],
+    projects: ["unit", "intents"],
+  },
+  {
+    name: "a failure with no open turn of its agent gates do",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        'event.type === "tool.failed" && lists.turn.some(ofAgent)',
+        'event.type === "tool.failed"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the do gate reads only the root agent",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "    opened.work.unanswered.length > 0,\n",
+        "    opened.work.unanswered.some(({ agent }) => agent === undefined),\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cancelled tool gates do",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        'event.type === "tool.failed" && lists',
+        '(event.type === "tool.failed" || event.type === "tool.cancelled") && lists',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a success of a tool started before the failure lifts the do gate",
+    edits: [["packages/core/src/work.ts", "start.order > mark.order", "true"]],
+    projects: ["unit"],
+  },
+  {
+    name: "a success with no open start lifts the do gate",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        'event.type === "tool.succeeded" && start)',
+        'event.type === "tool.succeeded")',
+      ],
+      [
+        "packages/core/src/work.ts",
+        "if (mark && start.order > mark.order)",
+        "if (mark && (start?.order ?? Infinity) > mark.order)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a turn's close keeps the do gate",
+    edits: [
+      ["packages/core/src/work.ts", "      if (start) answer(agent)\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an end of a turn that isn't open lifts the do gate",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "      if (start) answer(agent)\n",
+        "      answer(agent)\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a new turn keeps the do gate",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        '      if (kind === "turn") answer(agent)\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "session.start keeps the do gate",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "      lists.approval = []\n      unanswered = []\n",
+        "      lists.approval = []\n",
+      ],
+    ],
     projects: ["unit"],
   },
   {
@@ -968,8 +1349,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "!hold.until.includes(event.type)",
-        '!hold.until.includes(event.type) || event.type === "turn.ended"',
+        "hold.until.includes(event.type)\n",
+        'hold.until.includes(event.type) && event.type !== "turn.ended"\n',
       ],
     ],
     projects: ["unit"],
@@ -1089,8 +1470,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "      : undefined\n    if (!entry) continue",
-        "      : { energy: 0.1 }\n    if (!entry) continue",
+        "appraisal[event.type]\n    if (!entry) continue",
+        "appraisal[event.type] ?? { energy: 0.1 }\n    if (!entry) continue",
       ],
     ],
     projects: ["unit"],
@@ -1227,13 +1608,7 @@ const mutations = [
   },
   {
     name: "runtime.send drops the event",
-    edits: [
-      [
-        "packages/core/src/runtime.ts",
-        "      pending.push(Object.freeze({ ...event }))\n",
-        "",
-      ],
-    ],
+    edits: [["packages/core/src/runtime.ts", "      pending.push(copy)\n", ""]],
     projects: ["unit", "determinism"],
   },
   {
@@ -1246,8 +1621,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/runtime.ts",
-        "          skippedTicks,\n        })",
-        "          skippedTicks: 0,\n        })",
+        "          skippedTicks,\n          ...(interrupted",
+        "          skippedTicks: 0,\n          ...(interrupted",
       ],
     ],
     projects: ["unit", "determinism"],
@@ -1312,8 +1687,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/runtime.ts",
-        '      if (event.type === "session.start") {\n        expressed = []\n',
-        '      if (event.type === "session.start") {\n',
+        '      if (copy.type === "session.start") {\n        expressed = []\n',
+        '      if (copy.type === "session.start") {\n',
       ],
     ],
     projects: ["unit"],
@@ -1477,8 +1852,8 @@ const mutations = [
     edits: [
       [
         "scripts/reduce-session.mjs",
-        "||\n      isInterrupt(entry)\n",
-        "||\n      false\n",
+        "} else if (isInterrupt(entry)) {",
+        "} else if (false) {",
       ],
     ],
     projects: ["scripts"],
@@ -1561,12 +1936,12 @@ const mutations = [
     projects: ["scripts"],
   },
   {
-    name: "a user rejection counts as a failure",
+    name: "a user's stop counts as a failure",
     edits: [
       [
         "scripts/reduce-session.mjs",
-        "        if (rejected && block.is_error) continue\n",
-        "",
+        "denied || ruledOut || (stopped && block.is_error)",
+        "denied || ruledOut",
       ],
     ],
     projects: ["scripts"],
@@ -1576,8 +1951,8 @@ const mutations = [
     edits: [
       [
         "scripts/reduce-session.mjs",
-        'entry.toolUseResult === "User rejected tool use" &&',
-        "",
+        "rejected && !beforeRun && (duringRun || isInterrupt(list[index + 1]))",
+        "!beforeRun && (duringRun || isInterrupt(list[index + 1]))",
       ],
     ],
     projects: ["scripts"],
@@ -1585,7 +1960,7 @@ const mutations = [
   {
     name: "a rejection needs no interrupt after it",
     edits: [
-      ["scripts/reduce-session.mjs", "isInterrupt(entries[index + 1])", "true"],
+      ["scripts/reduce-session.mjs", "isInterrupt(list[index + 1])", "true"],
     ],
     projects: ["scripts"],
   },
@@ -1766,19 +2141,70 @@ const mutations = [
     edits: [
       [
         "packages/core/src/runtime.ts",
-        "pending.push(Object.freeze({ ...event }))",
+        "pending.push(copy)",
         "pending.push(event)",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "appraisal entries are looked up through the prototype",
+    name: "runtime.send accepts an unknown type",
     edits: [
       [
-        "packages/core/src/affect.ts",
-        "Object.hasOwn(appraisal, event.type)\n      ? appraisal[event.type]",
-        "event.type in appraisal\n      ? appraisal[event.type]",
+        "packages/core/src/runtime.ts",
+        "if (!lifecycleEventTypes.includes(type)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send accepts an event with no id",
+    edits: [
+      ["packages/core/src/runtime.ts", "if (!nonEmpty(id)) {", "if (false) {"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send accepts an empty id or agent",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        'typeof value === "string" && value !== ""',
+        'typeof value === "string"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send accepts an agent that isn't a string",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "if (agent !== undefined && !nonEmpty(agent)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send keeps the fields it doesn't know",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "return Object.freeze(agent === undefined ? { type, id } : { type, id, agent })",
+        "return Object.freeze({ ...event })",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a session.start keeps the fields it doesn't know",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        'if (type === "session.start") return Object.freeze({ type })',
+        'if (type === "session.start") return Object.freeze({ ...event })',
       ],
     ],
     projects: ["unit"],
@@ -1946,8 +2372,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "    input.events,\n    skippedTicks > 0,\n    now,\n    state.tickHz,\n    work\n  )\n  const intents:",
-        "    input.events,\n    skippedTicks > 0,\n    state.lived,\n    state.tickHz,\n    work\n  )\n  const intents:",
+        "    opened.tracked,\n    skippedTicks > 0,\n    now,\n    state.tickHz,\n    work\n  )\n  const intents:",
+        "    opened.tracked,\n    skippedTicks > 0,\n    state.lived,\n    state.tickHz,\n    work\n  )\n  const intents:",
       ],
     ],
     projects: ["unit"],
@@ -2070,7 +2496,13 @@ const mutations = [
   },
   {
     name: "a wake tick's events write facts and fire moments",
-    edits: [["packages/core/src/moments.ts", "    if (waking) continue\n", ""]],
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "    if (waking || duplicate) continue\n",
+        "    if (duplicate) continue\n",
+      ],
+    ],
     projects: ["unit"],
   },
   {
@@ -2374,8 +2806,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "const play = skippedTicks > 0 && cued?.tick === 0 ? undefined : cued",
-        "const play = cued",
+        "(skippedTicks > 0 || interrupted) && cued?.tick === 0 ? undefined : cued",
+        "interrupted && cued?.tick === 0 ? undefined : cued",
       ],
     ],
     projects: ["unit"],
@@ -2385,8 +2817,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "const play = skippedTicks > 0 && cued?.tick === 0 ? undefined : cued",
-        "const play = skippedTicks > 0 ? undefined : cued",
+        "(skippedTicks > 0 || interrupted) && cued?.tick === 0 ? undefined : cued",
+        "skippedTicks > 0 ? undefined : interrupted && cued?.tick === 0 ? undefined : cued",
       ],
     ],
     projects: ["unit"],
@@ -2975,9 +3407,9 @@ const mutations = [
     name: "a tool event opens a turn",
     edits: [
       [
-        "packages/core/src/attention.ts",
-        '      case "turn.started":\n',
-        '      case "tool.started":\n      case "turn.started":\n',
+        "packages/core/src/work.ts",
+        '"tool.started": ["tool", true]',
+        '"tool.started": ["turn", true]',
       ],
     ],
     projects: ["unit"],
@@ -2995,19 +3427,100 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "an open turn never expires",
+    name: "an open turn ends after 2 lived minutes",
     edits: [
-      ["packages/core/src/attention.ts", "return until > now", "return true"],
+      [
+        "packages/core/src/work.ts",
+        "    turn: state.turns,\n",
+        "    turn: state.turns.filter(({ at }) => now - at < 7200),\n",
+      ],
+    ],
+    projects: ["unit", "attention"],
+  },
+  {
+    name: "an approval stops pending after 2 lived minutes",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "    approval: state.approvals,\n",
+        "    approval: state.approvals.filter(({ at }) => now - at < 7200),\n",
+      ],
+    ],
+    projects: ["unit", "attention"],
+  },
+  {
+    name: "a duplicate start opens a second entry",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "    if (starts) {\n      if (start) {",
+        "    if (starts) {\n      if (false) {",
+      ],
     ],
     projects: ["unit"],
   },
   {
-    name: "attention ignores the appraisal's cap",
+    name: "a duplicate start replaces the open one",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "    if (starts) {\n      if (start) {",
+        "    if (starts) {\n      if (start) lists[kind] = lists[kind].filter((open) => open !== start)\n      if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a new turn leaves its agent's open turn open",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        'if (kind === "turn" && lists.turn.some(ofAgent)) {',
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a turn's end keeps its agent's tools and approvals",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        '      if (kind === "turn") dropWorkOf(agent)\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a closing turn takes every agent's work with it",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "return open.agent === agent",
+        "return true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the open work keys on the id alone",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "return open.id === id && open.agent === agent",
+        "return open.id === id",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a failed or cancelled turn owes no look",
     edits: [
       [
         "packages/core/src/attention.ts",
-        "holdCapMsOf(appraisal, type)",
-        "holdCapMsOf({}, type)",
+        '      case "turn.failed":\n      case "turn.cancelled":\n',
+        "",
       ],
     ],
     projects: ["unit"],
@@ -3017,26 +3530,15 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "if (turns.length === 0 && !wake) owed = true",
-        "if (turns.length === 0) owed = true",
+        "if (start && left === 0 && !wake) owed = true",
+        "if (start && left === 0) owed = true",
       ],
     ],
     projects: ["unit"],
   },
   {
     name: "session.start keeps open turns",
-    edits: [["packages/core/src/attention.ts", "        turns = []\n", ""]],
-    projects: ["unit"],
-  },
-  {
-    name: "a turn starting keeps the look owed at the user",
-    edits: [
-      [
-        "packages/core/src/attention.ts",
-        "        turns = opened(turns, event.id, event.type)\n        owed = undefined\n",
-        "        turns = opened(turns, event.id, event.type)\n",
-      ],
-    ],
+    edits: [["packages/core/src/work.ts", "      lists.turn = []\n", ""]],
     projects: ["unit"],
   },
   {
@@ -3170,8 +3672,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "approvals = opened(approvals, event.id, event.type)\n        asked = undefined\n",
-        "approvals = opened(approvals, event.id, event.type)\n",
+        '      case "approval.requested":\n        asked = undefined\n',
+        '      case "approval.requested":\n',
       ],
     ],
     projects: ["unit"],
@@ -3192,8 +3694,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "let asked = wake ? undefined : attention.asked",
-        "let asked = attention.asked",
+        "let asked = wake || cut.interrupted ? undefined : attention.asked",
+        "let asked = cut.interrupted ? undefined : attention.asked",
       ],
     ],
     projects: ["unit"],
@@ -3671,8 +4173,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "if (turns.length === 0 && !wake) owed = true",
-        "if (turns.length === 0) owed = true",
+        "if (start && left === 0 && !wake) owed = true",
+        "if (start && left === 0) owed = true",
       ],
     ],
     projects: ["attention"],
@@ -3905,17 +4407,6 @@ const mutations = [
     projects: ["intents"],
   },
   {
-    name: "a turn.ended owes a look only when it closes an open turn",
-    edits: [
-      [
-        "packages/core/src/attention.ts",
-        "turns = closed(turns, event.id)\n        if (turns.length === 0 && !wake) owed = true",
-        "if (turns.some(({ id }) => id === event.id) && closed(turns, event.id).length === 0 && !wake) owed = true\n        turns = closed(turns, event.id)",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
     name: "the fox takes channels out of their range as they come",
     edits: [
       [
@@ -4068,8 +4559,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "if (!inGap && !(restarted && at >= now)) {",
-        "if (!inGap) {",
+        "const atNow = restarted || interrupted",
+        "const atNow = interrupted",
       ],
     ],
     projects: ["unit", "babble", "fidelity"],
@@ -4079,8 +4570,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "if (!inGap && !(restarted && at >= now)) {",
-        "if (!inGap && !(restarted && at > now)) {",
+        "if (!inGap && !(atNow && at >= now)) {",
+        "if (!inGap && !(atNow && at > now)) {",
       ],
     ],
     projects: ["unit"],
@@ -4090,8 +4581,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "if (!inGap && !(restarted && at >= now)) {",
-        "if (!inGap && !(restarted && at + ticks > now)) {",
+        "if (!inGap && !(atNow && at >= now)) {",
+        "if (!inGap && !(atNow && at + ticks > now)) {",
       ],
     ],
     projects: ["unit", "babble"],
@@ -4134,7 +4625,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "if (!inGap && !(restarted && at >= now)) {",
+        "if (!inGap && !(atNow && at >= now)) {",
         "if (!inGap && !(at >= now)) {",
       ],
     ],
@@ -4784,22 +5275,22 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "babble: behaviors see the syllables a session.start tick cancels",
+    name: "babble: behaviors see the syllables a hard cut cancels",
     edits: [
       [
         "packages/core/src/babble.ts",
-        "if (at + ticks > now && !(cut.restarted && at >= now)) {",
+        "if (at + ticks > now && !(atNow && at >= now)) {",
         "if (at + ticks > now) {",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "babble: behaviors see an utterance on a session.start tick",
+    name: "babble: behaviors see an utterance on a hard cut's tick",
     edits: [
       [
         "packages/core/src/babble.ts",
-        "speaking: !cut.restarted && babble.utterance !== undefined,",
+        "speaking: !atNow && babble.utterance !== undefined,",
         "speaking: babble.utterance !== undefined,",
       ],
     ],
@@ -4887,8 +5378,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/runtime.ts",
-        '      if (event.type === "session.start") {\n        expressed = []\n        shown = []\n',
-        '      if (event.type === "session.start") {\n        expressed = []\n',
+        '      if (copy.type === "session.start") {\n        expressed = []\n        shown = []\n',
+        '      if (copy.type === "session.start") {\n        expressed = []\n',
       ],
     ],
     projects: ["unit"],
@@ -5145,13 +5636,6 @@ const mutations = [
       ],
     ],
     projects: ["unit", "fidelity"],
-  },
-  {
-    name: "the web demo counts an event with no mark as a sent mark",
-    edits: [
-      ["demos/web/play.ts", "marked: rowOf(input) !== -1", "marked: true"],
-    ],
-    projects: ["demo"],
   },
   {
     name: "the web demo leaves intents out of the marks it counts as sent",
@@ -5983,6 +6467,670 @@ const mutations = [
       ],
     ],
     projects: ["demo"],
+  },
+  {
+    name: "the runtime's interrupt keeps the intents queued before it",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "    interrupt() {\n      expressed = []\n",
+        "    interrupt() {\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the runtime's interrupt keeps the text shown before it",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "      expressed = []\n      shown = []\n      interrupted = true\n",
+        "      expressed = []\n      interrupted = true\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the runtime never tells the engine of an interrupt",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "      interrupted = true\n    },",
+        "    },",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the runtime marks every tick after an interrupt",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "        skippedTicks = 0\n        interrupted = false\n",
+        "        skippedTicks = 0\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt keeps a clip picked but not started",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "(skippedTicks > 0 || interrupted) && cued?.tick === 0 ? undefined : cued",
+        "skippedTicks > 0 && cued?.tick === 0 ? undefined : cued",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt keeps a waiting look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "let asked = wake || cut.interrupted ? undefined : attention.asked",
+        "let asked = wake ? undefined : attention.asked",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt drops the look asked on its own tick",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "for (const { target } of looks) {",
+        "for (const { target } of cut.interrupted ? [] : looks) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: an interrupt cancels nothing",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const atNow = restarted || interrupted",
+        "const atNow = restarted",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "babble: an interrupt keeps the utterance",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "  if (interrupted) {\n    utterance = undefined\n    text = undefined\n",
+        "  if (interrupted) {\n    text = undefined\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: an interrupt keeps the open text, which gets its closing figure",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "  if (interrupted) {\n    utterance = undefined\n    text = undefined\n",
+        "  if (interrupted) {\n    utterance = undefined\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: an interrupt keeps the pause",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "  if (cancelling && !restarted) {\n",
+        "  if (cancelling && !atNow) {\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: behaviors see the plan as before on an interrupt's tick",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const atNow = cut.restarted || cut.interrupted",
+        "const atNow = cut.restarted",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the replay shows a text past an interrupt",
+    edits: [
+      [
+        "tests/replay/inputs.ts",
+        "cutAtMs === undefined || atMs < cutAtMs",
+        "true",
+      ],
+    ],
+    projects: ["determinism", "demo"],
+  },
+  {
+    name: "the web demo shows a text past an interrupt",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "      if (text.atMs <= atMs) text.ended = true\n",
+        "",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo never tells the runtime of an interrupt",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "  const stop = (atMs: number) => {\n    runtime.interrupt()\n",
+        "  const stop = (atMs: number) => {\n",
+      ],
+    ],
+    projects: ["determinism", "demo"],
+  },
+  {
+    name: "the web demo forgets a Stop's line",
+    edits: [["demos/web/play.ts", "      stops.push(elapsed)\n", ""]],
+    projects: ["demo"],
+  },
+  {
+    name: "the timeline marks no interrupt",
+    edits: [["demos/lanes.ts", '  "interrupt",\n', ""]],
+    projects: ["demo"],
+  },
+  {
+    name: "reducer: an interrupt notice ends the turn as done",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'events.push([at, "turn.cancelled", openTurn])',
+        'events.push([at, "turn.ended", openTurn])',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: a user's rejection reads as a grant",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'entry.permissionDecision.decision === "reject"',
+        "false",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: a user's denial fails the tool",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "denied || ruledOut || (stopped && block.is_error)",
+        "ruledOut || (stopped && block.is_error)",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: a decision by config asks for approval",
+    edits: [
+      ["scripts/reduce-session.mjs", '.startsWith("user_")', ".length > 0"],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: no approval is asked",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'push(call.at, "approval.requested", id, agent)',
+        "0",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: a grant comes with the tool's result",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'else push(timeOf(call.next), "approval.granted", id, agent)',
+        'else push(at, "approval.granted", id, agent)',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: subagents are dropped",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "runs.forEach((run, i) => {",
+        "[].forEach((run, i) => {",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: subagents are named in the order given",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        ".sort((a, b) => Date.parse(a[0].timestamp) - Date.parse(b[0].timestamp))",
+        ".sort(() => 0)",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: subagents' times count from the main transcript alone",
+    edits: [
+      ["scripts/reduce-session.mjs", "[...entries, ...runs.flat()]", "entries"],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: an interrupted subagent ends as done",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        'isInterrupt(last) ? "turn.cancelled" : "turn.ended"',
+        '"turn.ended"',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: subagents' events carry no agent",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "agent === undefined ? [at, type, id] : [at, type, id, agent]",
+        "[at, type, id]",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "honesty: no claimed-success check",
+    edits: [
+      ["tests/honesty/checks.ts", "tick.picked.pleasant > 0 &&", "false &&"],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: a success answers every failure",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "agent.failed = agent.failed.filter((f) => f.order > start)",
+        "agent.failed = []",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: an approval must show with no lag",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "from: tick.now + lag,\n          ticks: 0,",
+        "from: tick.now,\n          ticks: 0,",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: a short approval is judged",
+    edits: [["tests/honesty/checks.ts", "now - asked > wait && ", ""]],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: no work-state check",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "return [...found, ...[...streaks.values()].filter(share)]",
+        "return []",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: no cancel check",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "return ticks.filter(\n    ({ events, born, fired, picked }) =>",
+        "return ticks.filter(\n    ({ events, born, fired, picked }) => false &&",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: words never decide anything",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "return at === -1 && a.length === b.length ? undefined : Math.max(at, 0)",
+        "return undefined",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: no waiting check",
+    edits: [["tests/honesty/checks.ts", "  return found\n}", "  return []\n}"]],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: observe reads no rule",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "rule: after.attention.look.rule,",
+        "rule: 1,",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: observe never sees a pick",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "play && play.tick === 0 && play !== before.player.play",
+        "false",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: observe reads every pick as a reaction",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        'reaction: fresh.some(({ key }) => key.kind === "reaction"),',
+        "reaction: true,",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: observe keeps the baseline in pleasantness",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        'frame.channels["affect.pleasantness"]! - baseline',
+        'frame.channels["affect.pleasantness"]!',
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: observe sees no impulse born",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        ".filter(({ bornAt }) => bornAt === now)",
+        ".filter(() => false)",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "reducer: a tool the interrupt cut while it ran fails",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "denied || ruledOut || (stopped && block.is_error) || cut",
+        "denied || ruledOut || (stopped && block.is_error)",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "memory: a duplicate start writes its fact again",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "if (waking || duplicate) continue",
+        "if (waking) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "honesty: a duplicate turn start closes the open turn",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "          if (agent.turn === event.id) return false\n",
+        "",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: a turn end with no open start closes the turn",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "return agent.turn === event.id && closeTurn()",
+        "return closeTurn()",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: any turn event closes its agent's approvals",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "(closedTurn && key.startsWith(agent))",
+        '(event.type.startsWith("turn.") && key.startsWith(agent))',
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: every < opens a tag",
+    edits: [
+      ["tests/honesty/checks.ts", "  if (!opens) return undefined\n", ""],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "honesty: a fact is fresh by identity",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "!known.has(JSON.stringify(fact))",
+        "!before.memory.includes(fact)",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "replay: stepInputsOf drops an interrupt",
+    edits: [
+      [
+        "tests/replay/replay.ts",
+        "        shown = []\n        interrupted = true\n",
+        "        shown = []\n        interrupted = false\n",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "inputs: a text stops at the first interrupt listed",
+    edits: [["tests/replay/inputs.ts", "\n      .sort((a, b) => a - b)", ""]],
+    projects: ["determinism"],
+  },
+  {
+    name: "one agent's success answers every agent's failure",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "      return mark.agent !== agent\n",
+        "      return false\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an agent's newer failure keeps its older mark",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "      answer(agent)\n      unanswered = [",
+        "      unanswered = [",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an end that closes no open turn owes a look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (start && left === 0 && !wake) owed = true",
+        "if (left === 0 && !wake) owed = true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reducer: a refused permission fails the tool",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "const refused = rejected && !stopped",
+        "const refused = false",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "honesty: the cancel check counts a do's clip",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "(picked?.reaction === true &&",
+        "(picked !== undefined &&",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "work: no cap on the open lists",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "if (lists[kind].length > workDefaults.maxOpen) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit", "budget"],
+  },
+  {
+    name: "work: the cap closes the newest open start",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "const oldest = lists[kind][0]!",
+        "const oldest = lists[kind].at(-1)!",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "work: a turn the cap closes keeps its agent's tools and approvals",
+    edits: [
+      ["packages/core/src/work.ts", "          dropWorkOf(oldest.agent)\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "work: a turn the cap closes keeps its agent's failure mark",
+    edits: [
+      ["packages/core/src/work.ts", "          answer(oldest.agent)\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "affect: no impulse cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "impulses = newest(impulses, affectDefaults.maxImpulses)",
+        "impulses = newest(impulses, Infinity)",
+      ],
+    ],
+    projects: ["unit", "budget"],
+  },
+  {
+    name: "affect: no feeling cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "feelings = newest(feelings, affectDefaults.maxFeelings)",
+        "feelings = newest(feelings, Infinity)",
+      ],
+    ],
+    projects: ["unit", "budget"],
+  },
+  {
+    name: "moments: no fact cap",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "if (remembered.length > memoryDefaults.maxFacts) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit", "budget"],
+  },
+  {
+    name: "work: a closing turn takes every agent's tools and approvals",
+    edits: [
+      ["packages/core/src/work.ts", "return open.agent === of", "return true"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reducer: a permission rejected by a rule fails the tool",
+    edits: [
+      ["scripts/reduce-session.mjs", "denied || ruledOut ||", "denied ||"],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: a rejection before the run with a notice after it is a stop",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "rejected && !beforeRun && (",
+        "rejected && (",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: a run the user stopped needs an interrupt notice",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "(duringRun || isInterrupt(list[index + 1]))",
+        "isInterrupt(list[index + 1])",
+      ],
+    ],
+    projects: ["scripts"],
   },
 ]
 

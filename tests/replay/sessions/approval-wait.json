@@ -9,7 +9,7 @@
     [8900, "tool.succeeded", "t2"],
     [10300, "tool.started", "t3"],
     [10350, "approval.requested", "a1"],
-    [310350, "approval.resolved", "a1"],
+    [310350, "approval.granted", "a1"],
     [312950, "tool.succeeded", "t3"],
     [314850, "tool.started", "t4"],
     [315650, "tool.succeeded", "t4"],

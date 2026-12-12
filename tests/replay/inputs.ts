@@ -19,8 +19,11 @@ export interface Fixture {
     atMs: number,
     type: string,
     id?: string,
+    agent?: string,
   ])[]
   readonly text?: readonly (readonly [atMs: number, text: string])[]
+  /** The user's Stops. At the same time, a Stop comes before the events. */
+  readonly interrupts?: readonly number[]
 }
 
 /** `shown` is the code units of the stripped text shown, and `ended` ends the text. */
@@ -29,12 +32,18 @@ export type Input =
   | { readonly intent: Intent; readonly event?: never }
   | { readonly shown: number; readonly event?: never; readonly intent?: never }
   | { readonly ended: true; readonly event?: never; readonly intent?: never }
+  | {
+      readonly interrupt: true
+      readonly event?: never
+      readonly intent?: never
+    }
 
 /** Hands an input to the runtime the way a host would. */
 export function sendTo(runtime: Runtime, input: Input): void {
   if (input.event) runtime.send(input.event)
   else if (input.intent) runtime.express(input.intent)
   else if ("shown" in input) runtime.showText(input.shown)
+  else if ("interrupt" in input) runtime.interrupt()
   else runtime.endText()
 }
 
@@ -51,30 +60,43 @@ export const shownAt = (startMs: number, offset: number) =>
 export const defaultChunk = 7
 
 /**
- * The fixture's events, the intents its text expresses and the text it shows,
- * in host time order, events first at the same time, and each text as it
- * shows, stripped of its tags, with its intents. Each text streams through its own parser in
- * chunks of `chunk` characters. Each code unit of a stripped text shows when
- * the text reaches it, and the text ends after its last one.
+ * The fixture's interrupts, events, the intents its text expresses and the
+ * text it shows, in host time order, interrupts then events first at the
+ * same time, and each text as it shows, stripped of its tags, with its
+ * intents. Each text streams through its own parser in chunks of `chunk`
+ * characters. Each code unit of a stripped text shows when
+ * the text reaches it, and the text ends after its last one. An interrupt
+ * stops the text showing when it comes: nothing of it shows from then on,
+ * neither its end nor the intents it hadn't reached.
  */
 export function inputsOf(
   creature: Creature,
   fixture: Fixture,
   chunk = defaultChunk
 ) {
-  const timed: { atMs: number; input: Input }[] = fixture.events.map(
-    ([atMs, type, id]) => ({
+  const timed: { atMs: number; input: Input }[] = [
+    ...(fixture.interrupts ?? []).map((atMs) => ({
+      atMs,
+      input: { interrupt: true } as const,
+    })),
+    ...fixture.events.map(([atMs, type, id, agent]) => ({
       atMs,
       input: {
-        event: (id === undefined ? { type } : { type, id }) as LifecycleEvent,
+        event: (id === undefined
+          ? { type }
+          : agent === undefined
+            ? { type, id }
+            : { type, id, agent }) as LifecycleEvent,
       },
-    })
-  )
+    })),
+  ]
   const dropped: (DroppedIntent & { atMs: number })[] = []
   const texts: {
     atMs: number
     text: string
     intents: readonly AnchoredIntent[]
+    /** When an interrupt stopped it showing. */
+    cutAtMs?: number
   }[] = []
   for (const [startMs, text] of fixture.text ?? []) {
     const parser = createIntentParser(creature.intents)
@@ -84,21 +106,26 @@ export function inputsOf(
     }
     parts.push(parser.end())
     const stripped = parts.map((part) => part.text).join("")
+    const [cutAtMs] = (fixture.interrupts ?? [])
+      .filter((atMs) => atMs > startMs)
+      .sort((a, b) => a - b)
+    const shows = (atMs: number) => cutAtMs === undefined || atMs < cutAtMs
     texts.push({
       atMs: startMs,
       text: stripped,
       intents: parts.flatMap((part) => part.intents),
+      ...(cutAtMs === undefined ? {} : { cutAtMs }),
     })
     for (let unit = 1; unit <= stripped.length; unit++) {
-      timed.push({ atMs: shownAt(startMs, unit), input: { shown: 1 } })
+      const atMs = shownAt(startMs, unit)
+      if (shows(atMs)) timed.push({ atMs, input: { shown: 1 } })
     }
-    timed.push({
-      atMs: shownAt(startMs, stripped.length),
-      input: { ended: true },
-    })
+    const endMs = shownAt(startMs, stripped.length)
+    if (shows(endMs)) timed.push({ atMs: endMs, input: { ended: true } })
     for (const { intents, dropped: lost } of parts) {
       for (const { offset, intent } of intents) {
-        timed.push({ atMs: shownAt(startMs, offset), input: { intent } })
+        const atMs = shownAt(startMs, offset)
+        if (shows(atMs)) timed.push({ atMs, input: { intent } })
       }
       for (const tag of lost) {
         dropped.push({ ...tag, atMs: shownAt(startMs, tag.offset) })

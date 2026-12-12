@@ -71,6 +71,17 @@ describe("the web demo's timeline marks", () => {
     ])
   })
 
+  test("mark an interrupt on its own row, before the events of its time", () => {
+    const marks = marksOf(creature, loadFixture("interrupt"))
+    const at3s = marks.filter(({ atMs }) => atMs === 3000)
+    expect(at3s.map(({ label }) => label)).toEqual([
+      "interrupt",
+      "tool.cancelled",
+      "turn.cancelled",
+    ])
+    expect(at3s[0]!.row).toBe(row("interrupt"))
+  })
+
   test("leave out inputs that have no row", () => {
     const marks = marksOf(creature, {
       seconds: 10,
@@ -95,7 +106,7 @@ describe("the web demo's timeline marks", () => {
         seconds: 10,
         events: [
           [1000, "session.start"],
-          [2000, "turn.started"],
+          [2000, "turn.started", "turn1"],
         ],
       },
       (playback) => sent.push(playback.sent)
@@ -108,8 +119,7 @@ describe("the web demo's timeline marks", () => {
     seconds: 3,
     events: [
       [0, "session.start"],
-      [50, "user.typed"],
-      [2000, "turn.started"],
+      [2000, "turn.started", "turn1"],
     ],
     text: [
       [0, "A first text that reaches its tag late. <feel curious clearly/>"],
@@ -119,7 +129,8 @@ describe("the web demo's timeline marks", () => {
 
   test.each([
     ["feel-tags", loadFixture("feel-tags")],
-    ["two texts that overlap, among events with no mark", overlapping],
+    ["two texts that overlap, among text inputs with no mark", overlapping],
+    ["interrupt", loadFixture("interrupt")],
   ])(
     "have passed exactly when play has sent their inputs: %s",
     (_, fixture) => {
@@ -139,6 +150,10 @@ describe("the web demo's timeline marks", () => {
           express(intent) {
             sent.push(labelOf(intent))
             runtime.express(intent)
+          },
+          interrupt() {
+            sent.push("interrupt")
+            runtime.interrupt()
           },
         },
         creature,

@@ -49,4 +49,5 @@ export {
   type SelectionState,
 } from "./selection.ts"
 export { createRuntime, type Runtime } from "./runtime.ts"
+export type { Open, Unanswered, WorkState } from "./work.ts"
 export { defaultTickHz, msToTicks, planningHorizonMs } from "./time.ts"

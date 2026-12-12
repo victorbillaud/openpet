@@ -1,10 +1,11 @@
 import type { DroppedIntent } from "@openpet/agent-kit"
-import type { Creature, Runtime } from "@openpet/core"
+import type { Creature, LifecycleEvent, Runtime } from "@openpet/core"
 import { inputsOf, shownAt, type Fixture } from "../../tests/replay/inputs.ts"
 import { rowOf } from "./marks.ts"
 
 export type StreamEntry =
   | { readonly kind: "event"; readonly atMs: number; readonly type: string }
+  | { readonly kind: "interrupt"; readonly atMs: number }
   | { readonly kind: "text"; readonly atMs: number; readonly text: string }
   | ({ readonly kind: "dropped"; readonly atMs: number } & Pick<
       DroppedIntent,
@@ -32,6 +33,8 @@ export function lineOf(entry: StreamEntry): string {
   switch (entry.kind) {
     case "event":
       return entry.type
+    case "interrupt":
+      return "interrupt"
     case "text":
       return entry.text
     case "dropped":
@@ -49,9 +52,11 @@ export function lineOf(entry: StreamEntry): string {
  *
  * One reveal per text owns how many code units of it show. The text's line,
  * `showText`, `express` and `endText` all read that count, so the engine is
- * told what the page shows and nothing else. `watch` gets the playback after
- * every advance: the stripped text as it streams, each event's name and each
- * dropped tag, never an affect value.
+ * told what the page shows and nothing else. An interrupt, the fixture's or
+ * the returned runtime's, stops every text showing: none of it shows from
+ * then on, neither its end nor the intents it hadn't reached. `watch` gets
+ * the playback after every advance: the stripped text as it streams, each
+ * event's name and each dropped tag, never an affect value.
  */
 export function play(
   runtime: Runtime,
@@ -60,10 +65,14 @@ export function play(
   watch: (playback: Playback) => void
 ): Runtime {
   const { inputs, texts, dropped } = inputsOf(creature, fixture)
-  const events = inputs.flatMap(({ atMs, input }) =>
-    input.event
-      ? [{ atMs, event: input.event, marked: rowOf(input) !== -1 }]
-      : []
+  /** The events and the interrupts, which carry no event. */
+  const events: { atMs: number; event?: LifecycleEvent }[] = inputs.flatMap(
+    ({ atMs, input }) =>
+      input.event
+        ? [{ atMs, event: input.event }]
+        : "interrupt" in input
+          ? [{ atMs }]
+          : []
   )
   let sent = 0
   const reveals = texts.map((text) => ({
@@ -78,7 +87,9 @@ export function play(
       if (text.ended || !due(text.atMs)) continue
       const { length } = text.text
       const before = text.shown
-      while (text.shown < length && due(shownAt(text.atMs, text.shown + 1))) {
+      const shows = (atMs: number) =>
+        due(atMs) && (text.cutAtMs === undefined || atMs < text.cutAtMs)
+      while (text.shown < length && shows(shownAt(text.atMs, text.shown + 1))) {
         text.shown++
       }
       if (text.shown > before) runtime.showText(text.shown - before)
@@ -94,10 +105,22 @@ export function play(
       text.expressed = reached.length
     }
   }
+  /** Stops every text that started by `atMs` and hasn't ended. */
+  const stop = (atMs: number) => {
+    runtime.interrupt()
+    for (const text of reveals) {
+      if (text.atMs <= atMs) text.ended = true
+    }
+  }
+  const stops: number[] = []
   const entries = [
     ...fixture.events.map(([atMs, type]) => ({
       atMs,
       entry: (): StreamEntry => ({ kind: "event", atMs, type }),
+    })),
+    ...(fixture.interrupts ?? []).map((atMs) => ({
+      atMs,
+      entry: (): StreamEntry => ({ kind: "interrupt", atMs }),
     })),
     ...reveals.map((text) => ({
       atMs: text.atMs,
@@ -114,6 +137,7 @@ export function play(
   ].sort((a, b) => a.atMs - b.atMs)
   const endMs = fixture.seconds * 1000
   let start: number | undefined
+  let elapsed = 0
   let next = 0
   let shown = ""
   let stream: readonly StreamEntry[] = []
@@ -123,25 +147,37 @@ export function play(
     express: (intent) => runtime.express(intent),
     showText: (codeUnits) => runtime.showText(codeUnits),
     endText: () => runtime.endText(),
+    interrupt() {
+      stop(elapsed)
+      stops.push(elapsed)
+    },
     advance(now) {
       start ??= now
-      const elapsed = now - start
+      elapsed = now - start
       for (
         ;
         next < events.length && isDue(events[next]!.atMs, elapsed);
         next++
       ) {
-        const { atMs, event, marked } = events[next]!
-        // A `session.start` drops what was reported before it, so what showed
-        // before an event is reported before it, as the replay does.
+        const { atMs, event } = events[next]!
+        // A `session.start` or an interrupt drops what was reported before
+        // it, so what showed before is reported before it, as the replay does.
         reveal((at) => at < atMs)
-        runtime.send(event)
-        if (marked) sent++
+        if (event) runtime.send(event)
+        else stop(atMs)
+        sent++
       }
       reveal((at) => isDue(at, elapsed))
       runtime.advance(now)
-      const visible = entries
+      const visible = [
+        ...entries,
+        ...stops.map((atMs) => ({
+          atMs,
+          entry: (): StreamEntry => ({ kind: "interrupt", atMs }),
+        })),
+      ]
         .filter(({ atMs }) => isDue(atMs, elapsed))
+        .sort((a, b) => a.atMs - b.atMs)
         .map(({ entry }) => entry())
       if (elapsed > endMs) visible.push({ kind: "ended", atMs: endMs })
       const lines = visible.map(lineOf).join("\n")

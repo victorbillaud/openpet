@@ -58,6 +58,21 @@ test("failures with no later success move the affect as without moments", () => 
   ).toBeUndefined()
 })
 
+test("parallel-probe: a failure ends only on a success of its own agent's tool that started after it", () => {
+  const fixture = loadFixture("parallel-probe")
+  const { sent } = replay(creature, fixture, 7)
+  const success = (id: string) =>
+    sent.find(
+      ({ event }) =>
+        event?.type === "tool.succeeded" && "id" in event && event.id === id
+    )!.tick
+  expect(momentsOf(creature, fixture)).toEqual([
+    expect.objectContaining({ name: "recovered", tick: success("t4") }),
+  ])
+  expect(success("t2")).toBeLessThan(success("t4"))
+  expect(success("t3")).toBeLessThan(success("t4"))
+})
+
 describe.each(fixtureNames())("replaying %s", (name) => {
   const fixture = loadFixture(name)
   let first: ReturnType<typeof momentsOf>[number] | undefined

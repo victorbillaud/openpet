@@ -2,6 +2,7 @@ import type { LifecycleEvent } from "./events.ts"
 import { emotions, feelLevels, type Emotion, type FeelIntent } from "./feel.ts"
 import type { Fact } from "./moments.ts"
 import { msToTicks } from "./time.ts"
+import type { Tracked } from "./work.ts"
 
 /** @experimental A point in the affect's two dimensions. 0 is neutral. */
 export interface Affect {
@@ -44,7 +45,11 @@ export type Appraisal = {
 interface Impulse {
   readonly pleasantness: number
   readonly energy: number
-  readonly cause: { readonly type: EventType; readonly id?: string }
+  readonly cause: {
+    readonly type: EventType
+    readonly agent?: string
+    readonly id?: string
+  }
   /** On the lived clock. */
   readonly bornAt: number
   /** On the lived clock. */
@@ -52,6 +57,7 @@ interface Impulse {
   /** On the lived clock. From here it falls to zero over `releaseMs`. */
   readonly releasedAt?: number
   readonly hold?: {
+    readonly agent?: string
     readonly id: string
     readonly until: readonly IdEventType[]
   }
@@ -97,6 +103,10 @@ export const affectDefaults = Object.freeze({
   releaseMs: 1000,
   /** Provisional: no source. The strongest part of the observed affect against a feel, if at least feelLevels.slightly times expressiveness, keeps at least this share of its own size. */
   observedKeeps: 0.5,
+  /** Provisional, from the slice 8a grill (decision 8): a flood cap. The affect keeps its newest 64 impulses. */
+  maxImpulses: 64,
+  /** Provisional, from the slice 8a grill (decision 8): a flood cap. The affect keeps its newest 64 feelings. */
+  maxFeelings: 64,
 })
 
 export const neutralCharacter: Character = Object.freeze({
@@ -141,6 +151,9 @@ function envelope(
  * aren't held, so a long wait doesn't become a mood that outlasts it.
  * `up` and `down` keep the strongest live impulse each way, for the bound.
  */
+const newest = <T>(list: readonly T[], most: number): readonly T[] =>
+  list.length > most ? list.slice(list.length - most) : list
+
 function impulsesAt(
   impulses: readonly Impulse[],
   now: number,
@@ -285,15 +298,18 @@ export function initialAffect(character: Character): AffectState {
 }
 
 /**
- * Ages every clock to `now`, the lived tick, in closed form, moving
- * the mood toward the aged impulses by the whole gap's rate, then applies the
- * events in order, releases the impulses of the events in `released`,
- * takes one tick of mood, and moves the shown affect toward
- * the baseline plus the combined mood and impulses at a capped rate per frame.
- * The declared intents apply after the events. What they ask for moves the
- * shown affect too, bounded by the observed affect. `felt` is what they added
- * to this tick's target, and `observed` the offset from the baseline the mood
- * and impulses give, both before the rate cap.
+ * Ages every clock to `now`, the lived tick, in closed form, moving the mood
+ * toward the aged impulses by the whole gap's rate, then applies the events in
+ * order, as the open work read them: a duplicate start does nothing, and an
+ * end, or a silent close, lets the holds on its agent and id fall from now. A
+ * repeat of a type on the same tick gives no impulse, so on a wake tick only
+ * the first event of each type does. Then it releases the impulses of the
+ * events in `released`, takes one tick of mood, and moves the shown affect
+ * toward the baseline plus the combined mood and impulses at a capped rate per
+ * frame. The declared intents apply after the events. What they ask for moves
+ * the shown affect too, bounded by the observed affect. `felt` is what they
+ * added to this tick's target, and `observed` the offset from the baseline the
+ * mood and impulses give, both before the rate cap.
  */
 export function stepAffect(
   affect: AffectState,
@@ -302,7 +318,7 @@ export function stepAffect(
   declared: readonly Emotion[],
   released: readonly Fact[],
   input: {
-    readonly events: readonly LifecycleEvent[]
+    readonly tracked: readonly Tracked[]
     readonly intents: readonly FeelIntent[]
     readonly skippedTicks: number
   },
@@ -324,33 +340,47 @@ export function stepAffect(
     mood = moveMood(mood, aged, moodPerTick * input.skippedTicks, work)
   }
 
-  for (const event of input.events) {
+  const letFall = (
+    ends: (hold: NonNullable<Impulse["hold"]>) => boolean
+  ): Impulse[] =>
+    impulses.map((impulse) => {
+      work.count++
+      const { hold } = impulse
+      if (!hold || !ends(hold)) return impulse
+      return {
+        pleasantness: impulse.pleasantness,
+        energy: impulse.energy,
+        cause: impulse.cause,
+        bornAt: impulse.bornAt,
+        fallsFrom: Math.min(impulse.fallsFrom, now),
+      }
+    })
+  for (const { event, duplicate, closed } of input.tracked) {
     work.count++
+    if (duplicate) continue
     if (event.type === "session.start") {
       mood = neutral
       impulses = []
       lastSeen = {}
       feelings = []
     }
-    if ("id" in event) {
-      impulses = impulses.map((impulse) => {
-        work.count++
-        const { hold } = impulse
-        if (!hold || hold.id !== event.id || !hold.until.includes(event.type)) {
-          return impulse
-        }
-        return {
-          pleasantness: impulse.pleasantness,
-          energy: impulse.energy,
-          cause: impulse.cause,
-          bornAt: impulse.bornAt,
-          fallsFrom: Math.min(impulse.fallsFrom, now),
-        }
-      })
+    for (const { kind, agent, id } of closed) {
+      impulses = letFall(
+        (hold) =>
+          hold.id === id &&
+          hold.agent === agent &&
+          hold.until.some((type) => type.startsWith(`${kind}.`))
+      )
     }
-    const entry: HeldAppraise | undefined = Object.hasOwn(appraisal, event.type)
-      ? appraisal[event.type]
-      : undefined
+    if ("id" in event) {
+      impulses = letFall(
+        (hold) =>
+          hold.id === event.id &&
+          hold.agent === event.agent &&
+          hold.until.includes(event.type)
+      )
+    }
+    const entry: HeldAppraise | undefined = appraisal[event.type]
     if (!entry) continue
     const last = lastSeen[event.type]
     lastSeen = { ...lastSeen, [event.type]: now }
@@ -361,9 +391,14 @@ export function stepAffect(
     const scale = last === undefined ? 1 : Math.min(1, (now - last) / recovery)
     if (scale === 0) continue
     const strength = scale * character.expressiveness
+    const { agent } = "id" in event ? event : { agent: undefined }
     const hold =
       "id" in event && entry.holdsUntil?.length
-        ? { id: event.id, until: entry.holdsUntil }
+        ? {
+            ...(agent === undefined ? {} : { agent }),
+            id: event.id,
+            until: entry.holdsUntil,
+          }
         : undefined
     const holdMs = hold
       ? holdCapMsOf(appraisal, event.type)
@@ -375,7 +410,11 @@ export function stepAffect(
         energy: (entry.energy ?? 0) * strength,
         cause:
           "id" in event
-            ? { type: event.type, id: event.id }
+            ? {
+                type: event.type,
+                ...(agent === undefined ? {} : { agent }),
+                id: event.id,
+              }
             : { type: event.type },
         bornAt: now,
         fallsFrom: now + msToTicks(holdMs, tickHz),
@@ -392,6 +431,7 @@ export function stepAffect(
         return (
           fact.key.kind === "event" &&
           fact.key.name === impulse.cause.type &&
+          fact.agent === impulse.cause.agent &&
           fact.cause === impulse.cause.id
         )
       })
@@ -423,6 +463,8 @@ export function stepAffect(
     })
   }
   if (born.length > 0) feelings = [...feelings, ...born]
+  impulses = newest(impulses, affectDefaults.maxImpulses)
+  feelings = newest(feelings, affectDefaults.maxFeelings)
 
   const { live, net, followed, up, down } = impulsesAt(
     impulses,

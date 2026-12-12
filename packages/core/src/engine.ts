@@ -52,6 +52,7 @@ import {
   type SelectionState,
 } from "./selection.ts"
 import { msToTicks } from "./time.ts"
+import { noWork, stepWork, type WorkState } from "./work.ts"
 
 /** @experimental */
 export const claimDefaults = Object.freeze({
@@ -151,6 +152,7 @@ export interface EngineState {
   readonly player: Player
   readonly attention: AttentionState
   readonly babble: BabbleState
+  readonly work: WorkState
 }
 
 /** @experimental What reaches the engine at one tick boundary. */
@@ -162,6 +164,11 @@ export interface StepInput {
   readonly shown: readonly ShownText[]
   /** Ticks the runtime skipped just before this one. They are never simulated. */
   readonly skippedTicks: number
+  /**
+   * The user stopped the agent just before this tick, a hard cut that applies
+   * before the tick's events and text.
+   */
+  readonly interrupted?: true
 }
 
 const noInput: StepInput = Object.freeze({
@@ -483,6 +490,7 @@ export function createState(
       spoken: false,
       syllables: [],
     },
+    work: noWork,
   }
 }
 
@@ -514,10 +522,12 @@ export function step(
     )
   }
   const now = state.lived + skippedTicks
+  const interrupted = input.interrupted === true
   const work = { count: 0 }
   const clips = creature.clips ?? {}
   const cued = state.player.play
-  const play = skippedTicks > 0 && cued?.tick === 0 ? undefined : cued
+  const play =
+    (skippedTicks > 0 || interrupted) && cued?.tick === 0 ? undefined : cued
   const writers = inNameOrder(
     play
       ? [...creature.behaviors, clipWriter(play, clips[play.clip]!, work)]
@@ -541,6 +551,7 @@ export function step(
   const looking: Attention = Object.freeze(
     skippedTicks > 0 ? state.attention.given : { target, x, y }
   )
+  const opened = stepWork(state.work, input.events, now, work)
   const restarted = input.events.some(({ type }) => {
     work.count++
     return type === "session.start"
@@ -548,7 +559,7 @@ export function step(
   const planned = plannedBy(
     state.babble,
     now,
-    { waking: skippedTicks > 0, restarted },
+    { waking: skippedTicks > 0, restarted, interrupted },
     work
   )
   const proposals = new Map<string, number[]>()
@@ -625,7 +636,7 @@ export function step(
   const { memory, released, fired } = stepMemory(
     state.memory,
     creature.moments ?? {},
-    input.events,
+    opened.tracked,
     skippedTicks > 0,
     now,
     state.tickHz,
@@ -652,7 +663,7 @@ export function step(
     creature.appraisal ?? {},
     creature.intents?.feel ?? [],
     released,
-    { ...input, intents: intents.feel },
+    { tracked: opened.tracked, intents: intents.feel, skippedTicks },
     now,
     state.tickHz,
     work
@@ -765,6 +776,7 @@ export function step(
     clips,
     free,
     { observed, felt },
+    opened.work.unanswered.length > 0,
     characterOf(creature).expressiveness,
     now,
     state.tickHz,
@@ -781,6 +793,7 @@ export function step(
           now,
           skippedTicks,
           restarted,
+          interrupted,
           shown: input.shown,
           mouthFree:
             !taken.has(mouth) &&
@@ -794,11 +807,11 @@ export function step(
 
   const attention = stepAttention(
     state.attention,
-    creature.appraisal ?? {},
-    input.events,
+    opened.work,
+    opened.tracked,
     intents.look,
     creature.intents?.look ?? [],
-    skippedTicks > 0,
+    { wake: skippedTicks > 0, interrupted },
     now,
     state.tickHz,
     work
@@ -820,6 +833,7 @@ export function step(
       player: done.player,
       attention: { ...attention, given: looking },
       babble: babbled.babble,
+      work: opened.work,
     },
     frame: Object.freeze({
       tick: state.tick,

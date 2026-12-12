@@ -1,0 +1,12 @@
+{
+  "seconds": 1840,
+  "events": [
+    [0, "session.start"],
+    [2000, "turn.started", "turn1"],
+    [5000, "tool.started", "t1"],
+    [5050, "approval.requested", "a1"],
+    [1805050, "approval.granted", "a1"],
+    [1807000, "tool.succeeded", "t1"],
+    [1810000, "turn.ended", "turn1"]
+  ]
+}

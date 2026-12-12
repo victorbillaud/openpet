@@ -50,12 +50,14 @@ function App() {
   const foxCanvas = useRef<HTMLCanvasElement>(null)
   const playhead = useRef<HTMLDivElement>(null)
   const show = useRef<(view: ViewName) => void>(undefined)
+  const interrupt = useRef<() => void>(undefined)
 
   const changeSession = useCallback(
     (next: Session) => setPage({ session: next }),
     []
   )
   const restart = useCallback(() => setRestarts((count) => count + 1), [])
+  const stop = useCallback(() => interrupt.current?.(), [])
   useEffect(() => {
     history.replaceState(null, "", formatSession(session))
   }, [session])
@@ -126,10 +128,12 @@ function App() {
         },
       })
       show.current = run.show
+      interrupt.current = run.interrupt
     })
     return () => {
       stopped = true
       show.current = undefined
+      interrupt.current = undefined
       run?.stop()
     }
   }, [session, restarts, foxResolved, sound])
@@ -143,6 +147,7 @@ function App() {
           fixtures={FIXTURES}
           onSession={changeSession}
           onRestart={restart}
+          onStop={stop}
         />
         <ViewSwitch
           view={view}

@@ -9,6 +9,7 @@ import {
   type EngineState,
   type LifecycleEvent,
 } from "../src/index.ts"
+import { affectDefaults } from "../src/affect.ts"
 
 const tickHz = 60
 const at = (seconds: number) => Math.round(seconds * tickHz)
@@ -71,7 +72,7 @@ const requested = (id: string): LifecycleEvent => ({
   id,
 })
 const resolved = (id: string): LifecycleEvent => ({
-  type: "approval.resolved",
+  type: "approval.granted",
   id,
 })
 
@@ -94,7 +95,7 @@ const busyFor = (seconds: number) =>
 
 const failing = creatureWith({ "tool.failed": { pleasantness: -0.2 } })
 const waiting = creatureWith({
-  "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+  "approval.requested": { energy: 0.3, holdsUntil: ["approval.granted"] },
 })
 
 describe("the impulses", () => {
@@ -247,7 +248,7 @@ describe("holds", () => {
       const capped = creatureWith({
         "approval.requested": {
           energy: 0.3,
-          holdsUntil: ["approval.resolved"],
+          holdsUntil: ["approval.granted"],
           holdCapMs,
         },
       })
@@ -270,8 +271,8 @@ describe("holds", () => {
 
   test("an end event with no matching start releases nothing, and its own entry still applies", () => {
     const pleased = creatureWith({
-      "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
-      "approval.resolved": { pleasantness: 0.1 },
+      "approval.requested": { energy: 0.3, holdsUntil: ["approval.granted"] },
+      "approval.granted": { pleasantness: 0.1 },
     })
     const ticks = run(pleased, at(4), {
       0: [requested("a")],
@@ -290,11 +291,11 @@ describe("holds", () => {
 })
 
 describe("events that do nothing", () => {
-  /** Attention follows turns whatever the appraisal, so it is left out. */
+  /** Attention and the open work follow turns whatever the appraisal, so they are left out. */
   const seen = (ticks: Tick[]) =>
     ticks.map(({ frame, state }) => ({
       frame,
-      state: { ...state, attention: undefined },
+      state: { ...state, attention: undefined, work: undefined },
     }))
   const quiet = seen(run(waiting, at(20)))
 
@@ -465,7 +466,7 @@ describe("session.start", () => {
 describe("a skipped gap", () => {
   const creature = creatureWith({
     "tool.failed": { pleasantness: -0.2 },
-    "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+    "approval.requested": { energy: 0.3, holdsUntil: ["approval.granted"] },
   })
   const start = step(creature, createState(creature, { seed: 1, tickHz }), {
     events: [requested("a"), failed("t1")],
@@ -493,7 +494,7 @@ describe("a skipped gap", () => {
 
   test("leaves the mood where a held impulse alone would move it", () => {
     const held = creatureWith({
-      "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+      "approval.requested": { energy: 0.3, holdsUntil: ["approval.granted"] },
     })
     const state = step(held, createState(held, { seed: 1, tickHz }), {
       events: [requested("a")],
@@ -512,7 +513,7 @@ describe("a skipped gap", () => {
 
   test("released as the creature wakes, a hold moved no mood during the gap", () => {
     const held = creatureWith({
-      "approval.requested": { energy: 0.3, holdsUntil: ["approval.resolved"] },
+      "approval.requested": { energy: 0.3, holdsUntil: ["approval.granted"] },
     })
     const state = step(held, createState(held, { seed: 1, tickHz }), {
       events: [requested("a")],
@@ -631,7 +632,7 @@ describe("boundaries", () => {
     const creature = creatureWith({
       "approval.requested": {
         energy: 0.1,
-        holdsUntil: ["approval.resolved"],
+        holdsUntil: ["approval.granted"],
         holdCapMs: 1e307,
       },
     })
@@ -642,7 +643,7 @@ describe("boundaries", () => {
     const creature = creatureWith({
       "approval.requested": {
         energy: 0.1,
-        holdsUntil: ["approval.resolved"],
+        holdsUntil: ["approval.granted"],
         holdCapMs: 0,
       },
     })
@@ -654,5 +655,155 @@ describe("boundaries", () => {
       "tool.failed": { energy: 0.1, recoveryMs: 0 },
     })
     expect(() => createState(creature, { seed: 1, tickHz })).not.toThrow()
+  })
+})
+
+describe("holds, by agent and id", () => {
+  type Log = Readonly<
+    Record<
+      number,
+      | readonly LifecycleEvent[]
+      | { skipped: number; events: readonly LifecycleEvent[] }
+    >
+  >
+  /** The impulses after each tick. */
+  function impulsesOf(creature: Creature, ticks: number, log: Log) {
+    let state = createState(creature, { seed: 1, tickHz })
+    const out: EngineState["affect"]["impulses"][] = []
+    for (let tick = 0; tick < ticks; tick++) {
+      const entry = log[tick] ?? []
+      const { skipped, events } =
+        "skipped" in entry ? entry : { skipped: 0, events: entry }
+      state = step(creature, state, {
+        events,
+        intents: [],
+        shown: [],
+        skippedTicks: skipped,
+      }).state
+      out.push(state.affect.impulses)
+    }
+    return out
+  }
+  const held = (impulse: { readonly hold?: unknown }) =>
+    impulse.hold !== undefined
+  const of = (agent: string, event: LifecycleEvent) =>
+    ({ ...event, agent }) as LifecycleEvent
+
+  test("an end lets fall only the hold of its own agent and id", () => {
+    const after = impulsesOf(waiting, at(5), {
+      0: [requested("a")],
+      [at(1)]: [of("a1", requested("a"))],
+      [at(2)]: [of("a2", resolved("a"))],
+      [at(3)]: [of("a1", resolved("a"))],
+    })
+    expect(after[at(2)]!.filter(held)).toHaveLength(2)
+    const [root, sub] = after[at(3)]!
+    expect(root!.hold).toEqual({ id: "a", until: ["approval.granted"] })
+    expect(sub).toMatchObject({
+      cause: { type: "approval.requested", agent: "a1", id: "a" },
+      fallsFrom: at(3),
+    })
+    expect(held(sub!)).toBe(false)
+  })
+
+  test("a duplicate start does nothing, and the first one's hold stays", () => {
+    const once = impulsesOf(waiting, at(5), { 0: [requested("a")] })
+    expect(
+      impulsesOf(waiting, at(5), {
+        0: [requested("a")],
+        [at(3)]: [requested("a")],
+      })
+    ).toEqual(once)
+  })
+
+  const working = creatureWith({
+    "turn.started": { energy: 0.3, holdsUntil: ["turn.ended"] },
+    "approval.requested": { energy: 0.2, holdsUntil: ["approval.granted"] },
+  })
+
+  test("a new turn closes its agent's last turn and approval silently, and their holds fall from then", () => {
+    const after = impulsesOf(working, at(5), {
+      0: [turnStarted("t1"), requested("p")],
+      [at(1)]: [of("a1", requested("p"))],
+      [at(3)]: [turnStarted("t2")],
+    })
+    const [t1, p, sub, t2] = after[at(3)]!
+    for (const silent of [t1!, p!]) {
+      expect(held(silent)).toBe(false)
+      expect(silent.fallsFrom).toBe(at(3))
+    }
+    expect(held(sub!)).toBe(true)
+    expect(t2).toMatchObject({ cause: { id: "t2" }, bornAt: at(3) })
+    expect(held(t2!)).toBe(true)
+  })
+
+  test("a turn's end lets its agent's approvals fall, with no appraisal of their end", () => {
+    const after = impulsesOf(working, at(5), {
+      0: [turnStarted("t1"), requested("p")],
+      [at(3)]: [turnEnded("t1")],
+    })
+    expect(after[at(3)]).toHaveLength(2)
+    expect(after[at(3)]!.some(held)).toBe(false)
+  })
+
+  test("a silent close lets fall only the holds on its own kind's ends", () => {
+    const creature = creatureWith({
+      "turn.started": { energy: 0.3, holdsUntil: ["turn.ended"] },
+      "tool.failed": { pleasantness: -0.2, holdsUntil: ["tool.succeeded"] },
+    })
+    const after = impulsesOf(creature, at(5), {
+      0: [turnStarted("x")],
+      [at(1)]: [toolStarted("x"), failed("x")],
+      [at(3)]: [turnStarted("y")],
+    })
+    const [turn, failure] = after[at(3)]!
+    expect(turn!.cause.type).toBe("turn.started")
+    expect(held(turn!)).toBe(false)
+    expect(failure!.cause.type).toBe("tool.failed")
+    expect(held(failure!)).toBe(true)
+  })
+
+  const repeating = creatureWith({
+    "tool.failed": { pleasantness: -0.2, recoveryMs: 0 },
+  })
+
+  test.each([0, 1000])(
+    "on a tick after %i skipped ticks only the first event of a type gives an impulse, even one that recovers at once",
+    (skipped) => {
+      const after = impulsesOf(repeating, 3, {
+        1: { skipped, events: [failed("a"), failed("b")] },
+        2: [failed("c")],
+      })
+      expect(after[1]!.map(({ cause }) => cause.id)).toEqual(["a"])
+      expect(after[2]!.map(({ cause }) => cause.id)).toEqual(["a", "c"])
+    }
+  )
+})
+
+describe("the caps", () => {
+  test("the affect keeps its newest impulses and its newest feelings, up to their caps", () => {
+    const creature: Creature = {
+      behaviors: [],
+      appraisal: { "tool.failed": { pleasantness: -0.01 } },
+      intents: { feel: ["curious"] },
+    }
+    const count = affectDefaults.maxImpulses + 6
+    let state = createState(creature, { seed: 1, tickHz })
+    for (let tick = 0; tick < count; tick++) {
+      state = step(creature, state, {
+        events: [failed(`f${tick}`)],
+        intents:
+          tick < affectDefaults.maxFeelings + 6
+            ? [{ verb: "feel", emotion: "curious", level: "slightly" }]
+            : [],
+        shown: [],
+        skippedTicks: 0,
+      }).state
+    }
+    const { impulses, feelings } = state.affect
+    expect(impulses).toHaveLength(affectDefaults.maxImpulses)
+    expect(impulses[0]!.cause.id).toBe(`f${count - affectDefaults.maxImpulses}`)
+    expect(feelings).toHaveLength(affectDefaults.maxFeelings)
+    expect(feelings[0]!.bornAt).toBe(6)
   })
 })

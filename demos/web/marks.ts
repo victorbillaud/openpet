@@ -21,7 +21,9 @@ export function marksOf(creature: Creature, fixture: Fixture): Mark[] {
       ? input.event.type
       : input.intent
         ? labelOf(input.intent)
-        : "text"
+        : "interrupt" in input
+          ? "interrupt"
+          : "text"
     return row === -1 ? [] : [{ atMs, row, label }]
   })
 }
@@ -29,7 +31,13 @@ export function marksOf(creature: Creature, fixture: Fixture): Mark[] {
 /** Its index in `lanes`, or -1 when the input gets no mark. */
 export function rowOf(input: Input): number {
   return lanes.indexOf(
-    input.event ? input.event.type : input.intent ? input.intent.verb : "text"
+    input.event
+      ? input.event.type
+      : input.intent
+        ? input.intent.verb
+        : "interrupt" in input
+          ? "interrupt"
+          : "text"
   )
 }
 

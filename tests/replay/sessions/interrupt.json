@@ -1,0 +1,22 @@
+{
+  "seconds": 20,
+  "events": [
+    [0, "session.start"],
+    [500, "turn.started", "turn1"],
+    [1000, "tool.started", "t1"],
+    [3000, "tool.cancelled", "t1"],
+    [3000, "turn.cancelled", "turn1"],
+    [9000, "turn.started", "turn2"],
+    [9500, "tool.started", "t2"],
+    [11000, "tool.succeeded", "t2"],
+    [15000, "turn.ended", "turn2"]
+  ],
+  "text": [
+    [
+      2000,
+      "Let me read the whole parser before I change anything, since the bug could sit in the tokenizer, in the chunk joiner or in how offsets are counted. I will start with the tokenizer <look work/>and then walk through each place that slices the text."
+    ],
+    [9200, "Stopped. Starting over, <feel calm clearly/>one file at a time."]
+  ],
+  "interrupts": [3000]
+}

@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { lineOf, play, type Playback } from "../../demos/web/play.ts"
 import { loadFixture } from "../replay/replay.ts"
-import { inputsOf, type Fixture } from "../replay/inputs.ts"
+import { inputsOf, shownAt, type Fixture } from "../replay/inputs.ts"
 
 /** What the playback told the runtime about the text by the end of one advance. */
 interface Reported {
@@ -109,7 +109,7 @@ describe("the web demo's playback", () => {
     const { watched } = playAt(
       {
         seconds: 5,
-        events: [[1000, "turn.started"]],
+        events: [[1000, "turn.started", "turn1"]],
         text: [[1000, "<feel hesitant slightly/>Hi"]],
       },
       [0, 1000]
@@ -147,7 +147,7 @@ describe("the web demo's playback", () => {
     expect(afterDrop).toBe(drop)
   })
 
-  test.each(["feel-tags", "do-tags", "text-cut-by-restart"])(
+  test.each(["feel-tags", "do-tags", "text-cut-by-restart", "interrupt"])(
     "playing %s tells the runtime exactly the text its stream shows, on every advance: the code units, each intent the text has reached and each text's end",
     (name) => {
       const fixture = loadFixture(name)
@@ -176,10 +176,25 @@ describe("the web demo's playback", () => {
         })
       })
       const last = reported.at(-1)!
-      expect(last.ends).toBe(texts.length)
-      expect(last.codeUnits).toBe(texts.map(({ text }) => text).join("").length)
+      const shown = texts.map(({ atMs, text, cutAtMs }) =>
+        text.slice(
+          0,
+          [...text].filter(
+            (_, unit) =>
+              cutAtMs === undefined || shownAt(atMs, unit + 1) < cutAtMs
+          ).length
+        )
+      )
+      expect(last.ends).toBe(
+        texts.filter(({ cutAtMs }) => cutAtMs === undefined).length
+      )
+      expect(last.codeUnits).toBe(shown.join("").length)
       expect(last.intents).toEqual(
-        texts.flatMap(({ intents }) => intents.map(({ intent }) => intent))
+        texts.flatMap(({ intents }, i) =>
+          intents.flatMap(({ offset, intent }) =>
+            offset <= shown[i]!.length ? [intent] : []
+          )
+        )
       )
     }
   )
@@ -241,6 +256,65 @@ describe("the web demo's playback", () => {
     player.advance(0)
     player.advance(200)
     expect(calls).toEqual(["show 5", "session.start", "show 6"])
+  })
+
+  test("stops the open text at the fixture's interrupt, and shows the interrupt", () => {
+    const fixture = loadFixture("interrupt")
+    const { texts } = inputsOf(creature, fixture)
+    const { watched, reported } = playAt(fixture, every50ms(0, 21_000))
+    const at = (ms: number) =>
+      watched.findIndex(({ elapsedMs }) => elapsedMs === ms)
+    const first = (advance: number) =>
+      watched[advance]!.stream.find((entry) => entry.kind === "text")
+    expect(reported[at(8950)]).toEqual(reported[at(3000)])
+    const cut = (first(at(8950)) as { text: string }).text
+    expect(first(at(3000))).toEqual(first(at(8950)))
+    expect(cut.length).toBeGreaterThan(0)
+    expect(cut.length).toBeLessThan(texts[0]!.text.length)
+    expect(texts[0]!.text.startsWith(cut)).toBe(true)
+    expect(watched[at(3000)]!.stream).toContainEqual({
+      kind: "interrupt",
+      atMs: 3000,
+    })
+    expect(reported.at(-1)!.intents).not.toContainEqual(
+      expect.objectContaining({ verb: "look" })
+    )
+  })
+
+  test("stops every open text when its runtime is interrupted, and shows it at that time", () => {
+    const runtime = createRuntime({ creature, seed: 7, renderers: [] })
+    let codeUnits = 0
+    let interrupts = 0
+    const watched: Playback[] = []
+    const player = play(
+      {
+        ...runtime,
+        showText(shown) {
+          codeUnits += shown
+          runtime.showText(shown)
+        },
+        interrupt() {
+          interrupts++
+          runtime.interrupt()
+        },
+      },
+      creature,
+      { seconds: 5, events: [], text: [[0, "A text long enough to be cut."]] },
+      (playback) => watched.push(playback)
+    )
+    player.advance(0)
+    player.advance(200)
+    const before = codeUnits
+    player.interrupt()
+    player.advance(400)
+    player.advance(3000)
+    expect(interrupts).toBe(1)
+    expect(before).toBeGreaterThan(0)
+    expect(codeUnits).toBe(before)
+    expect(watched.at(-1)!.stream).toContainEqual({
+      kind: "interrupt",
+      atMs: 200,
+    })
   })
 
   test("shows a text streaming at 55 code units a second, in slices that only grow", () => {

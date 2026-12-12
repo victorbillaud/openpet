@@ -28,6 +28,8 @@ const runOf = perFixture((name) => {
   }
 })
 
+const turnEnds = new Set(["turn.ended", "turn.failed", "turn.cancelled"])
+
 const looksAt = (input: StepInput, target: string) =>
   input.intents.some(
     (intent) => intent.verb === "look" && intent.target === target
@@ -50,7 +52,7 @@ describe.each(fixtureNames())("replaying %s", (name) => {
     inputs = run.inputs
   })
 
-  test("a look at the user starts only under an approval, a look intent at the user, or the end of the last open turn", () => {
+  test("a look at the user starts only under an approval, a look intent at the user, or the close of the last open turn", () => {
     let lastAtUser = -1
     for (const [i, look] of looks.entries()) {
       if (look.target !== "user") continue
@@ -66,7 +68,7 @@ describe.each(fixtureNames())("replaying %s", (name) => {
           look.tick,
           (input) =>
             input.skippedTicks === 0 &&
-            input.events.some(({ type }) => type === "turn.ended")
+            input.events.some(({ type }) => turnEnds.has(type))
         )
       expect(look.approvals > 0 || asked || owed, `tick ${look.tick}`).toBe(
         true
@@ -108,18 +110,14 @@ const tickOf = (inputs: readonly StepInput[], type: string, from = 0) =>
 describe("approval-wait", () => {
   let looks: Started[]
   let resolved: number
-  let capped: number
   let waiting: Started[]
   beforeAll(() => {
     const run = runOf("approval-wait")
     looks = run.looks
     const { inputs } = run
     const requested = tickOf(inputs, "approval.requested")
-    resolved = tickOf(inputs, "approval.resolved")
-    // The demo creature leaves approval.requested at the default cap of
-    // 2 min, so attention counts the approval pending for only that long.
-    capped = requested + ticks(120_000)
-    waiting = looks.filter(({ tick }) => tick >= requested && tick < capped)
+    resolved = tickOf(inputs, "approval.granted")
+    waiting = looks.filter(({ tick }) => tick >= requested && tick < resolved)
   })
 
   test("alternates looks at the user with breaks away while the approval is pending", () => {
@@ -139,10 +137,11 @@ describe("approval-wait", () => {
     }
   })
 
-  test("goes back to the open turn's work once the approval's cap ends it, before it resolves", () => {
-    const after = looks.filter(({ tick }) => tick > capped && tick < resolved)
-    expect(after.some(({ target }) => target === "work")).toBe(true)
-    expect(after.every(({ approvals }) => approvals === 0)).toBe(true)
+  test("goes back to the open turn's work only once the approval is granted, 5 min later", () => {
+    expect(waiting.length).toBeGreaterThan(70)
+    expect(waiting.some(({ target }) => target === "work")).toBe(false)
+    const after = looks.filter(({ tick }) => tick > resolved)
+    expect(after.find(({ target }) => target !== "away")?.target).toBe("work")
   })
 })
 
@@ -163,7 +162,7 @@ describe("look-tags", () => {
       )
     )
     requested = tickOf(inputs, "approval.requested")
-    resolved = tickOf(inputs, "approval.resolved")
+    resolved = tickOf(inputs, "approval.granted")
   })
 
   test("each declared look shows as exactly one look at its target, the newest of one tick's", () => {
