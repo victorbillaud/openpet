@@ -8343,6 +8343,107 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+
+  {
+    name: "no-contact: one extra tick is allowed",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "++spent === limit + 1",
+        "++spent === limit + 2",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: a break renews engagement",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "if (!facing[i]) continue",
+        "if (!facing[i]) { spent = 0; continue }",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: every look after one end is exempt",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "if (owed && !turns.size) {\n        owed = false",
+        "if (owed && !turns.size) {",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: an open text renews engagement",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "owed ||= text.ended",
+        "owed ||= text.ended; if(text.open) spent=0",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: an unmatched end owes a look",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "if (turns.get(agent) !== event.id) break",
+        "if (false) break",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: a passing shift counts as a look",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "if (through - i < shift)",
+        "if (false)",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: an absent user excuses speech",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        'if (presence !== "away") {',
+        "if (true) {",
+      ],
+    ],
+    projects: ["attention"],
+  },
+
+  {
+    name: "no-contact: an evicted turn keeps its approvals",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "turns.size > workDefaults.maxOpen",
+        "false",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: an evicted approval stays pending",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "approvals.size > workDefaults.maxOpen",
+        "false",
+      ],
+    ],
+    projects: ["attention"],
+  },
 ]
 
 export { mutations }

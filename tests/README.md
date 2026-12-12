@@ -107,7 +107,7 @@ Babble's rules are unit tests in `packages/core/test/babble.test.ts`, on small t
 - **Repeated requests.** On `look-tags`, a request for the current speaking look drops and the newest waiting request wins. Dense requests leave the drawn looks and their breaks intact.
 - **A gap owes nothing.** On `hidden-tab`, and on it without the turn that starts inside the gap, no look at the user starts from the wake tick until the next turn ends, though the turn that ended inside the gap reaches the engine on it.
 - **Every look holds its minimum.** On `session-c`, no look is replaced before `attentionDefaults.minGazeHoldMs` of lived time. The last look, cut by the fixture's end, is left out.
-- **No unblinking stare.** The check in `tests/attention/anti-patterns.ts` reads only the gaze channels. It passes on every fixture, and fails on a broken log.
+- **No unblinking stare.** The checks in `tests/attention/anti-patterns.ts` read the gaze channels and the recorded inputs. They run over every fixture and reject broken logs, including repeated looks that each stay within the hold bound.
 
 ## Honesty
 
@@ -207,7 +207,7 @@ None of these exists yet. Each one checks a rule in [architecture.md](../contrib
 
 ## Planned anti-pattern checks
 
-Four of these checks exist in part, as marked. Each one names a failure documented in games, virtual pets, social robots or agent research. It is defined as something measurable over a recorded timeline: the input log plus the frames and events the engine produced. Each one sits under the slice that first makes it testable.
+Some checks already run, as marked. Each one names a failure documented in games, virtual pets, social robots or agent research. It is defined as something measurable over a recorded timeline: the input log plus the frames and events the engine produced. Each one sits under the slice that first makes it testable.
 
 - **Thresholds are named parameters,** such as `minRepeatGap`. Nobody has picked their values. The shipped values quoted are references, not targets.
 - **Tags** follow the expert knowledge files: _verified_, _game data_ (shipped files or datamines), _measured_ (one user's agent sessions, aggregates only, no public source) and _interpretation_.
@@ -215,7 +215,7 @@ Four of these checks exist in part, as marked. Each one names a failure document
 
 ### Mixer
 
-- **Unblinking stare.** The gaze channel holds one target longer than `maxGazeHold` without a break, or holds the user longer than `noContactTimeout` with no user input. **Exists in part** in `tests/attention`: the `maxGazeHold` half, a gaze within `sameSpotRadius` of one spot for more than `maxGazeHoldMs` and one gaze shift of shown frames. The `noContactTimeout` half needs presence, in slice 8.
+- **Unblinking stare. Exists** in `tests/attention`. A gaze stays within `sameSpotRadius` of one spot longer than `maxGazeHoldMs` and one shift. Or the gaze spends more than `noContactTimeoutMs` on the user without a connection, allowing the minimum hold and one shift to leave. Breaks pause the count. Available approvals, open texts and one owed look are exempt. A move to here, an interrupt or a new root turn resets the count.
   - Reference: Half-Life 2 looks last 1–4 s, _game data_: [ai_baseactor.cpp](https://github.com/ValveSoftware/source-sdk-2013/blob/master/src/game/server/ai_baseactor.cpp). Vector drops a face after 15 s without eye contact, _game data_: [wire-os-victor](https://github.com/os-vector/wire-os-victor).
   - Evidence: no shipped system leaves gaze unbounded, _interpretation_ from the sources above. People who disliked a robot kept more distance as its gaze increased, _verified_: [Mumm and Mutlu](https://pages.cs.wisc.edu/~bilge/pubs/2011/HRI11-Mumm.pdf).
 - **Mixed signals.** A face channel changes by more than `expressionDelta` while a body channel moves faster than `bigMoveSpeed`, or two reactions of opposite valence overlap on the face for longer than `overlapWindow`.

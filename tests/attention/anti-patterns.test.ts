@@ -1,8 +1,18 @@
 import type { Frame } from "@openpet/contract"
 import { gazeDefaults } from "@openpet/behaviors"
-import { attentionDefaults, defaultTickHz, msToTicks } from "@openpet/core"
+import {
+  attentionDefaults,
+  defaultTickHz,
+  msToTicks,
+  type StepInput,
+} from "@openpet/core"
 import { describe, expect, test } from "vitest"
-import { sameSpotRadius, unblinkingStares } from "./anti-patterns.ts"
+import { workDefaults } from "../../packages/core/src/work.ts"
+import {
+  noContactStares,
+  sameSpotRadius,
+  unblinkingStares,
+} from "./anti-patterns.ts"
 
 const tickHz = defaultTickHz
 const longest = msToTicks(
@@ -63,5 +73,149 @@ describe("the unblinking stare check", () => {
       ...holding(10_000, longest / 2, 0.5),
     ]
     expect(unblinkingStares(frames, tickHz)).toEqual([])
+  })
+})
+
+describe("the no-contact half", () => {
+  const limit = msToTicks(
+    15_000 + attentionDefaults.minGazeHoldMs + gazeDefaults.shiftMs,
+    tickHz
+  )
+  const check = (
+    frames: Frame[],
+    log: Record<number, Partial<StepInput>> = {}
+  ) =>
+    noContactStares(
+      frames,
+      frames.map((_, tick) => ({
+        shown: [],
+        events: [],
+        intents: [],
+        skippedTicks: 0,
+        ...log[tick],
+      })),
+      tickHz
+    )
+
+  test("allows the minimum hold and one shift to leave, then flags the next frame", () => {
+    expect(check(holding(0, limit, 0))).toEqual([])
+    expect(check(holding(0, limit + 1, 0))).toEqual([limit])
+  })
+
+  test("catches repeated looks across breaks even though each hold passes", () => {
+    const frames = Array.from({ length: 6 }, (_, i) => [
+      ...holding(240 * i, 180, 0),
+      ...holding(240 * i + 180, 60, 0.6),
+    ]).flat()
+    expect(unblinkingStares(frames, tickHz)).toEqual([])
+    expect(check(frames)).toEqual([limit + 300])
+    expect(
+      check(frames, {
+        0: { presence: "here" },
+        500: { presence: "here" },
+        600: { skippedTicks: 6000 },
+      })
+    ).toEqual([limit + 300])
+    for (const input of [
+      { presence: "here" } as const,
+      { interrupted: true } as const,
+      { events: [{ type: "turn.started", id: "a" } as const] },
+    ]) {
+      expect(check(frames, { 600: input })).toEqual([])
+    }
+  })
+
+  test("an unavailable user cannot excuse a stare, even during speech", () => {
+    expect(
+      check(holding(0, limit + 1, 0), {
+        0: { presence: "away", shown: [{ units: 5, ended: false }] },
+      })
+    ).toEqual([limit])
+  })
+
+  test("one frame crossing the user is not a look", () => {
+    const frames = [
+      ...holding(0, limit, 0),
+      ...holding(limit, 60, 0.6),
+      ...holding(limit + 60, 1, 0),
+      ...holding(limit + 61, 60, -0.6),
+    ]
+    expect(check(frames)).toEqual([])
+  })
+
+  test("an evicted approval cannot excuse a stare after all others close", () => {
+    const ids = Array.from({ length: workDefaults.maxOpen + 1 }, (_, i) =>
+      String(i)
+    )
+    const events = [
+      ...ids.map((id) => ({ type: "approval.requested" as const, id })),
+      ...ids.slice(1).map((id) => ({ type: "approval.granted" as const, id })),
+    ]
+    expect(check(holding(0, limit + 1, 0), { 0: { events } })).toEqual([limit])
+  })
+
+  test("turn eviction silently drops the oldest turn's approvals too", () => {
+    const events = [
+      { type: "turn.started", id: "first" } as const,
+      { type: "approval.requested", id: "a" } as const,
+      ...Array.from({ length: workDefaults.maxOpen }, (_, i) => ({
+        type: "turn.started" as const,
+        id: "t",
+        agent: String(i),
+      })),
+    ]
+    expect(check(holding(0, limit + 1, 0), { 0: { events } })).toEqual([limit])
+  })
+
+  test("only a real turn start renews contact", () => {
+    const start = { type: "turn.started", id: "a" } as const
+    expect(
+      check(holding(0, limit + 1, 0), {
+        0: { events: [start] },
+        500: { events: [start, { ...start, agent: "child" }] },
+      })
+    ).toEqual([limit])
+  })
+
+  test("speech and pending approvals suspend counting without renewing it", () => {
+    const frames = holding(0, limit + 1 + 2000 + longest, 0)
+    const log = {
+      500: { shown: [{ units: 5, ended: false }] },
+      1500: {
+        shown: [{ units: 0, ended: true }],
+        events: [{ type: "approval.requested", id: "a" } as const],
+      },
+      2500: { events: [{ type: "approval.granted", id: "a" } as const] },
+    }
+    expect(check(frames.slice(0, 2500), log)).toEqual([])
+    expect(check(frames, log)).toHaveLength(1)
+  })
+
+  test("one genuine owed look is exempt, repeated ones and unmatched ends are not", () => {
+    const frames = [
+      ...holding(0, 180, 0),
+      ...holding(180, 120, 0.6),
+      ...holding(300, limit + 1, 0),
+    ]
+    const text = { shown: [{ units: 1, ended: true }] }
+    expect(check(frames, { 0: text })).toEqual([300 + limit])
+    expect(
+      check(frames, {
+        0: {
+          events: [
+            { type: "turn.started", id: "a" },
+            { type: "turn.ended", id: "a" },
+          ],
+        },
+      })
+    ).toEqual([300 + limit])
+    expect(
+      check(frames, {
+        0: {
+          shown: [{ units: 0, ended: true }],
+          events: [{ type: "turn.ended", id: "a" }],
+        },
+      })
+    ).toEqual([120 + limit])
   })
 })

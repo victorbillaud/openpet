@@ -15,7 +15,11 @@ import {
   stepInputsOf,
   type Started,
 } from "../replay/replay.ts"
-import { unblinkingStares } from "./anti-patterns.ts"
+import {
+  noContactStares,
+  textStates,
+  unblinkingStares,
+} from "./anti-patterns.ts"
 
 const tickHz = defaultTickHz
 const ticks = (ms: number) => msToTicks(ms, tickHz)
@@ -27,26 +31,6 @@ const runOf = perFixture((name) => {
     inputs: [...stepInputsOf(creature, fixture, tickHz)],
   }
 })
-
-function textStates(inputs: readonly StepInput[]) {
-  let open = false
-  return inputs.map((input) => {
-    if (
-      input.interrupted ||
-      input.events.some((e) => e.type === "session.start")
-    )
-      open = false
-    let ended = false
-    for (const segment of input.shown) {
-      open ||= segment.units > 0
-      if (segment.ended && open) {
-        open = false
-        ended = input.skippedTicks === 0
-      }
-    }
-    return { open, ended }
-  })
-}
 
 test.each(["long-answer", "plain-text"])(
   "%s starts facing the user and spends most of the text there, with breaks",
@@ -143,9 +127,10 @@ describe.each(fixtureNames())("replaying %s", (name) => {
     expect(atWork).toEqual([])
   })
 
-  test("no gaze stares: none holds one spot longer than the longest look and a shift", () => {
+  test("no gaze holds one spot too long or spends too long on the user without contact", () => {
     const { frames } = replay(creature, loadFixture(name), 7)
     expect(unblinkingStares(frames, tickHz)).toEqual([])
+    expect(noContactStares(frames, inputs, tickHz)).toEqual([])
   })
 })
 
