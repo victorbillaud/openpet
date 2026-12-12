@@ -133,14 +133,29 @@ describe("the no-contact half", () => {
     ).toEqual([limit])
   })
 
-  test("one frame crossing the user is not a look", () => {
+  test("counts the whole look at exactly one shift and ignores a crossing one tick shorter", () => {
+    const shift = msToTicks(gazeDefaults.shiftMs, tickHz)
+    const start = limit + tickHz
+    const crossing = (length: number) => [
+      ...holding(0, limit, 0),
+      ...holding(limit, tickHz, 0.6),
+      ...holding(start, length, 0),
+      ...holding(start + length, tickHz, -0.6),
+    ]
+    expect(check(crossing(shift - 1))).toEqual([])
+    expect(check(crossing(shift))).toEqual([start])
+  })
+
+  test("exempts an owed look through the maximum hold and one shift, then counts the next tick", () => {
+    const start = limit + tickHz
+    const log = { [start]: { shown: [{ units: 1, ended: true }] } }
     const frames = [
       ...holding(0, limit, 0),
-      ...holding(limit, 60, 0.6),
-      ...holding(limit + 60, 1, 0),
-      ...holding(limit + 61, 60, -0.6),
+      ...holding(limit, tickHz, 0.6),
+      ...holding(start, longest + 1, 0),
     ]
-    expect(check(frames)).toEqual([])
+    expect(check(frames.slice(0, -1), log)).toEqual([])
+    expect(check(frames, log)).toEqual([start + longest])
   })
 
   test("an evicted approval cannot excuse a stare after all others close", () => {

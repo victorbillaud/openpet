@@ -8400,12 +8400,34 @@ const mutations = [
     projects: ["attention"],
   },
   {
-    name: "no-contact: a passing shift counts as a look",
+    name: "no-contact: a crossing one tick shorter than a shift counts as a look",
     edits: [
       [
         "tests/attention/anti-patterns.ts",
         "if (through - i < shift)",
-        "if (false)",
+        "if (through - i < shift - 1)",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: a look lasting exactly one shift is ignored",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "if (through - i < shift)",
+        "if (through - i <= shift)",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: an owed look is exempt one tick too long",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "Math.min(through, i + longest)",
+        "Math.min(through, i + longest + 1)",
       ],
     ],
     projects: ["attention"],
