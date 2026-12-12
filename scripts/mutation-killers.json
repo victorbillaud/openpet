@@ -1,4 +1,139 @@
 {
+  "AG-UI accepts a foreign run body": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI accepts an explicitly conflicting tool owner": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI accepts an old run finish": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI accepts resume input from another thread": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI accepts tool starts outside a run": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI accepts unknown response statuses": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI attributes child failures to the root": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI bypasses a producer denial test": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI charges a late child failure to the continuation": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI closes the turn on an interrupt": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI counts an error twice": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI drops a late attributed tool start": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI drops a text end": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI forgets older runs during a second wait": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI forgets the assistant owner supplied by history": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI forgets the streamed assistant's ownership": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI grants a cancelled reply": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI grants without a matching interrupt": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI ignores a denial in the payload": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI keeps a stale approval across root turns": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI leaks a child delta into a root message": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI leaves children open until transport exit on a run error": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI leaves text open across an approval": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI loses approval ownership on resume": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI masks a transport exception with a close error": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI misses a run error during a wait": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI misses a tool call": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI misses empty typed errors": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI mistakes abort for error": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI mistakes an unrelated event for a run failure": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI omits cleanup on transport exits": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI puts a suspended child's approval on its closed turn": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI re-arms a repeated tool start": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI reassigns a child message to the root": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI repeats an old child failure on resume": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI resolves an approval twice": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI retains a child's calls after an unmatched terminal event": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI reuses a tool across root turns": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI skips resume input history": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI speaks a child message": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI starts another turn on resume": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI swallows a standalone close error": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI treats every tool result as an error": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI turns a child error into an ordinary end": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI voices a user message": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
   "a bag never empties: each play refills it but for the pick": {
     "unit": "packages/core/test/selection.test.ts"
   },
@@ -102,6 +237,10 @@
   },
   "a do draws its factor from the player's stream": {
     "selection": "tests/selection/replays.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a do plays against the affect": {
+    "intents": "tests/intents/do.test.ts",
     "unit": "packages/core/test/clips.test.ts"
   },
   "a do plays under a reaction's pause": {
@@ -839,6 +978,33 @@
   "breathing's rate has no floor, so low energy breathes fastest": {
     "unit": "packages/behaviors/test/breathing.test.ts"
   },
+  "bridge conformance accepts a stranded turn": {
+    "unit": "packages/testing/test/bridge.test.ts"
+  },
+  "bridge conformance accepts an early stop": {
+    "unit": "packages/testing/test/bridge.test.ts"
+  },
+  "bridge conformance accepts extra closures": {
+    "unit": "packages/testing/test/bridge.test.ts"
+  },
+  "bridge conformance accepts swallowed errors": {
+    "unit": "packages/testing/test/bridge.test.ts"
+  },
+  "bridge conformance accepts the wrong outcome": {
+    "unit": "packages/testing/test/bridge.test.ts"
+  },
+  "bridge conformance skips a table column": {
+    "unit": "packages/testing/test/bridge.test.ts"
+  },
+  "bridge conformance skips abort": {
+    "unit": "packages/testing/test/bridge.test.ts"
+  },
+  "bridge conformance skips the empty cut": {
+    "unit": "packages/testing/test/bridge.test.ts"
+  },
+  "bridge conformance skips the final cut": {
+    "unit": "packages/testing/test/bridge.test.ts"
+  },
   "channel metadata may differ in where its range starts": {
     "unit": "packages/core/test/engine.test.ts"
   },
@@ -1130,6 +1296,33 @@
   },
   "replay: stepInputsOf drops an interrupt": {
     "determinism": "tests/determinism/step-inputs.test.ts"
+  },
+  "reveal counts tag characters as available": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "reveal drops late tags": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "reveal expresses an intent one code unit late": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "reveal expresses before the display starts": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "reveal leaves the voice running on cut": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "reveal releases the held prefix after a cut": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "reveal repeats a reached intent": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "reveal reports a pending end after a cut": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "reveal waits for the host even on arrival": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
   "runtime.endText drops the end": {
     "determinism": "tests/determinism/replay.test.ts",
@@ -1765,6 +1958,42 @@
   "the playing clip mixes after the behaviors instead of in name order": {
     "unit": "packages/core/test/clips.test.ts"
   },
+  "the port accepts a late delta": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
+  "the port closes turns twice": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
+  "the port drops the previous message end": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
+  "the port ends an aborted message normally": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
+  "the port ends the current message on a stale end": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
+  "the port fails turns on disconnect": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
+  "the port forgets an open turn after a stale end": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
+  "the port forgets to interrupt after an ended text": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
+  "the port keeps turns after reset": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
+  "the port leaves child turns open": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
+  "the port reorders duplicate starts": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
+  "the port repeats a text start": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
   "the rate cap widens over a skipped gap": {
     "unit": "packages/core/test/runtime.test.ts"
   },
@@ -1925,12 +2154,12 @@
   "the timeline marks no interrupt": {
     "demo": "tests/demo/web-marks.test.ts"
   },
-  "the web demo ends a text before its last code units": {
-    "demo": "tests/demo/web-play.test.ts",
+  "the web demo drops an intent at the end of the text": {
+    "demo": "tests/demo/web-marks.test.ts",
     "determinism": "tests/determinism/web-replay.test.ts"
   },
-  "the web demo expresses an intent a code unit after its text reaches it": {
-    "demo": "tests/demo/web-marks.test.ts",
+  "the web demo ends a text before its last code units": {
+    "demo": "tests/demo/web-play.test.ts",
     "determinism": "tests/determinism/web-replay.test.ts"
   },
   "the web demo forgets a Stop's line": {
