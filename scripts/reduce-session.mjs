@@ -136,7 +136,11 @@ function reduceSession(transcript, subagents = []) {
    * rejection followed by an interrupt notice or a tool cut by the user's
    * interrupt while it ran, is a cancel. A permission the user decided asks
    * for approval when the call started, and so does a rejection with no
-   * interrupt notice after it, a permission prompt answered No. A rejection
+   * interrupt notice after it, a permission prompt answered No. Where the
+   * result says whether the rejection came before the run or stopped it,
+   * `toolDenialBeforeRun` or `toolCallEnded`, that decides instead: a
+   * prompt answered No or Esc is a denial, a run the user stopped a cancel
+   * with no approval, since no grant is recorded. A rejection
    * denies it when the result came. A grant has no time of its own, so it
    * comes with the entry after the call: provisional, from the slice 8a grill
    * (Q13). A permission rejected by settings, the classifier or a hook,
@@ -160,7 +164,10 @@ function reduceSession(transcript, subagents = []) {
     }
     if (entry.type !== "user") return
     const rejected = entry.toolUseResult === "User rejected tool use"
-    const stopped = rejected && isInterrupt(list[index + 1])
+    const beforeRun = entry.toolDenialBeforeRun === true
+    const duringRun = entry.toolCallEnded === "stopped_during_run"
+    const stopped =
+      rejected && !beforeRun && (duringRun || isInterrupt(list[index + 1]))
     const refused = rejected && !stopped
     const asked = refused || decidedByUser(entry)
     const denied =

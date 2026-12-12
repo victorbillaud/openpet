@@ -467,6 +467,60 @@ describe("reducing edge cases", () => {
     ])
   })
 
+  const rejection = (seconds: number, fields: object) => ({
+    type: "user",
+    timestamp: at(seconds),
+    toolUseResult: "User rejected tool use",
+    ...fields,
+    message: {
+      content: [{ type: "tool_result", tool_use_id: "a", is_error: true }],
+    },
+  })
+  const notice = (seconds: number) => ({
+    type: "user",
+    timestamp: at(seconds),
+    message: {
+      content: [
+        { type: "text", text: "[Request interrupted by user for tool use]" },
+      ],
+    },
+  })
+
+  test("a rejection before the run is a denied approval, though an interrupt notice follows it", () => {
+    const { events } = reduce([
+      prompt(0),
+      toolUse(1, "a"),
+      rejection(2, { toolDenialBeforeRun: true }),
+      notice(2),
+      turnEnd(3),
+    ])
+    expect(events).toEqual([
+      [0, "session.start"],
+      [0, "turn.started", "turn1"],
+      [1000, "tool.started", "t1"],
+      [1000, "approval.requested", "t1"],
+      [2000, "approval.denied", "t1"],
+      [2000, "tool.cancelled", "t1"],
+      [2000, "turn.cancelled", "turn1"],
+    ])
+  })
+
+  test("a rejection that stopped the run is a cancel with no approval, though no interrupt notice follows it", () => {
+    const { events } = reduce([
+      prompt(0),
+      toolUse(1, "a"),
+      rejection(2, { toolCallEnded: "stopped_during_run" }),
+      turnEnd(3),
+    ])
+    expect(events).toEqual([
+      [0, "session.start"],
+      [0, "turn.started", "turn1"],
+      [1000, "tool.started", "t1"],
+      [2000, "tool.cancelled", "t1"],
+      [3000, "turn.ended", "turn1"],
+    ])
+  })
+
   test("a rejection with no interrupt notice after it is a denied approval, never a failure", () => {
     const { events } = reduce([
       prompt(0),

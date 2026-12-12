@@ -1951,8 +1951,8 @@ const mutations = [
     edits: [
       [
         "scripts/reduce-session.mjs",
-        "const stopped = rejected && isInterrupt(list[index + 1])",
-        "const stopped = isInterrupt(list[index + 1])",
+        "rejected && !beforeRun && (duringRun || isInterrupt(list[index + 1]))",
+        "!beforeRun && (duringRun || isInterrupt(list[index + 1]))",
       ],
     ],
     projects: ["scripts"],
@@ -7107,6 +7107,28 @@ const mutations = [
     name: "reducer: a permission rejected by a rule fails the tool",
     edits: [
       ["scripts/reduce-session.mjs", "denied || ruledOut ||", "denied ||"],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: a rejection before the run with a notice after it is a stop",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "rejected && !beforeRun && (",
+        "rejected && (",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "reducer: a run the user stopped needs an interrupt notice",
+    edits: [
+      [
+        "scripts/reduce-session.mjs",
+        "(duringRun || isInterrupt(list[index + 1]))",
+        "isInterrupt(list[index + 1])",
+      ],
     ],
     projects: ["scripts"],
   },
