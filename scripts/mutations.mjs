@@ -7132,6 +7132,76 @@ const mutations = [
     ],
     projects: ["scripts"],
   },
+  {
+    name: "reveal waits for the host even on arrival",
+    edits: [
+      [
+        "packages/agent-kit/src/reveal.ts",
+        "if (!manual) showTo(arrived)",
+        "if (!manual) showTo(0)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal drops late tags",
+    edits: [
+      [
+        "packages/agent-kit/src/reveal.ts",
+        "else if (shown !== undefined) showTo(shown)",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal expresses before the display starts",
+    edits: [
+      [
+        "packages/agent-kit/src/reveal.ts",
+        "let shown: number | undefined",
+        "let shown: number | undefined = 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal counts tag characters as available",
+    edits: [["packages/agent-kit/src/reveal.ts", "total > arrived", "false"]],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal repeats a reached intent",
+    edits: [
+      [
+        "packages/agent-kit/src/reveal.ts",
+        "if (reached) pending = pending.slice(reached)",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal leaves the voice running on cut",
+    edits: [["packages/agent-kit/src/reveal.ts", "runtime.interrupt()", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal reports a pending end after a cut",
+    edits: [
+      [
+        "packages/agent-kit/src/reveal.ts",
+        "      finished = true\n      pending = []",
+        "      pending = []",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal releases the held prefix after a cut",
+    edits: [["packages/agent-kit/src/reveal.ts", "      parser.end()\n", ""]],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }
