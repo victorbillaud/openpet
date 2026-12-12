@@ -185,6 +185,7 @@ export function stepBabble(
     readonly skippedTicks: number
     readonly restarted: boolean
     readonly interrupted: boolean
+    readonly away: boolean
     readonly shown: readonly ShownText[]
     /** No claim holds the mouth and no clip that writes it plays on the next tick. */
     readonly mouthFree: boolean
@@ -304,12 +305,12 @@ export function stepBabble(
   const paused = facts.some(({ key }) => key.kind === "spoke")
   const opens = () => {
     if (utterance !== undefined || paused || !mouthFree) return false
-    if (!spoken) return true
+    if (!spoken && !tick.away) return true
     const [low, high] = babbleDefaults.silenceBounds
     const reach = Math.min(1, Math.max(0, lift / babbleDefaults.energySpan))
     const roll = nextRandom(seed)
     seed = roll.seed
-    return roll.value >= high - (high - low) * reach
+    return roll.value >= (tick.away ? high : high - (high - low) * reach)
   }
 
   for (const { units, ended } of shown) {

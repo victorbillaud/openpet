@@ -3,6 +3,7 @@ import {
   createState,
   faceProfile,
   msToTicks,
+  nextRandom,
   selectionDefaults,
   step,
   type Affect,
@@ -475,4 +476,39 @@ describe("createState rejects", () => {
       })
     ).not.toThrow()
   })
+})
+
+test("away rolls maximum silence on the event tick, leaving unplayed bags fresh for return", () => {
+  const creature = creatureWith({
+    oops: { reactions: ["a", "b"], silence: 0.5 },
+  })
+  const input = {
+    events: [failed("a")],
+    intents: [],
+    shown: [],
+    skippedTicks: 0,
+  }
+  let plays = 0
+  for (let seed = 0; seed < 100; seed++) {
+    const state = createState(creature, { seed, tickHz })
+    const away = step(creature, state, { ...input, presence: "away" }).state
+    const here = step(creature, state, input).state
+    expect(away.affect).toEqual(here.affect)
+    const playsNow =
+      nextRandom(state.selection.seed).value >=
+      selectionDefaults.silenceBounds[1]
+    expect(Boolean(away.player.play)).toBe(playsNow)
+    if (playsNow) {
+      plays++
+      continue
+    }
+    expect(away.selection.pools).toEqual({})
+    const back = step(creature, away, {
+      ...input,
+      presence: "unsure",
+      events: [failed("b")],
+    })
+    expect(back.state.player.play).toBeDefined()
+  }
+  expect(plays).toBeGreaterThan(0)
 })

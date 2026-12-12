@@ -1,3 +1,4 @@
+import type { ShownText } from "./babble.ts"
 import { nextRandom, randomInt } from "./random.ts"
 import { msToTicks } from "./time.ts"
 import type { Tracked, WorkState } from "./work.ts"
@@ -34,6 +35,8 @@ export interface Attention {
 
 /** @experimental */
 export const attentionDefaults = Object.freeze({
+  /** Provisional: Vector loses a face after 15 s without eye contact (game data, motion-and-feel knowledge). */
+  noContactTimeoutMs: 15_000,
   /** Provisional: Half-Life 2 actors look at a target for 1 to 4 s (game data, motion-and-feel knowledge). */
   minGazeHoldMs: 1000,
   /** Provisional: Half-Life 2, as `minGazeHoldMs`. */
@@ -61,8 +64,14 @@ export const attentionDefaults = Object.freeze({
   minShift: 0.2,
 })
 
-/** Lower numbers win. 1: an approval, 2: a look intent, 3: a turn, 4: a turn just ended, 5: idle. */
-type Rule = 1 | 2 | 3 | 4 | 5
+/** Approval, intent, speaking, open turn, owed look, idle. */
+const priority = [1, 2, 6, 3, 4, 5] as const
+type Rule = (typeof priority)[number]
+const focus: Partial<Record<Rule, AttentionTarget>> = {
+  1: "user",
+  6: "user",
+  3: "work",
+}
 
 interface Look extends Attention {
   /** On the lived clock. */
@@ -77,6 +86,9 @@ export interface AttentionState {
   readonly seed: number
   readonly workSide: -1 | 1
   readonly look: Look
+  readonly speaking: boolean
+  /** Ticks of looking at the user left before a user intent needs another connection. */
+  readonly engagement: number
   /**
    * The look behaviors were handed on the last step. A wake tick hands them
    * this one again, since no frame showed a look that started just before the
@@ -85,7 +97,7 @@ export interface AttentionState {
   readonly given: Attention
   /** A declared look intent whose look hasn't started. */
   readonly asked?: AttentionTarget
-  /** The last open turn ended, and its look at the user hasn't started. */
+  /** A turn or text ended and its look at the user is still due. */
   readonly owed?: true
 }
 
@@ -182,34 +194,44 @@ export function initialAttention(seed: number, tickHz: number): AttentionState {
     seed: first.seed,
     workSide,
     look: first.look,
+    speaking: false,
+    engagement: msToTicks(attentionDefaults.noContactTimeoutMs, tickHz),
     given: { target: first.look.target, x: first.look.x, y: first.look.y },
   }
 }
 
-/**
- * Reads the open work once the tick's events applied. `cut.wake`: a skipped
- * gap came before this tick. `cut.interrupted`: the user's interrupt did,
- * which drops a waiting look.
- */
 export function stepAttention(
   attention: AttentionState,
   open: WorkState,
   tracked: readonly Tracked[],
   looks: readonly LookIntent[],
   declared: readonly AttentionTarget[],
-  cut: { readonly wake: boolean; readonly interrupted: boolean },
+  tick: {
+    readonly wake: boolean
+    readonly interrupted: boolean
+    readonly away: boolean
+    readonly wasAway: boolean
+    readonly entered: boolean
+    readonly shown: readonly ShownText[]
+  },
   now: number,
   tickHz: number,
   work: { count: number }
 ): AttentionState {
   const { turns, approvals } = open
-  const { wake } = cut
-  let owed = wake ? undefined : attention.owed
-  let asked = wake || cut.interrupted ? undefined : attention.asked
-  for (const { event, start, turns: left } of tracked) {
+  const { wake, away } = tick
+  let speaking = !tick.interrupted && attention.speaking
+  let connected = tick.entered || tick.interrupted
+  let owed = wake && !tick.wasAway ? undefined : attention.owed
+  let asked = wake || tick.interrupted ? undefined : attention.asked
+  for (const { event, start, duplicate, turns: left } of tracked) {
     work.count++
     switch (event.type) {
+      case "turn.started":
+        if (!duplicate && event.agent === undefined) connected = true
+        break
       case "session.start":
+        speaking = false
         owed = undefined
         asked = undefined
         break
@@ -224,76 +246,100 @@ export function stepAttention(
     }
   }
 
+  for (const { units, ended } of tick.shown) {
+    work.count++
+    if (units > 0) speaking = true
+    if (ended && speaking) {
+      if (!wake) owed = true
+      speaking = false
+    }
+  }
+
+  const engagement = connected
+    ? msToTicks(attentionDefaults.noContactTimeoutMs, tickHz)
+    : attention.engagement
   const { look } = attention
   for (const { target } of looks) {
     work.count++
     if (approvals.length > 0 || !declared.includes(target)) continue
-    asked = target !== "away" && target === look.target ? undefined : target
+    const repeats = target === look.target || target === focus[look.rule]
+    asked = repeats ? undefined : target
   }
 
-  const applies = (rule: Rule) =>
-    rule === 1
-      ? approvals.length > 0
-      : rule === 2
-        ? asked !== undefined
-        : rule === 3
-          ? turns.length > 0
-          : rule === 4
-            ? owed === true
-            : true
-  const rules = ([1, 2, 3, 4, 5] as const).filter(applies)
+  const blocked = away || engagement === 0
+  if (asked === "user" && blocked) asked = undefined
+
+  const applies: Record<Rule, boolean> = {
+    1: approvals.length > 0 && !away,
+    2: asked !== undefined,
+    6: speaking && !away,
+    3: turns.length > 0,
+    4: owed === true && !away,
+    5: true,
+  }
+  const rules = priority.filter((rule) => applies[rule])
+  const expired =
+    look.rule === 2
+      ? look.target === "user" && blocked
+      : look.rule === 4
+        ? away
+        : !applies[look.rule]
   const held =
     now - look.since >= msToTicks(attentionDefaults.minGazeHoldMs, tickHz)
   const ends =
     now >= look.until ||
     (held &&
       (asked !== undefined ||
-        rules[0]! < look.rule ||
-        ((look.rule === 1 || look.rule === 3) && !applies(look.rule))))
-  const kept = {
-    seed: attention.seed,
+        priority.indexOf(rules[0]!) < priority.indexOf(look.rule) ||
+        expired))
+  const result = ({
+    seed,
+    look,
+  }: Pick<AttentionState, "seed" | "look">): AttentionState => ({
+    seed,
+    look,
+    speaking,
+    engagement:
+      look.target === "user" && !speaking && approvals.length === 0
+        ? Math.max(0, engagement - 1)
+        : engagement,
     workSide: attention.workSide,
     given: attention.given,
-  }
-  const pending = () => ({
     ...(asked ? { asked } : {}),
     ...(owed ? { owed } : {}),
   })
-  if (!ends) return { ...kept, look, ...pending() }
+  if (!ends) return result(attention)
 
   let next: [Rule, AttentionTarget, readonly [number, number]] = [
     5,
     "away",
     holdMs,
   ]
+  const from = wake ? attention.given : look
+  const atUser = look.target === "user" && (!wake || now < look.until)
   for (const rule of rules) {
     if (rule === 2) {
+      if (rules[1] === 4 && atUser) owed = undefined
       next = [rule, asked!, holdMs]
       asked = undefined
       break
     }
     if (rule === 4) {
       owed = undefined
-      if (look.target !== "user") {
+      if (!atUser) {
         next = [rule, "user", holdMs]
         break
       }
     } else if (rule !== 5) {
-      const target = rule === 1 ? "user" : "work"
+      const target = focus[rule]!
       next =
-        look.target === target
+        from.target === target
           ? [rule, "away", breakMs]
           : [rule, target, holdMs]
       break
     }
   }
-  const started = startLook(
-    attention.seed,
-    ...next,
-    look,
-    attention.workSide,
-    now,
-    tickHz
+  return result(
+    startLook(attention.seed, ...next, from, attention.workSide, now, tickHz)
   )
-  return { ...kept, seed: started.seed, look: started.look, ...pending() }
 }

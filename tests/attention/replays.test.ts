@@ -15,7 +15,11 @@ import {
   stepInputsOf,
   type Started,
 } from "../replay/replay.ts"
-import { unblinkingStares } from "./anti-patterns.ts"
+import {
+  noContactStares,
+  textStates,
+  unblinkingStares,
+} from "./anti-patterns.ts"
 
 const tickHz = defaultTickHz
 const ticks = (ms: number) => msToTicks(ms, tickHz)
@@ -27,6 +31,55 @@ const runOf = perFixture((name) => {
     inputs: [...stepInputsOf(creature, fixture, tickHz)],
   }
 })
+
+test.each(["long-answer", "plain-text"])(
+  "%s starts facing the user and spends most of the text there, with breaks",
+  (name) => {
+    const { looks, inputs } = runOf(name)
+    const texts = textStates(inputs)
+    const first = texts.findIndex((text) => text.open)
+    const end = texts.findIndex((text) => text.ended)
+    const speaking = looks.filter(
+      (look) => look.tick >= first && look.tick < end
+    )
+    expect(speaking[0]!.target).toBe("user")
+    expect(speaking.some((look) => look.target === "away")).toBe(true)
+    let direct = 0
+    for (const [i, look] of speaking.entries()) {
+      expect(look.rule).toBe(6)
+      if (look.target === "user")
+        direct += (speaking[i + 1]?.tick ?? end) - look.tick
+    }
+    expect(direct).toBeGreaterThan((end - first) / 2)
+  }
+)
+
+test.each([
+  [1100, 5050, "away"],
+  [0, 1050, "user"],
+] as const)(
+  "speech from %i ms with a gap at %i ms resumes the unseen %s target",
+  (start, hide, target) => {
+    const fixture = {
+      seconds: 18,
+      events: [],
+      text: [[start, "x".repeat(910)]],
+      hidden: [[hide, hide + 4000]],
+    } as const
+    const inputs = [...stepInputsOf(creature, fixture)]
+    const wake = inputs.findIndex((input) => input.skippedTicks > 0)
+    const looks = looksOf(creature, fixture)
+    for (const tick of [wake - 1, wake]) {
+      expect(looks.find((look) => look.tick === tick)).toMatchObject({
+        target,
+        rule: 6,
+      })
+    }
+    expect(
+      unblinkingStares(replay(creature, fixture, 7).frames, tickHz)
+    ).toEqual([])
+  }
+)
 
 const turnEnds = new Set(["turn.ended", "turn.failed", "turn.cancelled"])
 
@@ -43,6 +96,22 @@ const arrived = (
   test: (input: StepInput) => boolean
 ) => inputs.slice(after + 1, upTo + 1).some(test)
 
+const forbiddenStart = ({ target, approvals, presence }: Started) =>
+  presence === "away" ? target === "user" : target === "work" && approvals > 0
+
+test("approval-return waits for the current work look to finish its minimum hold", () => {
+  const { looks, inputs } = runOf("approval-return")
+  const back = inputs.findIndex((input) => input.presence === "here")
+  const work = looks.filter((look) => look.tick < back).at(-1)!
+  const approval = looks.find((look) => look.tick >= back)!
+  expect(work).toMatchObject({ target: "work", approvals: 1, presence: "away" })
+  expect(approval).toMatchObject({ target: "user", rule: 1, presence: "here" })
+  expect(approval.tick).toBeGreaterThan(back)
+  expect(approval.tick - work.tick).toBe(ticks(attentionDefaults.minGazeHoldMs))
+  expect(forbiddenStart({ ...work, tick: back, presence: "here" })).toBe(true)
+  expect(forbiddenStart({ ...approval, presence: "away" })).toBe(true)
+})
+
 describe.each(fixtureNames())("replaying %s", (name) => {
   let looks: Started[]
   let inputs: StepInput[]
@@ -52,7 +121,8 @@ describe.each(fixtureNames())("replaying %s", (name) => {
     inputs = run.inputs
   })
 
-  test("a look at the user starts only under an approval, a look intent at the user, or the close of the last open turn", () => {
+  test("a user look has an approval, request, open text or debt from a turn or text", () => {
+    const texts = textStates(inputs)
     let lastAtUser = -1
     for (const [i, look] of looks.entries()) {
       if (look.target !== "user") continue
@@ -70,9 +140,14 @@ describe.each(fixtureNames())("replaying %s", (name) => {
             input.skippedTicks === 0 &&
             input.events.some(({ type }) => turnEnds.has(type))
         )
-      expect(look.approvals > 0 || asked || owed, `tick ${look.tick}`).toBe(
-        true
-      )
+      const speaking = texts[look.tick]!.open
+      const ended =
+        look.turns === 0 &&
+        texts.slice(lastAtUser + 1, look.tick + 1).some((text) => text.ended)
+      expect(
+        look.approvals > 0 || asked || speaking || ended || owed,
+        `tick ${look.tick}`
+      ).toBe(true)
       lastAtUser = look.tick
     }
   })
@@ -88,16 +163,14 @@ describe.each(fixtureNames())("replaying %s", (name) => {
     }
   })
 
-  test("no look at the work starts while an approval is pending", () => {
-    const atWork = looks.filter(
-      ({ target, approvals }) => target === "work" && approvals > 0
-    )
-    expect(atWork).toEqual([])
+  test("no user look starts while away and no work look starts during an available approval", () => {
+    expect(looks.filter(forbiddenStart)).toEqual([])
   })
 
-  test("no gaze stares: none holds one spot longer than the longest look and a shift", () => {
+  test("no gaze holds one spot too long or spends too long on the user without contact", () => {
     const { frames } = replay(creature, loadFixture(name), 7)
     expect(unblinkingStares(frames, tickHz)).toEqual([])
+    expect(noContactStares(frames, inputs, tickHz)).toEqual([])
   })
 })
 
@@ -165,20 +238,29 @@ describe("look-tags", () => {
     resolved = tickOf(inputs, "approval.granted")
   })
 
-  test("each declared look shows as exactly one look at its target, the newest of one tick's", () => {
-    expect(asked.map(({ target }) => target)).toEqual([
+  test("the latest waiting look wins and a request for the speaking look drops", () => {
+    expect(intents.map(({ target }) => target)).toEqual([
       "user",
+      "work",
+      "work",
       "work",
       "user",
       "work",
       "user",
     ])
-    const shown = intents.filter(
-      ({ tick }, i) =>
-        (tick < requested || tick >= resolved) && intents[i + 1]?.tick !== tick
+    for (const i of [0, 4]) {
+      const current = looks
+        .filter((look) => look.tick < intents[i]!.tick)
+        .at(-1)
+      expect(current).toMatchObject({ rule: 6, target: "user" })
+    }
+    expect(intents[3]!.tick).toBe(intents[4]!.tick)
+    expect(intents[6]!.tick - intents[5]!.tick).toBeLessThan(
+      ticks(attentionDefaults.minGazeHoldMs)
     )
-    expect(shown.map(({ target }) => target)).toEqual(
-      asked.map(({ target }) => target)
+    const shown = [intents[2]!, intents[6]!]
+    expect(asked.map(({ target }) => target)).toEqual(
+      shown.map(({ target }) => target)
     )
     for (const [i, look] of asked.entries()) {
       expect(look.tick).toBeGreaterThanOrEqual(shown[i]!.tick)

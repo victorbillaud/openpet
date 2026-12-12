@@ -2614,7 +2614,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/selection.ts",
-        "    if (bag) {\n",
+        "    if (bag || away) {\n",
         "    if (true) {\n",
       ],
     ],
@@ -2636,8 +2636,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/selection.ts",
-        "const { reactions, silence = selectionDefaults.silence } = pools[name]!",
-        "const { reactions } = pools[name]!\n    const silence = selectionDefaults.silence",
+        "const { reactions, silence: chance = selectionDefaults.silence } =\n      pools[name]!",
+        "const { reactions } = pools[name]!\n    const chance = selectionDefaults.silence",
       ],
     ],
     projects: ["unit"],
@@ -2692,11 +2692,11 @@ const mutations = [
       [
         "packages/core/src/selection.ts",
         "    const candidates = drawable.filter(",
-        "    if (bag) {\n      const roll = nextRandom(seed)\n      seed = roll.seed\n      if (roll.value < silence) continue\n    }\n    const candidates = drawable.filter(",
+        "    if (bag || away) {\n      const roll = nextRandom(seed)\n      seed = roll.seed\n      if (roll.value < silence) continue\n    }\n    const candidates = drawable.filter(",
       ],
       [
         "packages/core/src/selection.ts",
-        "    if (candidates.length === 0) continue\n    if (bag) {\n      const roll = nextRandom(seed)\n      seed = roll.seed\n      if (roll.value < silence) continue\n    }\n",
+        "    if (candidates.length === 0) continue\n    if (bag || away) {\n      const roll = nextRandom(seed)\n      seed = roll.seed\n      if (roll.value < silence) continue\n    }\n",
         "    if (candidates.length === 0) continue\n",
       ],
     ],
@@ -3131,7 +3131,7 @@ const mutations = [
   {
     name: "an approval doesn't draw attention",
     edits: [
-      ["packages/core/src/attention.ts", "? approvals.length > 0", "? false"],
+      ["packages/core/src/attention.ts", "1: approvals.length > 0", "1: false"],
     ],
     projects: ["unit"],
   },
@@ -3364,7 +3364,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'const target = rule === 1 ? "user" : "work"',
+        "const target = focus[rule]!",
         'const target = "user"',
       ],
     ],
@@ -3375,7 +3375,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'look.target === target\n          ? [rule, "away", breakMs]',
+        'from.target === target\n          ? [rule, "away", breakMs]',
         'false\n          ? [rule, "away", breakMs]',
       ],
     ],
@@ -3386,8 +3386,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        '      owed = undefined\n      if (look.target !== "user") {',
-        '      if (look.target !== "user") {',
+        "      owed = undefined\n      if (!atUser) {",
+        "      if (!atUser) {",
       ],
     ],
     projects: ["unit"],
@@ -3546,7 +3546,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "let owed = wake ? undefined : attention.owed",
+        "let owed = wake && !tick.wasAway ? undefined : attention.owed",
         "let owed = attention.owed",
       ],
     ],
@@ -3639,8 +3639,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'asked = target !== "away" && target === look.target ? undefined : target',
-        'asked ??= target !== "away" && target === look.target ? undefined : target',
+        "asked = repeats ? undefined : target",
+        "asked ??= repeats ? undefined : target",
       ],
     ],
     projects: ["unit"],
@@ -3659,11 +3659,7 @@ const mutations = [
   {
     name: "the owed look at the user starts while already looking at the user",
     edits: [
-      [
-        "packages/core/src/attention.ts",
-        'if (look.target !== "user") {',
-        "if (true) {",
-      ],
+      ["packages/core/src/attention.ts", "if (!atUser) {", "if (true) {"],
     ],
     projects: ["unit"],
   },
@@ -3694,8 +3690,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "let asked = wake || cut.interrupted ? undefined : attention.asked",
-        "let asked = cut.interrupted ? undefined : attention.asked",
+        "let asked = wake || tick.interrupted ? undefined : attention.asked",
+        "let asked = tick.interrupted ? undefined : attention.asked",
       ],
     ],
     projects: ["unit"],
@@ -3732,19 +3728,19 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'asked = target !== "away" && target === look.target ? undefined : target',
+        "asked = repeats ? undefined : target",
         "asked = target",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "a look away while looking away is dropped",
+    name: "a look away while looking away restarts it",
     edits: [
       [
         "packages/core/src/attention.ts",
-        'asked = target !== "away" && target === look.target ? undefined : target',
-        "asked = target === look.target ? undefined : target",
+        "asked = repeats ? undefined : target",
+        'asked = target !== "away" && repeats ? undefined : target',
       ],
     ],
     projects: ["unit"],
@@ -3754,8 +3750,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'asked = target !== "away" && target === look.target ? undefined : target',
-        'if (target === "away" || target !== look.target) asked = target',
+        "asked = repeats ? undefined : target",
+        "if (!repeats) asked = target",
       ],
     ],
     projects: ["unit"],
@@ -4118,8 +4114,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "? turns.length > 0",
-        "? turns.length >= 0",
+        "3: turns.length > 0",
+        "3: turns.length >= 0",
       ],
     ],
     projects: ["attention"],
@@ -4129,7 +4125,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'const target = rule === 1 ? "user" : "work"',
+        "const target = focus[rule]!",
         'const target = "work"',
       ],
     ],
@@ -4140,7 +4136,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'look.target === target\n          ? [rule, "away", breakMs]\n          : [rule, target, holdMs]',
+        'from.target === target\n          ? [rule, "away", breakMs]\n          : [rule, target, holdMs]',
         "[rule, target, holdMs]",
       ],
     ],
@@ -4151,8 +4147,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'asked = target !== "away" && target === look.target ? undefined : target',
-        'asked ??= target !== "away" && target === look.target ? undefined : target',
+        "asked = repeats ? undefined : target",
+        "asked ??= repeats ? undefined : target",
       ],
     ],
     projects: ["attention"],
@@ -4947,7 +4943,11 @@ const mutations = [
   {
     name: "babble: the first text of a session rolls",
     edits: [
-      ["packages/core/src/babble.ts", "    if (!spoken) return true\n", ""],
+      [
+        "packages/core/src/babble.ts",
+        "    if (!spoken && !tick.away) return true\n",
+        "",
+      ],
     ],
     projects: ["unit"],
   },
@@ -6528,7 +6528,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "let asked = wake || cut.interrupted ? undefined : attention.asked",
+        "let asked = wake || tick.interrupted ? undefined : attention.asked",
         "let asked = wake ? undefined : attention.asked",
       ],
     ],
@@ -7871,6 +7871,747 @@ const mutations = [
         "packages/bridge-ag-ui/src/index.ts",
         "if (!id(toolCallId)) break",
         'if (!id(toolCallId) || (agent && children.get(agent) === "closed")) break',
+      ],
+    ],
+    projects: ["unit"],
+  },
+
+  {
+    name: "presence: the runtime accepts unknown levels",
+    edits: [
+      ["packages/core/src/runtime.ts", 'value !== "here" &&', "false &&"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: the first report sticks",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "presence = value",
+        "if (presence === state.presence) presence = value",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: repeated levels reach the step",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "presence === state.presence ? {} : { presence }",
+        "{ presence }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a gap forgets availability",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "if (skippedTicks > 0) {",
+        'if (skippedTicks > 0) { presence = "unsure"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: the level reverts on each tick",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "input.presence ?? state.presence",
+        'input.presence ?? "unsure"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: silence changes one tick late",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'const away = presence === "away"',
+        'const away = state.presence === "away"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: the first selection away always plays",
+    edits: [["packages/core/src/selection.ts", "if (bag || away)", "if (bag)"]],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: selection uses its pool chance away",
+    edits: [
+      [
+        "packages/core/src/selection.ts",
+        "away ? selectionDefaults.silenceBounds[1] : chance",
+        "chance",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: the first text away always speaks",
+    edits: [
+      ["packages/core/src/babble.ts", "!spoken && !tick.away", "!spoken"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: energy can lift babble while away",
+    edits: [
+      ["packages/core/src/babble.ts", "tick.away ? high : high -", "high -"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: leaving cuts a closing figure",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "if (text.speaks) {",
+        "if (text.speaks && !tick.away) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+
+  {
+    name: "presence: recorder reports one tick late",
+    edits: [
+      [
+        "packages/testing/src/index.ts",
+        "schedule.get(tick)",
+        "schedule.get(tick - 1)",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "presence: recorder logs repeated levels",
+    edits: [["packages/testing/src/index.ts", " && level !== current", ""]],
+    projects: ["determinism"],
+  },
+  {
+    name: "presence: serialization loses the schedule",
+    edits: [
+      ["packages/testing/src/index.ts", "presence: timeline.presence,", ""],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "presence: replay loses a change in a gap",
+    edits: [
+      ["tests/replay/replay.ts", "applied = presence", "applied = 'unsure'"],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "presence: replay logs repeated levels",
+    edits: [
+      [
+        "tests/replay/replay.ts",
+        'level !== (presence.at(-1)?.[1] ?? "unsure")',
+        "true",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "presence: web playback ignores reports",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "runtime.presence(levels[level++]!.presence)",
+        "level++",
+      ],
+    ],
+    projects: ["demo"],
+  },
+
+  {
+    name: "presence: repeated here renews contact",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'presence === "here" && state.presence !== "here"',
+        'presence === "here"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: entering here never renews contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "tick.entered || tick.interrupted",
+        "tick.interrupted",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: Stop never renews contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "tick.entered || tick.interrupted",
+        "tick.entered",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: root starts never renew contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!duplicate && event.agent === undefined",
+        "false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: duplicate starts renew contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!duplicate && event.agent === undefined",
+        "event.agent === undefined",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: subagent starts renew contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!duplicate && event.agent === undefined",
+        "!duplicate",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: breaks spend contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'look.target === "user" && !speaking',
+        "!speaking",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: approvals spend contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!speaking && approvals.length === 0",
+        "!speaking",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: text spends contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!speaking && approvals.length === 0",
+        "approvals.length === 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: streaming renews contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "const engagement = connected",
+        "const engagement = connected || speaking",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: user requests outlive contact",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "const blocked = away || engagement === 0",
+        "const blocked = away",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: user requests start while away",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "const blocked = away || engagement === 0",
+        "const blocked = engagement === 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a blocked user request finishes in full",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        '? look.target === "user" && blocked',
+        "? false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: approvals look at an absent user",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "1: approvals.length > 0 && !away",
+        "1: approvals.length > 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: an owed look starts while away",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "4: owed === true && !away",
+        "4: owed === true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: returning across a gap loses the held look",
+    edits: [
+      ["packages/core/src/attention.ts", "wake && !tick.wasAway", "wake"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a break accepts its own target",
+    edits: [
+      ["packages/core/src/attention.ts", " || target === focus[look.rule]", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: speech beats an approval",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "[1, 2, 6, 3, 4, 5]",
+        "[6, 1, 2, 3, 4, 5]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: speech beats an intent",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "[1, 2, 6, 3, 4, 5]",
+        "[1, 6, 2, 3, 4, 5]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a turn beats speaking",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "[1, 2, 6, 3, 4, 5]",
+        "[1, 2, 3, 6, 4, 5]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: attention ignores shown text",
+    edits: [["packages/core/src/attention.ts", "of tick.shown", "of []"]],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: speaking looks while away",
+    edits: [
+      ["packages/core/src/attention.ts", "6: speaking && !away", "6: speaking"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: speaking needs engagement",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "6: speaking && !away",
+        "6: speaking && !blocked",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: the first speaking look is averted",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "from.target === target\n          ?",
+        "(from.target === target || (rule === 6 && look.rule !== 6))\n          ?",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: an empty end earns a look",
+    edits: [["packages/core/src/attention.ts", "ended && speaking", "ended"]],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a text end never earns a look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (!wake) owed = true",
+        "if (false) owed = true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a text end on waking earns a look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (!wake) owed = true",
+        "owed = true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: Stop keeps the text open",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!tick.interrupted && attention.speaking",
+        "attention.speaking",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a restart keeps the text open",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        'case "session.start":\n        speaking = false',
+        'case "session.start":',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: waking closes an open text",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "!tick.interrupted && attention.speaking",
+        "!wake && !tick.interrupted && attention.speaking",
+      ],
+    ],
+    projects: ["unit"],
+  },
+
+  {
+    name: "no-contact: one extra tick is allowed",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "++spent === limit + 1",
+        "++spent === limit + 2",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: a break renews engagement",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "if (!facing[i]) continue",
+        "if (!facing[i]) { spent = 0; continue }",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: every look after one end is exempt",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "if (owed && !turns.size && through - i >= shift) {\n        owed = false",
+        "if (owed && !turns.size && through - i >= shift) {",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: an open text renews engagement",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "owed ||= text.ended",
+        "owed ||= text.ended; if(text.open) spent=0",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: an unmatched end owes a look",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "if (turns.get(agent) !== event.id) break",
+        "if (false) break",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: a crossing one tick shorter than a shift counts as a look",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "crossing = through - i < shift",
+        "crossing = through - i < shift - 1",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: a look lasting exactly one shift is ignored",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "crossing = through - i < shift",
+        "crossing = through - i <= shift",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: an owed look is exempt one tick too long",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "Math.min(through, i + longest)",
+        "Math.min(through, i + longest + 1)",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: an absent user excuses speech",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        'if (presence !== "away") {',
+        "if (true) {",
+      ],
+    ],
+    projects: ["attention"],
+  },
+
+  {
+    name: "no-contact: an evicted turn keeps its approvals",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "turns.size > workDefaults.maxOpen",
+        "false",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: an evicted approval stays pending",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "approvals.size > workDefaults.maxOpen",
+        "false",
+      ],
+    ],
+    projects: ["attention"],
+  },
+
+  {
+    name: "presence: replay look starts forget the last availability report",
+    edits: [
+      [
+        "tests/replay/replay.ts",
+        "presence = input.presence ?? presence",
+        'presence = input.presence ?? "unsure"',
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "presence: the work check demands approval looks while away",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "away || tick.now < visibleFrom",
+        "tick.now < visibleFrom",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "presence: the work check denies the minimum hold on return",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "visibleFrom = tick.now + lag",
+        "visibleFrom = tick.now",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "presence: the work check restarts the pending wait on return",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "now - asked > wait",
+        "now - Math.max(asked, visibleFrom - lag) > wait",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+  {
+    name: "presence: the work check misses a late approval on return",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "tick.now < visibleFrom",
+        "tick.now <= visibleFrom",
+      ],
+    ],
+    projects: ["honesty"],
+  },
+
+  {
+    name: "presence: replay runs before the first visible advance",
+    edits: [["tests/replay/replay.ts", "origin ??= now", "origin ??= 0"]],
+    projects: ["determinism"],
+  },
+
+  {
+    name: "no-contact: an owed exemption lasts through departure",
+    edits: [["tests/attention/anti-patterns.ts", "else exempt = 0", ""]],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: an outgoing shift uses up the owed look",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "through - i >= shift",
+        "through - i >= shift - 1",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
+    name: "no-contact: exactly one remaining shift cannot pay a debt",
+    edits: [
+      [
+        "tests/attention/anti-patterns.ts",
+        "through - i >= shift",
+        "through - i > shift",
+      ],
+    ],
+    projects: ["attention"],
+  },
+
+  {
+    name: "presence: an expired user look clears the saved look on wake",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "(!wake || now < look.until)",
+        "(!wake || now <= look.until)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a current user look on wake cannot pay the saved look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "(!wake || now < look.until)",
+        "!wake",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a work intent leaves a second look due",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (rules[1] === 4 && atUser) owed = undefined",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a work intent pays debt even during an open turn",
+    edits: [
+      ["packages/core/src/attention.ts", "rules[1] === 4 && atUser", "atUser"],
+    ],
+    projects: ["unit"],
+  },
+
+  {
+    name: "presence: wake alternates against an unseen focus",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "from.target === target",
+        "look.target === target",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: wake spaces a new spot from an unseen look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "startLook(attention.seed, ...next, from,",
+        "startLook(attention.seed, ...next, look,",
       ],
     ],
     projects: ["unit"],

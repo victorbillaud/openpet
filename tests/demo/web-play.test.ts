@@ -334,3 +334,33 @@ describe("the web demo's playback", () => {
     expect(slices.at(-1)!.length).toBeGreaterThan(500)
   })
 })
+
+test("playback reports the fixture's explicit presence changes before advancing", () => {
+  const calls: string[] = []
+  const runtime = createRuntime({ creature, seed: 7, renderers: [] })
+  const player = play(
+    {
+      ...runtime,
+      presence(value) {
+        calls.push(value)
+      },
+      advance(now) {
+        calls.push(String(now))
+      },
+    },
+    creature,
+    {
+      events: [],
+      seconds: 1,
+      presence: [
+        [0, "here"],
+        [10, "away"],
+      ],
+    },
+    () => {}
+  )
+  player.advance(1000)
+  player.advance(1009)
+  player.advance(1010)
+  expect(calls).toEqual(["here", "1000", "1009", "away", "1010"])
+})

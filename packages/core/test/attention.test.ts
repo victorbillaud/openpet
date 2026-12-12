@@ -370,11 +370,11 @@ describe("the look intent", () => {
       const received = seen(
         looking,
         1800,
-        { 0: { events: [at("turn.started")] }, 600: asks("away") },
+        { 0: { events: [at("turn.started")] }, [minHold + 1]: asks("away") },
         seed
       )
       const all = looks(received)
-      const index = all.findIndex(({ start }) => start >= 600)
+      const index = all.findIndex(({ start }) => start >= 2 * minHold)
       const asked = all[index]!
       expect(asked.target).toBe("away")
       expect(within(asked, minHold, maxHold)).toBe(true)
@@ -493,13 +493,27 @@ describe("the look intent", () => {
     expect(run(looking, 1200, { ...log, [tick]: both }).states).toEqual(without)
   })
 
-  test("away while looking away gives a new spot", () => {
-    const { states } = run(looking, 600, { 300: asks("away") })
-    const asked = states
-      .slice(300)
-      .find(({ attention }) => attention.look.rule === 2)
-    expect(asked?.attention.look.target).toBe("away")
+  test("dense away requests leave idle looks at their drawn spots and lengths", () => {
+    const dense = Object.fromEntries(
+      Array.from({ length: 1200 }, (_, tick) => [tick, asks("away")])
+    )
+    expect(seen(looking, 1200, dense)).toEqual(seen(looking, 1200))
   })
+
+  test.each(["work", "user"] as const)(
+    "dense %s requests leave its breaks intact",
+    (target) => {
+      const log: Record<number, Tick> = {
+        0:
+          target === "work"
+            ? { events: [at("turn.started")] }
+            : { shown: [{ units: 1, ended: false }] },
+      }
+      const without = seen(looking, 2400, log)
+      for (let tick = minHold + 1; tick < 2400; tick++) log[tick] = asks(target)
+      expect(seen(looking, 2400, log)).toEqual(without)
+    }
+  )
 
   test.each([90, 30])(
     "a newer look replaces a running one from an earlier intent once it has held its minimum: %i ticks apart",
@@ -623,6 +637,45 @@ describe("a wake tick", () => {
     )
   })
   const gap = ticks(600_000)
+
+  test.each([
+    ["turn.started", "work"],
+    ["approval.requested", "user"],
+  ] as const)(
+    "resumes %s from the last target handed to behaviors",
+    (type, target) => {
+      const start = { events: [at(type)] }
+      const first = run(creature, minHold + 1, { 0: start }).states[minHold]!
+        .attention.look
+      expect(first.target).toBe(target)
+      for (const last of [minHold, first.until]) {
+        const { received, states } = run(creature, last + 3, {
+          0: start,
+          [last + 1]: { skippedTicks: gap },
+        })
+        const unseen = states[last]!.attention.look
+        expect(unseen.since).toBe(last)
+        expect(received[last + 1]!.target).not.toBe(unseen.target)
+        expect(received[last + 2]!.target).toBe(unseen.target)
+      }
+    }
+  )
+
+  test("a new away spot on wake stays clear of the last visible spot", () => {
+    const seed = 8
+    const last = run(creature, 1, {}, seed).states[0]!.attention.look.until
+    const { received } = run(
+      creature,
+      last + 3,
+      { [last + 1]: { skippedTicks: gap } },
+      seed
+    )
+    const from = received[last + 1]!
+    const to = received[last + 2]!
+    expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeGreaterThanOrEqual(
+      attentionDefaults.minShift
+    )
+  })
 
   test("hands behaviors the look they were last handed when a look started on the last tick before the gap", () => {
     const last = starts[1]!

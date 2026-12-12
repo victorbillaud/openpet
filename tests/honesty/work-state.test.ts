@@ -2,7 +2,7 @@ import { msToTicks } from "@openpet/core"
 import { gazeDefaults } from "@openpet/behaviors"
 import { describe, expect, test } from "vitest"
 import { hiddenWorkStates, honesty } from "./checks.ts"
-import { sent, tickHz, ticksOf } from "./observed.ts"
+import { observed, sent, tickHz, ticksOf } from "./observed.ts"
 
 const lag = msToTicks(
   honesty.maxLagToShowWorkStateMs + gazeDefaults.shiftMs,
@@ -27,6 +27,36 @@ describe("the work-state check", () => {
   test("lets the look at the user come within the lag", () => {
     const ticks = approval((now) => (now < lag ? 3 : 1))
     expect(hiddenWorkStates(ticks, tickHz)).toEqual([])
+  })
+
+  test("approval-return gives the look its lag on return but catches a broken return at the deadline", () => {
+    const ticks = observed("approval-return")
+    expect(hiddenWorkStates(ticks, tickHz)).toEqual([])
+    const back = ticks.findIndex((tick) => tick.presence === "here")
+    expect(back).toBeGreaterThan(wait)
+    expect(ticks[back]!.rule).toBe(3)
+    const broken = ticks.map((tick, i) =>
+      i >= back && i <= back + lag ? { ...tick, rule: 3 as const } : tick
+    )
+    expect(hiddenWorkStates(broken, tickHz)).toEqual([
+      expect.objectContaining({ kind: "approval", contradicting: 1 }),
+    ])
+  })
+
+  test("absence and return to unsure keep earlier contradictions and the original wait", () => {
+    const back = wait
+    const ticks = approval(
+      (now) => (now === lag || (now >= lag + 2 && now <= back + lag) ? 3 : 1),
+      back + lag + 1
+    )
+    const changes = ticks.map((tick) => {
+      if (tick.now === lag + 2) return { ...tick, presence: "away" as const }
+      if (tick.now === back) return { ...tick, presence: "unsure" as const }
+      return tick
+    })
+    expect(hiddenWorkStates(changes, tickHz)).toEqual([
+      { kind: "approval", from: lag, ticks: 3, contradicting: 2 },
+    ])
   })
 
   test("keeps an approval pending past a turn end that closes no open turn", () => {
