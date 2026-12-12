@@ -12,6 +12,7 @@ import {
   type Creature,
   type Intent,
   type LifecycleEvent,
+  type Presence,
   type ShownText,
   type StepInput,
 } from "@openpet/core"
@@ -99,21 +100,36 @@ export function replay(
   const { inputs, dropped } = inputsOf(creature, fixture, chunk)
   const hidden = fixture.hidden ?? []
   const pending: Input[] = []
+  const presence: [number, Presence][] = []
+  let level: Presence = "unsure"
   let next = 0
   for (let now = 0; now <= fixture.seconds * 1000; now += hostStepMs) {
     for (; next < inputs.length && inputs[next]!.atMs <= now; next++) {
       const { input } = inputs[next]!
       sendTo(runtime, input)
-      pending.push(input)
+      if ("presence" in input) level = input.presence
+      else pending.push(input)
     }
     if (hidden.some(([from, to]) => from <= now && now < to)) continue
-    for (const input of pending.splice(0)) {
-      sent.push({ ...input, tick: frames.length })
-    }
+    const tick = frames.length
     if (beside) beside.at(now, () => runtime.advance(now))
     else runtime.advance(now)
+    if (frames.length === tick) continue
+    if (level !== (presence.at(-1)?.[1] ?? "unsure")) {
+      presence.push([tick, level])
+      sent.push({ tick, presence: level })
+    }
+    for (const input of pending.splice(0)) sent.push({ ...input, tick })
   }
-  return { seed, tickHz, frames, events, sent, dropped }
+  return {
+    seed,
+    tickHz,
+    frames,
+    events,
+    sent,
+    dropped,
+    ...(fixture.presence && { presence }),
+  }
 }
 
 /** The step inputs the runtime gives the engine while `replay` drives it. */
@@ -128,6 +144,8 @@ export function* stepInputsOf(
   let events: LifecycleEvent[] = []
   let intents: Intent[] = []
   let shown: ShownText[] = []
+  let applied: Presence = "unsure"
+  let presence: Presence = "unsure"
   let interrupted = false
   let tick = 0
   let skipped = 0
@@ -136,7 +154,8 @@ export function* stepInputsOf(
     for (; next < inputs.length && inputs[next]!.atMs <= now; next++) {
       const { input } = inputs[next]!
       const open = shown.at(-1)?.ended === false
-      if (input.event) {
+      if ("presence" in input) presence = input.presence
+      else if (input.event) {
         if (input.event.type === "session.start") {
           intents = []
           shown = []
@@ -168,12 +187,14 @@ export function* stepInputsOf(
     }
     for (; tick <= elapsed - skipped; tick++) {
       yield {
+        ...(presence === applied ? {} : { presence }),
         events,
         intents,
         shown,
         skippedTicks,
         ...(interrupted ? { interrupted } : {}),
       }
+      applied = presence
       events = []
       intents = []
       shown = []

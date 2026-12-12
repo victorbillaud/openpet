@@ -74,6 +74,10 @@ export function play(
           ? [{ atMs }]
           : []
   )
+  const levels = inputs.flatMap(({ atMs, input }) =>
+    "presence" in input ? [{ atMs, presence: input.presence }] : []
+  )
+  let level = 0
   let sent = 0
   const dropped: (DroppedIntent & { atMs: number })[] = []
   const reveals = (fixture.text ?? []).map(([atMs, source]) => {
@@ -163,6 +167,9 @@ export function play(
     advance(now) {
       start ??= now
       elapsed = now - start
+      while (level < levels.length && isDue(levels[level]!.atMs, elapsed)) {
+        runtime.presence(levels[level++]!.presence)
+      }
       for (
         ;
         next < events.length && isDue(events[next]!.atMs, elapsed);

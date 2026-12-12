@@ -1,3 +1,4 @@
+import { record, serializeTimeline } from "@openpet/testing"
 import type { StepInput } from "@openpet/core"
 import { describe, expect, test, vi } from "vitest"
 import { creature } from "../../demos/creature.ts"
@@ -86,4 +87,77 @@ test("the cut fixture drops shown text and an intent, and keeps the end the hidd
     texts.reduce((sum, { text }) => sum + text.length, 0)
   )
   expect(given.flatMap((input) => input.intents)).toEqual([])
+})
+
+test("the recorder delivers and logs effective changes on adjacent ticks inside one host batch", () => {
+  given.length = 0
+  const timeline = record(creature, {
+    seed: 7,
+    seconds: 0.1,
+    tickHz: 60,
+    presence: [
+      [0, "here"],
+      [1, "here"],
+      [2, "here"],
+      [2, "away"],
+      [3, "unsure"],
+      [6, "away"],
+      [-1, "away"],
+    ],
+  })
+  const changes = [
+    [0, "here"],
+    [2, "away"],
+    [3, "unsure"],
+  ]
+  expect(given.slice(0, 6).map((input) => input.presence)).toEqual([
+    "here",
+    undefined,
+    "away",
+    "unsure",
+    undefined,
+    undefined,
+  ])
+  expect(timeline.presence).toEqual(changes)
+  expect(JSON.parse(serializeTimeline(timeline).split("\n")[0]!)).toEqual({
+    seed: 7,
+    tickHz: 60,
+    presence: changes,
+  })
+})
+
+test("replay records only effective levels, even with repeated reports inside a gap", () => {
+  const fixture: Fixture = {
+    seconds: 5,
+    hidden: [[100, 4000]],
+    events: [[2000, "session.start"]],
+    interrupts: [500],
+    presence: [
+      [0, "here"],
+      [50, "here"],
+      [500, "here"],
+      [1000, "away"],
+      [2000, "away"],
+      [4100, "here"],
+      [4100, "away"],
+      [4500, "unsure"],
+    ],
+  }
+  given.length = 0
+  const result = replay(creature, fixture, 7)
+  const changes = [
+    [0, "here"],
+    [4, "away"],
+    [32, "unsure"],
+  ]
+  expect(result.presence).toEqual(changes)
+  expect(
+    result.sent.flatMap((input) =>
+      "presence" in input ? [[input.tick, input.presence]] : []
+    )
+  ).toEqual(changes)
+  expect(
+    given.flatMap(({ presence }, tick) => (presence ? [[tick, presence]] : []))
+  ).toEqual(changes)
+  expect([...stepInputsOf(creature, fixture)]).toEqual(given)
 })

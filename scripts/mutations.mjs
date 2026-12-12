@@ -7983,6 +7983,59 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+
+  {
+    name: "presence: recorder reports one tick late",
+    edits: [
+      [
+        "packages/testing/src/index.ts",
+        "schedule.get(tick)",
+        "schedule.get(tick - 1)",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "presence: recorder logs repeated levels",
+    edits: [["packages/testing/src/index.ts", " && level !== current", ""]],
+    projects: ["determinism"],
+  },
+  {
+    name: "presence: serialization loses the schedule",
+    edits: [
+      ["packages/testing/src/index.ts", "presence: timeline.presence,", ""],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "presence: replay loses a change in a gap",
+    edits: [
+      ["tests/replay/replay.ts", "applied = presence", "applied = 'unsure'"],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "presence: replay logs repeated levels",
+    edits: [
+      [
+        "tests/replay/replay.ts",
+        'level !== (presence.at(-1)?.[1] ?? "unsure")',
+        "true",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "presence: web playback ignores reports",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "runtime.presence(levels[level++]!.presence)",
+        "level++",
+      ],
+    ],
+    projects: ["demo"],
+  },
 ]
 
 export { mutations }

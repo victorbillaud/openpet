@@ -4,7 +4,13 @@ import {
   type ParsedText,
   type AnchoredIntent,
 } from "@openpet/agent-kit"
-import type { Creature, Intent, LifecycleEvent, Runtime } from "@openpet/core"
+import type {
+  Creature,
+  Intent,
+  LifecycleEvent,
+  Presence,
+  Runtime,
+} from "@openpet/core"
 
 /**
  * Provisional: the input log format isn't settled. Times are host ms from the
@@ -14,6 +20,7 @@ import type { Creature, Intent, LifecycleEvent, Runtime } from "@openpet/core"
  */
 export interface Fixture {
   readonly seconds: number
+  readonly presence?: readonly (readonly [atMs: number, level: Presence])[]
   readonly hidden?: readonly (readonly [fromMs: number, toMs: number])[]
   readonly events: readonly (readonly [
     atMs: number,
@@ -28,6 +35,11 @@ export interface Fixture {
 
 /** `shown` is the code units of the stripped text shown, and `ended` ends the text. */
 export type Input =
+  | {
+      readonly presence: Presence
+      readonly event?: never
+      readonly intent?: never
+    }
   | { readonly event: LifecycleEvent; readonly intent?: never }
   | { readonly intent: Intent; readonly event?: never }
   | { readonly shown: number; readonly event?: never; readonly intent?: never }
@@ -40,7 +52,8 @@ export type Input =
 
 /** Hands an input to the runtime the way a host would. */
 export function sendTo(runtime: Runtime, input: Input): void {
-  if (input.event) runtime.send(input.event)
+  if ("presence" in input) runtime.presence(input.presence)
+  else if (input.event) runtime.send(input.event)
   else if (input.intent) runtime.express(input.intent)
   else if ("shown" in input) runtime.showText(input.shown)
   else if ("interrupt" in input) runtime.interrupt()
@@ -75,6 +88,10 @@ export function inputsOf(
   chunk = defaultChunk
 ) {
   const timed: { atMs: number; input: Input }[] = [
+    ...(fixture.presence ?? []).map(([atMs, presence]) => ({
+      atMs,
+      input: { presence },
+    })),
     ...(fixture.interrupts ?? []).map((atMs) => ({
       atMs,
       input: { interrupt: true } as const,

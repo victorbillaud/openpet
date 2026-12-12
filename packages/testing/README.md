@@ -4,7 +4,7 @@ The openpet recorder and conformance tests.
 
 **Layer:** Testing kit. See [contributing/architecture.md](../../contributing/architecture.md).
 
-The recorder attaches like a renderer and keeps the timeline, so a builder can judge motion it cannot see. Planned: the input log and its replay, channel plots, the conformance tests (aliveness, determinism, fidelity) that every part passes, official or not, and the standard scenarios, shared input logs on which a community behavior records the preview clips reviewed before it becomes official.
+The recorder attaches like a renderer and keeps the timeline, so a builder can judge motion it cannot see. It records changes in presence. The rest of the input log and its replay, channel plots, the conformance tests (aliveness, determinism, fidelity) that every part passes, official or not, and the standard scenarios are planned.
 
 **Never:** Production paths.
 
