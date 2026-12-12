@@ -3486,7 +3486,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/work.ts",
-        '      if (kind === "turn") dropTheAgentsWork()\n',
+        '      if (kind === "turn") dropWorkOf(agent)\n',
         "",
       ],
     ],
@@ -7026,6 +7026,82 @@ const mutations = [
       ],
     ],
     projects: ["honesty"],
+  },
+  {
+    name: "work: no cap on the open lists",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "if (lists[kind].length > workDefaults.maxOpen) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit", "budget"],
+  },
+  {
+    name: "work: the cap closes the newest open start",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "const oldest = lists[kind][0]!",
+        "const oldest = lists[kind].at(-1)!",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "work: a turn the cap closes keeps its agent's tools and approvals",
+    edits: [
+      ["packages/core/src/work.ts", "          dropWorkOf(oldest.agent)\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "work: a turn the cap closes keeps its agent's failure mark",
+    edits: [
+      ["packages/core/src/work.ts", "          answer(oldest.agent)\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "affect: no impulse cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "impulses = newest(impulses, affectDefaults.maxImpulses)",
+        "impulses = newest(impulses, Infinity)",
+      ],
+    ],
+    projects: ["unit", "budget"],
+  },
+  {
+    name: "affect: no feeling cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "feelings = newest(feelings, affectDefaults.maxFeelings)",
+        "feelings = newest(feelings, Infinity)",
+      ],
+    ],
+    projects: ["unit", "budget"],
+  },
+  {
+    name: "moments: no fact cap",
+    edits: [
+      [
+        "packages/core/src/moments.ts",
+        "if (remembered.length > memoryDefaults.maxFacts) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit", "budget"],
+  },
+  {
+    name: "work: a closing turn takes every agent's tools and approvals",
+    edits: [
+      ["packages/core/src/work.ts", "return open.agent === of", "return true"],
+    ],
+    projects: ["unit"],
   },
 ]
 

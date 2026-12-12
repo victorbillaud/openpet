@@ -60,16 +60,20 @@ export type Moments = Readonly<Record<string, Moment>>
 export const memoryDefaults = Object.freeze({
   /** Provisional: the first success after an error comes by 18.5 s at p90 (agent-integration rates). Valve's "just said" facts last a median 20 s in L4D2 (motion-and-feel knowledge), an analogy only: those are perception-bound, this follows the agent's pace. No source for the gap between failures in a streak. */
   factMs: 20_000,
+  /** Provisional, from the slice 8a grill (decision 8): a flood cap. Memory keeps its newest 64 facts of events. The other facts are bounded by their keys. */
+  maxFacts: 64,
 })
 
 /**
  * Forgets the facts gone by `now`, the lived tick, in one step however long the
  * gap before it. Then, for each event in order, remembers it if a moment counts
- * its type, in place of a fact of the same type, agent and id, and fires the
- * moments it reaches, in name order. On the tick after a skipped gap, `waking`,
- * events write no fact, so they fire nothing, but `session.start` still clears
- * memory. A duplicate start writes nothing and fires nothing. Returns the facts that releasing moments forgot, so the affect can
- * end what they caused, and the moments that fired, in firing order.
+ * its type, in place of a fact of the same type, agent and id, past
+ * `memoryDefaults.maxFacts` in place of the oldest fact of an event, and fires
+ * the moments it reaches, in name order. On the tick after a skipped gap,
+ * `waking`, events write no fact, so they fire nothing, but `session.start`
+ * still clears memory. A duplicate start writes nothing and fires nothing.
+ * Returns the facts that releasing moments forgot, so the affect can end what
+ * they caused, and the moments that fired, in firing order.
  */
 export function stepMemory(
   memory: readonly Fact[],
@@ -124,6 +128,12 @@ export function stepMemory(
           until: now + factTicks,
         },
       ]
+      const remembered = facts.filter(({ key }) => key.kind === "event")
+      work.count += facts.length
+      if (remembered.length > memoryDefaults.maxFacts) {
+        facts = facts.filter((fact) => fact !== remembered[0])
+        work.count += facts.length
+      }
     }
     for (const name of names) {
       work.count++

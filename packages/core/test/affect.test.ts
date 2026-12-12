@@ -9,6 +9,7 @@ import {
   type EngineState,
   type LifecycleEvent,
 } from "../src/index.ts"
+import { affectDefaults } from "../src/affect.ts"
 
 const tickHz = 60
 const at = (seconds: number) => Math.round(seconds * tickHz)
@@ -777,4 +778,32 @@ describe("holds, by agent and id", () => {
       expect(after[2]!.map(({ cause }) => cause.id)).toEqual(["a", "c"])
     }
   )
+})
+
+describe("the caps", () => {
+  test("the affect keeps its newest impulses and its newest feelings, up to their caps", () => {
+    const creature: Creature = {
+      behaviors: [],
+      appraisal: { "tool.failed": { pleasantness: -0.01 } },
+      intents: { feel: ["curious"] },
+    }
+    const count = affectDefaults.maxImpulses + 6
+    let state = createState(creature, { seed: 1, tickHz })
+    for (let tick = 0; tick < count; tick++) {
+      state = step(creature, state, {
+        events: [failed(`f${tick}`)],
+        intents:
+          tick < affectDefaults.maxFeelings + 6
+            ? [{ verb: "feel", emotion: "curious", level: "slightly" }]
+            : [],
+        shown: [],
+        skippedTicks: 0,
+      }).state
+    }
+    const { impulses, feelings } = state.affect
+    expect(impulses).toHaveLength(affectDefaults.maxImpulses)
+    expect(impulses[0]!.cause.id).toBe(`f${count - affectDefaults.maxImpulses}`)
+    expect(feelings).toHaveLength(affectDefaults.maxFeelings)
+    expect(feelings[0]!.bornAt).toBe(6)
+  })
 })

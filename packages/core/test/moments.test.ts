@@ -7,7 +7,7 @@ import {
   type LifecycleEvent,
   type Moments,
 } from "../src/index.ts"
-import { stepMemory } from "../src/moments.ts"
+import { memoryDefaults, stepMemory } from "../src/moments.ts"
 import { noWork, stepWork } from "../src/work.ts"
 
 const tickHz = 60
@@ -563,4 +563,33 @@ describe("createState", () => {
       ).toThrow(RangeError)
     }
   )
+})
+
+test("memory keeps its newest facts of events up to the cap, and every other fact", () => {
+  const creature = creatureWith({
+    first: {
+      on: "tool.failed",
+      counts: "tool.failed",
+      atLeast: 1,
+      cooldownMs: 60_000,
+    },
+    never: {
+      on: "tool.failed",
+      counts: "tool.failed",
+      atLeast: 1000,
+      cooldownMs: 0,
+    },
+  })
+  const count = memoryDefaults.maxFacts + 6
+  const states = run(
+    creature,
+    Array.from({ length: count }, (_, i) => ({ events: [failed(`f${i}`)] }))
+  )
+  const { memory } = states.at(-1)!
+  const events = memory.filter(({ key }) => key.kind === "event")
+  expect(events).toHaveLength(memoryDefaults.maxFacts)
+  expect(events[0]!.cause).toBe(`f${count - memoryDefaults.maxFacts}`)
+  expect(
+    memory.map(({ key }) => key.kind).filter((kind) => kind !== "event")
+  ).toEqual(["moment", "cooldown"])
 })

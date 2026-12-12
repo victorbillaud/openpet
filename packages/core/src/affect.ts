@@ -103,6 +103,10 @@ export const affectDefaults = Object.freeze({
   releaseMs: 1000,
   /** Provisional: no source. The strongest part of the observed affect against a feel, if at least feelLevels.slightly times expressiveness, keeps at least this share of its own size. */
   observedKeeps: 0.5,
+  /** Provisional, from the slice 8a grill (decision 8): a flood cap. The affect keeps its newest 64 impulses. */
+  maxImpulses: 64,
+  /** Provisional, from the slice 8a grill (decision 8): a flood cap. The affect keeps its newest 64 feelings. */
+  maxFeelings: 64,
 })
 
 export const neutralCharacter: Character = Object.freeze({
@@ -147,6 +151,9 @@ function envelope(
  * aren't held, so a long wait doesn't become a mood that outlasts it.
  * `up` and `down` keep the strongest live impulse each way, for the bound.
  */
+const newest = <T>(list: readonly T[], most: number): readonly T[] =>
+  list.length > most ? list.slice(list.length - most) : list
+
 function impulsesAt(
   impulses: readonly Impulse[],
   now: number,
@@ -456,6 +463,8 @@ export function stepAffect(
     })
   }
   if (born.length > 0) feelings = [...feelings, ...born]
+  impulses = newest(impulses, affectDefaults.maxImpulses)
+  feelings = newest(feelings, affectDefaults.maxFeelings)
 
   const { live, net, followed, up, down } = impulsesAt(
     impulses,

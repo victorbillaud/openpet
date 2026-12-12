@@ -58,6 +58,11 @@ export interface Tracked {
   readonly turns: number
 }
 
+export const workDefaults = Object.freeze({
+  /** Provisional, from the slice 8a grill (decision 8): a flood cap. Each list keeps its newest 64. */
+  maxOpen: 64,
+})
+
 export const noWork: WorkState = Object.freeze({
   turns: [],
   tools: [],
@@ -90,7 +95,8 @@ const roles: Readonly<
  * Applies the events in order. A start whose agent and id are open is a
  * duplicate, and the first one wins. An end closes its open start, and an end
  * with no open start closes nothing. A turn's start closes its agent's open
- * turn silently. When a turn closes, by its end or silently, its agent's open
+ * turn silently. A start past `workDefaults.maxOpen` closes the oldest of its
+ * list silently. When a turn closes, by its end or silently, its agent's open
  * tools and approvals close silently with it. `session.start` closes
  * everything, silently too.
  */
@@ -145,9 +151,13 @@ export function stepWork(
       }
       lists[from] = kept
     }
-    const dropTheAgentsWork = () => {
-      drop("tool", ofAgent)
-      drop("approval", ofAgent)
+    const dropWorkOf = (of: string | undefined) => {
+      const owned = (open: Open) => {
+        work.count++
+        return open.agent === of
+      }
+      drop("tool", owned)
+      drop("approval", owned)
     }
     const start = lists[kind].find(matches)
     const turns = () => lists.turn.length
@@ -158,17 +168,25 @@ export function stepWork(
       }
       if (kind === "turn" && lists.turn.some(ofAgent)) {
         drop("turn", ofAgent)
-        dropTheAgentsWork()
+        dropWorkOf(agent)
       }
       if (kind === "turn") answer(agent)
       const opened = agent === undefined ? { id } : { agent, id }
       lists[kind] = [...lists[kind], { ...opened, at: now, order }]
+      if (lists[kind].length > workDefaults.maxOpen) {
+        const oldest = lists[kind][0]!
+        drop(kind, (open) => open === oldest)
+        if (kind === "turn") {
+          dropWorkOf(oldest.agent)
+          answer(oldest.agent)
+        }
+      }
       tracked.push({ event, order, duplicate: false, closed, turns: turns() })
       continue
     }
     if (start) {
       lists[kind] = lists[kind].filter((open) => open !== start)
-      if (kind === "turn") dropTheAgentsWork()
+      if (kind === "turn") dropWorkOf(agent)
     }
     if (kind === "turn") {
       if (start) answer(agent)

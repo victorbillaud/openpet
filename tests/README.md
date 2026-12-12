@@ -137,7 +137,7 @@ Babble's rules are unit tests in `packages/core/test/babble.test.ts`, on small t
 
 `pnpm size` bundles each package's entry with esbuild, minified, and compares its gzip size with [size-budget.json](../size-budget.json). Any growth fails. When a change grows a package on purpose, run `pnpm size --update` and commit the new budget with it, so the growth shows in review.
 
-`tests/budget/` runs the demo creature at seed 7 through every replay fixture, and reads the `work` each step reports: every loop iteration inside the step. It catches a behavior stepped twice, proposals read again and a mixer or affect loop that grows faster than its input. The most work in one tick may not grow past [tick-budget.json](budget/tick-budget.json). When a change grows it on purpose, raise the baseline in the same commit. The test also prints the mean time per tick, for information only.
+`tests/budget/` runs the demo creature at seed 7 through every replay fixture, and reads the `work` each step reports: every loop iteration inside the step. It catches a behavior stepped twice, proposals read again and a mixer or affect loop that grows faster than its input. The most work in one tick may not grow past [tick-budget.json](budget/tick-budget.json). When a change grows it on purpose, raise the baseline in the same commit. The test also prints the mean time per tick, for information only. A second test replays [flood.json](budget/flood.json), hundreds of agents with open turns, tools, approvals, failures and feel tags, and the same flood twice its size at the same rate. Each must fill every capped list to its cap and no further, and keep its most work in one tick within its own baseline, `maxFloodWorkPerTick`.
 
 ## Mutation checks
 

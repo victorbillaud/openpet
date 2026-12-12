@@ -9,6 +9,7 @@ import {
   type Open,
   type WorkState,
 } from "../src/index.ts"
+import { noWork, stepWork, workDefaults } from "../src/work.ts"
 
 const tickHz = 60
 const creature: Creature = { behaviors: [] }
@@ -192,5 +193,96 @@ describe("the open work", () => {
     expect(after[0]!.seen).toBe(2)
     expect(after[0]!.tools).toEqual([{ agent: "a1", id: "x", at: 0, order: 1 }])
     expect(after[2]!.tools).toEqual([{ id: "y", at: 2, order: 3 }])
+  })
+})
+
+describe("the cap", () => {
+  const max = workDefaults.maxOpen
+  const agents = (count: number, type: LifecycleEvent["type"], id: string) =>
+    Array.from(
+      { length: count },
+      (_, i) => ({ type, id, agent: `a${i}` }) as LifecycleEvent
+    )
+
+  test.each(["tool.started", "approval.requested"] as const)(
+    "a %s past it closes the oldest of its list silently",
+    (type) => {
+      const { work, tracked } = stepWork(
+        noWork,
+        agents(max + 1, type, "x"),
+        0,
+        { count: 0 }
+      )
+      const list = type === "tool.started" ? work.tools : work.approvals
+      expect(list).toHaveLength(max)
+      expect(list[0]!.agent).toBe("a1")
+      expect(tracked.at(-1)!.closed).toEqual([
+        expect.objectContaining({ agent: "a0", id: "x" }),
+      ])
+    }
+  )
+
+  test("a turn.started past it closes the oldest turn silently, with that agent's tools and approvals", () => {
+    const { work, tracked } = stepWork(
+      noWork,
+      [
+        sub("tool.started", "x"),
+        sub("approval.requested", "p"),
+        root("tool.started", "y"),
+        ...agents(max + 1, "turn.started", "t").map((event, i) =>
+          i === 1 ? sub("turn.started", "t") : event
+        ),
+      ],
+      0,
+      { count: 0 }
+    )
+    expect(work.turns).toHaveLength(max)
+    expect(ids(work.turns)).not.toContain("a0/t")
+    expect(ids(work.tools)).toEqual(["a1/x", "y"])
+    expect(
+      tracked.at(-1)!.closed.map(({ kind, agent, id }) => [kind, agent, id])
+    ).toEqual([["turn", "a0", "t"]])
+    const lastStart = stepWork(
+      work,
+      agents(max + 2, "turn.started", "t").slice(max + 1),
+      1,
+      {
+        count: 0,
+      }
+    )
+    expect(
+      lastStart.tracked[0]!.closed.map(({ kind, agent }) => [kind, agent])
+    ).toEqual([
+      ["turn", "a1"],
+      ["tool", "a1"],
+      ["approval", "a1"],
+    ])
+  })
+
+  test("a turn it closes takes its agent's failure mark, and no other agent's", () => {
+    const z = (type: LifecycleEvent["type"], id: string) =>
+      ({ type, id, agent: "z" }) as LifecycleEvent
+    const failing = stepWork(
+      noWork,
+      [
+        z("turn.started", "t"),
+        root("turn.started", "t"),
+        z("tool.started", "x"),
+        z("tool.failed", "x"),
+        root("tool.started", "y"),
+        root("tool.failed", "y"),
+      ],
+      0,
+      { count: 0 }
+    ).work
+    expect(failing.unanswered).toEqual([{ agent: "z", order: 3 }, { order: 5 }])
+    const { work } = stepWork(
+      failing,
+      agents(max - 1, "turn.started", "s"),
+      1,
+      { count: 0 }
+    )
+    expect(ids(work.turns)).not.toContain("z/t")
+    expect(work.unanswered).toEqual([{ order: 5 }])
   })
 })
