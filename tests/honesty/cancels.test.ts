@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest"
-import { partialCancels } from "./checks.ts"
+import { cancelsThatReact } from "./checks.ts"
 import { sent, ticksOf } from "./observed.ts"
 
-describe("the cancel check", () => {
+describe("the cancel check, which counts reactions selection plays, not a do's clip", () => {
   test.each([
     [
       "a pleasant impulse from a cancel",
@@ -21,7 +21,17 @@ describe("the cancel check", () => {
     const ticks = ticksOf(3, {
       1: { ...sent({ type: "tool.cancelled", id: "t1" }), ...broken },
     })
-    expect(partialCancels(ticks).map(({ now }) => now)).toEqual([1])
+    expect(cancelsThatReact(ticks).map(({ now }) => now)).toEqual([1])
+  })
+
+  test("leaves a do's clip on a tick of cancels alone", () => {
+    const ticks = ticksOf(3, {
+      1: {
+        ...sent({ type: "tool.cancelled", id: "t1" }),
+        picked: { clip: "brighten", pleasant: 0.5, reaction: false },
+      },
+    })
+    expect(cancelsThatReact(ticks)).toEqual([])
   })
 
   test("leaves an energy-only impulse, and a reaction to a failure beside a cancel, alone", () => {
@@ -35,6 +45,6 @@ describe("the cancel check", () => {
         picked: { clip: "flinch", pleasant: -0.5, reaction: true },
       },
     })
-    expect(partialCancels(ticks)).toEqual([])
+    expect(cancelsThatReact(ticks)).toEqual([])
   })
 })

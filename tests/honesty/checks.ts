@@ -318,11 +318,13 @@ export function hiddenWorkStates(
 const cancels = new Set(["turn.cancelled", "tool.cancelled", "approval.denied"])
 
 /**
- * Check 3, a cancel is neutral: the ticks where a cancel or a denial gives a
- * pleasant or unpleasant impulse or fires a moment, or where selection picks
- * a reaction with nothing but cancels and denials to react to.
+ * Check 3, a cancel is neutral, and moves no reaction: the ticks where a
+ * cancel or a denial gives a pleasant or unpleasant impulse or fires a
+ * moment, or where selection plays a reaction on a tick whose only events are
+ * cancels and denials. A `do`'s clip on that tick doesn't count: the mind
+ * asked for it, not the cancel.
  */
-export function partialCancels(ticks: readonly Tick[]): Tick[] {
+export function cancelsThatReact(ticks: readonly Tick[]): Tick[] {
   return ticks.filter(
     ({ events, born, fired, picked }) =>
       born.some(

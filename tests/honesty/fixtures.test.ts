@@ -13,7 +13,7 @@ import {
   freezes,
   hiddenWorkStates,
   otherWords,
-  partialCancels,
+  cancelsThatReact,
   wordsDecide,
   workAfter,
 } from "./checks.ts"
@@ -30,8 +30,8 @@ describe.each(fixtureNames())("replaying %s", (name) => {
     expect(hiddenWorkStates(observed(name), tickHz)).toEqual([])
   })
 
-  test("3. no cancel or denial moves pleasantness, fires a moment or picks a reaction", () => {
-    expect(partialCancels(observed(name)).map(({ now }) => now)).toEqual([])
+  test("3. no cancel or denial moves pleasantness or fires a moment, and selection plays no reaction on a tick of cancels alone; a do's clip doesn't count", () => {
+    expect(cancelsThatReact(observed(name)).map(({ now }) => now)).toEqual([])
   })
 
   test.runIf(fixture.text)(

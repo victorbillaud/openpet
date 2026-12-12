@@ -7016,6 +7016,17 @@ const mutations = [
     ],
     projects: ["scripts"],
   },
+  {
+    name: "honesty: the cancel check counts a do's clip",
+    edits: [
+      [
+        "tests/honesty/checks.ts",
+        "(picked?.reaction === true &&",
+        "(picked !== undefined &&",
+      ],
+    ],
+    projects: ["honesty"],
+  },
 ]
 
 export { mutations }

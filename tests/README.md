@@ -113,7 +113,7 @@ Babble's rules are unit tests in `packages/core/test/babble.test.ts`, on small t
 
 - **No claimed success.** No clip toward pleasant, a reaction or a `do`, is picked while any agent has a failure in its open turn that no success answered. A success answers only the failures before its tool started.
 - **The work's state shows.** An approval pending longer than `pendingApprovalWaitMs` keeps the look at the user, rule 1 with its breaks, from `maxLagToShowWorkStateMs` and one gaze shift after its request until it closes. A streak of `streakLength` failures of one agent in its open turn, from the same lag after its last failure until a success or the turn's close, never looks content or at rest. At most `maxContradictionShare` of either period may contradict it.
-- **A cancel is neutral.** A cancel or a denial gives no impulse with pleasantness, fires no moment, and picks no reaction on a tick where it is all that came.
+- **A cancel is neutral.** A cancel or a denial gives no impulse with pleasantness and fires no moment, and selection plays no reaction on a tick whose only events are cancels and denials. A `do`'s clip on that tick doesn't count: the mind asked for it.
 - **Words never decide.** Every fixture with text gives the same timeline with other words of the same length and its tags at the same offsets, and the same work state, open work, event facts and moments fired, with plain text of the same length.
 - **The creature never waits for the agent.** In every stretch of `silenceMs` or more with no input, and while a text streams, the breath never holds still for `breathStillMs` and the gaze never stares.
 
