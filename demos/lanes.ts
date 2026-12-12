@@ -3,6 +3,7 @@ import type { Intent } from "@openpet/core"
 /** The input types a replay draws, one row each. */
 export const lanes: readonly string[] = [
   "session.start",
+  "interrupt",
   "turn.started",
   "turn.ended",
   "turn.failed",

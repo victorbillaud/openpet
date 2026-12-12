@@ -62,8 +62,11 @@ describe.each(unhidden)("the web demo playing %s", (name) => {
     ).toBeUndefined()
   })
 
-  test("shows only event names and the stripped text, never an affect value", () => {
-    const types = new Set(fixture.events.map(([, type]) => type))
+  test("shows only event names, interrupts and the stripped text, never an affect value", () => {
+    const types = new Set([
+      ...fixture.events.map(([, type]) => type),
+      ...(fixture.interrupts?.length ? ["interrupt"] : []),
+    ])
     const { texts } = inputsOf(creature, fixture)
     const last = shown.at(-1)!
     expect(last.at(-1)).toBe("The fixture ended. The creature lives on.")
@@ -74,6 +77,15 @@ describe.each(unhidden)("the web demo playing %s", (name) => {
         line === last.at(-1)
       expect(known, line).toBe(true)
     }
-    for (const { text } of texts) expect(last).toContain(text)
+    for (const { text, cutAtMs } of texts) {
+      if (cutAtMs === undefined) expect(last).toContain(text)
+      else {
+        expect(
+          last.some(
+            (line) => line.length < text.length && text.startsWith(line)
+          )
+        ).toBe(true)
+      }
+    }
   })
 })

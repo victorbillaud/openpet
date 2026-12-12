@@ -796,3 +796,52 @@ describe("send", () => {
     expect(sent(start, start, end, end)).toEqual([start, start, end, end])
   })
 })
+
+describe("interrupt", () => {
+  const curious: Intent = { verb: "feel", emotion: "curious", level: "clearly" }
+  /** The inputs the engine gets at each tick, with `feed` run after the first. */
+  const inputsOf = (feed: (runtime: Runtime) => void) => {
+    const runtime = createRuntime({
+      creature: { behaviors: [noise], intents: { feel: ["curious"] } },
+      seed: 1,
+      renderers: [],
+    })
+    runtime.advance(0)
+    stepped.mockClear()
+    feed(runtime)
+    for (const now of every(100, 100, 500)) runtime.advance(now)
+    return stepped.mock.calls.map(([, , input]) => input!)
+  }
+
+  test("drops the intents and shown text queued before it, ends included, and keeps what comes after", () => {
+    const [first] = inputsOf((runtime) => {
+      runtime.express(curious)
+      runtime.showText(3)
+      runtime.endText()
+      runtime.interrupt()
+      runtime.showText(2)
+      runtime.express({ ...curious, level: "slightly" })
+    })
+    expect(first!.intents).toEqual([{ ...curious, level: "slightly" }])
+    expect(first!.shown).toEqual([{ units: 2, ended: false }])
+  })
+
+  test("marks only the next tick, before that tick's events", () => {
+    const inputs = inputsOf((runtime) => {
+      runtime.interrupt()
+      runtime.send({ type: "turn.cancelled", id: "turn1" })
+    })
+    expect(inputs.map((input) => input.interrupted)).toEqual(
+      inputs.map((_, tick) => (tick === 0 ? true : undefined))
+    )
+    expect(inputs[0]!.events).toEqual([{ type: "turn.cancelled", id: "turn1" }])
+  })
+
+  test("twice before a tick marks it once", () => {
+    const inputs = inputsOf((runtime) => {
+      runtime.interrupt()
+      runtime.interrupt()
+    })
+    expect(inputs.filter((input) => input.interrupted)).toHaveLength(1)
+  })
+})

@@ -187,8 +187,9 @@ export function initialAttention(seed: number, tickHz: number): AttentionState {
 }
 
 /**
- * Reads the open work once the tick's events applied. `wake`: a skipped gap
- * came before this tick.
+ * Reads the open work once the tick's events applied. `cut.wake`: a skipped
+ * gap came before this tick. `cut.interrupted`: the user's interrupt did,
+ * which drops a waiting look.
  */
 export function stepAttention(
   attention: AttentionState,
@@ -196,14 +197,15 @@ export function stepAttention(
   tracked: readonly Tracked[],
   looks: readonly LookIntent[],
   declared: readonly AttentionTarget[],
-  wake: boolean,
+  cut: { readonly wake: boolean; readonly interrupted: boolean },
   now: number,
   tickHz: number,
   work: { count: number }
 ): AttentionState {
   const { turns, approvals } = open
+  const { wake } = cut
   let owed = wake ? undefined : attention.owed
-  let asked = wake ? undefined : attention.asked
+  let asked = wake || cut.interrupted ? undefined : attention.asked
   for (const { event, turns: left } of tracked) {
     work.count++
     switch (event.type) {

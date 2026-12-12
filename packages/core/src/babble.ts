@@ -134,25 +134,30 @@ const pitchSteps: Readonly<Record<SyllableRole, readonly [number, number]>> = {
 
 /**
  * On a wake tick nothing is planned: the gap cut the utterance. On a
- * `session.start` tick only the syllables that already started are, since the
- * tick cancels the rest.
+ * `session.start` or interrupt tick only the syllables that already started
+ * are, since the tick cancels the rest.
  */
 export function plannedBy(
   babble: BabbleState,
   now: number,
-  cut: { readonly waking: boolean; readonly restarted: boolean },
+  cut: {
+    readonly waking: boolean
+    readonly restarted: boolean
+    readonly interrupted: boolean
+  },
   work: { count: number }
 ): Babble {
   if (cut.waking) return silent
+  const atNow = cut.restarted || cut.interrupted
   const syllables: Babble["syllables"][number][] = []
   for (const { at, ticks, role } of babble.syllables) {
     work.count++
-    if (at + ticks > now && !(cut.restarted && at >= now)) {
+    if (at + ticks > now && !(atNow && at >= now)) {
       syllables.push(Object.freeze({ startsIn: at - now, ticks, role }))
     }
   }
   return Object.freeze({
-    speaking: !cut.restarted && babble.utterance !== undefined,
+    speaking: !atNow && babble.utterance !== undefined,
     syllables: Object.freeze(syllables),
   })
 }
@@ -163,11 +168,12 @@ export function plannedBy(
  * syllable a planning horizon ahead, so the tick's cancels come first. A wake
  * tick cancels the syllables timed inside the gap, over or not, since a
  * renderer whose clock stopped with the host still holds them.
- * `session.start` cancels those timed at its tick or later, and both end the
- * utterance. A wake tick's cancels take the pause back to the last syllable
- * not cancelled, before the shown text is read. A text's opening
- * needs no utterance being planned, no pause and a free mouth, then rolls
- * once if the session has spoken. Its closing figure needs the mouth alone.
+ * `session.start` and an interrupt cancel those timed at their tick or later,
+ * and all three end the utterance. An interrupt also ends the open text, with
+ * no closing figure. A wake tick's or an interrupt's cancels take the pause
+ * back to the last syllable not cancelled, before the shown text is read. A
+ * text's opening needs no utterance being planned, no pause and a free mouth,
+ * then rolls once if the session has spoken. Its closing figure needs the mouth alone.
  * No utterance starts before the last syllable planned ends, and no syllable
  * has the role and the pitch step of the last one published and not
  * cancelled.
@@ -179,6 +185,7 @@ export function stepBabble(
     readonly now: number
     readonly skippedTicks: number
     readonly restarted: boolean
+    readonly interrupted: boolean
     readonly shown: readonly ShownText[]
     /** No claim holds the mouth and no clip that writes it plays on the next tick. */
     readonly mouthFree: boolean
@@ -192,7 +199,9 @@ export function stepBabble(
   memory: readonly Fact[]
   events: readonly TimedEvent[]
 } {
-  const { now, skippedTicks, restarted, shown, mouthFree, lift } = tick
+  const { now, skippedTicks, restarted, interrupted, shown, mouthFree, lift } =
+    tick
+  const atNow = restarted || interrupted
   const start = now + msToTicks(planningHorizonMs, tickHz)
   let { seed, ids, last, spoken, text, utterance } = babble
   let facts = memory
@@ -206,7 +215,7 @@ export function stepBabble(
     work.count++
     const { at, ticks } = syllable
     const inGap = skippedTicks > 0 && now - skippedTicks <= at && at < now
-    if (!inGap && !(restarted && at >= now)) {
+    if (!inGap && !(atNow && at >= now)) {
       if (at + ticks > now) {
         syllables.push(
           cancelling ? { ...syllable, replaced, before } : syllable
@@ -238,6 +247,10 @@ export function stepBabble(
   if (skippedTicks > 0) {
     utterance = undefined
     if (text) text = { shown: text.shown, speaks: false }
+  }
+  if (interrupted) {
+    utterance = undefined
+    text = undefined
   }
   if (restarted) {
     utterance = undefined

@@ -419,13 +419,7 @@ const mutations = [
   },
   {
     name: "the web demo's playback counts time from zero, not its first advance",
-    edits: [
-      [
-        "demos/web/play.ts",
-        "const elapsed = now - start",
-        "const elapsed = now",
-      ],
-    ],
+    edits: [["demos/web/play.ts", "elapsed = now - start", "elapsed = now"]],
     projects: ["demo"],
   },
   {
@@ -555,8 +549,8 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "for (const text of reveals) {",
-        "for (const text of reveals.toReversed()) {",
+        "for (const text of reveals) {\n      if (text.ended",
+        "for (const text of reveals.toReversed()) {\n      if (text.ended",
       ],
     ],
     projects: ["demo"],
@@ -1626,8 +1620,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/runtime.ts",
-        "          skippedTicks,\n        })",
-        "          skippedTicks: 0,\n        })",
+        "          skippedTicks,\n          ...(interrupted",
+        "          skippedTicks: 0,\n          ...(interrupted",
       ],
     ],
     projects: ["unit", "determinism"],
@@ -2805,8 +2799,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "const play = skippedTicks > 0 && cued?.tick === 0 ? undefined : cued",
-        "const play = cued",
+        "(skippedTicks > 0 || interrupted) && cued?.tick === 0 ? undefined : cued",
+        "interrupted && cued?.tick === 0 ? undefined : cued",
       ],
     ],
     projects: ["unit"],
@@ -2816,8 +2810,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "const play = skippedTicks > 0 && cued?.tick === 0 ? undefined : cued",
-        "const play = skippedTicks > 0 ? undefined : cued",
+        "(skippedTicks > 0 || interrupted) && cued?.tick === 0 ? undefined : cued",
+        "skippedTicks > 0 ? undefined : interrupted && cued?.tick === 0 ? undefined : cued",
       ],
     ],
     projects: ["unit"],
@@ -3693,8 +3687,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "let asked = wake ? undefined : attention.asked",
-        "let asked = attention.asked",
+        "let asked = wake || cut.interrupted ? undefined : attention.asked",
+        "let asked = cut.interrupted ? undefined : attention.asked",
       ],
     ],
     projects: ["unit"],
@@ -4569,8 +4563,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "if (!inGap && !(restarted && at >= now)) {",
-        "if (!inGap) {",
+        "const atNow = restarted || interrupted",
+        "const atNow = interrupted",
       ],
     ],
     projects: ["unit", "babble", "fidelity"],
@@ -4580,8 +4574,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "if (!inGap && !(restarted && at >= now)) {",
-        "if (!inGap && !(restarted && at > now)) {",
+        "if (!inGap && !(atNow && at >= now)) {",
+        "if (!inGap && !(atNow && at > now)) {",
       ],
     ],
     projects: ["unit"],
@@ -4591,8 +4585,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "if (!inGap && !(restarted && at >= now)) {",
-        "if (!inGap && !(restarted && at + ticks > now)) {",
+        "if (!inGap && !(atNow && at >= now)) {",
+        "if (!inGap && !(atNow && at + ticks > now)) {",
       ],
     ],
     projects: ["unit", "babble"],
@@ -4635,7 +4629,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/babble.ts",
-        "if (!inGap && !(restarted && at >= now)) {",
+        "if (!inGap && !(atNow && at >= now)) {",
         "if (!inGap && !(at >= now)) {",
       ],
     ],
@@ -5285,22 +5279,22 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "babble: behaviors see the syllables a session.start tick cancels",
+    name: "babble: behaviors see the syllables a hard cut cancels",
     edits: [
       [
         "packages/core/src/babble.ts",
-        "if (at + ticks > now && !(cut.restarted && at >= now)) {",
+        "if (at + ticks > now && !(atNow && at >= now)) {",
         "if (at + ticks > now) {",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "babble: behaviors see an utterance on a session.start tick",
+    name: "babble: behaviors see an utterance on a hard cut's tick",
     edits: [
       [
         "packages/core/src/babble.ts",
-        "speaking: !cut.restarted && babble.utterance !== undefined,",
+        "speaking: !atNow && babble.utterance !== undefined,",
         "speaking: babble.utterance !== undefined,",
       ],
     ],
@@ -6476,6 +6470,181 @@ const mutations = [
         'hint: "",',
       ],
     ],
+    projects: ["demo"],
+  },
+  {
+    name: "the runtime's interrupt keeps the intents queued before it",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "    interrupt() {\n      expressed = []\n",
+        "    interrupt() {\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the runtime's interrupt keeps the text shown before it",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "      expressed = []\n      shown = []\n      interrupted = true\n",
+        "      expressed = []\n      interrupted = true\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the runtime never tells the engine of an interrupt",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "      interrupted = true\n    },",
+        "    },",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "the runtime marks every tick after an interrupt",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "        skippedTicks = 0\n        interrupted = false\n",
+        "        skippedTicks = 0\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt keeps a clip picked but not started",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "(skippedTicks > 0 || interrupted) && cued?.tick === 0 ? undefined : cued",
+        "skippedTicks > 0 && cued?.tick === 0 ? undefined : cued",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt keeps a waiting look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "let asked = wake || cut.interrupted ? undefined : attention.asked",
+        "let asked = wake ? undefined : attention.asked",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt drops the look asked on its own tick",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "for (const { target } of looks) {",
+        "for (const { target } of cut.interrupted ? [] : looks) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: an interrupt cancels nothing",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const atNow = restarted || interrupted",
+        "const atNow = restarted",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "babble: an interrupt keeps the utterance",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "  if (interrupted) {\n    utterance = undefined\n    text = undefined\n",
+        "  if (interrupted) {\n    text = undefined\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: an interrupt keeps the open text, which gets its closing figure",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "  if (interrupted) {\n    utterance = undefined\n    text = undefined\n",
+        "  if (interrupted) {\n    utterance = undefined\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: an interrupt keeps the pause",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "  if (cancelling && !restarted) {\n",
+        "  if (cancelling && !atNow) {\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "babble: behaviors see the plan as before on an interrupt's tick",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const atNow = cut.restarted || cut.interrupted",
+        "const atNow = cut.restarted",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the replay shows a text past an interrupt",
+    edits: [
+      [
+        "tests/replay/inputs.ts",
+        "cutAtMs === undefined || atMs < cutAtMs",
+        "true",
+      ],
+    ],
+    projects: ["determinism", "demo"],
+  },
+  {
+    name: "the web demo shows a text past an interrupt",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "      if (text.atMs <= atMs) text.ended = true\n",
+        "",
+      ],
+    ],
+    projects: ["demo"],
+  },
+  {
+    name: "the web demo never tells the runtime of an interrupt",
+    edits: [
+      [
+        "demos/web/play.ts",
+        "  const stop = (atMs: number) => {\n    runtime.interrupt()\n",
+        "  const stop = (atMs: number) => {\n",
+      ],
+    ],
+    projects: ["determinism", "demo"],
+  },
+  {
+    name: "the web demo forgets a Stop's line",
+    edits: [["demos/web/play.ts", "      stops.push(elapsed)\n", ""]],
+    projects: ["demo"],
+  },
+  {
+    name: "the timeline marks no interrupt",
+    edits: [["demos/lanes.ts", '  "interrupt",\n', ""]],
     projects: ["demo"],
   },
 ]

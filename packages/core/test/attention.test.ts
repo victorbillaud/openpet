@@ -259,6 +259,20 @@ describe("a wake tick", () => {
   })
 })
 
+test("an interrupt leaves open work and its looks as they were", () => {
+  const log = {
+    0: { events: [at("turn.started")] },
+    300: { events: [at("approval.requested")] },
+  }
+  expect(
+    seen(creatureWith(), 1800, {
+      ...log,
+      200: { interrupted: true },
+      900: { interrupted: true },
+    })
+  ).toEqual(seen(creatureWith(), 1800, log))
+})
+
 test("session.start closes every open turn and approval", () => {
   const received = seen(creatureWith(), 1800, {
     0: { events: [at("turn.started"), at("approval.requested")] },
@@ -530,6 +544,21 @@ describe("the look intent", () => {
       2: { skippedTicks: 10 },
     })
     expect(received.some(({ target }) => target === "work")).toBe(false)
+  })
+
+  test("waiting is dropped by an interrupt", () => {
+    const received = seen(looking, 1200, {
+      1: asks("work"),
+      2: { interrupted: true },
+    })
+    expect(received.some(({ target }) => target === "work")).toBe(false)
+  })
+
+  test("asked on an interrupt's tick is kept", () => {
+    const received = seen(looking, 1200, {
+      2: { ...asks("work"), interrupted: true },
+    })
+    expect(received.some(({ target }) => target === "work")).toBe(true)
   })
 
   test("leaves feel as it was", () => {

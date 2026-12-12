@@ -9,10 +9,14 @@ const steppedOf = perFixture((name) => stepped(demo, loadFixture(name)))
 const restarts = (stepped: Stepped) =>
   stepped.input.events.some(({ type }) => type === "session.start")
 
+/** A `session.start` or the user's interrupt. */
+const cutsAtNow = (stepped: Stepped) =>
+  restarts(stepped) || stepped.input.interrupted === true
+
 /**
- * What each tick cancels, from the timeline alone: on `session.start`, the
- * syllables timed at its tick or later, and on a wake tick, those timed inside
- * the gap. Only syllables published before and not cancelled yet, in the
+ * What each tick cancels, from the timeline and the interrupts: on
+ * `session.start` and on an interrupt, the syllables timed at its tick or
+ * later, and on a wake tick, those timed inside the gap. Only syllables published before and not cancelled yet, in the
  * order they were published.
  */
 function namedCancels(ticks: readonly Stepped[]): string[][] {
@@ -25,7 +29,7 @@ function namedCancels(ticks: readonly Stepped[]): string[][] {
         ({ index: published, event, onset }) =>
           published < index &&
           !cancelled.has(event.id) &&
-          ((restarts(stepped) && onset >= now) ||
+          ((cutsAtNow(stepped) && onset >= now) ||
             (input.skippedTicks > 0 &&
               now - input.skippedTicks <= onset &&
               onset < now))
@@ -42,7 +46,7 @@ describe.each(withText)("babble's events replaying %s", (name) => {
     ticks = steppedOf(name)
   })
 
-  test("cancel exactly the syllables each session.start and wake tick names, before any new syllable of the tick", () => {
+  test("cancel exactly the syllables each session.start, interrupt and wake tick names, before any new syllable of the tick", () => {
     const named = namedCancels(ticks)
     ticks.forEach(({ events }, index) => {
       const kinds = events.map(({ kind }) => kind)
@@ -77,6 +81,21 @@ test("text-cut-by-restart: the restart cancels a planned syllable, and the text 
     ({ index }) => index > restart && index < end
   )
   expect(reopened.length).toBeGreaterThan(0)
+})
+
+test("interrupt: the interrupt cancels a planned syllable, and its text gets no closing figure", () => {
+  const ticks = steppedOf("interrupt")
+  const cut = ticks.findIndex(({ input }) => input.interrupted)
+  expect(
+    ticks[cut]!.events.filter(({ kind }) => kind === "cancel").length
+  ).toBeGreaterThan(0)
+  const next = ticks.findIndex(
+    ({ input }, index) => index > cut && input.shown.length > 0
+  )
+  expect(next).toBeGreaterThan(cut)
+  expect(
+    syllablesOf(ticks).filter(({ index }) => index >= cut && index < next)
+  ).toEqual([])
 })
 
 test("text-across-hidden-tab: the wake tick cancels a syllable timed inside the gap", () => {

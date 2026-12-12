@@ -54,6 +54,7 @@ interface Tick {
   readonly intents?: readonly Intent[]
   readonly shown?: readonly ShownText[]
   readonly skippedTicks?: number
+  readonly interrupted?: true
 }
 
 interface Published<E extends TimedEvent = TimedEvent> {
@@ -83,9 +84,16 @@ function run(
       intents = [],
       shown = [],
       skippedTicks = 0,
+      interrupted,
     } = log[tick] ?? {}
     const now = state.lived + skippedTicks
-    const next = step(creature, state, { events, intents, shown, skippedTicks })
+    const next = step(creature, state, {
+      events,
+      intents,
+      shown,
+      skippedTicks,
+      ...(interrupted ? { interrupted } : {}),
+    })
     for (const event of next.events) {
       published.push({ tick, lived: now, event })
     }
@@ -987,6 +995,74 @@ describe("a hard cut", () => {
     }
   )
 
+  test("an interrupt cancels exactly the syllables timed at its tick or later, and its text gets no closing figure", () => {
+    const at = 40
+    const cut = { ...busy, [at]: { interrupted: true as const } }
+    const { published } = run(babbler, 300, {
+      ...cut,
+      [at + 1]: { shown: [end()] },
+    })
+    const planned = plannedBefore(published, at)
+    const later = planned.filter((syllable) => onsetOf(syllable) >= at)
+    expect(later.length).toBeGreaterThan(0)
+    expect(cancelsIn(published)).toEqual(
+      later.map(({ event }) => ({ tick: at, target: event.id }))
+    )
+    expect(syllablesIn(published).filter(({ tick }) => tick >= at)).toEqual([])
+    const ended = run(babbler, 300, { ...busy, [at + 1]: { shown: [end()] } })
+    expect(
+      syllablesIn(ended.published).map(({ event }) => event.payload.role)
+    ).toContain("ending")
+  })
+
+  test("an interrupt counts the pause from the last syllable it left, and closes its text", () => {
+    const at = 40
+    const { published, states } = run(babbler, 300, {
+      ...busy,
+      [at]: { interrupted: true },
+    })
+    const left = plannedBefore(published, at).filter(
+      (syllable) => onsetOf(syllable) < at
+    )
+    const spoke = (state: EngineState) =>
+      state.memory.find(({ key }) => key.kind === "spoke")?.until
+    expect(spoke(states[at]!)).toBeGreaterThan(endOf(left.at(-1)!) + pause)
+    expect(spoke(states[at + 1]!)).toBe(endOf(left.at(-1)!) + pause)
+    expect(states[at + 1]!.babble.spoken).toBe(true)
+    expect(states[at + 1]!.babble.utterance).toBeUndefined()
+    expect(states[at + 1]!.babble.text).toBeUndefined()
+  })
+
+  test("a wake tick with an interrupt cancels what either names, once each", () => {
+    const at = 40
+    const gap = 4
+    const { published } = run(babbler, 100, {
+      ...busy,
+      [at]: { interrupted: true, skippedTicks: gap },
+    })
+    const now = at + gap
+    const named = plannedBefore(published, at).filter(
+      (syllable) => onsetOf(syllable) >= at
+    )
+    expect(named.some((syllable) => onsetOf(syllable) < now)).toBe(true)
+    expect(named.some((syllable) => onsetOf(syllable) >= now)).toBe(true)
+    expect(cancelsIn(published)).toEqual(
+      named.map(({ event }) => ({ tick: at, target: event.id }))
+    )
+  })
+
+  test("a session.start wins over an interrupt on its tick", () => {
+    const at = 40
+    const restart = { events: [sessionStart], shown: [show(50)] }
+    const alone = run(babbler, 200, { ...busy, [at]: restart })
+    const both = run(babbler, 200, {
+      ...busy,
+      [at]: { ...restart, interrupted: true },
+    })
+    expect(both.published).toEqual(alone.published)
+    expect(both.states).toEqual(alone.states)
+  })
+
   test("a wake tick with a session.start cancels what either names, once each", () => {
     const at = 40
     const gap = 4
@@ -1194,30 +1270,36 @@ describe("what behaviors read", () => {
     expect(seen[0]!.some(({ syllables }) => syllables.length > 1)).toBe(true)
   })
 
-  test("on a session.start tick is only the syllables that already started, and no utterance", () => {
-    const into: Babble[] = []
-    const at = 40
-    const { published } = run(
-      { behaviors: [probe("probe", into)], babble: true },
-      at + 1,
-      { 0: { shown: [show(300)] }, [at]: { events: [sessionStart] } }
-    )
-    const before = syllablesIn(published).filter(({ tick }) => tick < at)
-    const started = before.filter((s) => onsetOf(s) < at && endOf(s) > at)
-    expect(started.length).toBeGreaterThan(0)
-    expect(cancelsIn(published).map(({ target }) => target)).toEqual(
-      before.filter((s) => onsetOf(s) >= at).map(({ event }) => event.id)
-    )
-    expect(cancelsIn(published).length).toBeGreaterThan(0)
-    expect(into[at]).toEqual({
-      speaking: false,
-      syllables: started.map((s) => ({
-        startsIn: onsetOf(s) - at,
-        ticks: lengthOf(s),
-        role: s.event.payload.role,
-      })),
-    })
-  })
+  test.each<[string, Tick]>([
+    ["a session.start", { events: [sessionStart] }],
+    ["an interrupt", { interrupted: true }],
+  ])(
+    "on %s tick is only the syllables that already started, and no utterance",
+    (_, cut) => {
+      const into: Babble[] = []
+      const at = 40
+      const { published } = run(
+        { behaviors: [probe("probe", into)], babble: true },
+        at + 1,
+        { 0: { shown: [show(300)] }, [at]: cut }
+      )
+      const before = syllablesIn(published).filter(({ tick }) => tick < at)
+      const started = before.filter((s) => onsetOf(s) < at && endOf(s) > at)
+      expect(started.length).toBeGreaterThan(0)
+      expect(cancelsIn(published).map(({ target }) => target)).toEqual(
+        before.filter((s) => onsetOf(s) >= at).map(({ event }) => event.id)
+      )
+      expect(cancelsIn(published).length).toBeGreaterThan(0)
+      expect(into[at]).toEqual({
+        speaking: false,
+        syllables: started.map((s) => ({
+          startsIn: onsetOf(s) - at,
+          ticks: lengthOf(s),
+          role: s.event.payload.role,
+        })),
+      })
+    }
+  )
 })
 
 test("a creature that doesn't opt in publishes nothing and leaves babble's state as it was", () => {

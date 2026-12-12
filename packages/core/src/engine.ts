@@ -164,6 +164,11 @@ export interface StepInput {
   readonly shown: readonly ShownText[]
   /** Ticks the runtime skipped just before this one. They are never simulated. */
   readonly skippedTicks: number
+  /**
+   * The user stopped the agent just before this tick, a hard cut that applies
+   * before the tick's events and text.
+   */
+  readonly interrupted?: true
 }
 
 const noInput: StepInput = Object.freeze({
@@ -517,10 +522,12 @@ export function step(
     )
   }
   const now = state.lived + skippedTicks
+  const interrupted = input.interrupted === true
   const work = { count: 0 }
   const clips = creature.clips ?? {}
   const cued = state.player.play
-  const play = skippedTicks > 0 && cued?.tick === 0 ? undefined : cued
+  const play =
+    (skippedTicks > 0 || interrupted) && cued?.tick === 0 ? undefined : cued
   const writers = inNameOrder(
     play
       ? [...creature.behaviors, clipWriter(play, clips[play.clip]!, work)]
@@ -552,7 +559,7 @@ export function step(
   const planned = plannedBy(
     state.babble,
     now,
-    { waking: skippedTicks > 0, restarted },
+    { waking: skippedTicks > 0, restarted, interrupted },
     work
   )
   const proposals = new Map<string, number[]>()
@@ -786,6 +793,7 @@ export function step(
           now,
           skippedTicks,
           restarted,
+          interrupted,
           shown: input.shown,
           mouthFree:
             !taken.has(mouth) &&
@@ -803,7 +811,7 @@ export function step(
     opened.tracked,
     intents.look,
     creature.intents?.look ?? [],
-    skippedTicks > 0,
+    { wake: skippedTicks > 0, interrupted },
     now,
     state.tickHz,
     work

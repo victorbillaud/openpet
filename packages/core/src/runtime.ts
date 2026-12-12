@@ -55,6 +55,15 @@ export interface Runtime {
   showText(codeUnits: number): void
   /** Reports that the text shown has ended, for the next tick. */
   endText(): void
+  /**
+   * The user's Stop, a hard cut on the next tick. It drops the intents and
+   * the text shown queued before it, ends included, and keeps what comes
+   * after it. On its tick the engine cancels the syllables timed at that tick
+   * or later, ends the open text with no closing figure, and drops a waiting
+   * look and a clip picked but not yet started. A clip already showing, the
+   * mood and memory are kept.
+   */
+  interrupt(): void
 }
 
 /**
@@ -66,7 +75,8 @@ export interface Runtime {
  * `session.start` drops the intents expressed and the text shown before it,
  * so none outlives the session's reset. A skipped gap drops the intents and
  * the code units shown, so none fires long after its text, and keeps one
- * bare end if it dropped any end, so the next text shown is a new one.
+ * bare end if it dropped any end, so the next text shown is a new one. An
+ * interrupt drops both, ends included, since the engine ends the text itself.
  * A renderer that throws is detached and reported once to `onRendererError`,
  * after the frame has reached every other renderer. The other renderers and
  * the engine keep running.
@@ -90,6 +100,7 @@ export function createRuntime(options: {
   let pending: LifecycleEvent[] = []
   let expressed: Intent[] = []
   let shown: ShownText[] = []
+  let interrupted = false
   const open = () => shown.at(-1)?.ended === false
 
   return {
@@ -119,6 +130,11 @@ export function createRuntime(options: {
       const units = open() ? shown.pop()!.units : 0
       shown.push(Object.freeze({ units, ended: true }))
     },
+    interrupt() {
+      expressed = []
+      shown = []
+      interrupted = true
+    },
     advance(now) {
       if (!Number.isFinite(now)) return
       origin ??= now
@@ -136,11 +152,13 @@ export function createRuntime(options: {
           intents: expressed,
           shown: Object.freeze(shown),
           skippedTicks,
+          ...(interrupted ? { interrupted } : {}),
         })
         pending = []
         expressed = []
         shown = []
         skippedTicks = 0
+        interrupted = false
         state = next.state
         const failures: [Renderer, unknown][] = []
         for (const renderer of renderers) {

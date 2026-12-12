@@ -166,15 +166,16 @@ describe("a play", () => {
     expect(frames[17]!["face.mouthOpenness"]).toBe(0.5)
   })
 
-  test("goes on across a skipped gap and session.start", () => {
+  test("goes on across a skipped gap, an interrupt and session.start", () => {
     const creature = playing("swing", swing)
     const plain = run(creature, 30, { 0: fail }).frames
-    const interrupted = run(creature, 30, {
+    const cut = run(creature, 30, {
       0: fail,
       3: { skippedTicks: 600 },
       4: { events: [{ type: "session.start" }] },
+      5: { interrupted: true },
     }).frames
-    expect(interrupted.map((channels) => channels[mouth])).toEqual(
+    expect(cut.map((channels) => channels[mouth])).toEqual(
       plain.map((channels) => channels[mouth])
     )
   })
@@ -760,19 +761,25 @@ describe("a do", () => {
     expect(states[tick]!.selection).toEqual(states[tick - 1]!.selection)
   })
 
-  test("cued before a skipped gap keeps its pause and its draw spent", () => {
-    const { states } = run(creature, pauseTicks - 9, {
+  test.each<[string, Partial<StepInput>]>([
+    ["a skipped gap", { skippedTicks: 10 }],
+    ["an interrupt", { interrupted: true }],
+  ])("cued before %s keeps its pause and its draw spent", (_, cut) => {
+    const expiry = pauseTicks - (cut.skippedTicks ?? 0)
+    const { states } = run(creature, expiry + 1, {
       0: doing("flick"),
-      1: { skippedTicks: 10 },
+      1: cut,
       2: doing("wink"),
-      [pauseTicks - 10]: doing("wink"),
+      [expiry - 1]: doing("wink"),
+      [expiry]: doing("wink"),
     })
     const [first, second] = factorsAt(1, 2, "do")
     expect(states[0]!.player.play!.factor).toBe(first)
     expect(states[1]!.player.play).toBeUndefined()
     expect(states[1]!.memory).toEqual(states[0]!.memory)
     expect(states[2]!.player.play).toBeUndefined()
-    expect(states[pauseTicks - 10]!.player.play).toMatchObject({
+    expect(states[expiry - 1]!.player.play).toBeUndefined()
+    expect(states[expiry]!.player.play).toMatchObject({
       clip: "wink",
       factor: second,
     })

@@ -75,8 +75,9 @@ describe.each(withText)("streaming the text of %s", (name) => {
     const ends = inputs.flatMap(({ atMs, input }, at) =>
       "ended" in input ? [{ atMs, at }] : []
     )
-    expect(ends).toHaveLength(texts.length)
-    texts.forEach(({ atMs: startMs, text }, i) => {
+    const whole = texts.filter(({ cutAtMs }) => cutAtMs === undefined)
+    expect(ends).toHaveLength(whole.length)
+    whole.forEach(({ atMs: startMs, text }, i) => {
       const end = ends.find(
         ({ atMs }) =>
           atMs === startMs + (text.length * 1000) / displayedPerSecond
@@ -85,8 +86,14 @@ describe.each(withText)("streaming the text of %s", (name) => {
       expect(inputs[end.at - 1]!.input).toEqual({ shown: 1 })
     })
     const shown = inputs.filter(({ input }) => "shown" in input)
+    const unitsBefore = ({ atMs, text, cutAtMs }: (typeof texts)[number]) =>
+      [...Array(text.length).keys()].filter(
+        (unit) =>
+          cutAtMs === undefined ||
+          atMs + ((unit + 1) * 1000) / displayedPerSecond < cutAtMs
+      ).length
     expect(shown).toHaveLength(
-      texts.reduce((sum, { text }) => sum + text.length, 0)
+      texts.reduce((sum, text) => sum + unitsBefore(text), 0)
     )
     for (const { input } of shown) expect(input).toEqual({ shown: 1 })
   })

@@ -28,6 +28,8 @@ const runOf = perFixture((name) => {
   }
 })
 
+const turnEnds = new Set(["turn.ended", "turn.failed", "turn.cancelled"])
+
 const looksAt = (input: StepInput, target: string) =>
   input.intents.some(
     (intent) => intent.verb === "look" && intent.target === target
@@ -50,7 +52,7 @@ describe.each(fixtureNames())("replaying %s", (name) => {
     inputs = run.inputs
   })
 
-  test("a look at the user starts only under an approval, a look intent at the user, or the end of the last open turn", () => {
+  test("a look at the user starts only under an approval, a look intent at the user, or the close of the last open turn", () => {
     let lastAtUser = -1
     for (const [i, look] of looks.entries()) {
       if (look.target !== "user") continue
@@ -66,7 +68,7 @@ describe.each(fixtureNames())("replaying %s", (name) => {
           look.tick,
           (input) =>
             input.skippedTicks === 0 &&
-            input.events.some(({ type }) => type === "turn.ended")
+            input.events.some(({ type }) => turnEnds.has(type))
         )
       expect(look.approvals > 0 || asked || owed, `tick ${look.tick}`).toBe(
         true

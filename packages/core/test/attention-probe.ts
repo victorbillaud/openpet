@@ -51,6 +51,7 @@ export interface Tick {
   readonly events?: readonly LifecycleEvent[]
   readonly intents?: readonly Intent[]
   readonly skippedTicks?: number
+  readonly interrupted?: true
 }
 
 /** What the probe received on each tick, and the state after it. */
@@ -64,12 +65,18 @@ export function run(
   const received: Attention[] = []
   const states: EngineState[] = []
   for (let tick = 0; tick < total; tick++) {
-    const { events = [], intents = [], skippedTicks = 0 } = log[tick] ?? {}
+    const {
+      events = [],
+      intents = [],
+      skippedTicks = 0,
+      interrupted,
+    } = log[tick] ?? {}
     const next = step(creature, state, {
       events,
       intents,
       shown: [],
       skippedTicks,
+      ...(interrupted ? { interrupted } : {}),
     })
     const { channels } = next.frame
     received.push({
