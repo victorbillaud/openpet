@@ -315,15 +315,17 @@ export function stepAttention(
     "away",
     holdMs,
   ]
+  const atUser = look.target === "user" && (!wake || now < look.until)
   for (const rule of rules) {
     if (rule === 2) {
+      if (rules[1] === 4 && atUser) owed = undefined
       next = [rule, asked!, holdMs]
       asked = undefined
       break
     }
     if (rule === 4) {
       owed = undefined
-      if (look.target !== "user") {
+      if (!atUser) {
         next = [rule, "user", holdMs]
         break
       }

@@ -227,3 +227,57 @@ test("a text that ends in a skipped gap owes no look on return", () => {
   expect(all[300]!.owed).toBeUndefined()
   expect(all.every(({ look }) => look.target === "away")).toBe(true)
 })
+
+test("only a user look still current on wake can pay a debt saved while away", () => {
+  const away = {
+    0: speaking,
+    [minHold + 1]: { presence: "away", ...end },
+  } satisfies Record<number, Tick>
+  const back = minHold + 4
+  const before = attention(away, back).at(-1)!
+  expect(before.owed).toBe(true)
+  expect(before.look.target).toBe("user")
+  const onReturn = (lived: number) =>
+    attention(
+      {
+        ...away,
+        [back]: { presence: "here", skippedTicks: lived - back },
+      },
+      back + 1
+    )[back]!
+  const current = onReturn(before.look.until - 1)
+  expect(current.owed).toBeUndefined()
+  expect(current.look.target).toBe("away")
+  for (const lived of [before.look.until, before.look.until + maxHold]) {
+    const expired = onReturn(lived)
+    expect(expired.owed).toBeUndefined()
+    expect(expired.look).toMatchObject({
+      target: "user",
+      rule: 4,
+      since: lived,
+    })
+  }
+})
+
+test("work requested after a text end cannot bring back a paid look", () => {
+  const log = {
+    0: speaking,
+    [minHold + 1]: end,
+    [minHold + 2]: ask("work"),
+  }
+  const replaced = 2 * minHold
+  const all = attention(log)
+  expect(all[replaced - 1]).toMatchObject({
+    owed: true,
+    look: { target: "user" },
+  })
+  expect(all[replaced]!.look).toMatchObject({ target: "work", rule: 2 })
+  expect(all[replaced]!.owed).toBeUndefined()
+  expect(all.slice(replaced).some(({ look }) => look.target === "user")).toBe(
+    false
+  )
+  for (const higher of [turn, speaking, { presence: "away" } as const]) {
+    const waiting = attention({ ...log, [replaced]: higher }, replaced + 1)
+    expect(waiting[replaced]!.owed).toBe(true)
+  }
+})

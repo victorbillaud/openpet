@@ -3386,8 +3386,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        '      owed = undefined\n      if (look.target !== "user") {',
-        '      if (look.target !== "user") {',
+        "      owed = undefined\n      if (!atUser) {",
+        "      if (!atUser) {",
       ],
     ],
     projects: ["unit"],
@@ -3659,11 +3659,7 @@ const mutations = [
   {
     name: "the owed look at the user starts while already looking at the user",
     edits: [
-      [
-        "packages/core/src/attention.ts",
-        'if (look.target !== "user") {',
-        "if (true) {",
-      ],
+      ["packages/core/src/attention.ts", "if (!atUser) {", "if (true) {"],
     ],
     projects: ["unit"],
   },
@@ -8555,6 +8551,47 @@ const mutations = [
       ],
     ],
     projects: ["attention"],
+  },
+
+  {
+    name: "presence: an expired user look clears the saved look on wake",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "(!wake || now < look.until)",
+        "(!wake || now <= look.until)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a current user look on wake cannot pay the saved look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "(!wake || now < look.until)",
+        "!wake",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a work intent leaves a second look due",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "if (rules[1] === 4 && atUser) owed = undefined",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "presence: a work intent pays debt even during an open turn",
+    edits: [
+      ["packages/core/src/attention.ts", "rules[1] === 4 && atUser", "atUser"],
+    ],
+    projects: ["unit"],
   },
 ]
 
