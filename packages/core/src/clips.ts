@@ -157,10 +157,10 @@ export function sizeOf(felt: Affect, toward: Affect): number {
  * cued, while a reaction's or a `do`'s pause holds, when `free` says a claim
  * holds one of its channels, when the observed affect pulls against its
  * direction by more than the creature's "slightly", or, for a clip toward
- * pleasant, while `failing`: the root agent's open turn has a failure with
- * no success since. The one that plays is
- * sized by the live feel, like a reaction, draws its factor from `doSeed`,
- * and writes a pause that holds every later `do`, never selection.
+ * pleasant, while `failing`: the root agent's open turn has a failure with no
+ * success since. The one that plays is sized by the live feel, like a reaction,
+ * draws its factor from `doSeed`, and writes a pause that holds every later
+ * `do`, never selection.
  */
 export function stepDo(
   player: Player,

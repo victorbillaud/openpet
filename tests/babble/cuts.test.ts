@@ -16,8 +16,8 @@ const cutsAtNow = (stepped: Stepped) =>
 /**
  * What each tick cancels, from the timeline and the interrupts: on
  * `session.start` and on an interrupt, the syllables timed at its tick or
- * later, and on a wake tick, those timed inside the gap. Only syllables published before and not cancelled yet, in the
- * order they were published.
+ * later, and on a wake tick, those timed inside the gap. Only syllables
+ * published before and not cancelled yet, in the order they were published.
  */
 function namedCancels(ticks: readonly Stepped[]): string[][] {
   const syllables = syllablesOf(ticks)

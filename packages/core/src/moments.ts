@@ -63,14 +63,13 @@ export const memoryDefaults = Object.freeze({
 })
 
 /**
- * Forgets the facts gone by `now`, the lived tick, in one step however long
- * the gap before it. Then, for each event in order, remembers it if a moment
- * counts its type, in place of a fact of the same type, agent and id, and
- * fires the moments it reaches, in name order. On the
- * tick after a skipped gap, `waking`, events write no fact, so they fire
- * nothing, but `session.start` still clears memory. Returns the facts that
- * releasing moments forgot, so the affect can end what they caused, and the
- * moments that fired, in firing order.
+ * Forgets the facts gone by `now`, the lived tick, in one step however long the
+ * gap before it. Then, for each event in order, remembers it if a moment counts
+ * its type, in place of a fact of the same type, agent and id, and fires the
+ * moments it reaches, in name order. On the tick after a skipped gap, `waking`,
+ * events write no fact, so they fire nothing, but `session.start` still clears
+ * memory. Returns the facts that releasing moments forgot, so the affect can
+ * end what they caused, and the moments that fired, in firing order.
  */
 export function stepMemory(
   memory: readonly Fact[],

@@ -163,20 +163,19 @@ export function plannedBy(
 }
 
 /**
- * One tick of babble, in order: it cancels on a hard cut, forgets the
- * syllables over by `now`, reads the shown text, then publishes at most one
- * syllable a planning horizon ahead, so the tick's cancels come first. A wake
- * tick cancels the syllables timed inside the gap, over or not, since a
- * renderer whose clock stopped with the host still holds them.
- * `session.start` and an interrupt cancel those timed at their tick or later,
- * and all three end the utterance. An interrupt also ends the open text, with
- * no closing figure. A wake tick's or an interrupt's cancels take the pause
- * back to the last syllable not cancelled, before the shown text is read. A
- * text's opening needs no utterance being planned, no pause and a free mouth,
- * then rolls once if the session has spoken. Its closing figure needs the mouth alone.
- * No utterance starts before the last syllable planned ends, and no syllable
- * has the role and the pitch step of the last one published and not
- * cancelled.
+ * One tick of babble, in order: it cancels on a hard cut, forgets the syllables
+ * over by `now`, reads the shown text, then publishes at most one syllable a
+ * planning horizon ahead, so the tick's cancels come first. A wake tick cancels
+ * the syllables timed inside the gap, over or not, since a renderer whose clock
+ * stopped with the host still holds them. `session.start` and an interrupt
+ * cancel those timed at their tick or later, and all three end the utterance.
+ * An interrupt also ends the open text, with no closing figure. A wake tick's
+ * or an interrupt's cancels take the pause back to the last syllable not
+ * cancelled, before the shown text is read. A text's opening needs no utterance
+ * being planned, no pause and a free mouth, then rolls once if the session has
+ * spoken. Its closing figure needs the mouth alone. No utterance starts before
+ * the last syllable planned ends, and no syllable has the role and the pitch
+ * step of the last one published and not cancelled.
  */
 export function stepBabble(
   babble: BabbleState,

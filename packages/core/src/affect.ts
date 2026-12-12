@@ -291,18 +291,18 @@ export function initialAffect(character: Character): AffectState {
 }
 
 /**
- * Ages every clock to `now`, the lived tick, in closed form, moving
- * the mood toward the aged impulses by the whole gap's rate, then applies the
- * events in order, as the open work read them: a duplicate start does nothing,
- * and an end, or a silent close, lets the holds on its agent and id fall from
- * now. A repeat of a type on the same tick gives no impulse, so on a wake tick
- * only the first event of each type does. Then it releases the impulses of the events in `released`,
- * takes one tick of mood, and moves the shown affect toward
- * the baseline plus the combined mood and impulses at a capped rate per frame.
- * The declared intents apply after the events. What they ask for moves the
- * shown affect too, bounded by the observed affect. `felt` is what they added
- * to this tick's target, and `observed` the offset from the baseline the mood
- * and impulses give, both before the rate cap.
+ * Ages every clock to `now`, the lived tick, in closed form, moving the mood
+ * toward the aged impulses by the whole gap's rate, then applies the events in
+ * order, as the open work read them: a duplicate start does nothing, and an
+ * end, or a silent close, lets the holds on its agent and id fall from now. A
+ * repeat of a type on the same tick gives no impulse, so on a wake tick only
+ * the first event of each type does. Then it releases the impulses of the
+ * events in `released`, takes one tick of mood, and moves the shown affect
+ * toward the baseline plus the combined mood and impulses at a capped rate per
+ * frame. The declared intents apply after the events. What they ask for moves
+ * the shown affect too, bounded by the observed affect. `felt` is what they
+ * added to this tick's target, and `observed` the offset from the baseline the
+ * mood and impulses give, both before the rate cap.
  */
 export function stepAffect(
   affect: AffectState,
