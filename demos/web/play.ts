@@ -1,4 +1,4 @@
-import type { DroppedIntent } from "@openpet/agent-kit"
+import { createReveal, type DroppedIntent } from "@openpet/agent-kit"
 import type { Creature, LifecycleEvent, Runtime } from "@openpet/core"
 import { inputsOf, shownAt, type Fixture } from "../../tests/replay/inputs.ts"
 import { rowOf } from "./marks.ts"
@@ -64,7 +64,7 @@ export function play(
   fixture: Fixture,
   watch: (playback: Playback) => void
 ): Runtime {
-  const { inputs, texts, dropped } = inputsOf(creature, fixture)
+  const { inputs } = inputsOf(creature, { ...fixture, text: [] })
   /** The events and the interrupts, which carry no event. */
   const events: { atMs: number; event?: LifecycleEvent }[] = inputs.flatMap(
     ({ atMs, input }) =>
@@ -75,41 +75,49 @@ export function play(
           : []
   )
   let sent = 0
-  const reveals = texts.map((text) => ({
-    ...text,
-    shown: 0,
-    expressed: 0,
-    ended: false,
-  }))
-  /** Shows each text up to its last code unit `due`, and reports what that changed. */
+  const dropped: (DroppedIntent & { atMs: number })[] = []
+  const reveals = (fixture.text ?? []).map(([atMs, source]) => {
+    const display = createReveal(
+      {
+        showText: (units) => runtime.showText(units),
+        endText: () => runtime.endText(),
+        express(intent) {
+          runtime.express(intent)
+          if (rowOf({ intent }) !== -1) sent++
+        },
+        // Stop interrupts the runtime once for all open texts.
+        interrupt: () => {},
+      },
+      creature.intents,
+      { manual: true }
+    )
+    const parts = [display.push(source), display.end()]
+    for (const part of parts) {
+      for (const tag of part.dropped) {
+        dropped.push({ ...tag, atMs: shownAt(atMs, tag.offset) })
+      }
+    }
+    const text = parts.map((part) => part.text).join("")
+    return { atMs, text, display, ended: false }
+  })
   const reveal = (due: (atMs: number) => boolean) => {
     for (const text of reveals) {
       if (text.ended || !due(text.atMs)) continue
-      const { length } = text.text
-      const before = text.shown
-      const shows = (atMs: number) =>
-        due(atMs) && (text.cutAtMs === undefined || atMs < text.cutAtMs)
-      while (text.shown < length && shows(shownAt(text.atMs, text.shown + 1))) {
-        text.shown++
-      }
-      if (text.shown > before) runtime.showText(text.shown - before)
-      if (text.shown === length) {
-        runtime.endText()
-        text.ended = true
-      }
-      const reached = text.intents.filter(({ offset }) => offset <= text.shown)
-      for (const { intent } of reached.slice(text.expressed)) {
-        runtime.express(intent)
-        if (rowOf({ intent }) !== -1) sent++
-      }
-      text.expressed = reached.length
+      let total = text.display.shown
+      while (total < text.text.length && due(shownAt(text.atMs, total + 1)))
+        total++
+      text.display.showTo(total)
+      text.ended = total === text.text.length
     }
   }
   /** Stops every text that started by `atMs` and hasn't ended. */
   const stop = (atMs: number) => {
     runtime.interrupt()
     for (const text of reveals) {
-      if (text.atMs <= atMs) text.ended = true
+      if (!text.ended && text.atMs <= atMs) {
+        text.display.cut()
+        text.ended = true
+      }
     }
   }
   const stops: number[] = []
@@ -127,7 +135,7 @@ export function play(
       entry: (): StreamEntry => ({
         kind: "text",
         atMs: text.atMs,
-        text: text.text.slice(0, text.shown),
+        text: text.text.slice(0, text.display.shown),
       }),
     })),
     ...dropped.map(({ atMs, tag, reason }) => ({

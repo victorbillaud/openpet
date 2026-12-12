@@ -516,8 +516,8 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "text: text.text.slice(0, text.shown),",
-        "text: text.text.slice(0, text.shown + 1),",
+        "text.text.slice(0, text.display.shown)",
+        "text.text.slice(0, text.display.shown + 1)",
       ],
     ],
     projects: ["demo"],
@@ -527,19 +527,19 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "runtime.showText(text.shown - before)",
-        "runtime.showText(text.shown - before + 1)",
+        "showText: (units) => runtime.showText(units)",
+        "showText: (units) => runtime.showText(units+1)",
       ],
     ],
     projects: ["demo", "determinism"],
   },
   {
-    name: "the web demo expresses an intent a code unit after its text reaches it",
+    name: "the web demo drops an intent at the end of the text",
     edits: [
       [
         "demos/web/play.ts",
-        "({ offset }) => offset <= text.shown",
-        "({ offset }) => offset < text.shown",
+        "runtime.express(intent)\n          if",
+        "if (display.shown < text.length) runtime.express(intent)\n          if",
       ],
     ],
     projects: ["demo", "determinism"],
@@ -560,8 +560,8 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "      if (text.shown > before) runtime.showText(text.shown - before)\n      if (text.shown === length) {\n        runtime.endText()\n        text.ended = true\n      }\n",
-        "      if (text.shown === length) {\n        runtime.endText()\n        text.ended = true\n      }\n      if (text.shown > before) runtime.showText(text.shown - before)\n",
+        "showText: (units) => runtime.showText(units)",
+        "showText: (units) => {runtime.endText(); runtime.showText(units)}",
       ],
     ],
     projects: ["demo", "determinism"],
@@ -571,8 +571,8 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "        runtime.endText()\n        text.ended = true\n",
-        "        text.ended = true\n",
+        "        endText: () => runtime.endText()",
+        "        endText: () => {}",
       ],
     ],
     projects: ["demo", "determinism"],
@@ -5642,7 +5642,7 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "        if (rowOf({ intent }) !== -1) sent++\n",
+        "          if (rowOf({ intent }) !== -1) sent++\n",
         "",
       ],
     ],
@@ -6616,8 +6616,8 @@ const mutations = [
     edits: [
       [
         "demos/web/play.ts",
-        "      if (text.atMs <= atMs) text.ended = true\n",
-        "",
+        "if (!text.ended && text.atMs <= atMs)",
+        "if (false)",
       ],
     ],
     projects: ["demo"],
@@ -7200,6 +7200,13 @@ const mutations = [
   {
     name: "reveal releases the held prefix after a cut",
     edits: [["packages/agent-kit/src/reveal.ts", "      parser.end()\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "reveal expresses an intent one code unit late",
+    edits: [
+      ["packages/agent-kit/src/reveal.ts", "offset > total", "offset >= total"],
+    ],
     projects: ["unit"],
   },
 ]
