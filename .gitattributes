@@ -1,1 +1,3 @@
 tests/determinism/__snapshots__/*.jsonl linguist-generated=true -diff
+*.njk text eol=lf
+packages/agent-kit/src/prompt.ts text eol=lf

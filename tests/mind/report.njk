@@ -1,0 +1,27 @@
+{% macro ratio(stats) %}
+{% if stats %}
+{{ stats.median.toFixed(5) }} (target 0.90–1.10, {{ "met" if stats.within else "missed" }}), 95% CI [{{ stats.low.toFixed(5) }}, {{ stats.high.toFixed(5) }}], {{ stats.classification }}
+{%- else %}
+unassessed (empty reply)
+{%- endif %}
+{% endmacro %}
+CI {{ "failed" if failures.length else "passed" }} for {{ prompted.replies }} prompted and {{ baseline.replies }} baseline replies
+Leaked tags {{ prompted.leaks }} (target 0)
+Repeated feel {{ prompted.repeatedFeel }} replies (target 0)
+Accepted opposite feelings {{ prompted.opposite }} (target 0)
+Empty stripped replies {{ prompted.empty }} prompted, {{ baseline.empty }} baseline (target 0 in both)
+Valid attempts {{ prompted.valid }}/{{ prompted.attempts }} (target ≥95%, {{ validity }})
+Tagged replies {{ prompted.tagged }}/{{ prompted.replies }} (target ≤1/3, {{ frequency }})
+Median paired length ratio {{ ratio(length) }}
+A/A baseline 2 ÷ 1 {{ ratio(aa) }}
+{% for group in diagnostics %}
+
+{{ group.condition }}
+{{ group.totals | dump }}
+{% for outcome, verbs in group.byOutcome %}
+{{ outcome }} attempts {{ verbs | dump }}
+{% endfor %}
+{% for cue in group.cues %}
+{{ cue | dump }}
+{% endfor %}
+{% endfor %}

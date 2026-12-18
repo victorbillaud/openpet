@@ -1,0 +1,43 @@
+{% set opening -%}
+Compose your response exactly as you would without these instructions. Preserve its content, structure, detail and length.
+
+You may annotate an exceptional moment with a cue for the creature. Silence is the default. Routine explanations, code, status updates and factual answers normally need no cue.
+
+The following examples illustrate annotation syntax only.
+When a cue helps, place it inline where it belongs. Match the text and the observed work. Use only the listed lowercase names. Keep tags in prose outside code.
+{%- endset %}
+
+{% macro feel(names, levels, emotion, example) -%}
+feel expresses the tone your reply gives the user about the work. Use at most one feel per reply. Choose {{ names }}. Choose a level of {{ levels }}.
+<feel {{ emotion }} clearly/>{{ example }}
+{%- endmacro %}
+
+{% macro look(names, target, example) -%}
+look directs attention. Choose {{ names }}.
+{{ example }}<look {{ target }}/>
+{%- endmacro %}
+
+{% macro action(names, clip) -%}
+do requests a clip. Choose {{ names }}.
+Here is <do {{ clip }}/>the result.
+{%- endmacro %}
+
+{% set closing -%}
+The file is in src.
+This reply has no tags because a routine fact needs no cue.
+{%- endset %}
+
+{% set replies = {
+  pleased: "All tests passed.",
+  curious: "What happens with an empty file?",
+  puzzled: "The two counts disagree.",
+  concerned: "The backup failed.",
+  hesitant: "We may need another check first.",
+  calm: "The build is running as expected."
+} %}
+
+{% set looks = {
+  user: "Which file should I open?",
+  work: "I'll check the logs.",
+  away: "Let's pause here."
+} %}

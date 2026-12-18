@@ -2,7 +2,11 @@
 
 Connect an agent to a creature with lifecycle events and inline intents.
 
-The [agent kit](../../contributing/architecture.md#lifecycle-port) imports only types from core. It never writes channels or bypasses the engine. Its exports are experimental. The contract prompt and snapshots are planned.
+The [agent kit](../../contributing/architecture.md#lifecycle-port) imports only types from core. It never writes channels or bypasses the engine. Its exports are experimental. Snapshots are planned.
+
+## Give the mind its vocabulary
+
+Pass the loaded creature's `intents` to [`contractPrompt`](src/prompt.ts). Use the result as system instructions if it has text. Give the same declarations to the reveal, parser or lifecycle port.
 
 ## Show a plain text stream
 
@@ -10,7 +14,7 @@ Give [`createReveal`](src/reveal.ts) the runtime and the creature's declared int
 
 For a paced display, choose manual mode. Call `showTo` at zero and as the displayed length grows. Count UTF-16 code units as `string.length` does. Draw through `shown` so the voice and the intents follow the same text. After `end()`, keep advancing until the last code unit shows.
 
-Use [`createIntentParser`](src/parser.ts) on its own to inspect tags and offsets without a runtime.
+Use [`createIntentParser`](src/parser.ts) on its own to inspect tags and offsets without a runtime. After the parser's `end()`, its `push` returns an empty result. Never feed parser drops back to the mind.
 
 ## Connect a bridge
 

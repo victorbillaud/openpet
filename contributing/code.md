@@ -28,6 +28,12 @@ The rules live in [eslint.config.mjs](../eslint.config.mjs), with tests in [scri
 - Validate at boundaries (a manifest from disk, a tag in the agent's text, an event from a bridge) and trust the types inside.
 - Prefer data over branches: a table of blend modes over a chain of `if`s.
 
+## Prompts and text templates
+
+Write prompts and text templates in Nunjucks `.njk` files. Keep the wording and examples together. Pass values to the template as data.
+
+After editing the [contract prompt](../packages/agent-kit/templates/contract.njk), run `pnpm generate:prompt` and commit the generated TypeScript with the template. This keeps Nunjucks out of the shipped agent kit. Tests can render templates directly, as the [mind report](../tests/mind/report.njk) does.
+
 ## Comments
 
 Write a comment only when a reader would get the code wrong without it: a perception threshold, a platform quirk, a trade-off. Never say what the code does. Two or three lines at most.

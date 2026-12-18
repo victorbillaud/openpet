@@ -41,7 +41,8 @@ interface Tag {
   readonly read: (body: string, intents?: Intents) => Reading
 }
 
-const levels = {
+/** @experimental */
+export const levels = {
   slightly: true,
   clearly: true,
   strongly: true,

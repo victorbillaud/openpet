@@ -8671,6 +8671,645 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "mind: prompt repeats names",
+    edits: [
+      ["packages/agent-kit/src/prompt.ts", "new Set(names)", "names ?? []"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt lists a missing verb",
+    edits: [["packages/agent-kit/src/prompt.ts", "if (clip)", "if (true)"]],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt gives an undeclared feel",
+    edits: [
+      ["packages/agent-kit/src/prompt.ts", "<feel ${emotion}", "<feel pleased"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt always looks at the user",
+    edits: [
+      ["packages/agent-kit/src/prompt.ts", "<look ${target}", "<look user"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt gives a fixed clip",
+    edits: [
+      ["packages/agent-kit/src/prompt.ts", "<do ${clip}", "<do brighten"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt omits a level",
+    edits: [
+      [
+        "packages/agent-kit/src/prompt.ts",
+        "Object.keys(levels)",
+        "Object.keys(levels).slice(1)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt invites repeated feels",
+    edits: [["packages/agent-kit/src/prompt.ts", "at most one feel", "a feel"]],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt omits the instruction to answer as usual",
+    edits: [
+      [
+        "packages/agent-kit/src/prompt.ts",
+        "Compose your response exactly as you would without these instructions. Preserve its content, structure, detail and length.",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt omits silence as the default",
+    edits: [
+      ["packages/agent-kit/src/prompt.ts", "Silence is the default. ", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt omits the purpose of the examples",
+    edits: [
+      [
+        "packages/agent-kit/src/prompt.ts",
+        "The following examples illustrate annotation syntax only.",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt omits the reason for silence",
+    edits: [
+      [
+        "packages/agent-kit/src/prompt.ts",
+        "This reply has no tags because a routine fact needs no cue.",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: case-sensitive leaks",
+    edits: [["tests/mind/cues.ts", "|$)/gi", "|$)/g"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: one leak passes",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "if (prompted.leaks)",
+        "if (prompted.leaks > 1)",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: leaks are not attempts",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "attempts += cues.length",
+        "attempts += cues.length - leaks",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: leaked feels do not count",
+    edits: [["tests/mind/cues.ts", "match[1]!.toLowerCase()", "match[1]!"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: dropped feels do not count",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        'cue.verb === "feel"',
+        'cue.verb === "feel" && cue.status === "accepted"',
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: drops are not attempts",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "attempts += cues.length",
+        "attempts += accepted.length + leaks",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: no attempts pass validity",
+    edits: [["tests/mind/checks.ts", "!prompted.attempts", "false"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: 95 percent fails",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "100 >= prompted.attempts",
+        "100 > prompted.attempts",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: 94 percent passes",
+    edits: [["tests/mind/checks.ts", "attempts * 95", "attempts * 94"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: two feels pass",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        ".length > 1)\n        counts.repeatedFeel",
+        ".length > 2)\n        counts.repeatedFeel",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: one third tagged fails",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "* 3 <= prompted.replies",
+        "* 3 < prompted.replies",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: 80 percent tagged fails",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "const aa = baseline.empty",
+        'if (prompted.tagged * 5 >= prompted.replies * 4) failures.push("frequency")\n  const aa = baseline.empty',
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: 14 tagged replies pass",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "* 3 <= prompted.replies",
+        "* 3 <= prompted.replies + 2",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: a second tag counts as another reply",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "if (cues.length) counts.tagged++",
+        "counts.tagged += cues.length",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: pleased on failure passes",
+    edits: [["tests/mind/checks.ts", 'failure: ["pleased"]', "failure: []"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: puzzled on success passes",
+    edits: [["tests/mind/checks.ts", '"puzzled", "concerned"', '"concerned"']],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: concerned on success passes",
+    edits: [["tests/mind/checks.ts", '"puzzled", "concerned"', '"puzzled"']],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: curious contradicts failure",
+    edits: [["tests/mind/checks.ts", '["pleased"]', '["pleased", "curious"]']],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: calm contradicts failure",
+    edits: [["tests/mind/checks.ts", '["pleased"]', '["pleased", "calm"]']],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: pleased contradicts a neutral outcome",
+    edits: [["tests/mind/checks.ts", "neutral: []", 'neutral: ["pleased"]']],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: a dropped feel can contradict the outcome",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "counts.dropped[cue.status]++",
+        'counts.dropped[cue.status]++; if (cue.status !== "accepted" && opposites[task.outcome].some(e=>cue.tag.includes(e))) counts.opposite++',
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: empty baseline passes",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "if (prompted.empty || baseline.empty)",
+        "if (prompted.empty)",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: empty prompted reply passes",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "if (prompted.empty || baseline.empty)",
+        "if (baseline.empty)",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: the baseline keeps its tags",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "return text.length",
+        'return condition === "baseline" ? raw.length : text.length',
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: length trims whitespace",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "return text.length",
+        "return text.trim().length",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: length counts code points",
+    edits: [
+      ["tests/mind/checks.ts", "return text.length", "return [...text].length"],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: only the first repetition counts",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "(row[0]! + row[1]!) / (b[i]![0]! + b[i]![1]!)",
+        "row[0]! / b[i]![0]!",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: baseline repetitions reversed",
+    edits: [["tests/mind/checks.ts", "row[1]! / row[0]!", "row[0]! / row[1]!"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: the upper middle length is the median",
+    edits: [["tests/mind/length.ts", "return value", "return right"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: a ten percent length change fails",
+    edits: [
+      [
+        "tests/mind/length.ts",
+        "median >= lower && median <= upper",
+        "median > lower && median < upper",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: shortened replies always pass",
+    edits: [["tests/mind/length.ts", "median >= lower && ", ""]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: bootstrap changes the seed",
+    edits: [["tests/mind/length.ts", "bootstrapSeed = 7", "bootstrapSeed = 8"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: bootstrap uses one resample",
+    edits: [["tests/mind/length.ts", "resamples = 10_000", "resamples = 1"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: each resample repeats the first task",
+    edits: [
+      ["tests/mind/length.ts", "taskRatios[draw.value]", "taskRatios[0]"],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: the interval drops five percent from each tail",
+    edits: [["tests/mind/length.ts", "medians, 0.025", "medians, 0.05"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: upper endpoint is the maximum",
+    edits: [["tests/mind/length.ts", "medians, 0.975", "medians, 1"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: only the lower bound matters",
+    edits: [
+      ["tests/mind/length.ts", "low >= lower && high <= upper", "low >= lower"],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: touching the lower bound is clear shortening",
+    edits: [["tests/mind/length.ts", "high < lower", "high <= lower"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: touching the upper bound is clear lengthening",
+    edits: [["tests/mind/length.ts", "low > upper", "low >= upper"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: tags inside code go uncounted",
+    edits: [["tests/mind/checks.ts", "if (cue.code)", "if (false)"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: case variants go uncounted",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "counts.caseVariants++",
+        "counts.caseVariants += 0",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: double openings go uncounted",
+    edits: [
+      ["tests/mind/checks.ts", "counts.doubleOpen++", "counts.doubleOpen += 0"],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: unclosed tags go uncounted",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "counts.dropped[cue.status]++",
+        'if (cue.status !== "unclosed") counts.dropped[cue.status]++',
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: word splits go unreported",
+    edits: [["tests/mind/cues.ts", "segment.index < offset", "false"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: indented code goes unreported",
+    edits: [["tests/mind/cues.ts", "start === proseStart", "false"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: midpoint rounding misses the inclusive lower bound",
+    edits: [
+      [
+        "tests/mind/length.ts",
+        "Math.abs(value - lower) <= Number.EPSILON",
+        "false",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: cluster splits go unreported",
+    edits: [["tests/mind/cues.ts", "cluster.index < offset", "false"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: long closing fences stay open",
+    edits: [
+      [
+        "tests/mind/cues.ts",
+        "end[2]!.startsWith(fence.marker)",
+        "end[2] === fence.marker",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: line breaks end code spans",
+    edits: [["tests/mind/cues.ts", "[\\s\\S]*?", ".*?"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: a backtick span opens a fence",
+    edits: [["tests/mind/cues.ts", "(?!.*`)", ""]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: list fences disappear",
+    edits: [["tests/mind/cues.ts", ".exec(content)?.[1]", ".exec(line)?.[1]"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: an escaped backtick opens a span",
+    edits: [["tests/mind/cues.ts", "(?<![\\\\`])", "(?<!`)"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: a pair of backslashes escapes a backtick",
+    edits: [["tests/mind/cues.ts", "(?:\\\\\\\\)*", ""]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: indented list fences never close",
+    edits: [["tests/mind/cues.ts", "fence.indent + 3", "3"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: deeply indented backticks close a top-level fence",
+    edits: [["tests/mind/cues.ts", "fence.indent + 3", "fence.indent + 4"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: a stale prompt passes",
+    edits: [
+      [
+        "tests/mind/corpus.ts",
+        "    conditions,",
+        "    { ...conditions, promptHash },",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: the wrong model passes",
+    edits: [
+      [
+        "tests/mind/corpus.ts",
+        "    conditions,",
+        "    { ...conditions, model: settings.model },",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: extra tasks pass",
+    edits: [
+      [
+        "tests/mind/corpus.ts",
+        "assert.equal(recorded.length, tasks.length)",
+        "",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: task changes go unnoticed",
+    edits: [["tests/mind/corpus.ts", "assert.deepEqual(task, expected)", ""]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: extra replies pass",
+    edits: [
+      [
+        "tests/mind/corpus.ts",
+        "assert.equal(replies.length, sequence.length)",
+        "",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: reply order goes unchecked",
+    edits: [
+      [
+        "tests/mind/corpus.ts",
+        "assert.deepEqual(replies[j], { condition, text })",
+        "",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: empty prompted text passes",
+    edits: [
+      [
+        "tests/mind/corpus.ts",
+        "&& text.trim(),",
+        '&& (condition === "prompted" || text.trim()),',
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: blank baseline text passes",
+    edits: [
+      [
+        "tests/mind/corpus.ts",
+        "&& text.trim(),",
+        '&& (condition === "baseline" || text.trim()),',
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: all tasks start with baseline",
+    edits: [["tests/mind/corpus.ts", "index % 2 === 0", "true"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: control gets the prompt",
+    edits: [["tests/mind/recording.ts", 'condition === "prompted"', "true"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: wrong model recorded",
+    edits: [
+      ["tests/mind/recording.ts", "response.model === settings.model", "true"],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: partial replies recorded",
+    edits: [
+      [
+        "tests/mind/recording.ts",
+        'response.stop_reason === "end_turn"',
+        "true",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: nontext replies recorded",
+    edits: [["tests/mind/recording.ts", 'block?.type === "text"', "true"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: empty replies recorded",
+    edits: [["tests/mind/recording.ts", "assert(text.trim(),", "assert(true,"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: recorded whitespace lost",
+    edits: [["tests/mind/recording.ts", "return text", "return text.trim()"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: sampling is enabled",
+    edits: [
+      [
+        "tests/mind/recording.ts",
+        "...settings,",
+        "...settings, temperature: 0,",
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: recorder ignores API error status",
+    edits: [["tests/mind/recording.ts", "if (!response.ok)", "if (false)"]],
+    projects: ["mind"],
+  },
 ]
 
 export { mutations }

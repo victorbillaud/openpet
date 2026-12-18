@@ -12,6 +12,7 @@ The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/
 | [Determinism and timeline snapshots](#determinism-and-timeline-snapshots) | `tests/determinism/`        | `pnpm vitest run --project determinism` |
 | [Aliveness](#aliveness)                                                   | `tests/aliveness/`          | `pnpm vitest run --project aliveness`   |
 | [Intents](#intents)                                                       | `tests/intents/`            | `pnpm vitest run --project intents`     |
+| [Mind](#mind)                                                             | `tests/mind/`               | `pnpm vitest run --project mind`        |
 | [Moments](#moments)                                                       | `tests/moments/`            | `pnpm vitest run --project moments`     |
 | [Selection](#selection)                                                   | `tests/selection/`          | `pnpm vitest run --project selection`   |
 | [Babble](#babble)                                                         | `tests/babble/`             | `pnpm vitest run --project babble`      |
@@ -62,6 +63,22 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 - **A `do` plays a clip, or is dropped.** A declared `do` changes the timeline. A `do` of a clip the demo creature has but doesn't declare, wince, or of one it doesn't have gives the same timeline as the log without it. On `do-tags`, read from the engine state: one plays, one is dropped while its clip plays, one under its pause once the clip ended, one against the affect after a subagent's two failures with nothing else holding it, the failure gate included, one under the pause after a reaction, and a last one plays at another factor. The parser drops `<do wave/>` and `<do wince/>` as undeclared. A moment fires there, never while a `do`'s clip plays.
 
 **Intents carry no timing** is in `tests/determinism`: the text of every fixture that has some, split into chunks of different sizes, gives the same timeline, the same events and the same inputs, shown text included. The parser's own tests are unit tests in `packages/agent-kit/test`.
+
+## Mind
+
+Run `pnpm vitest run --project mind` offline. The [recorder](../scripts/record-mind.mjs) and [scorer](mind/checks.ts) have separate tests. The [replay](mind/replay.test.ts) prints the report. CI fails if the [corpus](mind/corpus.json) is missing or stale. Keep this experiment separate from whole-session conformance.
+
+The [20 tasks](mind/corpus.ts) cover six successes, six failures and eight neutral outcomes. The model sees only the message. Each task gets two baseline replies with no system prompt and two with the demo creature's contract as the system prompt. Odd tasks run baseline, prompted, prompted, baseline. Even tasks reverse the roles. Each request starts a new conversation.
+
+The recorder runs outside CI in a separate process with `ANTHROPIC_API_KEY` in its environment. It uses [Sonnet 5.5](https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5) with `between_tools`, medium effort, a 1,024-token limit and no sampling parameters. Keep only complete visible text with no thinking blocks. The corpus stores the raw replies in request order, the tasks and outcomes, the settings, Messages API version and SHA-256 of the UTF-8 prompt. A mismatch invalidates the corpus. Never repeat a valid recording.
+
+**CI checks.** Parse both groups. An empty stripped reply in either group fails. In prompted replies, fail on any case-insensitive leak, more than one `feel` attempt in a reply or an accepted feeling [opposite the outcome](mind/checks.test.ts). A dropped or leaked cue counts as an attempt. Only an accepted feeling can contradict the outcome.
+
+**Maintainer review.** Aim for at least 95% valid attempts and at most 13 tagged replies out of 40. With no attempts, validity is unassessed. A reply with any attempt counts once toward the tagged share.
+
+Count UTF-16 code units after stripping, without trimming. For each task divide the median prompted length by the median baseline length. Report the median of those ratios. For A/A use the second baseline length divided by the first on each task. The [paired bootstrap](mind/length.ts) resamples whole tasks with replacement 10,000 times with seed 7. A 95% percentile interval inside 0.90–1.10 meets the target. An interval wholly below or above it shows clear shortening or lengthening. Any other interval is inconclusive.
+
+Inspect the counts by verb, outcome and condition, replies with several cues, each offset and its surrounding words, split words or graphemes, tags in code, case variants, double openings and parser drops. These diagnostics do not affect CI. Only the maintainer accepts or rejects the prompt.
 
 ## Moments
 

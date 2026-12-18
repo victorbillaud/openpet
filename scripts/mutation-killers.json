@@ -1221,6 +1221,72 @@
   "memory: a duplicate start writes its fact again": {
     "unit": "packages/core/test/moments.test.ts"
   },
+  "mind: 14 tagged replies pass": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: 80 percent tagged fails": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: 94 percent passes": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: 95 percent fails": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: a backtick span opens a fence": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: a dropped feel can contradict the outcome": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: a pair of backslashes escapes a backtick": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: a second tag counts as another reply": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: a stale prompt passes": {
+    "mind": "tests/mind/corpus.test.ts"
+  },
+  "mind: a ten percent length change fails": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: all tasks start with baseline": {
+    "mind": "tests/mind/corpus.test.ts"
+  },
+  "mind: an escaped backtick opens a span": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: baseline repetitions reversed": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: blank baseline text passes": {
+    "mind": "tests/mind/corpus.test.ts"
+  },
+  "mind: bootstrap changes the seed": {
+    "mind": "tests/mind/length.test.ts"
+  },
+  "mind: bootstrap uses one resample": {
+    "mind": "tests/mind/length.test.ts"
+  },
+  "mind: calm contradicts failure": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: case variants go uncounted": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: case-sensitive leaks": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: cluster splits go unreported": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: concerned on success passes": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: control gets the prompt": {
+    "mind": "tests/mind/recording.test.ts"
+  },
   "mind: createState accepts 33 letters in a do name": {
     "unit": "packages/core/test/clips.test.ts"
   },
@@ -1230,11 +1296,194 @@
   "mind: createState coerces a non-string do name": {
     "unit": "packages/core/test/clips.test.ts"
   },
+  "mind: curious contradicts failure": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: deeply indented backticks close a top-level fence": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: double openings go uncounted": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: dropped feels do not count": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: drops are not attempts": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: each resample repeats the first task": {
+    "mind": "tests/mind/length.test.ts"
+  },
+  "mind: empty baseline passes": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: empty prompted reply passes": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: empty prompted text passes": {
+    "mind": "tests/mind/corpus.test.ts"
+  },
+  "mind: empty replies recorded": {
+    "mind": "tests/mind/recording.test.ts"
+  },
+  "mind: extra replies pass": {
+    "mind": "tests/mind/corpus.test.ts"
+  },
+  "mind: extra tasks pass": {
+    "mind": "tests/mind/corpus.test.ts"
+  },
+  "mind: indented code goes unreported": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: indented list fences never close": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: leaked feels do not count": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: leaks are not attempts": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: length counts code points": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: length trims whitespace": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: line breaks end code spans": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: list fences disappear": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: long closing fences stay open": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: midpoint rounding misses the inclusive lower bound": {
+    "mind": "tests/mind/length.test.ts"
+  },
+  "mind: no attempts pass validity": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: nontext replies recorded": {
+    "mind": "tests/mind/recording.test.ts"
+  },
+  "mind: one leak passes": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: one third tagged fails": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: only the first repetition counts": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: only the lower bound matters": {
+    "mind": "tests/mind/length.test.ts"
+  },
+  "mind: partial replies recorded": {
+    "mind": "tests/mind/recording.test.ts"
+  },
+  "mind: pleased contradicts a neutral outcome": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: pleased on failure passes": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: prompt always looks at the user": {
+    "unit": "packages/testing/test/contract-prompt.test.ts"
+  },
+  "mind: prompt gives a fixed clip": {
+    "unit": "packages/testing/test/contract-prompt.test.ts"
+  },
+  "mind: prompt gives an undeclared feel": {
+    "unit": "packages/testing/test/contract-prompt.test.ts"
+  },
+  "mind: prompt invites repeated feels": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: prompt lists a missing verb": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: prompt omits a level": {
+    "unit": "packages/testing/test/contract-prompt.test.ts"
+  },
+  "mind: prompt omits silence as the default": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: prompt omits the instruction to answer as usual": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: prompt omits the purpose of the examples": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: prompt omits the reason for silence": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: prompt repeats names": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: puzzled on success passes": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: recorded whitespace lost": {
+    "mind": "tests/mind/recording.test.ts"
+  },
+  "mind: recorder ignores API error status": {
+    "mind": "tests/mind/recording.test.ts"
+  },
+  "mind: reply order goes unchecked": {
+    "mind": "tests/mind/corpus.test.ts"
+  },
+  "mind: sampling is enabled": {
+    "mind": "tests/mind/recording.test.ts"
+  },
+  "mind: shortened replies always pass": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: tags inside code go uncounted": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: task changes go unnoticed": {
+    "mind": "tests/mind/corpus.test.ts"
+  },
+  "mind: the baseline keeps its tags": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: the interval drops five percent from each tail": {
+    "mind": "tests/mind/length.test.ts"
+  },
   "mind: the parser accepts text after end": {
     "unit": "packages/agent-kit/test/parser.test.ts"
   },
   "mind: the parser skips the second opening bracket": {
     "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "mind: the upper middle length is the median": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: the wrong model passes": {
+    "mind": "tests/mind/corpus.test.ts"
+  },
+  "mind: touching the lower bound is clear shortening": {
+    "mind": "tests/mind/length.test.ts"
+  },
+  "mind: touching the upper bound is clear lengthening": {
+    "mind": "tests/mind/length.test.ts"
+  },
+  "mind: two feels pass": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: unclosed tags go uncounted": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: upper endpoint is the maximum": {
+    "mind": "tests/mind/length.test.ts"
+  },
+  "mind: word splits go unreported": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: wrong model recorded": {
+    "mind": "tests/mind/recording.test.ts"
   },
   "moments fired by one event apply in declaration order": {
     "unit": "packages/core/test/moments.test.ts"
