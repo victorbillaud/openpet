@@ -89,8 +89,6 @@ export function inspectReply(raw: string) {
   }
 
   const ranges = codeRanges(raw)
-  const positions = words.segment(text)
-  const clusters = graphemes.segment(text)
   const leaks = [...text.matchAll(tag)]
   for (const match of leaks) {
     const offset = match.index
@@ -106,12 +104,15 @@ export function inspectReply(raw: string) {
     .sort((a, b) => a.rawOffset - b.rawOffset)
     .map((cue) => {
       const { offset, rawOffset } = cue
-      const segment = positions.containing(offset)
-      const cluster = clusters.containing(offset)
-      const before =
-        text.slice(0, offset).match(/\S+/gu)?.slice(-3).join(" ") ?? ""
-      const after =
-        text.slice(offset).match(/\S+/gu)?.slice(0, 3).join(" ") ?? ""
+      const left = text.slice(0, offset)
+      const right = text.slice(
+        cue.status === "leaked" ? offset + cue.tag.length : offset
+      )
+      const context = left + right
+      const segment = words.segment(context).containing(offset)
+      const cluster = graphemes.segment(context).containing(offset)
+      const before = left.match(/\S+/gu)?.slice(-3).join(" ") ?? ""
+      const after = right.match(/\S+/gu)?.slice(0, 3).join(" ") ?? ""
       return {
         ...cue,
         before,

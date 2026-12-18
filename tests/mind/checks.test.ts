@@ -276,3 +276,21 @@ test("preserves the cue spelling and raw position through drops, astral text and
     { rawOffset: raw.indexOf(feel), tag: feel, code: false },
   ])
 })
+
+test("leaks count toward displayed length but never appear in their own placement context", () => {
+  const leak = "<FEEL curious slightly/>"
+  const raw = "Check " + leak + "the inputs now"
+  const result = score([sample(raw)])
+  expect(result.failures).toEqual(["leaks"])
+  expect(result.length?.median).toBe((raw.length + ten.length) / 20)
+  expect(result.prompted.cues[0]).toMatchObject({
+    offset: 6,
+    before: "Check",
+    after: "the inputs now",
+  })
+  const { prompted } = score([sample("a" + leak + "b e" + leak + "\u0301")])
+  expect(prompted.cues).toMatchObject([
+    { offset: 1, word: true },
+    { offset: 4 + leak.length, grapheme: true },
+  ])
+})
