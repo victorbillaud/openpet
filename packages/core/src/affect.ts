@@ -60,6 +60,11 @@ interface Impulse {
     readonly agent?: string
     readonly id: string
     readonly until: readonly IdEventType[]
+    /**
+     * A turn's hold a pending approval of its agent passed its cap under:
+     * it falls from that cap and holds again once no such approval waits.
+     */
+    readonly calmed?: true
   }
 }
 
@@ -174,7 +179,10 @@ function impulsesAt(
   for (const impulse of impulses) {
     work.count++
     const { u, left: unreleased } = envelope(impulse, now, clocks)
-    if (u >= 1) continue
+    if (u >= 1) {
+      if (impulse.hold?.calmed) live.push(impulse)
+      continue
+    }
     let left = unreleased
     if (impulse.releasedAt !== undefined) {
       const r = (now - impulse.releasedAt) / clocks.releaseTicks
@@ -299,17 +307,18 @@ export function initialAffect(character: Character): AffectState {
 }
 
 /**
- * Ages every clock to `now`, the lived tick, in closed form, moving the mood
- * toward the aged impulses by the whole gap's rate, then applies the events in
- * order, as the open work read them: a duplicate start does nothing, and an
- * end, or a silent close, lets the holds on its agent and id fall from now. A
- * repeat of a type on the same tick gives no impulse, so on a wake tick only
- * the first event of each type does. Once a pending approval passes its hold
- * cap, the holds of its agent's turn fall from that cap, so a long wait calms
- * down. When it is granted or denied with the turn still open and no other
- * approval of that agent past its cap, the turn holds again, with a fresh cap,
- * if its own cap hadn't passed when the approval's did. Then it releases the
- * impulses of the events in `released`, takes one tick of mood, and moves
+ * Ages every clock to `now`, the lived tick, in closed form. A turn's hold
+ * whose own cap hadn't passed when a pending approval of its agent passed its
+ * hold cap falls from that cap, and stays once fallen, so a long wait calms
+ * down. Then it moves the mood toward the aged impulses by the whole gap's
+ * rate and applies the events in order, as the open work read them: a
+ * duplicate start does nothing, and an end, or a silent close, lets the holds
+ * on its agent and id fall from now. A repeat of a type on the same tick gives
+ * no impulse, so on a wake tick only the first event of each type does. A
+ * grant or a denial of an approval past its cap, with no other approval of
+ * that agent past its cap, holds the calmed turn again with a fresh cap, and a
+ * turn that fell all the way rises again from a fresh attack. Then it releases
+ * the impulses of the events in `released`, takes one tick of mood, and moves
  * the shown affect toward the baseline plus the combined mood and impulses at
  * a capped rate per frame. The declared intents apply after the events. What
  * they ask for moves the shown affect too, bounded by the observed affect,
@@ -328,10 +337,10 @@ export function stepAffect(
   remembered: readonly Fact[],
   input: {
     readonly tracked: readonly Tracked[]
-    /** The turns and approvals open once the tick's events applied. */
-    readonly open: {
-      readonly turns: readonly Open[]
-      readonly approvals: readonly Open[]
+    /** The approvals open before the tick's events and after them. */
+    readonly approvals: {
+      readonly before: readonly Open[]
+      readonly after: readonly Open[]
     }
     readonly intents: readonly FeelIntent[]
     readonly skippedTicks: number
@@ -349,14 +358,35 @@ export function stepAffect(
   }
   const moodPerTick = affectDefaults.moodPerMinute / (60 * tickHz)
   let { mood, impulses, lastSeen, feelings } = affect
+  const approvalCap = msToTicks(
+    holdCapMsOf(appraisal, "approval.requested"),
+    tickHz
+  )
+  /** For each agent, the earliest tick one of its waiting approvals passed its cap. */
+  const waited = new Map<string | undefined, number>()
+  for (const { agent, at } of input.approvals.before) {
+    work.count++
+    const cap = at + approvalCap
+    if (cap <= now) waited.set(agent, Math.min(cap, waited.get(agent) ?? cap))
+  }
+  if (waited.size > 0) {
+    impulses = impulses.map((impulse) => {
+      work.count++
+      const hold =
+        impulse.cause.type === "turn.started" ? impulse.hold : undefined
+      if (!hold) return impulse
+      const from = waited.get(hold.agent)
+      if (from === undefined || from > impulse.fallsFrom) return impulse
+      return { ...impulse, fallsFrom: from, hold: { ...hold, calmed: true } }
+    })
+  }
   if (input.skippedTicks > 0) {
     const aged = impulsesAt(impulses, now, clocks, work).followed
     mood = moveMood(mood, aged, moodPerTick * input.skippedTicks, work)
   }
 
   const letFall = (
-    ends: (hold: NonNullable<Impulse["hold"]>) => boolean,
-    from = now
+    ends: (hold: NonNullable<Impulse["hold"]>) => boolean
   ): Impulse[] =>
     impulses.map((impulse) => {
       work.count++
@@ -367,37 +397,9 @@ export function stepAffect(
         energy: impulse.energy,
         cause: impulse.cause,
         bornAt: impulse.bornAt,
-        fallsFrom: Math.min(impulse.fallsFrom, from),
+        fallsFrom: Math.min(impulse.fallsFrom, now),
       }
     })
-  const bornNow = (
-    entry: HeldAppraise,
-    type: EventType,
-    agent: string | undefined,
-    id: string | undefined,
-    strength: number
-  ): Impulse => {
-    const hold =
-      id !== undefined && entry.holdsUntil?.length
-        ? {
-            ...(agent === undefined ? {} : { agent }),
-            id,
-            until: entry.holdsUntil,
-          }
-        : undefined
-    const holdMs = hold ? holdCapMsOf(appraisal, type) : affectDefaults.holdMs
-    return {
-      pleasantness: (entry.pleasantness ?? 0) * strength,
-      energy: (entry.energy ?? 0) * strength,
-      cause:
-        id === undefined
-          ? { type }
-          : { type, ...(agent === undefined ? {} : { agent }), id },
-      bornAt: now,
-      fallsFrom: now + msToTicks(holdMs, tickHz),
-      ...(hold ? { hold } : {}),
-    }
-  }
   for (const { event, duplicate, closed } of input.tracked) {
     work.count++
     if (duplicate) continue
@@ -433,55 +435,63 @@ export function stepAffect(
     )
     const scale = last === undefined ? 1 : Math.min(1, (now - last) / recovery)
     if (scale === 0) continue
-    const { agent, id } =
-      "id" in event ? event : { agent: undefined, id: undefined }
+    const strength = scale * character.expressiveness
+    const { agent } = "id" in event ? event : { agent: undefined }
+    const hold =
+      "id" in event && entry.holdsUntil?.length
+        ? {
+            ...(agent === undefined ? {} : { agent }),
+            id: event.id,
+            until: entry.holdsUntil,
+          }
+        : undefined
+    const holdMs = hold
+      ? holdCapMsOf(appraisal, event.type)
+      : affectDefaults.holdMs
     impulses = [
       ...impulses,
-      bornNow(entry, event.type, agent, id, scale * character.expressiveness),
+      {
+        pleasantness: (entry.pleasantness ?? 0) * strength,
+        energy: (entry.energy ?? 0) * strength,
+        cause:
+          "id" in event
+            ? {
+                type: event.type,
+                ...(agent === undefined ? {} : { agent }),
+                id: event.id,
+              }
+            : { type: event.type },
+        bornAt: now,
+        fallsFrom: now + msToTicks(holdMs, tickHz),
+        ...(hold ? { hold } : {}),
+      },
     ]
   }
 
-  const turnEntry: HeldAppraise | undefined = appraisal["turn.started"]
   const turnCap = msToTicks(holdCapMsOf(appraisal, "turn.started"), tickHz)
-  const approvalCap = msToTicks(
-    holdCapMsOf(appraisal, "approval.requested"),
-    tickHz
-  )
-  const capped = (approval: Open) => approval.at + approvalCap <= now
   for (const { event, start } of input.tracked) {
     work.count++
     const ends =
       event.type === "approval.granted" || event.type === "approval.denied"
-    if (!ends || !start || !capped(start) || !turnEntry) continue
-    const { agent } = event
-    const turn = input.open.turns.find(
-      (open) =>
-        open.agent === agent &&
-        open.at < now &&
-        open.at + turnCap > start.at + approvalCap
+    if (!ends || !start || start.at + approvalCap > now) continue
+    const stillWaits = input.approvals.after.some(
+      (open) => open.agent === event.agent && open.at + approvalCap <= now
     )
-    work.count += input.open.turns.length
-    if (!turn) continue
-    impulses = [
-      ...impulses,
-      bornNow(
-        turnEntry,
-        "turn.started",
-        agent,
-        turn.id,
-        character.expressiveness
-      ),
-    ]
-  }
-  for (const approval of input.open.approvals) {
-    work.count++
-    if (!capped(approval)) continue
-    impulses = letFall(
-      (hold) =>
-        hold.agent === approval.agent &&
-        hold.until.some((type) => type.startsWith("turn.")),
-      approval.at + approvalCap
-    )
+    work.count += input.approvals.after.length
+    if (stillWaits) continue
+    impulses = impulses.map((impulse) => {
+      work.count++
+      const { hold } = impulse
+      if (!hold?.calmed || hold.agent !== event.agent) return impulse
+      const { agent, id, until } = hold
+      const fallen = now - impulse.fallsFrom >= clocks.fallTicks
+      return {
+        ...impulse,
+        bornAt: fallen ? now : impulse.bornAt,
+        fallsFrom: now + turnCap,
+        hold: { ...(agent === undefined ? {} : { agent }), id, until },
+      }
+    })
   }
 
   if (released.length > 0) {

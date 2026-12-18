@@ -683,7 +683,7 @@ export function step(
     memory,
     {
       tracked: opened.tracked,
-      open: opened.work,
+      approvals: { before: state.work.approvals, after: opened.work.approvals },
       intents: intents.feel,
       skippedTicks,
     },

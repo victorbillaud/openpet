@@ -957,7 +957,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "fallsFrom: Math.min(impulse.fallsFrom, from),",
+        "fallsFrom: Math.min(impulse.fallsFrom, now),",
         "fallsFrom: impulse.fallsFrom,",
       ],
     ],
@@ -990,8 +990,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "            ...(agent === undefined ? {} : { agent }),\n            id,\n            until",
-        "            id,\n            until",
+        "            ...(agent === undefined ? {} : { agent }),\n            id: event.id,\n            until",
+        "            id: event.id,\n            until",
       ],
     ],
     projects: ["unit"],
@@ -1001,8 +1001,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        ": { type, ...(agent === undefined ? {} : { agent }), id },",
-        ": { type, id },",
+        "                ...(agent === undefined ? {} : { agent }),\n",
+        "",
       ],
     ],
     projects: ["unit"],
@@ -2795,8 +2795,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "    if (!capped(approval)) continue\n",
-        "    if (true) continue\n",
+        "    if (cap <= now) waited.set(",
+        "    if (false) waited.set(",
       ],
     ],
     projects: ["aliveness"],
@@ -2804,17 +2804,21 @@ const mutations = [
   {
     name: "a long approval calms every agent's turn",
     edits: [
-      ["packages/core/src/affect.ts", "hold.agent === approval.agent &&\n", ""],
+      [
+        "packages/core/src/affect.ts",
+        "const from = waited.get(hold.agent)",
+        "const from = Math.min(...waited.values())",
+      ],
     ],
     projects: ["aliveness"],
   },
   {
-    name: "a long approval's turn falls from now, not from the cap",
+    name: "a long approval's turn falls from the tick it's seen, not from the cap",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "      approval.at + approvalCap\n    )",
-        "      now\n    )",
+        "waited.set(agent, Math.min(cap, waited.get(agent) ?? cap))",
+        "waited.set(agent, now)",
       ],
     ],
     projects: ["aliveness"],
@@ -2835,8 +2839,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "    if (!turn) continue\n",
-        "    if (true) continue\n",
+        "    if (stillWaits) continue\n",
+        "    continue\n",
       ],
     ],
     projects: ["aliveness"],
@@ -2853,12 +2857,85 @@ const mutations = [
     projects: ["aliveness"],
   },
   {
-    name: "a grant holds a turn again past its own cap",
+    name: "a calmed turn is gone before its grant",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "        open.at < now &&\n        open.at + turnCap > start.at + approvalCap\n",
-        "        open.at < now\n",
+        "      if (impulse.hold?.calmed) live.push(impulse)\n",
+        "",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a long approval calms a turn whose own cap passed first",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "if (from === undefined || from > impulse.fallsFrom) return impulse",
+        "if (from === undefined) return impulse",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a grant holds the turn again while another long approval waits",
+    edits: [
+      ["packages/core/src/affect.ts", "    if (stillWaits) continue\n", ""],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a grant holds the turn again only when no other approval waits",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "(open) => open.agent === event.agent && open.at + approvalCap <= now",
+        "(open) => open.agent === event.agent",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a renewed turn rises at once instead of with its attack",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "bornAt: fallen ? now : impulse.bornAt,",
+        "bornAt: impulse.bornAt,",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "a renewed turn starts its attack again while it still falls",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "bornAt: fallen ? now : impulse.bornAt,",
+        "bornAt: now,",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a renewed turn holds only as long as an approval",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "fallsFrom: now + turnCap,",
+        "fallsFrom: now + approvalCap,",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a long approval calms every held impulse of its agent",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        'impulse.cause.type === "turn.started" ? impulse.hold : undefined',
+        "impulse.hold",
       ],
     ],
     projects: ["aliveness"],
