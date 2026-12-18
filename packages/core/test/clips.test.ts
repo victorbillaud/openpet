@@ -442,6 +442,18 @@ describe("createState rejects", () => {
     ).toThrow(RangeError)
   })
 
+  test.each(['{"do":[["valid"]]}', '{"do":[{"toString":null}]}'])(
+    "a non-string do name without coercing it in %s",
+    (json) => {
+      expect(() =>
+        createState(
+          { behaviors: [], clips: { valid }, intents: JSON.parse(json) },
+          { seed: 1, tickHz }
+        )
+      ).toThrow(RangeError)
+    }
+  )
+
   test("a do of something that isn't a clip", () => {
     expect(() =>
       createState(

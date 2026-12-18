@@ -8638,6 +8638,17 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "mind: createState coerces a non-string do name",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'if (typeof clip !== "string")',
+        "if (false)",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }

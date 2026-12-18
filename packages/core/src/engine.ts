@@ -407,6 +407,9 @@ export function createState(
   const clips = creature.clips ?? {}
   channelsOf(behaviors, clips, work)
   for (const clip of creature.intents?.do ?? []) {
+    if (typeof clip !== "string") {
+      throw new RangeError("A do name must be a string.")
+    }
     if (!/^[a-z][a-z0-9-]{0,31}$/.test(clip)) {
       throw new RangeError(
         `Invalid do name "${clip}". Use 1 to 32 lowercase letters, digits or hyphens, starting with a letter.`
