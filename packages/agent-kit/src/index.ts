@@ -11,3 +11,4 @@ export {
   type LifecyclePort,
   type CloseReason,
 } from "./port.ts"
+export { contractPrompt } from "./prompt.ts"

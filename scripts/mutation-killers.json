@@ -1230,6 +1230,39 @@
   "mind: createState coerces a non-string do name": {
     "unit": "packages/core/test/clips.test.ts"
   },
+  "mind: prompt always looks at the user": {
+    "unit": "packages/testing/test/contract-prompt.test.ts"
+  },
+  "mind: prompt gives a fixed clip": {
+    "unit": "packages/testing/test/contract-prompt.test.ts"
+  },
+  "mind: prompt gives an undeclared feel": {
+    "unit": "packages/testing/test/contract-prompt.test.ts"
+  },
+  "mind: prompt invites repeated feels": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: prompt lists a missing verb": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: prompt omits a level": {
+    "unit": "packages/testing/test/contract-prompt.test.ts"
+  },
+  "mind: prompt omits silence as the default": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: prompt omits the instruction to answer as usual": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: prompt omits the purpose of the examples": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: prompt omits the reason for silence": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "mind: prompt repeats names": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
   "mind: the parser accepts text after end": {
     "unit": "packages/agent-kit/test/parser.test.ts"
   },

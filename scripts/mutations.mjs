@@ -8671,6 +8671,95 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "mind: prompt repeats names",
+    edits: [
+      ["packages/agent-kit/src/prompt.ts", "new Set(names)", "names ?? []"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt lists a missing verb",
+    edits: [["packages/agent-kit/src/prompt.ts", "if (clip)", "if (true)"]],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt gives an undeclared feel",
+    edits: [
+      ["packages/agent-kit/src/prompt.ts", "<feel ${emotion}", "<feel pleased"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt always looks at the user",
+    edits: [
+      ["packages/agent-kit/src/prompt.ts", "<look ${target}", "<look user"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt gives a fixed clip",
+    edits: [
+      ["packages/agent-kit/src/prompt.ts", "<do ${clip}", "<do brighten"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt omits a level",
+    edits: [
+      [
+        "packages/agent-kit/src/prompt.ts",
+        "Object.keys(levels)",
+        "Object.keys(levels).slice(1)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt invites repeated feels",
+    edits: [["packages/agent-kit/src/prompt.ts", "at most one feel", "a feel"]],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt omits the instruction to answer as usual",
+    edits: [
+      [
+        "packages/agent-kit/src/prompt.ts",
+        "Compose your response exactly as you would without these instructions. Preserve its content, structure, detail and length.",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt omits silence as the default",
+    edits: [
+      ["packages/agent-kit/src/prompt.ts", "Silence is the default. ", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt omits the purpose of the examples",
+    edits: [
+      [
+        "packages/agent-kit/src/prompt.ts",
+        "The following examples illustrate annotation syntax only.",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: prompt omits the reason for silence",
+    edits: [
+      [
+        "packages/agent-kit/src/prompt.ts",
+        "This reply has no tags because a routine fact needs no cue.",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }
