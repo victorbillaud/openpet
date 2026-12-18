@@ -407,6 +407,11 @@ export function createState(
   const clips = creature.clips ?? {}
   channelsOf(behaviors, clips, work)
   for (const clip of creature.intents?.do ?? []) {
+    if (!/^[a-z][a-z0-9-]{0,31}$/.test(clip)) {
+      throw new RangeError(
+        `Invalid do name "${clip}". Use 1 to 32 lowercase letters, digits or hyphens, starting with a letter.`
+      )
+    }
     if (!Object.hasOwn(clips, clip)) {
       throw new RangeError(
         `The creature declares the do ${clip}, which isn't one of its clips.`

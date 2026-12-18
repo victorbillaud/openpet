@@ -421,6 +421,27 @@ describe("createState rejects", () => {
     reject(/random stream/, {}, [constant(name, mouth, 0)])
   })
 
+  test.each([
+    "",
+    "Wave",
+    "aB",
+    "a_b",
+    "a b",
+    "a/>",
+    "é",
+    "a\n",
+    "-a",
+    "1a",
+    "a".repeat(33),
+  ])("a do named %j even if its clip exists", (name) => {
+    const creature = { behaviors: [], clips: { [name]: valid } }
+    const options = { seed: 1, tickHz }
+    expect(() => createState(creature, options)).not.toThrow()
+    expect(() =>
+      createState({ ...creature, intents: { do: [name] } }, options)
+    ).toThrow(RangeError)
+  })
+
   test("a do of something that isn't a clip", () => {
     expect(() =>
       createState(

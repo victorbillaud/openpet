@@ -8616,6 +8616,28 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "mind: createState allows uppercase do names",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "{0,31}$/.test(clip)",
+        "{0,31}$/i.test(clip)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: createState accepts 33 letters in a do name",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "{0,31}$/.test(clip)",
+        "{0,32}$/.test(clip)",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }
