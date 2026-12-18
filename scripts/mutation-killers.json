@@ -144,7 +144,19 @@
   "a behavior may declare an affect.* channel": {
     "unit": "packages/core/test/engine.test.ts"
   },
+  "a calmed turn holds again while a long approval of its agent waits": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
   "a calmed turn is gone before its grant": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a calmed turn never holds again": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a calmed turn waits for every agent's long approvals": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a calmed turn waits for its agent's approvals short of their caps": {
     "aliveness": "tests/aliveness/affect.test.ts"
   },
   "a cancelled tool gates do": {
@@ -240,9 +252,6 @@
   },
   "a dart lands twice as far": {
     "unit": "packages/behaviors/test/gaze.test.ts"
-  },
-  "a denial after a long approval never holds the turn again": {
-    "aliveness": "tests/aliveness/affect.test.ts"
   },
   "a do draws its factor from the player's stream": {
     "selection": "tests/selection/replays.test.ts",
@@ -360,18 +369,6 @@
   "a gaze shift's distance runs from the last spot, not from the eyes": {
     "unit": "packages/behaviors/test/gaze.test.ts"
   },
-  "a grant after a long approval never holds the turn again": {
-    "aliveness": "tests/aliveness/affect.test.ts"
-  },
-  "a grant holds every agent's calmed turn again": {
-    "aliveness": "tests/aliveness/affect.test.ts"
-  },
-  "a grant holds the turn again only when no other approval waits": {
-    "aliveness": "tests/aliveness/affect.test.ts"
-  },
-  "a grant holds the turn again while another long approval waits": {
-    "aliveness": "tests/aliveness/affect.test.ts"
-  },
   "a held channel drops the reflex's proposal": {
     "aliveness": "tests/aliveness/creature.test.ts",
     "unit": "packages/core/test/mixer.test.ts"
@@ -410,6 +407,9 @@
     "aliveness": "tests/aliveness/affect.test.ts"
   },
   "a long approval reads the default cap, not its own": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a long approval's calm takes its agent's latest cap": {
     "aliveness": "tests/aliveness/affect.test.ts"
   },
   "a long approval's turn falls from the tick it's seen, not from the cap": {
@@ -558,6 +558,9 @@
     "unit": "packages/contract/test/profile.test.ts"
   },
   "a renewed turn holds only as long as an approval": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a renewed turn keeps its calmed mark": {
     "aliveness": "tests/aliveness/affect.test.ts"
   },
   "a renewed turn rises at once instead of with its attack": {
