@@ -314,3 +314,10 @@ test("leaks count toward displayed length but never appear in their own placemen
     { offset: 4 + leak.length, grapheme: true },
   ])
 })
+
+test("the plain text report preserves cue markup and literal template syntax", () => {
+  const text = report(score([sample(look + "A&B {{literal}} <ok>")]))
+  expect(text).toContain('"tag":"<look work/>"')
+  expect(text).toContain('"after":"A&B {{literal}} <ok>"')
+  expect(text.endsWith("\n")).toBe(false)
+})

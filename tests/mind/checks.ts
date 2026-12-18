@@ -1,3 +1,4 @@
+import nunjucks from "nunjucks"
 import type { Emotion } from "@openpet/core"
 import type { RecordedTask } from "./corpus.ts"
 import { inspectReply } from "./cues.ts"
@@ -104,37 +105,20 @@ export function score(tasks: readonly RecordedTask[]) {
   return { prompted, baseline, failures, validity, frequency, length, aa }
 }
 
-function ratio(stats: ReturnType<typeof compareLengths> | undefined) {
-  if (!stats) return "unassessed (empty reply)"
-  return `${stats.median.toFixed(5)} (target 0.90–1.10, ${stats.within ? "met" : "missed"}), 95% CI [${stats.low.toFixed(5)}, ${stats.high.toFixed(5)}], ${stats.classification}`
-}
+const templates = new nunjucks.Environment(
+  new nunjucks.FileSystemLoader(import.meta.dirname),
+  { autoescape: false, throwOnUndefined: true, trimBlocks: true }
+)
 
-export function report({
-  prompted,
-  baseline,
-  failures,
-  validity,
-  frequency,
-  length,
-  aa,
-}: ReturnType<typeof score>) {
-  const lines = [
-    `CI ${failures.length ? "failed" : "passed"} for ${prompted.replies} prompted and ${baseline.replies} baseline replies`,
-    `Leaked tags ${prompted.leaks} (target 0)`,
-    `Repeated feel ${prompted.repeatedFeel} replies (target 0)`,
-    `Accepted opposite feelings ${prompted.opposite} (target 0)`,
-    `Empty stripped replies ${prompted.empty} prompted, ${baseline.empty} baseline (target 0 in both)`,
-    `Valid attempts ${prompted.valid}/${prompted.attempts} (target ≥95%, ${validity})`,
-    `Tagged replies ${prompted.tagged}/${prompted.replies} (target ≤1/3, ${frequency})`,
-    `Median paired length ratio ${ratio(length)}`,
-    `A/A baseline 2 ÷ 1 ${ratio(aa)}`,
-  ]
-  for (const [condition, counts] of Object.entries({ prompted, baseline })) {
-    const { cues, byOutcome, ...totals } = counts
-    lines.push("", condition, JSON.stringify(totals))
-    for (const [outcome, verbs] of Object.entries(byOutcome))
-      lines.push(`${outcome} attempts ${JSON.stringify(verbs)}`)
-    for (const cue of cues) lines.push(JSON.stringify(cue))
-  }
-  return lines.join("\n")
+export function report(result: ReturnType<typeof score>) {
+  const { prompted, baseline } = result
+  const diagnostics = Object.entries({ prompted, baseline }).map(
+    ([condition, { cues, byOutcome, ...totals }]) => ({
+      condition,
+      totals,
+      byOutcome,
+      cues,
+    })
+  )
+  return templates.render("report.njk", { ...result, diagnostics }).trimEnd()
 }
