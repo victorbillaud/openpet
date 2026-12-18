@@ -214,6 +214,7 @@ describe.each([
   })
 })
 
+const largestSize = clipDefaults.sizeBounds[1]
 const largestFactor = clipDefaults.factorBounds[1]
 
 /** `state` with `clip` cued at the largest size and at `factor`, to play from the next tick. */
@@ -223,7 +224,10 @@ const cue = (
   factor: number
 ): EngineState => ({
   ...state,
-  player: { ...state.player, play: { clip, size: 1.5, factor, tick: 0 } },
+  player: {
+    ...state.player,
+    play: { clip, size: largestSize, factor, tick: 0 },
+  },
 })
 
 /**
@@ -252,7 +256,7 @@ const loud = { ...demo, behaviors: demo.behaviors.map(traced) }
 const replayedOf = perFixture((name) => loudly(loud, loadFixture(name)).frames)
 
 describe.each(fixtureNames())(
-  "the demo creature replaying %s, every reaction at size 1.5 and the largest factor",
+  "the demo creature replaying %s, every reaction at the largest size and factor",
   (name) => {
     let frames: readonly Frame[]
     beforeAll(() => {
@@ -287,7 +291,7 @@ describe.each(fixtureNames())(
 
 // At the largest factor too, a wince reaches the clamp on error-streak, where
 // the smile is already far down. Wince's keys and the factor's bounds are fixed.
-test("a wince at size 1.5, before its factor, never pushes the mouth into its clamp", () => {
+test("a wince at the largest size, before its factor, never pushes the mouth into its clamp", () => {
   const wincing = fixtureNames().flatMap((name) => {
     const { frames, clips } = loudly(loud, loadFixture(name), 1)
     return frames.filter((_, tick) => clips[tick] === "wince")
@@ -313,7 +317,7 @@ const swell = (peak: number): Clip => ({
   },
 })
 
-/** The longest the breath holds still with `clip`, at size 1.5 and the largest factor, cued on any tick of a deep sigh. */
+/** The longest the breath holds still with `clip`, at the largest size and factor, cued on any tick of a deep sigh. */
 function stillestOverSigh(clip: Clip): number {
   const sighMs = sighDefaults.riseMs + sighDefaults.fallMs
   const intervalMs = sighMs + 1000
@@ -356,7 +360,7 @@ test.each([
   ...Object.entries(demo.clips!).filter(writesBreath),
   ["swell", swell(0.04)] as const,
 ])(
-  "the breath never holds still when %s, at size 1.5 and the largest factor, lands anywhere on a deep sigh",
+  "the breath never holds still when %s, at the largest size and factor, lands anywhere on a deep sigh",
   (_, clip) => {
     expect(stillestOverSigh(clip)).toBeLessThan(ticks(100))
   }

@@ -739,7 +739,10 @@ describe("a do", () => {
         30: doing("flick"),
       }
     )
-    expect(states[30]!.player.play).toMatchObject({ clip: "flick", size: 0.5 })
+    expect(states[30]!.player.play).toMatchObject({
+      clip: "flick",
+      size: clipDefaults.sizeBounds[0],
+    })
   })
 
   test("holds a later do of another clip until its pause's exact expiry tick", () => {

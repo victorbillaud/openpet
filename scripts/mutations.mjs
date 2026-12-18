@@ -2643,6 +2643,28 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "a feel sizes a play from half to one and a half",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "sizeBounds: Object.freeze([0.75, 1.25] as const),",
+        "sizeBounds: Object.freeze([0.5, 1.5] as const),",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a play's factor spreads 15% either way",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "factorBounds: Object.freeze([0.9, 1.1] as const),",
+        "factorBounds: Object.freeze([0.85, 1.15] as const),",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
     name: "the size isn't clamped",
     edits: [
       [

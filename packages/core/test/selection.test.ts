@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
 import {
+  clipDefaults,
   createState,
   faceProfile,
   msToTicks,
@@ -355,14 +356,18 @@ describe("the size", () => {
   })
 
   test("grows with a feel along the reaction and shrinks with one against it, never to nothing", () => {
-    expect(sizeOf(feeling(1), failed("t1"), [clearly])).toBeCloseTo(1.25, 12)
-    expect(sizeOf(feeling(1), failed("t1"), [pleased])).toBeCloseTo(1.5, 12)
-    expect(sizeOf(feeling(1), succeeded("t1"), [clearly])).toBeCloseTo(0.75, 12)
+    expect(sizeOf(feeling(1), failed("t1"), [clearly])).toBeCloseTo(1.125, 12)
+    expect(sizeOf(feeling(1), failed("t1"), [pleased])).toBeCloseTo(1.25, 12)
+    expect(sizeOf(feeling(1), succeeded("t1"), [clearly])).toBeCloseTo(
+      0.875,
+      12
+    )
   })
 
-  test("stays within 0.5 and 1.5 however strong the feel", () => {
-    expect(sizeOf(feeling(3), failed("t1"), [pleased])).toBe(1.5)
-    expect(sizeOf(feeling(3), succeeded("t1"), [pleased])).toBe(0.5)
+  test("stays within its bounds however strong the feel", () => {
+    const [smallest, largest] = clipDefaults.sizeBounds
+    expect(sizeOf(feeling(3), failed("t1"), [pleased])).toBe(largest)
+    expect(sizeOf(feeling(3), succeeded("t1"), [pleased])).toBe(smallest)
   })
 })
 
