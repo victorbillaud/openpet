@@ -22,7 +22,6 @@ import {
 import { record } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
-import { longestShiftMs } from "../attention/anti-patterns.ts"
 import {
   fixtureNames,
   loadFixture,
@@ -198,13 +197,13 @@ describe.each([
     expectBlinking(channel("face.eyeOpenness"))
   })
 
-  test("the gaze never holds still longer than the longest dart interval and a shift", () => {
+  test("the gaze never holds still longer than the longest dart interval and a shift of no length", () => {
     const x = channel("face.gazeX")
     const y = channel("face.gazeY")
     expect(
       longestStill(x.map((value, tick) => `${value},${y[tick]}`))
     ).toBeLessThanOrEqual(
-      ticks(gazeDefaults.maxDartIntervalMs) + ticks(longestShiftMs)
+      ticks(gazeDefaults.maxDartIntervalMs) + ticks(gazeDefaults.shiftMs)
     )
   })
 
@@ -278,13 +277,13 @@ describe.each(fixtureNames())(
       expectBlinking(channel("face.eyeOpenness"))
     })
 
-    test("the gaze never holds still longer than the longest dart interval and a shift", () => {
+    test("the gaze never holds still longer than the longest dart interval and a shift of no length", () => {
       const x = channel("face.gazeX")
       const y = channel("face.gazeY")
       expect(
         longestStill(x.map((value, tick) => `${value},${y[tick]}`))
       ).toBeLessThanOrEqual(
-        ticks(gazeDefaults.maxDartIntervalMs) + ticks(longestShiftMs)
+        ticks(gazeDefaults.maxDartIntervalMs) + ticks(gazeDefaults.shiftMs)
       )
     })
   }

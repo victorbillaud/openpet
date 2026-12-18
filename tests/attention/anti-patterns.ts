@@ -9,8 +9,8 @@ import {
 import { workDefaults } from "../../packages/core/src/work.ts"
 
 /**
- * Two gazes this close look at one spot: more than two darts apart (0.06),
- * less than the nearest two distinct spots less their darts (0.14).
+ * Two gazes this close look at one spot: more than two darts apart (0.09),
+ * less than the nearest two distinct spots less their darts (0.11).
  */
 export const sameSpotRadius = attentionDefaults.minShift / 2
 
@@ -25,6 +25,13 @@ const { away } = attentionDefaults
 export const longestShiftMs = shiftMsOver(
   Math.hypot(2 * away.x[1], away.y[1] - away.y[0]) + 2 * gazeDefaults.dartRadius
 )
+
+/**
+ * The most of the shifts into and out of a look that stays within
+ * `sameSpotRadius` of it: a shift between the nearest two spots. A longer
+ * shift spends less time near either end.
+ */
+export const stareShiftMs = shiftMsOver(attentionDefaults.minShift)
 
 /**
  * The longest gaze shift onto the user: from the farthest spot away, off by a
@@ -45,7 +52,7 @@ export interface Stare {
 /**
  * Unblinking stare, the `maxGazeHold` half: each stretch where the gaze stays
  * within `sameSpotRadius` of where it started for more than `maxGazeHoldMs`
- * and the longest gaze shift. It counts the frames, so a hidden range, which
+ * and `stareShiftMs`. It counts the frames, so a hidden range, which
  * produces none, counts for nothing.
  */
 export function unblinkingStares(
@@ -53,7 +60,7 @@ export function unblinkingStares(
   tickHz: number
 ): Stare[] {
   const longest = msToTicks(
-    attentionDefaults.maxGazeHoldMs + longestShiftMs,
+    attentionDefaults.maxGazeHoldMs + stareShiftMs,
     tickHz
   )
   const gaze = (frame: Frame) => ({

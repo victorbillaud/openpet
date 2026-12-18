@@ -252,15 +252,13 @@ describe("in the engine", () => {
     return { eyes, states }
   }
 
-  // No two places attention uses are 2 apart, darts included.
-  const longest = ticks(gazeDefaults.shiftMs + gazeDefaults.shiftPerUnitMs * 2)
-
-  test("follows attention's spot: once a look has run its longest shift, the eyes are within the dart radius of it", () => {
+  test("follows attention's spot: once a look has run its own shift, the eyes are within the dart radius of it", () => {
     const { eyes, states } = run({ behaviors: [gaze()] }, 4200)
     let checked = 0
     states.forEach(({ attention }, tick) => {
       const { look } = attention
-      if (tick - look.since < longest + 1) return
+      const shift = shiftOver(eyes[look.since] ?? ahead, look)
+      if (tick - look.since < shift) return
       checked++
       expect(distance(eyes[tick]!, look)).toBeLessThanOrEqual(
         gazeDefaults.dartRadius + 1e-12

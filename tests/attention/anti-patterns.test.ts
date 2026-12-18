@@ -16,12 +16,13 @@ import {
   longestShiftToUserMs,
   noContactStares,
   sameSpotRadius,
+  stareShiftMs,
   unblinkingStares,
 } from "./anti-patterns.ts"
 
 const tickHz = defaultTickHz
 const longest = msToTicks(
-  attentionDefaults.maxGazeHoldMs + longestShiftMs,
+  attentionDefaults.maxGazeHoldMs + stareShiftMs,
   tickHz
 )
 
@@ -262,7 +263,7 @@ describe("the no-contact half", () => {
   })
 
   test("speech and pending approvals suspend counting without renewing it", () => {
-    const frames = holding(0, limit + 1 + 2000 + longest, 0)
+    const frames = holding(0, limit + 1 + 2000 + owedLook, 0)
     const log = {
       500: { shown: [{ units: 5, ended: false }] },
       1500: {
