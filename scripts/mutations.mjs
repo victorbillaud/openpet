@@ -2280,6 +2280,39 @@ const mutations = [
     projects: ["unit", "determinism"],
   },
   {
+    name: "smile stops at its limit with a corner",
+    edits: [
+      [
+        "packages/behaviors/src/smile.ts",
+        ": limit - (limit - knee) * left * left",
+        ": Math.min(limit, size)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "smile reaches the channel's edge",
+    edits: [
+      [
+        "packages/behaviors/src/smile.ts",
+        "? limit\n            : limit - (limit - knee) * left * left",
+        "? edge\n            : limit - (limit - knee) * left * left",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "smile accepts a limit at the channel's edge",
+    edits: [
+      [
+        "packages/behaviors/src/smile.ts",
+        "limit >= edge / 2 && limit < edge",
+        "limit >= edge / 2 && limit <= edge",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "breathing ignores energy",
     edits: [
       [

@@ -289,11 +289,9 @@ describe.each(fixtureNames())(
   }
 )
 
-// At the largest factor too, a wince reaches the clamp on error-streak, where
-// the smile is already far down. Wince's keys and the factor's bounds are fixed.
-test("a wince at the largest size, before its factor, never pushes the mouth into its clamp", () => {
+test("a wince at the largest size and factor never pushes the mouth into its clamp", () => {
   const wincing = fixtureNames().flatMap((name) => {
-    const { frames, clips } = loudly(loud, loadFixture(name), 1)
+    const { frames, clips } = loudly(loud, loadFixture(name))
     return frames.filter((_, tick) => clips[tick] === "wince")
   })
   expect(wincing.length).toBeGreaterThan(0)
