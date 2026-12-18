@@ -12,6 +12,8 @@ import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { workDefaults } from "../../packages/core/src/work.ts"
 import {
+  longestShiftMs,
+  longestShiftToUserMs,
   noContactStares,
   sameSpotRadius,
   unblinkingStares,
@@ -19,7 +21,7 @@ import {
 
 const tickHz = defaultTickHz
 const longest = msToTicks(
-  attentionDefaults.maxGazeHoldMs + gazeDefaults.shiftMs,
+  attentionDefaults.maxGazeHoldMs + longestShiftMs,
   tickHz
 )
 
@@ -81,7 +83,11 @@ describe("the unblinking stare check", () => {
 
 describe("the no-contact half", () => {
   const limit = msToTicks(
-    15_000 + attentionDefaults.minGazeHoldMs + gazeDefaults.shiftMs,
+    15_000 + attentionDefaults.minGazeHoldMs + longestShiftToUserMs,
+    tickHz
+  )
+  const owedLook = msToTicks(
+    attentionDefaults.maxGazeHoldMs + longestShiftToUserMs,
     tickHz
   )
   const check = (
@@ -140,7 +146,7 @@ describe("the no-contact half", () => {
   })
 
   test("counts the whole look at exactly one shift and ignores a crossing one tick shorter", () => {
-    const shift = msToTicks(gazeDefaults.shiftMs, tickHz)
+    const shift = msToTicks(longestShiftMs, tickHz)
     const start = limit + tickHz
     const crossing = (length: number) => [
       ...holding(0, limit, 0),
@@ -152,16 +158,16 @@ describe("the no-contact half", () => {
     expect(check(crossing(shift))).toEqual([start])
   })
 
-  test("exempts an owed look through the maximum hold and one shift, then counts the next tick", () => {
+  test("exempts an owed look through the maximum hold and the longest shift onto the user, then counts the next tick", () => {
     const start = limit + tickHz
     const log = { [start]: { shown: [{ units: 1, ended: true }] } }
     const frames = [
       ...holding(0, limit, 0),
       ...holding(limit, tickHz, 0.6),
-      ...holding(start, longest + 1, 0),
+      ...holding(start, owedLook + 1, 0),
     ]
     expect(check(frames.slice(0, -1), log)).toEqual([])
-    expect(check(frames, log)).toEqual([start + longest])
+    expect(check(frames, log)).toEqual([start + owedLook])
   })
 
   test("leaving ends the exemption on that tick, even within a hold", () => {
@@ -176,7 +182,7 @@ describe("the no-contact half", () => {
   })
 
   test("a departing gaze pays the debt only with at least one shift left facing the user", () => {
-    const shift = msToTicks(gazeDefaults.shiftMs, tickHz)
+    const shift = msToTicks(longestShiftMs, tickHz)
     const second = limit + tickHz
     const third = second + 2 * tickHz
     const frames = [

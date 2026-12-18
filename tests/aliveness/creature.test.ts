@@ -22,6 +22,7 @@ import {
 import { record } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
+import { longestShiftMs } from "../attention/anti-patterns.ts"
 import {
   fixtureNames,
   loadFixture,
@@ -203,7 +204,7 @@ describe.each([
     expect(
       longestStill(x.map((value, tick) => `${value},${y[tick]}`))
     ).toBeLessThanOrEqual(
-      ticks(gazeDefaults.maxDartIntervalMs) + ticks(gazeDefaults.shiftMs)
+      ticks(gazeDefaults.maxDartIntervalMs) + ticks(longestShiftMs)
     )
   })
 
@@ -283,7 +284,7 @@ describe.each(fixtureNames())(
       expect(
         longestStill(x.map((value, tick) => `${value},${y[tick]}`))
       ).toBeLessThanOrEqual(
-        ticks(gazeDefaults.maxDartIntervalMs) + ticks(gazeDefaults.shiftMs)
+        ticks(gazeDefaults.maxDartIntervalMs) + ticks(longestShiftMs)
       )
     })
   }

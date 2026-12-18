@@ -18,7 +18,6 @@ import {
 
 const tickHz = 60
 const ticks = (ms: number) => msToTicks(ms, tickHz)
-const shift = ticks(gazeDefaults.shiftMs)
 const minDart = ticks(gazeDefaults.minDartIntervalMs)
 const maxDart = ticks(gazeDefaults.maxDartIntervalMs)
 const neutral = { pleasantness: 0, energy: 0 }
@@ -31,6 +30,10 @@ interface Eyes {
 
 const spot = (x: number, y: number): Attention => ({ target: "away", x, y })
 const distance = (a: Eyes, b: Eyes) => Math.hypot(a.x - b.x, a.y - b.y)
+const ahead = { x: 0, y: 0 }
+/** A shift's length: `shiftMs` and `shiftPerUnitMs` for each unit it crosses. */
+const shiftOver = (from: Eyes, to: Eyes) =>
+  ticks(gazeDefaults.shiftMs + gazeDefaults.shiftPerUnitMs * distance(from, to))
 
 /** Steps gaze alone, with the attention `spotAt` gives for each tick. */
 function drive(
@@ -70,6 +73,7 @@ const movesFrom = (eyes: readonly Eyes[], from: number) =>
 describe("gaze's bounds can be tuned, not switched off", () => {
   test.each([
     ["an instant shift", { shiftMs: 0 }],
+    ["a shift that shortens with distance", { shiftPerUnitMs: -1 }],
     ["no wait between darts", { minDartIntervalMs: 0 }],
     ["a minimum above the maximum", { minDartIntervalMs: 2000 }],
     ["a negative radius", { dartRadius: -0.01 }],
@@ -88,6 +92,7 @@ describe("gaze's bounds can be tuned, not switched off", () => {
 
 describe("a shift", () => {
   const target = spot(0.5, -0.5)
+  const shift = shiftOver(ahead, target)
   const eyes = drive(() => target, shift + 20, noDarts)
 
   test("starts on the tick gaze first sees the spot, from straight ahead", () => {
@@ -117,7 +122,10 @@ describe("a shift", () => {
     )
     expect(moved[49]).toEqual({ x: 0.5, y: -0.5 })
     expect(moved[50]!.x).toBeLessThan(0.5)
-    expect(moved[50 + shift - 1]).toEqual({ x: -0.7, y: 0.1 })
+    expect(moved[50 + shiftOver(target, spot(-0.7, 0.1)) - 1]).toEqual({
+      x: -0.7,
+      y: 0.1,
+    })
   })
 
   test("to a new spot mid-shift continues from where the eyes are, with no jump", () => {
@@ -127,11 +135,35 @@ describe("a shift", () => {
       noDarts
     )
     const from = turned[1]!
-    const fresh = drive(() => spot(-0.7, 0.1), 1, noDarts)[0]!
-    const share = fresh.x / -0.7
+    const across = distance(from, spot(-0.7, 0.1))
+    const fresh = drive(() => spot(-across, 0), 1, noDarts)[0]!
+    const share = fresh.x / -across
     expect(turned[2]!.x).toBeCloseTo(from.x + (-0.7 - from.x) * share, 12)
     expect(turned[2]!.y).toBeCloseTo(from.y + (0.1 - from.y) * share, 12)
-    expect(turned[2 + shift - 1]).toEqual({ x: -0.7, y: 0.1 })
+    expect(turned[2 + shiftOver(from, spot(-0.7, 0.1)) - 1]).toEqual({
+      x: -0.7,
+      y: 0.1,
+    })
+  })
+
+  test("takes longer the farther it goes", () => {
+    const landing = (from: Eyes, to: Eyes) => {
+      const eyes = drive(
+        (tick) => (tick < 50 ? spot(from.x, from.y) : spot(to.x, to.y)),
+        100,
+        noDarts
+      )
+      return (
+        eyes.findIndex(
+          (at, tick) => tick >= 50 && at.x === to.x && at.y === to.y
+        ) - 49
+      )
+    }
+    const near = landing(ahead, { x: 0.5, y: -0.5 })
+    const far = landing({ x: -0.9, y: 0.3 }, { x: 0.9, y: -0.2 })
+    expect(near).toBe(shiftOver(ahead, { x: 0.5, y: -0.5 }))
+    expect(far).toBe(shiftOver({ x: -0.9, y: 0.3 }, { x: 0.9, y: -0.2 }))
+    expect(far).toBeGreaterThan(near + 2)
   })
 })
 
@@ -140,6 +172,7 @@ describe.each([1, 2, 3])(
   (seed) => {
     const center = { x: -0.9, y: 0.3 }
     const eyes = drive(() => spot(center.x, center.y), 600 * tickHz, {}, seed)
+    const shift = shiftOver(ahead, center)
     const darts = movesFrom(eyes, shift - 1)
 
     test("stays within the dart radius of the spot, never drifting", () => {
@@ -148,6 +181,13 @@ describe.each([1, 2, 3])(
           gazeDefaults.dartRadius + 1e-12
         )
       }
+    })
+
+    test("darts far enough to see: some reach past 0.04 from the spot", () => {
+      const farthest = Math.max(
+        ...eyes.slice(shift - 1).map((at) => distance(at, center))
+      )
+      expect(farthest).toBeGreaterThan(0.04)
     })
 
     test("darts at intervals within bounds, counted from the landing", () => {
@@ -162,7 +202,12 @@ describe.each([1, 2, 3])(
 )
 
 test("never darts during a shift", () => {
-  const long = { shiftMs: 1000, minDartIntervalMs: 50, maxDartIntervalMs: 50 }
+  const long = {
+    shiftMs: 1000,
+    shiftPerUnitMs: 0,
+    minDartIntervalMs: 50,
+    maxDartIntervalMs: 50,
+  }
   const eyes = drive((tick) => spot(tick < 100 ? 0.5 : -0.5, 0), 200, long)
   const during = eyes.slice(99, 100 + ticks(1000))
   during.slice(1).forEach((at, i) => {
@@ -207,12 +252,15 @@ describe("in the engine", () => {
     return { eyes, states }
   }
 
-  test("follows attention's spot: once a look has run a shift, the eyes are within the dart radius of it", () => {
+  // No two places attention uses are 2 apart, darts included.
+  const longest = ticks(gazeDefaults.shiftMs + gazeDefaults.shiftPerUnitMs * 2)
+
+  test("follows attention's spot: once a look has run its longest shift, the eyes are within the dart radius of it", () => {
     const { eyes, states } = run({ behaviors: [gaze()] }, 4200)
     let checked = 0
     states.forEach(({ attention }, tick) => {
       const { look } = attention
-      if (tick - look.since < shift + 1) return
+      if (tick - look.since < longest + 1) return
       checked++
       expect(distance(eyes[tick]!, look)).toBeLessThanOrEqual(
         gazeDefaults.dartRadius + 1e-12

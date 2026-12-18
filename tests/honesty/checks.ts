@@ -1,4 +1,3 @@
-import { gazeDefaults } from "@openpet/behaviors"
 import type { Frame } from "@openpet/contract"
 import {
   createState,
@@ -10,7 +9,10 @@ import {
   type LifecycleEvent,
   type Presence,
 } from "@openpet/core"
-import { unblinkingStares } from "../attention/anti-patterns.ts"
+import {
+  longestShiftToUserMs,
+  unblinkingStares,
+} from "../attention/anti-patterns.ts"
 import type { Stepped } from "../babble/stepped.ts"
 import { stepInputsOf, type Fixture } from "../replay/replay.ts"
 
@@ -23,7 +25,7 @@ export const honesty = Object.freeze({
   streakLength: 3,
   /** Claude Code notifies a pending permission after about 6 s (tests/README, Real agent connection). */
   pendingApprovalWaitMs: 6000,
-  /** How late the work's state may show, before one gaze shift is added. */
+  /** How late the work's state may show, before the longest gaze shift onto the user is added. */
   maxLagToShowWorkStateMs: 1000,
   /** The share of a period that may contradict the work's state. */
   maxContradictionShare: 0,
@@ -237,7 +239,7 @@ export interface Contradiction {
 /**
  * Check 2, the work's state shows. An approval pending longer than
  * `pendingApprovalWaitMs` looks at the user, rule 1 with its breaks, from
- * `maxLagToShowWorkStateMs` and one gaze shift after its request. Absence
+ * `maxLagToShowWorkStateMs` and the longest gaze shift onto the user after its request. Absence
  * pauses this check. Return restarts the lag and keeps the original request time.
  * A streak of `streakLength` failures of one agent shows from its
  * last failure plus the same lag until a success answers it or its turn
@@ -249,7 +251,7 @@ export function hiddenWorkStates(
   tickHz: number
 ): Contradiction[] {
   const lag = msToTicks(
-    honesty.maxLagToShowWorkStateMs + gazeDefaults.shiftMs,
+    honesty.maxLagToShowWorkStateMs + longestShiftToUserMs,
     tickHz
   )
   const wait = msToTicks(honesty.pendingApprovalWaitMs, tickHz)

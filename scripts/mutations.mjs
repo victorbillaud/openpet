@@ -3982,8 +3982,8 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/gaze.ts",
-        "const length = msToTicks(shiftMs, tickHz)",
-        "const length = msToTicks(2 * shiftMs, tickHz)",
+        "shiftMs + shiftPerUnitMs * Math.sqrt(dx * dx + dy * dy),",
+        "2 * (shiftMs + shiftPerUnitMs * Math.sqrt(dx * dx + dy * dy)),",
       ],
     ],
     projects: ["unit"],
@@ -4059,8 +4059,8 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/gaze.ts",
-        "if (state.shifted < length) {",
-        "if (state.shifted < length && state.sinceDart + 1 < state.dartInterval) {",
+        "if (state.shifted < state.length) {",
+        "if (state.shifted < state.length && state.sinceDart + 1 < state.dartInterval) {",
       ],
       [
         "packages/behaviors/src/gaze.ts",
@@ -4108,8 +4108,63 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/gaze.ts",
-        "if (!(shiftMs > 0)) throw",
-        "if (false) throw",
+        "if (!(shiftMs > 0 && shiftPerUnitMs >= 0)) {",
+        "if (!(shiftPerUnitMs >= 0)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "gaze accepts a shift that shortens with distance",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "if (!(shiftMs > 0 && shiftPerUnitMs >= 0)) {",
+        "if (!(shiftMs > 0)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift takes the same time whatever its distance",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "shiftMs + shiftPerUnitMs * Math.sqrt(dx * dx + dy * dy),",
+        "shiftMs + shiftPerUnitMs,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift's distance runs from the last spot, not from the eyes",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "const dx = attention.x - previous.eyes.x\n      const dy = attention.y - previous.eyes.y",
+        "const dx = attention.x - previous.to.x\n      const dy = attention.y - previous.to.y",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "gaze shifts take no longer with distance by default",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "shiftPerUnitMs: 50,",
+        "shiftPerUnitMs: 0,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "darts keep the old radius",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "dartRadius: 0.045,",
+        "dartRadius: 0.03,",
       ],
     ],
     projects: ["unit"],
