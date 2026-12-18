@@ -7,6 +7,6 @@ test("the recorded mind replies pass the hard checks", () => {
   const corpus: unknown = JSON.parse(readFileSync(corpusFile, "utf8"))
   checkCorpus(corpus)
   const result = score(corpus.tasks)
-  console.log(report(result))
+  process.stdout.write(report(result) + "\n")
   expect(result.failures).toEqual([])
 })
