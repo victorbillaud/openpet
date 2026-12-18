@@ -45,10 +45,12 @@ export const voiceDefaults: Voice = Object.freeze({
 const energySemitones = 4
 /**
  * The factor energy 1 multiplies the volume by at gain 1, and energy -1
- * divides it by, so no energy silences a voice. Provisional: by ear,
- * starting point.
+ * divides it by, so no energy silences a voice. Provisional: ±12 dB, the
+ * largest factor that keeps energy 1 unclipped at the default volume. Vector
+ * gets louder with energy (game data, motion-and-feel knowledge); the number
+ * has no source.
  */
-const energyLoudness = 1.5
+const energyLoudness = 4
 /** Octaves of filter for energy ±1 at gain 1. Provisional: by ear, starting point. */
 const energyOctaves = 1
 /** Semitones of pitch for pleasantness ±1 at gain 1. Provisional: by ear, starting point. */
@@ -105,6 +107,6 @@ export function noteOf(
     pitchHz,
     endPitchHz: pitchHz * ratioOf(-fall),
     filterHz: voice.formantHz * 2 ** (energy * energyOctaves),
-    peak: clamp(voice.volume * energyLoudness ** energy, 0, 1),
+    peak: clamp(voice.volume * energyLoudness ** energy, Number.MIN_VALUE, 1),
   }
 }

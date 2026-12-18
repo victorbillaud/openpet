@@ -6089,8 +6089,41 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "clamp(voice.volume * energyLoudness ** energy, 0, 1)",
-        "clamp(voice.volume, 0, 1)",
+        "clamp(voice.volume * energyLoudness ** energy, Number.MIN_VALUE, 1)",
+        "clamp(voice.volume, Number.MIN_VALUE, 1)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice keeps the old loudness span",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "const energyLoudness = 4",
+        "const energyLoudness = 1.5",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's loudness may clip at energy 1",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "const energyLoudness = 4",
+        "const energyLoudness = 4.5",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an extreme energy silences the audio voice",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "energyLoudness ** energy, Number.MIN_VALUE, 1)",
+        "energyLoudness ** energy, 0, 1)",
       ],
     ],
     projects: ["unit"],
@@ -6177,7 +6210,7 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "clamp(voice.volume * energyLoudness ** energy, 0, 1)",
+        "clamp(voice.volume * energyLoudness ** energy, Number.MIN_VALUE, 1)",
         "voice.volume * energyLoudness ** energy",
       ],
     ],

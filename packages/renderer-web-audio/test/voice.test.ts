@@ -146,11 +146,19 @@ describe("a note from a syllable and the affect", () => {
     }
   )
 
-  test("makes the peak 1.5 times louder for energy 1 and 1.5 times quieter for energy -1", () => {
+  describe("at the default volume", () => {
     const peakAt = (energy: number) =>
       noteOf(syllable("passing"), { pleasantness: 0, energy }, voiceDefaults)
         .peak
-    expect(peakAt(1) / peakAt(0)).toBeCloseTo(1.5, 9)
-    expect(peakAt(0) / peakAt(-1)).toBeCloseTo(1.5, 9)
+    const decibels = (ratio: number) => 20 * Math.log10(ratio)
+
+    test("a waiting approval's energy, 0.45, sounds at least 5 dB louder than the baseline", () => {
+      expect(decibels(peakAt(0.45) / peakAt(0))).toBeGreaterThanOrEqual(5)
+    })
+
+    test("energy 1 peaks at full gain, unclipped, and energy -1 as far below the baseline", () => {
+      expect(peakAt(1)).toBeCloseTo(1, 12)
+      expect(peakAt(0) / peakAt(-1)).toBeCloseTo(peakAt(1) / peakAt(0), 9)
+    })
   })
 })
