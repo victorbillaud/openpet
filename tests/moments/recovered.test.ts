@@ -123,15 +123,12 @@ describe.each(fixtureNames())("replaying %s", (name) => {
     ).toBeUndefined()
   })
 
-  test("the timeline differs from one without moments if recovered fires, and only if it does or a feel meets a remembered event", () => {
+  test("the timeline differs from one without moments exactly when recovered fires or a feel meets a remembered event", () => {
     const differs =
       firstDifference(
         serializeTimeline(withMoments),
         serializeTimeline(without)
       ) !== undefined
-    if (first !== undefined) expect(differs).toBe(true)
-    if (first === undefined && remembering === undefined) {
-      expect(differs).toBe(false)
-    }
+    expect(differs).toBe(first !== undefined || remembering !== undefined)
   })
 })
