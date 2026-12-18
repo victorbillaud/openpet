@@ -106,7 +106,7 @@ export const creature: Creature = {
      * its pick, without anticipation, as reactions land within frames
      * (PF.Magic, motion-and-feel knowledge), and the closed eyes keep moving,
      * Lasseter's moving hold (verified). The mouth stays shallow, so at size
-     * 1.5, before the play's factor, it never pushes a frown into the
+     * 1.25 and factor 1.1, the largest play, it never pushes a frown into the
      * channel's clamp. It leaves the breath alone: breathing and a full sigh
      * already reach the top of `face.breath`, so any more pins it still.
      */
