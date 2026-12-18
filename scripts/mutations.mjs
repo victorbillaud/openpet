@@ -8616,6 +8616,61 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "mind: createState allows uppercase do names",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "{0,31}$/.test(clip)",
+        "{0,31}$/i.test(clip)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: createState accepts 33 letters in a do name",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "{0,31}$/.test(clip)",
+        "{0,32}$/.test(clip)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: createState coerces a non-string do name",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'if (typeof clip !== "string")',
+        "if (false)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: the parser accepts text after end",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "if (ended) return",
+        "if (false) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: the parser skips the second opening bracket",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "at = lt + 1",
+        "at = lt + (input[lt + 1] === '<' ? 2 : 1)",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }

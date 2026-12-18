@@ -323,10 +323,30 @@ describe("the stream ends normally, with an error or cut off by the user, all th
     })
   })
 
-  test("pushing after the end throws", () => {
+  test("pushing after the end releases nothing", () => {
     const parser = createIntentParser(declared)
+    parser.push("<fe")
     parser.end()
-    expect(() => parser.push("more")).toThrow()
+    for (const chunk of ["el", "more<do brighten/><look sky/>", "<feel"]) {
+      expect(parser.push(chunk)).toEqual({ text: "", intents: [], dropped: [] })
+    }
+    expect(parser.end()).toEqual({ text: "", intents: [], dropped: [] })
+  })
+
+  test("a second < starts a tag and leaves the first in the text", () => {
+    for (const part of [
+      { tag: "<feel curious clearly/>", gives: feel("curious", "clearly") },
+      { tag: "<feel", gives: "unclosed" },
+    ] as const) {
+      const { input, stripped, intents, dropped } = expectFrom(["<", part])
+      for (let split = 0; split <= input.length; split++) {
+        const result = run(
+          [input.slice(0, split), input.slice(split)],
+          declared
+        )
+        expect(result).toMatchObject({ stripped, intents, dropped })
+      }
+    }
   })
 
   test("ending twice releases nothing more", () => {
