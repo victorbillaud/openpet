@@ -25,7 +25,10 @@ export const honesty = Object.freeze({
   streakLength: 3,
   /** Claude Code notifies a pending permission after about 6 s (tests/README, Real agent connection). */
   pendingApprovalWaitMs: 6000,
-  /** How late the work's state may show, before the longest gaze shift onto the user is added. */
+  /**
+   * How late the work's state may show, before the longest gaze shift onto
+   * the user is added.
+   */
   maxLagToShowWorkStateMs: 1000,
   /** The share of a period that may contradict the work's state. */
   maxContradictionShare: 0,
@@ -239,8 +242,8 @@ export interface Contradiction {
 /**
  * Check 2, the work's state shows. An approval pending longer than
  * `pendingApprovalWaitMs` looks at the user, rule 1 with its breaks, from
- * `maxLagToShowWorkStateMs` and the longest gaze shift onto the user after its request. Absence
- * pauses this check. Return restarts the lag and keeps the original request time.
+ * `maxLagToShowWorkStateMs` and the longest gaze shift onto the user after
+ * its request. Absence pauses this check. Return restarts the lag and keeps the original request time.
  * A streak of `streakLength` failures of one agent shows from its
  * last failure plus the same lag until a success answers it or its turn
  * closes: no tick looks content, above the baseline, or at rest, rule 5. Each

@@ -5,7 +5,7 @@
 "@openpet/renderer-web-audio": minor
 ---
 
-A feel pass before the gate. All new values are provisional.
+Feel tuning. Every new value is provisional.
 
 - `smile` eases `face.mouthCurve` into a new `limit`, 0.7 by default, instead of clamping it at ±1. The curve follows the gain up to twice the limit less 1 and reaches the limit with a flat slope where the gain alone would reach the edge. A limit at or past the edge, or under half of it, throws.
 - A long approval calms down: once a pending approval passes its hold cap, its agent's turn stops holding energy up, and a grant or a denial holds the turn again with a fresh cap. Attention is unchanged.

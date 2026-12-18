@@ -18,12 +18,18 @@ const shiftMsOver = (distance: number) =>
   gazeDefaults.shiftMs + gazeDefaults.shiftPerUnitMs * distance
 const { away } = attentionDefaults
 
-/** The longest gaze shift: between the farthest spots away on either side, each off by a dart. */
+/**
+ * The longest gaze shift: between the farthest spots away on either side,
+ * each off by a dart.
+ */
 export const longestShiftMs = shiftMsOver(
   Math.hypot(2 * away.x[1], away.y[1] - away.y[0]) + 2 * gazeDefaults.dartRadius
 )
 
-/** The longest gaze shift onto the user: from the farthest spot away, off by a dart. */
+/**
+ * The longest gaze shift onto the user: from the farthest spot away, off by a
+ * dart.
+ */
 export const longestShiftToUserMs = shiftMsOver(
   Math.hypot(away.x[1], Math.max(-away.y[0], away.y[1])) +
     gazeDefaults.dartRadius
@@ -39,8 +45,8 @@ export interface Stare {
 /**
  * Unblinking stare, the `maxGazeHold` half: each stretch where the gaze stays
  * within `sameSpotRadius` of where it started for more than `maxGazeHoldMs`
- * and the longest gaze shift. It counts the frames, so a hidden range, which produces
- * none, counts for nothing.
+ * and the longest gaze shift. It counts the frames, so a hidden range, which
+ * produces none, counts for nothing.
  */
 export function unblinkingStares(
   frames: readonly Frame[],

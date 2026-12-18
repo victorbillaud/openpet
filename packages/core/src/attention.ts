@@ -56,8 +56,9 @@ export const attentionDefaults = Object.freeze({
    * A listener looks away every 7.21 s and a speaker every 4.75 s (Andrist et
    * al., verified, motion-and-feel knowledge). Looks from 3 s, with a break,
    * look away about 12 times a minute, inside that range. A listener's rate
-   * needs looks longer than `maxGazeHoldMs`, the end here too, which the
-   * stare check holds. The 3 s has no source of its own.
+   * would need looks longer than `maxGazeHoldMs`, which ends this range too,
+   * since the stare check bounds every look by it. The 3 s has no source of
+   * its own.
    */
   approvalLookMs: Object.freeze([3000, 4000] as const),
   /** Provisional: no source. Straight ahead. */

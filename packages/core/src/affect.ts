@@ -304,18 +304,18 @@ export function initialAffect(character: Character): AffectState {
  * order, as the open work read them: a duplicate start does nothing, and an
  * end, or a silent close, lets the holds on its agent and id fall from now. A
  * repeat of a type on the same tick gives no impulse, so on a wake tick only
- * the first event of each type does. A pending approval past its hold cap
- * lets its agent's turn holds fall from that cap, so a long wait calms down,
- * and when it is granted or denied with the turn still open and no other
+ * the first event of each type does. Once a pending approval passes its hold
+ * cap, the holds of its agent's turn fall from that cap, so a long wait calms
+ * down. When it is granted or denied with the turn still open and no other
  * approval of that agent past its cap, the turn holds again, with a fresh cap,
  * if its own cap hadn't passed when the approval's did. Then it releases the
- * impulses of the
- * events in `released`, takes one tick of mood, and moves the shown affect
- * toward the baseline plus the combined mood and impulses at a capped rate per
- * frame. The declared intents apply after the events. What they ask for moves
- * the shown affect too, bounded by the observed affect, which includes the
- * events still `remembered`: each pulls by its appraisal, at least the
- * creature's "slightly", until its fact expires or a moment releases it.
+ * impulses of the events in `released`, takes one tick of mood, and moves
+ * the shown affect toward the baseline plus the combined mood and impulses at
+ * a capped rate per frame. The declared intents apply after the events. What
+ * they ask for moves the shown affect too, bounded by the observed affect,
+ * which includes the events still `remembered`: each pulls by its appraisal,
+ * at least the creature's "slightly", until its fact expires or a moment
+ * releases it.
  * `felt` is what they added to this tick's target, and `observed` the offset
  * from the baseline the mood and impulses give, both before the rate cap.
  */
