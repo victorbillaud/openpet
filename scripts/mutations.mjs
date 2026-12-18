@@ -913,8 +913,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "const strength = scale * character.expressiveness",
-        "const strength = scale",
+        "scale * character.expressiveness",
+        "scale",
       ],
     ],
     projects: ["unit"],
@@ -935,7 +935,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "fallsFrom: Math.min(impulse.fallsFrom, now),",
+        "fallsFrom: Math.min(impulse.fallsFrom, from),",
         "fallsFrom: impulse.fallsFrom,",
       ],
     ],
@@ -968,8 +968,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "            ...(agent === undefined ? {} : { agent }),\n            id: event.id,\n            until",
-        "            id: event.id,\n            until",
+        "            ...(agent === undefined ? {} : { agent }),\n            id,\n            until",
+        "            id,\n            until",
       ],
     ],
     projects: ["unit"],
@@ -979,8 +979,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "                ...(agent === undefined ? {} : { agent }),\n",
-        "",
+        ": { type, ...(agent === undefined ? {} : { agent }), id },",
+        ": { type, id },",
       ],
     ],
     projects: ["unit"],
@@ -2756,6 +2756,79 @@ const mutations = [
       ],
     ],
     projects: ["intents"],
+  },
+  {
+    name: "a long approval never calms its turn",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "    if (!capped(approval)) continue\n",
+        "    if (true) continue\n",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a long approval calms every agent's turn",
+    edits: [
+      ["packages/core/src/affect.ts", "hold.agent === approval.agent &&\n", ""],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a long approval's turn falls from now, not from the cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "      approval.at + approvalCap\n    )",
+        "      now\n    )",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a long approval reads the default cap, not its own",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        'holdCapMsOf(appraisal, "approval.requested")',
+        "affectDefaults.holdCapMs",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a grant after a long approval never holds the turn again",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "    if (!turn) continue\n",
+        "    if (true) continue\n",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a denial after a long approval never holds the turn again",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        'event.type === "approval.granted" || event.type === "approval.denied"',
+        'event.type === "approval.granted"',
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a grant holds a turn again past its own cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "        open.at < now &&\n        open.at + turnCap > start.at + approvalCap\n",
+        "        open.at < now\n",
+      ],
+    ],
+    projects: ["aliveness"],
   },
   {
     name: "the size isn't clamped",

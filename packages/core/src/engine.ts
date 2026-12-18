@@ -681,7 +681,12 @@ export function step(
     creature.intents?.feel ?? [],
     released,
     memory,
-    { tracked: opened.tracked, intents: intents.feel, skippedTicks },
+    {
+      tracked: opened.tracked,
+      open: opened.work,
+      intents: intents.feel,
+      skippedTicks,
+    },
     now,
     state.tickHz,
     work

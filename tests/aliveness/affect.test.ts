@@ -1,10 +1,16 @@
 import { smileDefaults } from "@openpet/behaviors"
 import { affectChannels } from "@openpet/contract"
-import type { Creature } from "@openpet/core"
+import type { Frame } from "@openpet/contract"
+import {
+  createState,
+  step,
+  type Creature,
+  type LifecycleEvent,
+} from "@openpet/core"
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { at, run, type Log } from "../intents/log.ts"
-import { fixtureNames, loadFixture, replay } from "../replay/replay.ts"
+import { fixtureNames, loadFixture, looksOf, replay } from "../replay/replay.ts"
 
 const roundingSlack = 1 + 1e-12
 
@@ -95,14 +101,148 @@ test("a held turn and approval keep energy at the baseline plus their impulses, 
 })
 
 test("a turn past the default 2 min cap holds its energy until it ends", () => {
-  const { frames, tickHz } = replay(creature, loadFixture("approval-wait"), 7)
+  const { frames } = run(creature, 200, [
+    [0, { type: "turn.started", id: "turn1" }],
+  ])
   const held =
     creature.character!.baseline.energy +
     creature.appraisal!["turn.started"]!.energy!
-  // The approval's hold fell by 145 s, and the turn runs to 330 s.
-  for (const frame of frames.slice(240 * tickHz, 314 * tickHz)) {
+  for (const frame of frames.slice(at(130), at(200))) {
     expect(frame.channels["affect.energy"]).toBeCloseTo(held, 6)
   }
+})
+
+describe("a long approval", () => {
+  const baseline = creature.character!.baseline.energy
+  const held = baseline + creature.appraisal!["turn.started"]!.energy!
+  const energyOf = (frame: Frame) => frame.channels["affect.energy"]!
+  /** The demo creature with its approval's hold capped at 60 s. */
+  const capped: Creature = {
+    ...creature,
+    appraisal: {
+      ...creature.appraisal,
+      "approval.requested": {
+        ...creature.appraisal!["approval.requested"]!,
+        holdCapMs: 60_000,
+      },
+    },
+  }
+  const waiting: Log = [
+    [0, { type: "turn.started", id: "turn1" }],
+    [1, { type: "approval.requested", id: "a1" }],
+  ]
+
+  test("on approval-long, lets its turn's energy fall to the baseline from the approval's cap, keeps the eyes on the user, and holds it again once granted", () => {
+    const fixture = loadFixture("approval-long")
+    const { frames, tickHz } = replay(creature, fixture, 7)
+    const tick = (seconds: number) => Math.round(seconds * tickHz)
+    const requested = 5.05
+    const granted = 1805.05
+    // The demo's approval has the default 2 min hold cap.
+    for (const frame of frames.slice(tick(requested + 150), tick(granted))) {
+      expect(Math.abs(energyOf(frame) - baseline)).toBeLessThan(0.05)
+    }
+    expect(energyOf(frames[tick(granted + 1)]!)).toBeCloseTo(held, 6)
+    const pending = looksOf(creature, fixture).filter(
+      (look) => look.tick > tick(requested) && look.tick < tick(granted)
+    )
+    expect(pending.length).toBeGreaterThan(100)
+    expect(pending.filter((look) => look.rule !== 1)).toEqual([])
+  })
+
+  test("granted before its cap leaves its turn holding", () => {
+    const { frames } = run(capped, 100, [
+      ...waiting,
+      [30, { type: "approval.granted", id: "a1" }],
+    ])
+    for (const frame of frames.slice(at(50), at(100))) {
+      expect(energyOf(frame)).toBeCloseTo(held, 6)
+    }
+  })
+
+  test.each(["approval.granted", "approval.denied"] as const)(
+    "past its cap, lets its turn's energy fall, and %s holds it again",
+    (type) => {
+      const { frames } = run(capped, 120, [
+        ...waiting,
+        [100, { type, id: "a1" }],
+      ])
+      // The approval's cap is at 61 s. Both holds have fallen by 75 s.
+      for (const frame of frames.slice(at(91), at(100))) {
+        expect(Math.abs(energyOf(frame) - baseline)).toBeLessThan(0.05)
+      }
+      for (const frame of frames.slice(at(101), at(120))) {
+        expect(energyOf(frame)).toBeCloseTo(held, 6)
+      }
+    }
+  )
+
+  test("granted while another of its agent's approvals waits past its cap, leaves the turn calm", () => {
+    const { frames } = run(capped, 120, [
+      ...waiting,
+      [2, { type: "approval.requested", id: "a2" }],
+      [100, { type: "approval.granted", id: "a1" }],
+    ])
+    for (const frame of frames.slice(at(101), at(120))) {
+      expect(Math.abs(energyOf(frame) - baseline)).toBeLessThan(0.05)
+    }
+  })
+
+  test("granted after its turn's own cap passed before its own, leaves the turn calm", () => {
+    const shortTurn: Creature = {
+      ...capped,
+      appraisal: {
+        ...capped.appraisal,
+        "turn.started": {
+          ...capped.appraisal!["turn.started"]!,
+          holdCapMs: 30_000,
+        },
+      },
+    }
+    const { frames } = run(shortTurn, 120, [
+      ...waiting,
+      [100, { type: "approval.granted", id: "a1" }],
+    ])
+    for (const frame of frames.slice(at(101), at(120))) {
+      expect(Math.abs(energyOf(frame) - baseline)).toBeLessThan(0.05)
+    }
+  })
+
+  test("of a subagent calms its own turn, never the root's", () => {
+    const { frames } = run(capped, 120, [
+      [0, { type: "turn.started", id: "turn1" }],
+      [1, { type: "turn.started", id: "turn2", agent: "sub" }],
+      [2, { type: "approval.requested", id: "a1", agent: "sub" }],
+    ])
+    for (const frame of frames.slice(at(100), at(120))) {
+      expect(energyOf(frame)).toBeCloseTo(held, 6)
+    }
+  })
+
+  test("past its cap inside a skipped gap, has let its turn's energy fall from the cap", () => {
+    let state = createState(capped, { seed: 7, tickHz: at(1) })
+    const stepped = (
+      events: LifecycleEvent[] = [],
+      skippedTicks = 0
+    ): number => {
+      const next = step(capped, state, {
+        events,
+        intents: [],
+        shown: [],
+        skippedTicks,
+      })
+      state = next.state
+      return energyOf(next.frame)
+    }
+    stepped([{ type: "turn.started", id: "turn1" }])
+    for (let tick = 1; tick < at(1); tick++) stepped()
+    stepped([{ type: "approval.requested", id: "a1" }])
+    for (let tick = 0; tick < at(2); tick++) stepped()
+    stepped([], at(100))
+    let energy = 0
+    for (let tick = 0; tick < at(1); tick++) energy = stepped()
+    expect(Math.abs(energy - baseline)).toBeLessThan(0.05)
+  })
 })
 
 test("a failure no bigger than the mood it lands in shows nothing new: the frame shows the further of the two, not their sum", () => {
