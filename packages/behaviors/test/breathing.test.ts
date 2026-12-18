@@ -42,6 +42,15 @@ describe("breathing follows energy", () => {
     }
   })
 
+  test("a waiting approval's energy breathes faster than a busy turn's, neither at the bound", () => {
+    // The demo creature: a turn with tools reaches 0.3, a pending approval
+    // holds 0.45.
+    for (const seed of [1, 2, 3]) {
+      expect(firstBreath(0.45, seed)).toBeLessThan(firstBreath(0.3, seed))
+      expect(firstBreath(0.45, seed)).toBeGreaterThan(firstBreath(1, seed))
+    }
+  })
+
   test("lower energy never gives a faster breath, from -1 to 1", () => {
     for (const seed of [1, 2, 3]) {
       const lengths = Array.from({ length: 41 }, (_, i) =>

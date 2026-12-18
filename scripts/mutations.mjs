@@ -2313,6 +2313,17 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "breathing doubles its energy gain",
+    edits: [
+      [
+        "packages/behaviors/src/breathing.ts",
+        "  energyGain: 1,\n",
+        "  energyGain: 2,\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "breathing ignores energy",
     edits: [
       [

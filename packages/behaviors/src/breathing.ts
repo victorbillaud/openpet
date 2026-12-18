@@ -24,17 +24,18 @@ export interface BreathingOptions {
  * breathing's 12 to 20 (motion knowledge). Energy then scales the breath's
  * rate, bounded so the scaled period stays within `shortestPeriodMs` and
  * `longestPeriodMs`: 25 to 10 breaths a minute, a maintainer's choice with
- * no source. The energy gain
- * is a maintainer's choice: faster with arousal, and higher energy reads as
- * faster motion (motion knowledge), so a working turn's 0.15 breathes about
- * 30% faster. The minimum depth is a maintainer's choice with no source.
+ * no source. Breathing is faster with arousal (motion knowledge), and the
+ * energy gain, with no source of its own, spreads it so the bounds are
+ * reached at energy 0.46 and -0.25: a working turn's 0.15 breathes about 15%
+ * faster, and a pending approval's 0.45 just under the shortest period. The
+ * minimum depth is a maintainer's choice with no source.
  */
 export const breathingDefaults: BreathingOptions = {
   minPeriodMs: 3500,
   maxPeriodMs: 4500,
   inhaleShare: 0.4,
   minDepth: 0.5,
-  energyGain: 2,
+  energyGain: 1,
   shortestPeriodMs: 2400,
   longestPeriodMs: 6000,
 }

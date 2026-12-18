@@ -8,5 +8,6 @@ A feel pass before the gate. All new values are provisional.
 - `smile` eases `face.mouthCurve` into a new `limit`, 0.7 by default, instead of clamping it at ±1. The curve follows the gain up to twice the limit less 1 and reaches the limit with a flat slope where the gain alone would reach the edge. A limit at or past the edge, or under half of it, throws.
 - A long approval calms down: once a pending approval passes its hold cap, its agent's turn stops holding energy up, and a grant or a denial holds the turn again with a fresh cap. Attention is unchanged.
 - A remembered event holds a feel back: the fact of an event a moment counts binds a feel against its appraisal, at least by the creature's "slightly", until the fact expires or a moment releases it, not only while its impulse lives. With feels, a creature's moments now change its timeline before any of them fires.
+- `breathing`'s `energyGain` drops from 2 to 1, so a working turn and a pending approval no longer breathe at the fastest bound.
 - A feel sizes a play within the new `clipDefaults.sizeBounds`, 0.75 to 1.25 instead of 0.5 to 1.5, and `clipDefaults.factorBounds` narrows from 0.85–1.15 to 0.9–1.1.
 - `blink`: a gaze cue inside a double blink's gap adds to the debt the gap carries instead of replacing it, so blinks after a cued double keep their time.
