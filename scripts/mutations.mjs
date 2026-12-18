@@ -2795,8 +2795,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "    if (cap <= now) waited.set(",
-        "    if (false) waited.set(",
+        "    if (cap <= now) {\n",
+        "    if (false) {\n",
       ],
     ],
     projects: ["aliveness"],
@@ -2806,8 +2806,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "const from = waited.get(hold.agent)",
-        "const from = Math.min(...waited.values())",
+        "const from = calmFrom.get(hold.agent)",
+        "const from = Math.min(...calmFrom.values())",
       ],
     ],
     projects: ["aliveness"],
@@ -2817,8 +2817,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "waited.set(agent, Math.min(cap, waited.get(agent) ?? cap))",
-        "waited.set(agent, now)",
+        "calmFrom.set(agent, Math.min(cap, calmFrom.get(agent) ?? cap))",
+        "calmFrom.set(agent, now)",
       ],
     ],
     projects: ["aliveness"],

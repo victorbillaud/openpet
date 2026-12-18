@@ -61,8 +61,9 @@ interface Impulse {
     readonly id: string
     readonly until: readonly IdEventType[]
     /**
-     * A turn's hold a pending approval of its agent passed its cap under:
-     * it falls from that cap and holds again once no such approval waits.
+     * Set on a turn's hold once a pending approval of its agent passes its
+     * cap: the impulse falls from that cap, stays once fallen, and holds
+     * again when the last such approval ends.
      */
     readonly calmed?: true
   }
@@ -362,20 +363,22 @@ export function stepAffect(
     holdCapMsOf(appraisal, "approval.requested"),
     tickHz
   )
-  /** For each agent, the earliest tick one of its waiting approvals passed its cap. */
-  const waited = new Map<string | undefined, number>()
+  /** For each agent, the earliest cap one of its pending approvals passed. */
+  const calmFrom = new Map<string | undefined, number>()
   for (const { agent, at } of input.approvals.before) {
     work.count++
     const cap = at + approvalCap
-    if (cap <= now) waited.set(agent, Math.min(cap, waited.get(agent) ?? cap))
+    if (cap <= now) {
+      calmFrom.set(agent, Math.min(cap, calmFrom.get(agent) ?? cap))
+    }
   }
-  if (waited.size > 0) {
+  if (calmFrom.size > 0) {
     impulses = impulses.map((impulse) => {
       work.count++
       const hold =
         impulse.cause.type === "turn.started" ? impulse.hold : undefined
       if (!hold) return impulse
-      const from = waited.get(hold.agent)
+      const from = calmFrom.get(hold.agent)
       if (from === undefined || from > impulse.fallsFrom) return impulse
       return { ...impulse, fallsFrom: from, hold: { ...hold, calmed: true } }
     })
