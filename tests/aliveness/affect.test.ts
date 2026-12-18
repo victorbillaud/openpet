@@ -253,6 +253,18 @@ describe("a long approval", () => {
     }
   })
 
+  test("granted, holds its own agent's turn again, never a subagent's whose approval still waits", () => {
+    const { frames } = run(capped, 120, [
+      ...waiting,
+      [1, { type: "turn.started", id: "turn2", agent: "sub" }],
+      [2, { type: "approval.requested", id: "a2", agent: "sub" }],
+      [100, { type: "approval.granted", id: "a1" }],
+    ])
+    for (const frame of frames.slice(at(101), at(120))) {
+      expect(energyOf(frame)).toBeCloseTo(held, 6)
+    }
+  })
+
   test("of a subagent calms its own turn, never the root's", () => {
     const { frames } = run(capped, 120, [
       [0, { type: "turn.started", id: "turn1" }],

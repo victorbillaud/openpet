@@ -2839,8 +2839,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "    if (stillWaits) continue\n",
-        "    continue\n",
+        "if (ends && start && start.at + approvalCap <= now) granted.add(",
+        "if (false) granted.add(",
       ],
     ],
     projects: ["aliveness"],
@@ -2881,7 +2881,11 @@ const mutations = [
   {
     name: "a grant holds the turn again while another long approval waits",
     edits: [
-      ["packages/core/src/affect.ts", "    if (stillWaits) continue\n", ""],
+      [
+        "packages/core/src/affect.ts",
+        "      if (at + approvalCap <= now) granted.delete(agent)\n",
+        "",
+      ],
     ],
     projects: ["aliveness"],
   },
@@ -2890,8 +2894,19 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "(open) => open.agent === event.agent && open.at + approvalCap <= now",
-        "(open) => open.agent === event.agent",
+        "if (at + approvalCap <= now) granted.delete(agent)",
+        "granted.delete(agent)",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a grant holds every agent's calmed turn again",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "if (!hold?.calmed || !granted.has(hold.agent)) return impulse",
+        "if (!hold?.calmed) return impulse",
       ],
     ],
     projects: ["aliveness"],

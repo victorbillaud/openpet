@@ -469,20 +469,22 @@ export function stepAffect(
   }
 
   const turnCap = msToTicks(holdCapMsOf(appraisal, "turn.started"), tickHz)
+  const granted = new Set<string | undefined>()
   for (const { event, start } of input.tracked) {
     work.count++
     const ends =
       event.type === "approval.granted" || event.type === "approval.denied"
-    if (!ends || !start || start.at + approvalCap > now) continue
-    const stillWaits = input.approvals.after.some(
-      (open) => open.agent === event.agent && open.at + approvalCap <= now
-    )
-    work.count += input.approvals.after.length
-    if (stillWaits) continue
+    if (ends && start && start.at + approvalCap <= now) granted.add(event.agent)
+  }
+  if (granted.size > 0) {
+    for (const { agent, at } of input.approvals.after) {
+      work.count++
+      if (at + approvalCap <= now) granted.delete(agent)
+    }
     impulses = impulses.map((impulse) => {
       work.count++
       const { hold } = impulse
-      if (!hold?.calmed || hold.agent !== event.agent) return impulse
+      if (!hold?.calmed || !granted.has(hold.agent)) return impulse
       const { agent, id, until } = hold
       const fallen = now - impulse.fallsFrom >= clocks.fallTicks
       return {
