@@ -16,7 +16,7 @@
     [11000, "Waiting on you. <look work/> Approve when ready."],
     [32000, "<look work/>Back to the diff."],
     [40000, "Two things. <look work/><look user/> Both done."],
-    [50000, "<look work/>Let me check the other file.<look user/> Same bug."],
+    [48700, "<look work/>Let me check the other file.<look user/> Same bug."],
     [60000, "Hmm. <look away/> Let me think."],
     [65000, "<do wave/>Hi again."]
   ]

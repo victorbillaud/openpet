@@ -2842,6 +2842,17 @@ const mutations = [
     projects: ["aliveness"],
   },
   {
+    name: "an approval's look at the user lasts as any look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "rule === 1 ? attentionDefaults.approvalLookMs : holdMs",
+        "holdMs",
+      ],
+    ],
+    projects: ["attention"],
+  },
+  {
     name: "the size isn't clamped",
     edits: [
       [
@@ -4379,8 +4390,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'from.target === target\n          ? [rule, "away", breakMs]\n          : [rule, target, holdMs]',
-        "[rule, target, holdMs]",
+        'from.target === target\n          ? [rule, "away", breakMs]\n          : [\n              rule,\n              target,\n              rule === 1 ? attentionDefaults.approvalLookMs : holdMs,\n            ]',
+        "[rule, target, rule === 1 ? attentionDefaults.approvalLookMs : holdMs]",
       ],
     ],
     projects: ["attention"],

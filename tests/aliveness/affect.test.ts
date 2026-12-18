@@ -134,17 +134,18 @@ describe("a long approval", () => {
 
   test("on approval-long, lets its turn's energy fall to the baseline from the approval's cap, keeps the eyes on the user, and holds it again once granted", () => {
     const fixture = loadFixture("approval-long")
-    const { frames, tickHz } = replay(creature, fixture, 7)
-    const tick = (seconds: number) => Math.round(seconds * tickHz)
-    const requested = 5.05
-    const granted = 1805.05
+    const { frames, sent, tickHz } = replay(creature, fixture, 7)
+    const tickOf = (type: string) =>
+      sent.find(({ event }) => event?.type === type)!.tick
+    const requested = tickOf("approval.requested")
+    const granted = tickOf("approval.granted")
     // The demo's approval has the default 2 min hold cap.
-    for (const frame of frames.slice(tick(requested + 150), tick(granted))) {
+    for (const frame of frames.slice(requested + 150 * tickHz, granted)) {
       expect(Math.abs(energyOf(frame) - baseline)).toBeLessThan(0.05)
     }
-    expect(energyOf(frames[tick(granted + 1)]!)).toBeCloseTo(held, 6)
+    expect(energyOf(frames[granted + tickHz]!)).toBeCloseTo(held, 6)
     const pending = looksOf(creature, fixture).filter(
-      (look) => look.tick > tick(requested) && look.tick < tick(granted)
+      (look) => look.tick > requested && look.tick < granted
     )
     expect(pending.length).toBeGreaterThan(100)
     expect(pending.filter((look) => look.rule !== 1)).toEqual([])
