@@ -315,10 +315,10 @@ export function initialAffect(character: Character): AffectState {
  * rate and applies the events in order, as the open work read them: a
  * duplicate start does nothing, and an end, or a silent close, lets the holds
  * on its agent and id fall from now. A repeat of a type on the same tick gives
- * no impulse, so on a wake tick only the first event of each type does. A
- * grant or a denial of an approval past its cap, with no other approval of
- * that agent past its cap, holds the calmed turn again with a fresh cap, and a
- * turn that fell all the way rises again from a fresh attack. Then it releases
+ * no impulse, so on a wake tick only the first event of each type does. Once
+ * no approval of its agent past its cap is open after the events, however the
+ * last one closed, the calmed turn holds again with a fresh cap, and a turn
+ * that fell all the way rises again from a fresh attack. Then it releases
  * the impulses of the events in `released`, takes one tick of mood, and moves
  * the shown affect toward the baseline plus the combined mood and impulses at
  * a capped rate per frame. The declared intents apply after the events. What
@@ -472,22 +472,16 @@ export function stepAffect(
   }
 
   const turnCap = msToTicks(holdCapMsOf(appraisal, "turn.started"), tickHz)
-  const granted = new Set<string | undefined>()
-  for (const { event, start } of input.tracked) {
-    work.count++
-    const ends =
-      event.type === "approval.granted" || event.type === "approval.denied"
-    if (ends && start && start.at + approvalCap <= now) granted.add(event.agent)
-  }
-  if (granted.size > 0) {
+  if (calmFrom.size > 0) {
+    const waiting = new Set<string | undefined>()
     for (const { agent, at } of input.approvals.after) {
       work.count++
-      if (at + approvalCap <= now) granted.delete(agent)
+      if (at + approvalCap <= now) waiting.add(agent)
     }
     impulses = impulses.map((impulse) => {
       work.count++
       const { hold } = impulse
-      if (!hold?.calmed || !granted.has(hold.agent)) return impulse
+      if (!hold?.calmed || waiting.has(hold.agent)) return impulse
       const { agent, id, until } = hold
       const fallen = now - impulse.fallsFrom >= clocks.fallTicks
       return {

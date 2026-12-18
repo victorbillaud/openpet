@@ -2835,23 +2835,12 @@ const mutations = [
     projects: ["aliveness"],
   },
   {
-    name: "a grant after a long approval never holds the turn again",
+    name: "a calmed turn never holds again",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "if (ends && start && start.at + approvalCap <= now) granted.add(",
-        "if (false) granted.add(",
-      ],
-    ],
-    projects: ["aliveness"],
-  },
-  {
-    name: "a denial after a long approval never holds the turn again",
-    edits: [
-      [
-        "packages/core/src/affect.ts",
-        'event.type === "approval.granted" || event.type === "approval.denied"',
-        'event.type === "approval.granted"',
+        "if (!hold?.calmed || waiting.has(hold.agent)) return impulse",
+        "if (true) return impulse",
       ],
     ],
     projects: ["aliveness"],
@@ -2879,34 +2868,56 @@ const mutations = [
     projects: ["aliveness"],
   },
   {
-    name: "a grant holds the turn again while another long approval waits",
+    name: "a calmed turn holds again while a long approval of its agent waits",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "      if (at + approvalCap <= now) granted.delete(agent)\n",
+        "      if (at + approvalCap <= now) waiting.add(agent)\n",
         "",
       ],
     ],
     projects: ["aliveness"],
   },
   {
-    name: "a grant holds the turn again only when no other approval waits",
+    name: "a calmed turn waits for its agent's approvals short of their caps",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "if (at + approvalCap <= now) granted.delete(agent)",
-        "granted.delete(agent)",
+        "if (at + approvalCap <= now) waiting.add(agent)",
+        "waiting.add(agent)",
       ],
     ],
     projects: ["aliveness"],
   },
   {
-    name: "a grant holds every agent's calmed turn again",
+    name: "a calmed turn waits for every agent's long approvals",
     edits: [
       [
         "packages/core/src/affect.ts",
-        "if (!hold?.calmed || !granted.has(hold.agent)) return impulse",
-        "if (!hold?.calmed) return impulse",
+        "if (!hold?.calmed || waiting.has(hold.agent)) return impulse",
+        "if (!hold?.calmed || waiting.size > 0) return impulse",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a renewed turn keeps its calmed mark",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "hold: { ...(agent === undefined ? {} : { agent }), id, until },",
+        "hold,",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a long approval's calm takes its agent's latest cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "calmFrom.set(agent, Math.min(cap, calmFrom.get(agent) ?? cap))",
+        "calmFrom.set(agent, cap)",
       ],
     ],
     projects: ["aliveness"],

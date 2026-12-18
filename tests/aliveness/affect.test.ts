@@ -8,6 +8,7 @@ import {
   type LifecycleEvent,
 } from "@openpet/core"
 import { describe, expect, test } from "vitest"
+import { workDefaults } from "../../packages/core/src/work.ts"
 import { creature } from "../../demos/creature.ts"
 import { at, run, type Log } from "../intents/log.ts"
 import { fixtureNames, loadFixture, looksOf, replay } from "../replay/replay.ts"
@@ -131,6 +132,17 @@ describe("a long approval", () => {
     [0, { type: "turn.started", id: "turn1" }],
     [1, { type: "approval.requested", id: "a1" }],
   ]
+  /** `capped` with approvals that add no energy, so the energy is the turn's. */
+  const still: Creature = {
+    ...capped,
+    appraisal: {
+      ...capped.appraisal,
+      "approval.requested": {
+        ...capped.appraisal!["approval.requested"]!,
+        energy: 0,
+      },
+    },
+  }
 
   test("on approval-long, lets its turn's energy fall to the baseline from the approval's cap, keeps the eyes on the user, and holds it again once granted", () => {
     const fixture = loadFixture("approval-long")
@@ -230,16 +242,6 @@ describe("a long approval", () => {
   })
 
   test("granted while its turn still falls from the cap, lifts the turn from where it was", () => {
-    const still: Creature = {
-      ...capped,
-      appraisal: {
-        ...capped.appraisal,
-        "approval.requested": {
-          ...capped.appraisal!["approval.requested"]!,
-          energy: 0,
-        },
-      },
-    }
     const energies = run(still, 80, [
       ...waiting,
       [64, { type: "approval.granted", id: "a1" }],
@@ -263,6 +265,42 @@ describe("a long approval", () => {
     for (const frame of frames.slice(at(101), at(120))) {
       expect(energyOf(frame)).toBeCloseTo(held, 6)
     }
+  })
+
+  test("dropped from the open work by the cap on open approvals, holds the turn again", () => {
+    const crowd: Log = Array.from({ length: workDefaults.maxOpen }, (_, i) => [
+      100,
+      { type: "approval.requested", id: `b${i}` },
+    ])
+    const { frames } = run(still, 150, [...waiting, ...crowd])
+    for (const frame of frames.slice(at(101), at(150))) {
+      expect(energyOf(frame)).toBeCloseTo(held, 6)
+    }
+  })
+
+  test("after holding its turn again, leaves calm a turn whose fresh cap passed before a second approval's", () => {
+    const shortTurn: Creature = {
+      ...capped,
+      appraisal: {
+        ...capped.appraisal,
+        "turn.started": {
+          ...capped.appraisal!["turn.started"]!,
+          holdCapMs: 100_000,
+        },
+      },
+    }
+    // The turn holds again at 70 s and falls from 170 s, before a2's cap at 210 s.
+    const twice: Log = [
+      ...waiting,
+      [70, { type: "approval.granted", id: "a1" }],
+      [150, { type: "approval.requested", id: "a2" }],
+    ]
+    const without = run(shortTurn, 240, twice).frames.map(energyOf)
+    const granted = run(shortTurn, 240, [
+      ...twice,
+      [220, { type: "approval.granted", id: "a2" }],
+    ]).frames.map(energyOf)
+    expect(granted.slice(at(220))).toEqual(without.slice(at(220)))
   })
 
   test("of a subagent calms its own turn, never the root's", () => {
@@ -308,6 +346,45 @@ describe("a long approval", () => {
     for (let tick = 0; tick < at(after); tick++) energies.push(stepped())
     return energies
   }
+
+  /**
+   * `still` stepped through `log` to `from` s, then woken at `to` s: the energy
+   * of the wake tick and of the `after` s that follow.
+   */
+  const woken = (log: Log, from: number, to: number, after: number) => {
+    let state = createState(still, { seed: 7, tickHz: at(1) })
+    const stepped = (events: LifecycleEvent[], skippedTicks = 0) => {
+      const next = step(still, state, {
+        events,
+        intents: [],
+        shown: [],
+        skippedTicks,
+      })
+      state = next.state
+      return energyOf(next.frame)
+    }
+    for (let tick = 0; tick < at(from); tick++) {
+      stepped(
+        log.flatMap(([s, input]) =>
+          at(s) === tick && "type" in input ? [input] : []
+        )
+      )
+    }
+    const energies = [stepped([], at(to) - at(from))]
+    for (let tick = 0; tick < at(after); tick++) energies.push(stepped([]))
+    return energies
+  }
+
+  test("with two of its agent's approvals past their caps inside one skipped gap, lets its turn fall from the earlier cap", () => {
+    const one = woken(waiting, 6, 70, 5)
+    const two = woken(
+      [...waiting, [5, { type: "approval.requested", id: "a2" }]],
+      6,
+      70,
+      5
+    )
+    expect(two).toEqual(one)
+  })
 
   test("past its cap inside a skipped gap, has let its turn's energy fall from the cap", () => {
     const energies = acrossGap([], 100, 1)
