@@ -48,8 +48,8 @@ interface BlinkState {
   readonly interval: number
   readonly second: boolean
   /**
-   * How many ticks early a cued blink came. The next interval that isn't a
-   * double's gap grows by it, so the blinks after a cued one keep their time.
+   * How many ticks early the cued blinks came. The next interval that isn't
+   * a double's gap grows by it, so the blinks after a cued one keep their time.
    */
   readonly debt?: number
   /** Where attention looked on the last step. */
@@ -161,7 +161,11 @@ export function blink(
         // no source of its own.
         previous.tick >= msToTicks(doubleGapMinMs - closeMs - openMs, tickHz)
       const state = cued
-        ? { ...previous, tick: start, debt: start - previous.tick }
+        ? {
+            ...previous,
+            tick: start,
+            debt: (previous.debt ?? 0) + start - previous.tick,
+          }
         : previous
       const inBlink = state.tick - start
       const openness =

@@ -247,24 +247,22 @@ describe("a cued blink replaces the pending blink", () => {
     ])
   })
 
-  test("a cue inside a double's gap replaces the debt the gap carries", () => {
+  test("a cue inside a double's gap adds to the debt the gap carries, so later blinks keep their ticks", () => {
     // The cued blink ends at calm + blinkLength, and the double's gap starts
-    // there. Its second blink can be cued once the eyes have rested. The
-    // debt of the first cue is lost, so every later blink comes that much
-    // earlier than its uncued tick.
+    // there, carrying the first cue's debt. Its second blink can be cued once
+    // the eyes have rested.
+    const again = (calm: number) => calm + blinkLength + rested
     const { seed, starts, calm } = seedWhere(
       ([, pending, second, next], calm) =>
         isDouble(second! - pending!) &&
         second! - pending! > blinkLength + rested &&
-        next! - (calm + second! - pending!) <= maxInterval
+        next! - again(calm) <= maxInterval
     )
-    const again = calm + blinkLength + rested
-    const lost = starts[1]! - calm
-    expect(cuedStarts(seed, [calm, again]).slice(0, 6)).toEqual([
+    expect(cuedStarts(seed, [calm, again(calm)]).slice(0, 6)).toEqual([
       starts[0],
       calm,
-      again,
-      ...starts.slice(3, 6).map((start) => start - lost),
+      again(calm),
+      ...starts.slice(3, 6),
     ])
   })
 

@@ -3964,8 +3964,19 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/blink.ts",
-        "{ ...previous, tick: start, debt: start - previous.tick }",
-        "{ ...previous, tick: start, debt: start - previous.tick, seed: (previous.seed * 7 + 1) >>> 0 }",
+        "debt: (previous.debt ?? 0) + start - previous.tick,",
+        "debt: (previous.debt ?? 0) + start - previous.tick, seed: (previous.seed * 7 + 1) >>> 0,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cue in a double's gap drops the debt the gap carries",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "debt: (previous.debt ?? 0) + start - previous.tick,",
+        "debt: start - previous.tick,",
       ],
     ],
     projects: ["unit"],
@@ -4253,8 +4264,8 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/blink.ts",
-        "debt: start - previous.tick }",
-        "debt: 0 }",
+        "debt: (previous.debt ?? 0) + start - previous.tick,",
+        "debt: 0,",
       ],
     ],
     projects: ["unit"],
@@ -4277,17 +4288,6 @@ const mutations = [
         "packages/behaviors/src/blink.ts",
         "interval: second ? drawn : Math.min(",
         "interval: Math.min(",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a second cue adds to the first one's debt",
-    edits: [
-      [
-        "packages/behaviors/src/blink.ts",
-        "debt: start - previous.tick }",
-        "debt: start - previous.tick + (previous.debt ?? 0) }",
       ],
     ],
     projects: ["unit"],
