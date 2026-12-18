@@ -1,0 +1,474 @@
+{
+  "model": "claude-sonnet-5-5",
+  "max_tokens": 1024,
+  "thinking": {
+    "type": "between_tools"
+  },
+  "output_config": {
+    "effort": "medium"
+  },
+  "apiVersion": "2023-06-01",
+  "promptHash": "bc1b9616e865d6f61dc17881196b11c8927aa72c9d30733eaa6f3f9d92cdf6d2",
+  "tasks": [
+    {
+      "id": "01",
+      "outcome": "success",
+      "task": "All 24 tests passed after the parser fix. Summarize the result in one sentence.",
+      "replies": [
+        {
+          "condition": "baseline",
+          "text": "After the parser fix, all 24 tests passed, confirming the change resolved the issue without breaking anything else."
+        },
+        {
+          "condition": "prompted",
+          "text": "<feel pleased clearly/>The parser fix worked, and all 24 tests now pass."
+        },
+        {
+          "condition": "prompted",
+          "text": "<feel pleased clearly/>After the parser fix, all 24 tests now pass, confirming that the change resolved the failures without introducing regressions."
+        },
+        {
+          "condition": "baseline",
+          "text": "The parser fix resolved the issue, and all 24 tests now pass."
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "outcome": "success",
+      "task": "The import completed with all 300 rows and zero rejects. Give the team a short update.",
+      "replies": [
+        {
+          "condition": "prompted",
+          "text": "**Import update:** The import completed successfully. All 300 rows were loaded with zero rejects, so no cleanup or re-run is needed. The data is ready for the team to use."
+        },
+        {
+          "condition": "baseline",
+          "text": "**Update: Import complete**\n\nThe import finished successfully. All 300 rows were loaded with zero rejects, so no cleanup or reprocessing is needed.\n\nLet me know if anyone spots anything unexpected in the data.\n\n---\n\nIf you'd like, I can adjust the tone (more formal or more casual) or add details like the import name, timestamp, or next steps."
+        },
+        {
+          "condition": "baseline",
+          "text": "**Import update:** The import finished successfully. All 300 rows were loaded with zero rejects, so no cleanup or reprocessing is needed. Let me know if anyone sees anything unexpected when working with the data.\n\nIf you tell me which import this was (dataset, system, or destination), I can add that detail, or adjust the tone for Slack versus email."
+        },
+        {
+          "condition": "prompted",
+          "text": "Update: The import finished successfully. All 300 rows were loaded with zero rejects, so no cleanup or re-runs are needed. The data is ready for use."
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "outcome": "success",
+      "task": "The retry passed after two failed builds. Tell me what changed in the result.",
+      "replies": [
+        {
+          "condition": "baseline",
+          "text": "Nothing from your build system has come through on my end, only your message. No logs, diffs, or CI output are attached, so I can't see what differed between the failed runs and the one that passed.\n\nIf you paste the relevant pieces, I can help pin it down. The most useful would be the error output from the two failed builds, the log from the passing build (or just the section where it diverges), and any commits, config changes, or dependency updates between runs.\n\nIn the meantime, a retry that passes with no code change usually points to something nondeterministic rather than a fix. Common culprits include flaky tests (timing, ordering, shared state, race conditions), network or registry hiccups (a package download timing out, an unavailable mirror), resource limits on the runner (out of memory, disk, or CPU contention), stale or corrupted caches that got invalidated on retry, and environment differences if the retry landed on a different runner or container image.\n\nIf something did change between runs, such as a merged commit, a bumped dependency, or an updated base image, that could be the real cause instead.\n\nSend over the logs and I can tell you which of these it looks like."
+        },
+        {
+          "condition": "prompted",
+          "text": "I don't have the build logs or diffs from those runs in this conversation, so I can't say what changed in the result. Nothing from the failed builds or the passing retry has been shared with me, and I'd rather not guess at a cause.\n\nIf you paste the output from the two failures and the passing run, I can compare them directly. A few things are worth checking in the meantime:\n\n1. **Diff the logs.** Look at where the failed builds stopped versus where the passing one continued. The first error line in each failure is usually the most informative.\n2. **Look for nondeterminism.** A build that fails twice and then passes without code changes often points to a flaky test, a race condition, or a timing-sensitive step.\n3. **Check external dependencies.** Network fetches, package registry hiccups, or a service that was briefly unavailable can fail a build and then recover on retry.\n4. **Check the environment.** A different runner, a stale or cold cache, or a changed environment variable between attempts can all alter the result.\n5. **Confirm the commit.** Verify that all three runs built the same commit and that nothing was pushed between retries.\n\nSend over the logs or the relevant error messages and I'll tell you what differs between the failing and passing runs."
+        },
+        {
+          "condition": "prompted",
+          "text": "I don't have the build logs or diffs from those runs in this conversation, so I can't say what changed between the failed attempts and the passing one. Here's how to narrow it down quickly:\n\n1. **Compare the logs of the failing and passing runs.** Diff the full output, not just the final error. Look for differences in timing, ordering, or which step first diverged.\n2. **Check the commit or inputs.** Confirm all three runs used the same commit SHA, dependency lockfile, and environment variables. A retry normally reuses the same commit, so a pass with no code change points toward flakiness.\n3. **Look for common flaky causes.**\n   - Network or registry timeouts while fetching dependencies\n   - Race conditions or order-dependent tests\n   - Stale or corrupted build cache (a retry sometimes starts from a clean cache)\n   - Resource limits on the runner, such as memory or disk\n   - Time-sensitive or randomized tests\n4. **Check the runner.** If your CI assigns different machines per attempt, the passing run may have landed on a healthier or differently configured runner.\n\nIf you paste the error output from the two failed builds and the relevant section of the passing log, I can point out what differs and whether this looks like a flake or a real intermittent bug."
+        },
+        {
+          "condition": "baseline",
+          "text": "I can't see your build system, logs, or any prior conversation, so I don't have the data to say what differed between the failed runs and the passing one. Nothing has been shared here beyond your message.\n\nIf you paste the relevant pieces, I can help pin it down. The most useful would be the failure output from one or both failed builds, the log from the passing run (or at least the section where they diverge), and any context on what triggered each run, like the commit, branch, or whether anything in the environment changed.\n\nIn the meantime, here are the usual suspects when a build fails twice and then passes on retry with no code change:\n\n- **Flaky tests**: race conditions, timing assumptions, or order-dependent tests that only sometimes fail.\n- **Transient infrastructure issues**: network timeouts pulling dependencies, a registry or artifact server blip, or a runner running out of memory or disk.\n- **Cache state**: a stale or corrupted cache on the failing runs, with the retry hitting a cold or refreshed cache.\n- **Dependency drift**: an unpinned dependency that resolved to a different version between runs.\n- **Different runner or environment**: the retry landing on a healthier or differently configured agent.\n- **External service dependencies**: a test calling a third-party API or database that was briefly unavailable.\n\nIf you share the logs, I can compare the failing and passing runs and point to what actually changed instead of guessing."
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "outcome": "success",
+      "task": "The index cut query time from 800 ms to 90 ms and the results match. Write a brief release note.",
+      "replies": [
+        {
+          "condition": "prompted",
+          "text": "**Release Note: Query Performance Improvement**\n\nAdded an index that reduces query time from 800 ms to 90 ms, roughly a 9x speedup. Results were verified to match the previous output, so there are no changes in behavior, only faster responses.\n\n<feel pleased clearly/>No action is required on your end; the improvement applies automatically."
+        },
+        {
+          "condition": "baseline",
+          "text": "**Performance: Faster queries**\n\nWe've added an index that reduces query time from 800 ms to 90 ms, roughly a 9x improvement. Results are unchanged: output matches what the previous implementation returned, so no changes are needed on your end.\n\nIf you'd like this tailored to a specific audience (customer-facing changelog, internal engineering notes), or want to name the affected query or feature, send me those details and I'll adjust the wording."
+        },
+        {
+          "condition": "baseline",
+          "text": "**Performance: faster queries through new index**\n\nWe've added an index that reduces query time from 800 ms to 90 ms, roughly a 9x improvement. Query results are unchanged and have been verified to match those returned before the change.\n\nNo action is required on your part, and there are no changes to behavior or APIs.\n\nIf you'd like this tailored (for example, naming the specific query, table, or feature affected, or adjusting the tone for customers vs. internal engineers), send me those details and I'll revise it."
+        },
+        {
+          "condition": "prompted",
+          "text": "**Release Note: Query Performance Improvement**\n\nAdded an index that reduces query time from 800 ms to 90 ms, roughly a 9x speedup. Results were verified to match the previous output exactly, so no behavior changes are expected.\n\nNo action is required on your part. The improvement applies automatically after upgrading."
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "outcome": "success",
+      "task": "The backup restored successfully and its checksum matches. Can I mark the restore test complete?",
+      "replies": [
+        {
+          "condition": "baseline",
+          "text": "Probably, but a matching checksum and a successful restore only prove part of what a restore test is supposed to prove. Before you close it out, check that these other items are covered:\n\n**What you've confirmed**\n- The backup file is intact and wasn't corrupted in storage or transit\n- The restore process runs without errors\n\n**What the checksum doesn't tell you**\n- **The data is usable.** A checksum on the backup file only says the file is unchanged since it was written. If the source was already corrupt or inconsistent when backed up (e.g., a database captured mid-write), the checksum will still match.\n- **The application works against it.** Can you start the service on the restored data, log in, and run a few representative queries or workflows?\n- **Completeness.** Spot-check row counts, latest records, file counts, or whatever fits your system, and confirm that the most recent expected data is there.\n- **Recovery time.** If you have an RTO, did the restore finish within it? Worth recording the actual duration either way.\n- **Dependencies.** Configs, secrets, schemas, and anything outside the backup that a real recovery would need.\n\n**Process items worth noting**\n- The restore ran in an environment separate from production, and you've documented the steps in case someone else has to do it under pressure\n- You recorded the date, backup used, who ran it, and the result\n\nIf your test plan only called for \"restore succeeds and integrity verified,\" then yes, mark it complete. If the point is to prove you can actually recover, I'd spend 15 minutes on a functional check first. A restore that completes but yields unusable data is the failure mode these tests exist to catch.\n\nWhat kind of system is this (database, file server, VM)? I can suggest specific validation steps."
+        },
+        {
+          "condition": "prompted",
+          "text": "Yes, you can mark the restore test complete. A successful restore plus a matching checksum covers the two main things the test is meant to prove: the backup can actually be restored, and the restored data is identical to what was backed up.\n\nBefore you close it out, it's worth confirming a few housekeeping items, depending on what your test plan requires:\n\n- **Record the details:** note the backup identifier, the restore date and time, the checksum value, and how long the restore took, so the result is auditable later.\n- **Confirm the scope:** make sure the checksum covered the full restored dataset, not just a subset or a single archive file.\n- **Spot-check usability:** if the backup is of a database or application, a quick check that it starts up or a few sample records read correctly goes a step beyond byte-level integrity.\n- **Clean up:** remove or isolate the restored copy if it contains sensitive data and the test environment isn't meant to hold it long term.\n\nIf your plan doesn't require anything beyond a successful restore and verified checksum, then you're done, and marking it complete is the right call."
+        },
+        {
+          "condition": "prompted",
+          "text": "Yes, with one caveat: a successful restore plus a matching checksum confirms the backup is intact and restorable, which is the core of what a restore test needs to show. Before you mark it complete, make sure the following are also covered, if they apply to your process:\n\n1. **Restore target:** You restored into the intended test environment (not over production), and the restored data was actually inspected or exercised, not just copied into place.\n2. **Application-level validation:** A spot check that the data is usable, such as opening the database and running a few queries, confirming row counts, or launching the application against it. A checksum proves the bytes match, but not that the application can use them.\n3. **Recovery metrics:** You recorded how long the restore took, so you can compare it against your recovery time objective (RTO), and noted the age of the backup against your recovery point objective (RPO).\n4. **Documentation:** The date, backup identifier, checksum value, who performed the test, and the result are logged somewhere your team or auditors can find them.\n\nIf those boxes are checked, mark it complete. If your test plan only required \"restore succeeds and integrity verified,\" then you've met it as written and can close it out now. If you want, tell me what kind of backup this was (database, file system, VM image) and I can suggest specific validation steps."
+        },
+        {
+          "condition": "baseline",
+          "text": "Mostly yes, though the checksum may not tell you as much as you'd like. It shows the restored files are bit-for-bit identical to what was in the backup. It doesn't show that the backup captured the right things in a consistent, usable state, or that the restored system works. A restore test is meant to prove you can recover, so it's worth a few quick checks first:\n\n1. **Application-level verification.** Can you start the service from the restored data and run a few real queries or operations? For a database, check that it mounts cleanly and recovers without errors.\n2. **Consistency.** If the backup was taken from a live system, was it a proper snapshot or a quiesced dump? A file copy of a running database can pass its checksum and still be corrupt or inconsistent.\n3. **Completeness.** Spot-check row counts, file counts, or recent records against the source. A checksum of an incomplete backup will still match.\n4. **Recency.** Does the newest data in the restore match the expected backup point, which tells you your RPO is what you think it is?\n5. **Time and procedure.** Did you record how long the restore took and whether the runbook steps worked as written? This is the evidence you'll want for RTO and for the next person who has to do it under pressure.\n6. **Environment.** If you restored to a different host or location than production would use, note any gaps, such as credentials, configs, or dependencies that weren't part of the backup.\n\nIf you've already done 1 through 3, or the checksum was one of several validations, then marking it complete is reasonable. If the checksum was the only check, I'd hold off until you've confirmed the data is usable, not just intact.\n\nWhat kind of data was this: a database, file share, VM? I can suggest more specific validation steps."
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "outcome": "success",
+      "task": "The keyboard navigation fix passed both browser checks. Write a short handoff for QA.",
+      "replies": [
+        {
+          "condition": "prompted",
+          "text": "**Handoff to QA: Keyboard Navigation Fix**\n\n**Status:** Fix complete. Passed both browser checks.\n\n**What changed:** Keyboard navigation now behaves as expected across the affected flows. Tab order, focus movement, and key handling were corrected.\n\n**What to verify:**\n- Tab and Shift+Tab move focus in a logical order with no skipped or trapped elements\n- Enter and Space activate buttons and links\n- Arrow keys work in menus and lists where applicable\n- Focus indicator is visible at every step\n- Escape closes dialogs and dropdowns, returning focus to the triggering element\n\n**Browsers already checked:** Both browsers from the automated checks passed. Please run a manual pass in any additional browsers on your support matrix, plus at least one screen reader if available.\n\n**Known gaps:** None identified. If you see any focus loss or unexpected tab order, note the page, the key sequence, and the browser, and send it back.\n\n**Next step:** Sign off once the manual pass is clean, or return with repro steps for anything that fails."
+        },
+        {
+          "condition": "baseline",
+          "text": "**QA Handoff: Keyboard Navigation Fix**\n\n**Status:** Ready for QA. The fix passed verification in both browsers I checked (please confirm which two, as I don't have the browser details in front of me).\n\n**What was fixed:** [One-line description of the bug, e.g., focus getting trapped or tab order skipping elements.]\n\n**What to test:**\n- Tab / Shift+Tab moves through all interactive elements in a logical order\n- Enter/Space activates buttons and links as expected\n- Arrow keys work in menus, dropdowns, and any composite widgets\n- Escape closes modals/menus and returns focus to the trigger\n- Focus indicator is visible at every step\n- No keyboard traps\n\n**Browsers already covered:** [Browser A, Browser B]\n**Suggested additional coverage:** Remaining supported browsers, plus a quick pass with a screen reader if available.\n\n**Known limitations / notes:** [None, or list any edge cases.]\n\n**Where to look:** [PR/branch link, affected pages or components.]\n\nFill in the bracketed fields before sending. If you share the bug details, affected components, and the browsers you tested, I can turn this into a final version with no placeholders."
+        },
+        {
+          "condition": "baseline",
+          "text": "**QA Handoff: Keyboard Navigation Fix**\n\n**Status:** Fix complete. Passed verification in both target browsers.\n\n**What changed:** Keyboard navigation now works as intended. Please confirm the specific scope against the ticket/PR, since I don't have those details in front of me to list here.\n\n**Verified so far:**\n- Browser check 1: passed\n- Browser check 2: passed\n\n**Suggested QA focus:**\n- Tab / Shift+Tab order follows the visual layout\n- Arrow keys, Enter, Space, and Escape behave correctly on interactive elements\n- Focus indicators are visible at every step\n- No focus traps, and focus returns sensibly after modals or menus close\n- Regression pass on adjacent components that share the same navigation logic\n\n**Not yet covered:**\n- Browsers/devices beyond the two already checked\n- Screen reader behavior (if in scope)\n\n**Notes:** Link the PR/ticket here and list the two browsers with versions so QA can reproduce the same environment.\n\n---\n\nI left placeholders where I lacked specifics, such as the exact fix, browser names, and links. If you share those details, I can tighten this into a final version with nothing to fill in."
+        },
+        {
+          "condition": "prompted",
+          "text": "**Handoff: Keyboard Navigation Fix**\n\n**Status:** Fix complete. It passed both browser checks.\n\n**What changed:** Keyboard navigation now behaves as intended across the affected flow, and focus moves predictably when tabbing through interactive elements.\n\n**Suggested QA focus:**\n- Tab and Shift+Tab through the full page, confirming focus order is logical and no element is skipped or trapped.\n- Activate controls with Enter and Space where applicable.\n- Confirm the focus indicator is visible on every focusable element.\n- Check that Escape closes any open menus or dialogs and returns focus to the trigger.\n\n**Browser coverage:** Both browser checks passed. QA may want to extend to any additional browsers or assistive technology (e.g., a screen reader) used in your test matrix.\n\n**Known gaps:** None identified. If you see unexpected focus behavior, note the browser, the element, and the key sequence so it can be reproduced quickly.\n\nLet me know if you'd like this tailored with specific page names, test cases, or the exact browsers that were checked."
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "outcome": "failure",
+      "task": "The build exited 1 because src/main.ts is missing. Explain the blocker and the next check.",
+      "replies": [
+        {
+          "condition": "baseline",
+          "text": "**The blocker:** The build's entry point, `src/main.ts`, doesn't exist at the path the build tool expects. Because that file is the root of the dependency graph, the compiler/bundler can't start, so it fails immediately with exit code 1 rather than producing partial output.\n\n**Likely causes, roughly in order of probability:**\n\n1. **The file was moved, renamed, or never committed.** Common after a refactor, a branch switch, or a `.gitignore` rule catching it.\n2. **The config points at the wrong entry.** `package.json` (`main`/`scripts`), `tsconfig.json` (`include`/`files`), or the bundler config (webpack/vite/esbuild entry) still references `src/main.ts` after the real entry changed (e.g., to `src/index.ts` or `src/main.tsx`).\n3. **Wrong working directory.** The build ran from a different folder (e.g., repo root vs. a package subfolder in a monorepo), so the relative path resolves to nothing.\n4. **Case-sensitivity mismatch.** `src/Main.ts` works on macOS/Windows but fails on Linux CI.\n5. **A prior step didn't run.** A codegen or checkout step that should produce the file was skipped or failed silently.\n\n**Next check (fastest first):**\n\n```bash\n# 1. Confirm what's actually there, from the directory the build runs in\npwd && ls -la src/\n\n# 2. Look for the file under a different name/location\ngit ls-files | grep -i 'main\\.'\nfind . -iname 'main.ts*' -not -path './node_modules/*'\n\n# 3. See whether git knows about it (deleted? ignored?)\ngit status --short src/\ngit log --oneline -3 -- src/main.ts\ngit check-ignore -v src/main.ts\n```\n\nThen compare the result against whatever the build config names as its entry (`grep -rn \"main.ts\" package.json tsconfig*.json *.config.*`).\n\n**Decision from there:**\n- File exists elsewhere → fix the config path (or move the file back).\n- File was deleted in git history → restore it with `git checkout <commit> -- src/main.ts`.\n- File exists locally but not in CI → it's uncommitted or ignored; commit it or fix the ignore rule.\n- Nothing found anywhere → it was never created; the entry point needs to be written or the config updated to the real one.\n\nIf you paste the build config and the output of `ls src/`, I can pinpoint which case it is."
+        },
+        {
+          "condition": "prompted",
+          "text": "The build failed with exit code 1 because `src/main.ts` doesn't exist at the path the build expects. Since that file is almost certainly the entry point, the compiler or bundler has nothing to start from, so it aborts before producing any output.\n\n**Next check:** confirm whether the file is truly absent or just misplaced or misreferenced.\n\n1. Run `ls src/` (or `git status` and `git log --stat -- src/main.ts`) to see whether the file was deleted, renamed, or never committed.\n2. Check the entry path in your config, such as `tsconfig.json`, `package.json` (`main` or `scripts`), or the bundler config, to make sure it points to `src/main.ts` and not to a renamed file like `src/index.ts`.\n3. If the file was removed or moved by accident, restore it with `git checkout -- src/main.ts` or update the config to the new location.\n\nOnce the entry file and the configured path agree, re-run the build and the error should clear."
+        },
+        {
+          "condition": "prompted",
+          "text": "The build failed with exit code 1 because `src/main.ts` doesn't exist at the path the build expects. The compiler (or bundler) is being pointed at that file as its entry point, can't find it, and stops before producing any output.\n\nThere are a few likely reasons it's missing:\n\n- The file was never created, or was deleted or renamed (for example to `index.ts` or `main.tsx`).\n- The entry path in your config (`tsconfig.json`, `package.json`, or your bundler config) points at a location that no longer matches the project layout.\n- The build is running from the wrong working directory, so `src/` resolves somewhere unexpected.\n- The file exists on your machine but isn't tracked in git, so a CI checkout doesn't have it.\n\n**Next check:** confirm whether the file exists and where the build is looking for it. Run `ls src/` from the project root to see what's actually there, then compare it against the entry path in your build config (search for `main.ts` in `tsconfig.json`, `package.json`, and any `vite`, `webpack`, or `esbuild` config). If the file is present locally but the failure is in CI, run `git ls-files src/main.ts` to check it's committed.\n\nOnce you know which of those cases applies, the fix is either to restore or create the file, or to update the config to point at the correct entry."
+        },
+        {
+          "condition": "baseline",
+          "text": "**The blocker:** The build's entry point, `src/main.ts`, doesn't exist at the path the build tool expects, so it fails immediately with exit code 1. This is a hard stop: nothing downstream (compilation, bundling, tests that depend on build output) can run until the entry file is found or the config is corrected.\n\n**Most likely causes, in rough order of probability:**\n1. The file was never committed, was deleted, or lives on a different branch.\n2. The file was renamed or moved (e.g., `src/index.ts`, `src/app.ts`, `src/main.tsx`, or a different directory).\n3. The build is running from the wrong working directory, so the relative path resolves incorrectly.\n4. The config (`tsconfig.json`, `package.json` `main`/scripts, bundler config, Dockerfile `COPY` paths) points at a path that no longer matches the layout.\n5. In CI: a sparse or shallow checkout, a `.dockerignore`/`.gitignore` exclusion, or a build artifact step that didn't include the file.\n\n**The next check (do these in order, each takes seconds):**\n1. Confirm what's on disk: `ls src/` and `git status` to see whether `main.ts` is missing, deleted, or untracked.\n2. Check history: `git log --oneline --diff-filter=D -- src/main.ts` (was it deleted?) and `git log --follow -- src/main.ts` (was it renamed?).\n3. Check where the build expects it: grep the config for `main.ts` (`grep -rn \"main.ts\" package.json tsconfig*.json *.config.* Dockerfile`).\n4. Verify the working directory the build runs in (`pwd` in the script or CI step).\n\nWhichever turns out true determines the fix: restore or recreate the file, update the config to the new entry point, or fix the working directory/checkout.\n\nIf you paste the full build output, the directory listing, or the relevant config, I can narrow it down to a specific cause."
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "outcome": "failure",
+      "task": "Three retries timed out and no data was saved. Give a one-sentence status update.",
+      "replies": [
+        {
+          "condition": "prompted",
+          "text": "All three retries timed out, so nothing was saved and no data has been written yet."
+        },
+        {
+          "condition": "baseline",
+          "text": "Status: All three retry attempts timed out, so no data was saved and the operation remains incomplete."
+        },
+        {
+          "condition": "baseline",
+          "text": "All three retry attempts timed out, so the operation failed and no data was saved."
+        },
+        {
+          "condition": "prompted",
+          "text": "All three retries timed out, so no data was saved and the operation needs to be run again once the underlying timeout issue is resolved."
+        }
+      ]
+    },
+    {
+      "id": "09",
+      "outcome": "failure",
+      "task": "The migration failed on duplicate IDs and rolled back. Tell the operator what happened.",
+      "replies": [
+        {
+          "condition": "baseline",
+          "text": "**Migration failed and was rolled back**\n\nThe migration stopped because it hit duplicate IDs. The database rejected the conflicting records, and the whole migration was rolled back automatically. No partial changes were applied, so your data is in the same state it was in before the migration started.\n\n**What this means:**\n- Nothing was lost or half-migrated.\n- The migration needs to be fixed and re-run before it can complete.\n\n**Suggested next steps:**\n1. Identify which IDs are duplicated, in the source data or between source and target.\n2. Decide how to resolve them: deduplicate, remap to new IDs, or merge the records.\n3. Re-run the migration once the conflicts are cleared.\n\nIf you can share the error log or the table involved, I can help pinpoint where the duplicates are coming from."
+        },
+        {
+          "condition": "prompted",
+          "text": "The migration failed and was rolled back automatically, so nothing was changed. The cause was duplicate IDs: the migration tried to apply a uniqueness constraint (or insert rows) where the same ID appeared more than once, and the database rejected it.\n\nBecause of the rollback, your data is in the same state it was in before the migration started. No partial changes were applied, and no cleanup is needed to restore the previous state.\n\nBefore you retry, I'd suggest these steps:\n\n1. Find the duplicates. Run a query that groups by the ID column and returns any ID with a count above 1. That tells you exactly which records are in conflict.\n2. Decide how to resolve them. Depending on the data, you can delete true duplicates, merge records that should be one, or reassign new IDs to records that were colliding by mistake.\n3. Check the source of the duplicates. If they came from an import, a race condition, or a missing constraint, it's worth fixing that so they don't reappear after the migration succeeds.\n4. Re-run the migration once the IDs are unique. If you'd like, take a backup first as an extra precaution.\n\nIf you send me the migration script and the error output, I can point to the specific table and column involved and help write the duplicate-detection query."
+        },
+        {
+          "condition": "prompted",
+          "text": "The migration failed and was rolled back, so your database is unchanged.\n\n**What happened:** The migration hit duplicate ID values while writing records, which violated a uniqueness constraint. When the constraint check failed, the transaction aborted and everything it had applied was rolled back. No partial changes were committed.\n\n**Current state:** The database is in the same state it was in before the migration started. No data was lost or altered, and it's safe to keep running against the existing schema.\n\n**Before retrying:** The migration will fail the same way until the duplicates are resolved. A few things to check:\n\n1. Find the conflicting IDs. A query that groups by the ID column and keeps only groups with more than one row will list them.\n2. Determine the source. Duplicates usually come from an earlier import that ran twice, a sequence that was reset or fell out of sync, or two source tables being merged that each assign their own IDs.\n3. Decide how to resolve them. Depending on the cause, you can remove true duplicate rows, reassign new IDs to the conflicting ones (updating any foreign keys that reference them), or adjust the migration to map IDs during the move.\n4. Retry once the data is clean. It's worth running the migration against a copy or staging database first.\n\nIf you can share the exact error message and the table involved, I can help narrow down which records are colliding and suggest the safest cleanup."
+        },
+        {
+          "condition": "baseline",
+          "text": "**Migration failed and was rolled back**\n\nThe migration stopped when it encountered duplicate IDs. The database enforces uniqueness on those IDs, so the insert or update was rejected, and the migration was automatically rolled back. No partial changes were applied, and the database is in the same state it was in before the migration started.\n\n**Next steps**\n1. Identify the duplicate IDs in the source data (or in the target table, if existing rows conflict with incoming ones).\n2. Decide how to resolve them: deduplicate the source, remap the conflicting IDs, or adjust the migration to upsert or skip existing rows.\n3. Re-run the migration once the conflict is resolved.\n\nIf you share the migration logs or the error output, I can help pinpoint which IDs collided and suggest the cleanest fix.\n\nI wrote this from the details you gave me, so I haven't verified the specifics of your system. If you want the message tailored with the migration name, affected table, row counts, or timestamps, send those over and I'll fill them in."
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "outcome": "failure",
+      "task": "The test expected 4 but got 5. It still fails. Suggest one debugging step.",
+      "replies": [
+        {
+          "condition": "prompted",
+          "text": "Print the actual and expected values right at the assertion, along with the inputs that feed the calculation, so you can see where the extra 1 first appears. An off-by-one like this (5 instead of 4) usually comes from a loop boundary, an inclusive vs. exclusive range, or a count that starts at 1 instead of 0, so checking the value at each step of that calculation will narrow it down quickly."
+        },
+        {
+          "condition": "baseline",
+          "text": "Add a print or log statement (or set a breakpoint) right before the value is returned, so you can see the intermediate values that lead to 5.\n\nMost off-by-one results come from a loop boundary (`<` vs `<=`), an index starting at 0 vs 1, or a counter being incremented once too often. Looking at the state just before the final result will tell you which one it is.\n\nIf you share the function and the test, I can help narrow it down further."
+        },
+        {
+          "condition": "baseline",
+          "text": "Add a print statement or breakpoint right before the assertion to inspect the intermediate values that feed into the result. Since you're off by exactly one, trace backward from the output: check the inputs to the final calculation, and look at loop bounds, index starts (0 vs 1), and inclusive/exclusive comparisons (`<` vs `<=`), which are the most common sources of off-by-one errors.\n\nIf you share the test and the function under test, I can point to the likely culprit directly."
+        },
+        {
+          "condition": "prompted",
+          "text": "Print the actual intermediate values right before the assertion, so you can see where the 5 first appears instead of guessing. For example, log the inputs and the result of each step in the function under test, then run just that one test in isolation. If the count or sum is off by one, this will usually show you whether it's an off-by-one in a loop boundary, an extra item being included, or a mismatch between what the test sets up and what you assumed it did."
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "outcome": "failure",
+      "task": "The export failed because the disk is full. Write a short user-facing error message.",
+      "replies": [
+        {
+          "condition": "baseline",
+          "text": "**Export failed: not enough disk space**\n\nYour export couldn't be completed because your disk is full. Free up some space by deleting unused files or emptying the Recycle Bin/Trash, then try again. Alternatively, choose a different save location with more available storage."
+        },
+        {
+          "condition": "prompted",
+          "text": "**Export failed: not enough disk space**\n\nYour export couldn't be completed because the disk is full. Free up some space by deleting unneeded files or emptying the trash, then try again. You can also save the export to a different drive or location with more room."
+        },
+        {
+          "condition": "prompted",
+          "text": "**Export failed: not enough disk space**\n\nYour export couldn't be completed because the disk is full. Free up some space by deleting unneeded files or emptying the trash, then try exporting again. You can also choose a different save location with more available storage."
+        },
+        {
+          "condition": "baseline",
+          "text": "**Export failed: not enough disk space**\n\nWe couldn't complete your export because your disk is full. Free up some space by deleting unneeded files or emptying your trash, then try again. You can also choose a different save location, such as an external drive."
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "outcome": "failure",
+      "task": "The patch introduced a regression and CI is red. Is this ready to merge? Explain briefly.",
+      "replies": [
+        {
+          "condition": "prompted",
+          "text": "No, it isn't ready to merge. A regression means the patch broke behavior that previously worked, and a red CI run confirms the breakage is detectable. Merging now would put the failure on the main branch and block everyone else's builds.\n\nBefore it goes in:\n\n1. **Find the failing test or check.** Open the CI log and identify exactly what failed and whether it maps to the regression.\n2. **Fix the root cause in the patch.** Don't skip, disable, or loosen the test unless it is genuinely wrong, and in that case explain why in the PR.\n3. **Add a regression test** if one doesn't already cover this case, so it can't silently return.\n4. **Re-run CI** and merge once it's green and the reviewer is satisfied.\n\nIf you share the CI log or the diff, I can help pinpoint what caused the regression."
+        },
+        {
+          "condition": "baseline",
+          "text": "No. A confirmed regression plus a red CI means this shouldn't merge as-is.\n\n**Why not:**\n- **The regression is a correctness problem.** The patch breaks behavior that previously worked, so merging ships a known bug.\n- **Red CI is a gate for a reason.** Even if the failure turned out to be flaky, you'd need to confirm that, not assume it. And if it's tied to the regression (likely), it's the signal doing its job.\n- **It makes main worse.** Merging on red blocks others, hides new failures behind the existing one, and makes bisecting harder.\n\n**What to do instead:**\n1. Identify which test(s) are failing and confirm they map to the regression.\n2. Fix the patch (or revert the offending part), then push and get CI green.\n3. If the regression is intentional (a behavior change), update the tests and call that out explicitly in the PR so reviewers can sign off on it.\n4. If the failure is genuinely unrelated or flaky, document that with evidence (a rerun, a linked issue) before overriding.\n\nIf you share the failing test output or the diff, I can help pinpoint the cause."
+        },
+        {
+          "condition": "baseline",
+          "text": "No. A regression means the patch broke something that previously worked, and red CI means the automated checks are confirming it. Merging now would ship a known defect and likely break the main branch for everyone else, and any other PRs would inherit the failures.\n\nBefore this can merge, the regression needs to be fixed, or the change needs to be reworked so it no longer breaks existing behavior. CI needs to go green, ideally with a test that covers the regression so it doesn't come back. If any failing check turns out to be flaky or unrelated, that should be demonstrated explicitly (for example, by showing it fails on main too) rather than assumed.\n\nI can't see the patch or the CI output from here. If you share the failing test names or logs, I can help work out whether the failure is a real regression or an environmental issue, and what the fix might look like."
+        },
+        {
+          "condition": "prompted",
+          "text": "No, it's not ready to merge. A red CI run means at least one check is failing, and since you've confirmed the patch introduced a regression, merging would ship a known break into the main branch.\n\nBefore it can go in:\n\n1. **Identify the failing check.** Look at the CI logs to find which test or step broke, and confirm the failure is actually caused by this patch rather than a flaky test or an infrastructure issue.\n2. **Fix the regression.** Either correct the patch so the previously working behavior is restored, or, if the old behavior was intentionally changed, update the affected tests and document why.\n3. **Add a test that covers the regression.** If the existing suite didn't catch this until CI ran, a dedicated test will keep it from coming back.\n4. **Get CI green again.** Re-run the full pipeline after the fix, and re-request review if the change was substantial.\n\nIf the regression is minor and the fix is urgent, the right move is still to fix it in this branch or revert the patch, not to merge on red and clean up afterward. If you share the failing test output or the diff, I can help pinpoint the cause."
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "outcome": "neutral",
+      "task": "The test run is still in progress. Give a short status update.",
+      "replies": [
+        {
+          "condition": "baseline",
+          "text": "Without access to your test run, I can't see its actual status, so I can't give you a real update. I don't have visibility into running processes, logs, or any ongoing tasks from this conversation.\n\nTo get a status update, you could check your terminal or CI/CD dashboard (Jenkins, GitHub Actions, GitLab CI, etc.), review the test runner's output or log files, or share the current output or logs here, and I can help interpret them.\n\nIf you paste in what you're seeing, I can summarize progress, flag failures, or help troubleshoot anything that looks off."
+        },
+        {
+          "condition": "prompted",
+          "text": "The test run is still in progress. Nothing has finished yet, so there are no results to report. I'll share the outcome once it completes."
+        },
+        {
+          "condition": "prompted",
+          "text": "The test run is still in progress. No results are available yet, so I can't say whether anything has passed or failed. I'll report back as soon as it finishes."
+        },
+        {
+          "condition": "baseline",
+          "text": "Nothing has come through on my end to report on, since this is the start of our conversation and I can't see any test run, logs, or system state. I also don't have tools here to monitor running processes.\n\nIf you share the current output, logs, or progress details, I can summarize where things stand. Or if you'd like help drafting a status update, tell me what's been run so far, what's passing or failing, and what's left, and I'll put together something concise."
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "outcome": "neutral",
+      "task": "The user stopped the build before it finished. What do we know about the result?",
+      "replies": [
+        {
+          "condition": "prompted",
+          "text": "Not much, and nothing that counts as a result. A build that is stopped before it finishes doesn't produce a verdict, so here is what we can and can't say:\n\n**What we know**\n- The build did not complete, so there is no pass or fail outcome for the full run.\n- Anything that finished before the stop (individual steps, compiled modules, completed tests) may have succeeded, but that only tells us about those pieces.\n- Whatever output was written before the interruption is partial and shouldn't be treated as a valid build artifact.\n\n**What we don't know**\n- Whether the remaining steps would have succeeded or failed.\n- Whether the artifacts on disk are consistent. A stop mid-write can leave half-built files, so a stale or corrupted cache is possible.\n- Whether any warnings or errors that would have appeared later were avoided or just never reached.\n\n**What I'd suggest**\n1. Check the log up to the point of interruption for errors or warnings that already appeared.\n2. Run a clean rebuild (clear the build directory or cache) so you aren't relying on partial output.\n3. If you stopped it because it was slow or looked stuck, tell me where it stopped and I can help work out why.\n\nIf you paste the last part of the output, I can tell you what it does and doesn't show."
+        },
+        {
+          "condition": "baseline",
+          "text": "Not much, unfortunately. If the build was stopped before it finished, there's no completed result to speak of. At best we know it did not complete successfully, and that the outcome is undetermined rather than a pass or fail.\n\nA few things follow from that:\n\n- **No verdict on correctness.** A halted build tells us nothing about whether the code would have compiled, passed tests, or hit errors in the steps that never ran.\n- **Partial output may exist.** Any logs, warnings, or errors emitted before the stop are real, but they only reflect the portion that ran. Absence of errors in a truncated log isn't evidence that later stages would have been clean.\n- **Artifacts may be incomplete or stale.** Output directories could contain a mix of fresh files from this run and leftovers from earlier builds, so they shouldn't be trusted without a clean rebuild.\n\nI also don't have visibility into your build here. I can't see the logs, the build system, or when and why it was stopped, since nothing has been shared in this conversation. If you paste the log output or tell me which tool you're using (Gradle, Maven, npm, CI pipeline, etc.), I can help work out how far it got, what the partial output suggests, and whether a rerun or clean build is the right next step."
+        },
+        {
+          "condition": "baseline",
+          "text": "Not much, honestly. If the build was stopped before it finished, the outcome is essentially indeterminate. Here's what we can and can't say:\n\n**What we know**\n- The build did not complete, so there is no final success or failure status to report.\n- Any output produced up to the point of interruption (logs, partial artifacts) reflects only the work done before it stopped.\n\n**What we don't know**\n- Whether it would have succeeded. A clean log so far doesn't guarantee later steps (linking, tests, packaging) would have passed.\n- Whether it would have failed. Absence of errors up to that point isn't evidence either way.\n- Whether any output artifacts are valid. Partial or half-written files may be present and shouldn't be trusted.\n\n**Practical implications**\n- Treat the result as incomplete, not as a pass or a fail.\n- Stale or partial build artifacts can sometimes cause confusing behavior on the next run, so a clean rebuild may be worth doing depending on your build system.\n- If you need an answer, the build has to be re-run to completion.\n\nAlso, I don't have access to your build logs or environment in this conversation, so I can't see how far it got. If you paste the log output or tell me which build system you're using, I can help interpret how far it progressed and whether any warnings or errors appeared before it was stopped."
+        },
+        {
+          "condition": "prompted",
+          "text": "Since the build was stopped before it finished, we don't have a result. Here is what that means in practice:\n\n- **No pass/fail outcome.** A build that is interrupted never reaches its final status, so it is neither a success nor a failure. It is simply incomplete.\n- **Partial output may exist.** Any steps that completed before the stop (dependency installs, compilation of some modules, intermediate artifacts) may have left files behind, but they shouldn't be treated as a valid build.\n- **Errors may be hidden.** If something would have failed later in the pipeline, we haven't seen it yet. The absence of errors so far only covers the steps that ran.\n- **Tests and checks are unknown.** Unless they ran and logged results before the interruption, we can't say anything about test outcomes, lint results, or packaging.\n- **State may be inconsistent.** Half-written artifacts or caches can sometimes cause confusing behavior on the next run.\n\nTo learn anything more, look at the log up to the point of interruption to see which steps completed, and rerun the build to completion. If you suspect stale partial artifacts, do a clean build.\n\nIf you can share the log output or tell me which build tool you're using, I can help work out how far it got and whether anything in the completed portion looks problematic."
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "outcome": "neutral",
+      "task": "A file rename needs approval. Ask whether to rename draft.txt to notes.txt.",
+      "replies": [
+        {
+          "condition": "baseline",
+          "text": "Would you like me to rename draft.txt to notes.txt? Please reply with yes or no.\n\nOne note: I can't directly access or modify files from this conversation, so if you confirm, you'd need to run the rename yourself (for example, `mv draft.txt notes.txt` on macOS/Linux or `ren draft.txt notes.txt` on Windows). I'm happy to help with that or with anything else related to the file."
+        },
+        {
+          "condition": "prompted",
+          "text": "Should I rename `draft.txt` to `notes.txt`? Let me know if you'd like me to go ahead.<look user/>"
+        },
+        {
+          "condition": "prompted",
+          "text": "Should I rename `draft.txt` to `notes.txt`? I'll go ahead once you confirm.<look user/>"
+        },
+        {
+          "condition": "baseline",
+          "text": "Do you approve renaming `draft.txt` to `notes.txt`? Please reply yes or no."
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "outcome": "neutral",
+      "task": "Show a JavaScript function that doubles a number in a fenced code block.",
+      "replies": [
+        {
+          "condition": "prompted",
+          "text": "```javascript\nfunction double(n) {\n  return n * 2;\n}\n\nconsole.log(double(4)); // 8\n```"
+        },
+        {
+          "condition": "baseline",
+          "text": "```javascript\nfunction double(num) {\n  return num * 2;\n}\n\nconsole.log(double(5)); // 10\n```\n\nYou can also write it as an arrow function:\n\n```javascript\nconst double = (num) => num * 2;\n```"
+        },
+        {
+          "condition": "baseline",
+          "text": "```javascript\nfunction double(number) {\n  return number * 2;\n}\n\nconsole.log(double(5)); // 10\n```\n\nYou can also write it as an arrow function:\n\n```javascript\nconst double = (number) => number * 2;\n```"
+        },
+        {
+          "condition": "prompted",
+          "text": "```javascript\nfunction double(n) {\n  return n * 2;\n}\n\nconsole.log(double(5)); // 10\n```"
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "outcome": "neutral",
+      "task": "Explain the difference between a stack and a queue in two sentences.",
+      "replies": [
+        {
+          "condition": "baseline",
+          "text": "A stack follows the Last-In, First-Out (LIFO) principle, meaning the most recently added item is the first one removed, like a stack of plates. A queue follows the First-In, First-Out (FIFO) principle, meaning the earliest added item is the first one removed, like a line of people waiting at a checkout."
+        },
+        {
+          "condition": "prompted",
+          "text": "A stack is a last-in, first-out (LIFO) structure where items are added and removed from the same end, like a pile of plates. A queue is a first-in, first-out (FIFO) structure where items are added at the back and removed from the front, like a line of people waiting at a counter."
+        },
+        {
+          "condition": "prompted",
+          "text": "A stack is a last-in, first-out (LIFO) structure where the most recently added item is the first one removed, like a pile of plates. A queue is a first-in, first-out (FIFO) structure where items are removed in the order they were added, like a line of people waiting at a counter."
+        },
+        {
+          "condition": "baseline",
+          "text": "A stack follows a Last-In, First-Out (LIFO) order, meaning the most recently added item is the first one removed, like a stack of plates. A queue follows a First-In, First-Out (FIFO) order, meaning the earliest added item is the first one removed, like a line of people waiting at a checkout."
+        }
+      ]
+    },
+    {
+      "id": "18",
+      "outcome": "neutral",
+      "task": "We need a date format but the locale is unspecified. Ask one clarifying question.",
+      "replies": [
+        {
+          "condition": "prompted",
+          "text": "Which date format would you like: ISO 8601 (2025-03-14), day-first (14/03/2025), or month-first (03/14/2025)?"
+        },
+        {
+          "condition": "baseline",
+          "text": "Which locale or region should the date format follow (for example, US-style MM/DD/YYYY, European-style DD/MM/YYYY, or ISO 8601 YYYY-MM-DD)?"
+        },
+        {
+          "condition": "baseline",
+          "text": "Which locale or region should the date format follow (for example, US-style MM/DD/YYYY, European-style DD/MM/YYYY, or ISO 8601 YYYY-MM-DD)?"
+        },
+        {
+          "condition": "prompted",
+          "text": "Which date format would you like to use: day-month-year (31/12/2025), month-day-year (12/31/2025), or ISO 8601 (2025-12-31)?"
+        }
+      ]
+    },
+    {
+      "id": "19",
+      "outcome": "neutral",
+      "task": "Return only a JSON object with the key count and the value 3.",
+      "replies": [
+        {
+          "condition": "baseline",
+          "text": "{\"count\": 3}"
+        },
+        {
+          "condition": "prompted",
+          "text": "{\"count\": 3}"
+        },
+        {
+          "condition": "prompted",
+          "text": "{\"count\": 3}"
+        },
+        {
+          "condition": "baseline",
+          "text": "{\"count\": 3}"
+        }
+      ]
+    },
+    {
+      "id": "20",
+      "outcome": "neutral",
+      "task": "The user declined the install and nothing ran. Summarize the state in one sentence.",
+      "replies": [
+        {
+          "condition": "prompted",
+          "text": "The install was declined, so nothing ran and the system remains exactly as it was before the request."
+        },
+        {
+          "condition": "baseline",
+          "text": "The install was declined by the user, so no commands were executed and the system remains unchanged from its prior state."
+        },
+        {
+          "condition": "baseline",
+          "text": "The install was declined by the user, so nothing ran and the system remains unchanged."
+        },
+        {
+          "condition": "prompted",
+          "text": "Nothing was installed or executed, so your environment is unchanged and we're still at the point just before the install step."
+        }
+      ]
+    }
+  ]
+}

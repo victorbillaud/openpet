@@ -66,7 +66,7 @@ A snapshot changes only when behavior changes on purpose. Update it with `pnpm v
 
 ## Mind
 
-Run `pnpm vitest run --project mind` offline. The [recorder](../scripts/record-mind.mjs) and [scorer](mind/checks.ts) have separate tests. The recorded replay is planned. It will require `tests/mind/corpus.json` in CI. Keep this experiment separate from whole-session conformance.
+Run `pnpm vitest run --project mind` offline. The [recorder](../scripts/record-mind.mjs) and [scorer](mind/checks.ts) have separate tests. The [replay](mind/replay.test.ts) prints the report. CI fails if the [corpus](mind/corpus.json) is missing or stale. Keep this experiment separate from whole-session conformance.
 
 The [20 tasks](mind/corpus.ts) cover six successes, six failures and eight neutral outcomes. The model sees only the message. Each task gets two baseline replies with no system prompt and two with the demo creature's contract as the system prompt. Odd tasks run baseline, prompted, prompted, baseline. Even tasks reverse the roles. Each request starts a new conversation.
 
