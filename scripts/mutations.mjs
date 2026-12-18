@@ -8649,6 +8649,28 @@ const mutations = [
     ],
     projects: ["unit"],
   },
+  {
+    name: "mind: the parser accepts text after end",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "if (ended) return",
+        "if (false) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: the parser skips the second opening bracket",
+    edits: [
+      [
+        "packages/agent-kit/src/parser.ts",
+        "at = lt + 1",
+        "at = lt + (input[lt + 1] === '<' ? 2 : 1)",
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }

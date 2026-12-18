@@ -75,7 +75,7 @@ export function createIntentParser(intents?: Intents): IntentParser {
   }
   return {
     push(chunk) {
-      if (ended) throw new Error("The stream already ended.")
+      if (ended) return { text: "", intents: [], dropped: [] }
       return read(chunk, false)
     },
     end() {
