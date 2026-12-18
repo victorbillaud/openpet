@@ -39,6 +39,9 @@ function codeRanges(raw: string) {
         fence = undefined
       else ranges.push([start, next])
       proseStart = next
+    } else if (start === proseStart && /^(?: {4}| {0,3}\t)/.test(line)) {
+      ranges.push([start, next])
+      proseStart = next
     } else {
       const content = line.replace(/^ {0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+/, "")
       const marker = /^ {0,3}(`{3,}(?!.*`)|~{3,})/.exec(content)?.[1]

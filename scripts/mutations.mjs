@@ -8858,6 +8858,17 @@ const mutations = [
     projects: ["mind"],
   },
   {
+    name: "mind: 80 percent tagged fails",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "const aa = baseline.empty",
+        'if (prompted.tagged * 5 >= prompted.replies * 4) failures.push("frequency")\n  const aa = baseline.empty',
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
     name: "mind: 14 tagged replies pass",
     edits: [
       [
@@ -8989,13 +9000,7 @@ const mutations = [
   },
   {
     name: "mind: the upper middle length is the median",
-    edits: [
-      [
-        "tests/mind/length.ts",
-        "return left + (right - left) * (index - Math.floor(index))",
-        "return right",
-      ],
-    ],
+    edits: [["tests/mind/length.ts", "return value", "return right"]],
     projects: ["mind"],
   },
   {
@@ -9095,6 +9100,22 @@ const mutations = [
   {
     name: "mind: word splits go unreported",
     edits: [["tests/mind/cues.ts", "segment.index < offset", "false"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: indented code goes unreported",
+    edits: [["tests/mind/cues.ts", "start === proseStart", "false"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: midpoint rounding misses the inclusive lower bound",
+    edits: [
+      [
+        "tests/mind/length.ts",
+        "Math.abs(value - lower) <= Number.EPSILON",
+        "false",
+      ],
+    ],
     projects: ["mind"],
   },
   {

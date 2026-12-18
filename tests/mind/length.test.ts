@@ -25,9 +25,10 @@ test("resamples whole tasks with replacement and repeats the seed for A/A", () =
   expect(compareLengths(ratios)).toEqual(expected)
 })
 
-test.each([0.89, 0.9, 1.1, 1.11])(
-  "review uses the inclusive point target for %s",
-  (ratio) => {
-    expect(compareLengths([ratio]).within).toBe(ratio === 0.9 || ratio === 1.1)
-  }
-)
+test("interpolating adjacent task ratios preserves an inclusive boundary", () => {
+  const ratios = [
+    ...Array<number>(10).fill(0.86),
+    ...Array<number>(10).fill(0.94),
+  ]
+  expect(compareLengths(ratios)).toMatchObject({ median: 0.9, within: true })
+})

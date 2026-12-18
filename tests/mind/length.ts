@@ -16,7 +16,12 @@ function percentile(sorted: readonly number[], fraction: number) {
   const index = (sorted.length - 1) * fraction
   const left = sorted[Math.floor(index)]!
   const right = sorted[Math.ceil(index)]!
-  return left + (right - left) * (index - Math.floor(index))
+  if (left === right) return left
+  const value = left + (right - left) * (index - Math.floor(index))
+  // The midpoint of 0.86 and 0.94 can land one floating-point step below 0.90.
+  if (Math.abs(value - lower) <= Number.EPSILON) return lower
+  if (Math.abs(value - upper) <= Number.EPSILON) return upper
+  return value
 }
 
 export function compareLengths(taskRatios: readonly number[]) {

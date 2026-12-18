@@ -79,6 +79,13 @@ test("tagged share includes any attempt, once per reply, with an inclusive third
   }
 })
 
+test("even 80 percent tagged misses review without blocking CI", () => {
+  const tagged = sample(look + ten, "neutral", ten, look + ten)
+  const result = score([tagged, tagged, tagged, tagged, sample()])
+  expect(result.frequency).toBe("missed")
+  expect(result.failures).toEqual([])
+})
+
 test("empty stripped text blocks either condition and leaves ratios undefined", () => {
   for (const row of [
     sample(look),
@@ -107,6 +114,16 @@ test("uses untrimmed UTF-16 lengths and the median of task ratios, including A/A
   expect(result.failures).toEqual([])
   expect(report(result)).toContain("inconclusive")
 })
+
+test.each([8, 9, 11, 12])(
+  "review uses inclusive bounds for %i code units against ten",
+  (length) => {
+    const reply = "x".repeat(length)
+    const result = score([sample(reply, "neutral", ten, reply)])
+    expect(result.length?.within).toBe(length === 9 || length === 11)
+    expect(result.failures).toEqual([])
+  }
+)
 
 test("an isolated task keeps the same ratio on every bootstrap draw", () => {
   const result = score([sample("aa", "neutral", "a", "aaaa", "aa")])
@@ -223,6 +240,9 @@ test.each([
 })
 
 test.each([
+  ["    const answer = '<look work/>'", 1],
+  ["Example\n\n    <look work/>\n\t<do relief/>", 2],
+  ["Prose\n    <look work/> still in the paragraph", 0],
   ["```<look work/>```", 1],
   ["```ok```\n<look work/>", 0],
   ["- ```js\n  <look work/>\n  ```", 1],
