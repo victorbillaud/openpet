@@ -6203,8 +6203,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "clamp(voice.volume * energyLoudness ** energy, Number.MIN_VALUE, 1)",
-        "clamp(voice.volume, Number.MIN_VALUE, 1)",
+        "voice.volume * energyLoudness ** clamp(energy, -1, 1),",
+        "voice.volume,",
       ],
     ],
     projects: ["unit"],
@@ -6221,12 +6221,12 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the audio voice's loudness may clip at energy 1",
+    name: "the audio voice's peak leaves no room for the filter's resonance",
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "const energyLoudness = 4",
-        "const energyLoudness = 4.5",
+        "const maxPeak = 0.65",
+        "const maxPeak = 1",
       ],
     ],
     projects: ["unit"],
@@ -6236,8 +6236,19 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "energyLoudness ** energy, Number.MIN_VALUE, 1)",
-        "energyLoudness ** energy, 0, 1)",
+        "energyLoudness ** clamp(energy, -1, 1),",
+        "energyLoudness ** energy,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's peak is far under full scale",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "const maxPeak = 0.65",
+        "const maxPeak = 0.5",
       ],
     ],
     projects: ["unit"],
@@ -6320,12 +6331,12 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the audio voice's peak goes past 1",
+    name: "the audio voice's peak has no ceiling",
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "clamp(voice.volume * energyLoudness ** energy, Number.MIN_VALUE, 1)",
-        "voice.volume * energyLoudness ** energy",
+        "      voice.volume * energyLoudness ** clamp(energy, -1, 1),\n      maxPeak\n",
+        "      voice.volume * energyLoudness ** clamp(energy, -1, 1),\n      Infinity\n",
       ],
     ],
     projects: ["unit"],
@@ -6346,8 +6357,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "voice.volume * energyLoudness ** energy",
-        "voice.volume * (1 + energy * 0.5)",
+        "voice.volume * energyLoudness ** clamp(energy, -1, 1),",
+        "voice.volume * (1 + energy * 0.5),",
       ],
     ],
     projects: ["unit"],

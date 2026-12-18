@@ -10,6 +10,12 @@ const syllable = (role: SyllableRole, pitchStep = 0): Syllable => ({
 
 const neutral = { pleasantness: 0, energy: 0 }
 const sweep = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1]
+/**
+ * The most the output's resonant filter lifts a sawtooth's peak, over the
+ * pitches and cutoffs energy times its gain reaches up to 4: an offline
+ * simulation of the Web Audio biquad at Q 5.
+ */
+const resonanceLift = 1.49
 const semitones = (hz: number, from: number) => 12 * Math.log2(hz / from)
 const fallOf = ({
   pitchHz,
@@ -54,7 +60,8 @@ describe("a note from a syllable and the affect", () => {
       noteOf(syllable("passing"), { pleasantness: 0, energy }, voiceDefaults)
     )
     increasing(notes.map(({ pitchHz }) => pitchHz))
-    increasing(notes.map(({ peak }) => peak))
+    // The peak stops at its ceiling from energy 0.69.
+    increasing(notes.slice(0, -2).map(({ peak }) => peak))
     increasing(notes.map(({ filterHz }) => filterHz))
   })
 
@@ -124,7 +131,7 @@ describe("a note from a syllable and the affect", () => {
   )
 
   test.each([1, 10, 1000])(
-    "keeps the peak above 0 and at most 1, never falling with energy, and the filter above 0, with an energy gain of %i",
+    "keeps the peak within 12 dB under the volume and under full scale through the filter, never falling with energy, and the filter above 0, with an energy gain of %i",
     (energyGain) => {
       for (const volume of [0.1, 0.9]) {
         const notes = sweep.map((energy) =>
@@ -135,8 +142,8 @@ describe("a note from a syllable and the affect", () => {
           )
         )
         for (const { peak, filterHz } of notes) {
-          expect(peak).toBeGreaterThan(0)
-          expect(peak).toBeLessThanOrEqual(1)
+          expect(peak).toBeGreaterThanOrEqual(volume / 4 - 1e-12)
+          expect(peak * resonanceLift).toBeLessThanOrEqual(1)
           expect(filterHz).toBeGreaterThan(0)
         }
         notes.slice(1).forEach(({ peak }, i) => {
@@ -156,9 +163,10 @@ describe("a note from a syllable and the affect", () => {
       expect(decibels(peakAt(0.45) / peakAt(0))).toBeGreaterThanOrEqual(5)
     })
 
-    test("energy 1 peaks at full gain, unclipped, and energy -1 as far below the baseline", () => {
-      expect(peakAt(1)).toBeCloseTo(1, 12)
-      expect(peakAt(0) / peakAt(-1)).toBeCloseTo(peakAt(1) / peakAt(0), 9)
+    test("energy 1 peaks under full scale through the filter, and energy -1 sounds 12 dB under the baseline", () => {
+      expect(peakAt(1) * resonanceLift).toBeLessThanOrEqual(1)
+      expect(peakAt(1) * resonanceLift).toBeGreaterThan(0.9)
+      expect(decibels(peakAt(0) / peakAt(-1))).toBeCloseTo(12.04, 2)
     })
   })
 })

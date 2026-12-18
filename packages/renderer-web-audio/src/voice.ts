@@ -45,12 +45,19 @@ export const voiceDefaults: Voice = Object.freeze({
 const energySemitones = 4
 /**
  * The factor energy 1 multiplies the volume by at gain 1, and energy -1
- * divides it by, so no energy silences a voice. Provisional: ±12 dB, the
- * largest factor that keeps energy 1 unclipped at the default volume. Vector
- * gets louder with energy (game data, motion-and-feel knowledge); the number
- * has no source.
+ * divides it by. Energy times its gain counts within ±1, so no energy
+ * silences a voice. Provisional: ±12 dB, so a waiting approval's energy, 0.45,
+ * sounds 5 dB louder than the baseline. Vector gets louder with energy (game
+ * data, motion-and-feel knowledge); the number has no source.
  */
 const energyLoudness = 4
+/**
+ * The loudest a note's peak gets. The resonant filter lifts a sawtooth's peak
+ * by up to 1.49 over the pitches and cutoffs energy times its gain reaches up
+ * to 4, so the note stays under full scale. Provisional: measured offline
+ * from the Web Audio biquad formulas, not by ear.
+ */
+const maxPeak = 0.65
 /** Octaves of filter for energy ±1 at gain 1. Provisional: by ear, starting point. */
 const energyOctaves = 1
 /** Semitones of pitch for pleasantness ±1 at gain 1. Provisional: by ear, starting point. */
@@ -107,6 +114,9 @@ export function noteOf(
     pitchHz,
     endPitchHz: pitchHz * ratioOf(-fall),
     filterHz: voice.formantHz * 2 ** (energy * energyOctaves),
-    peak: clamp(voice.volume * energyLoudness ** energy, Number.MIN_VALUE, 1),
+    peak: Math.min(
+      voice.volume * energyLoudness ** clamp(energy, -1, 1),
+      maxPeak
+    ),
   }
 }
