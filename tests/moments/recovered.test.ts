@@ -1,4 +1,4 @@
-import type { Creature } from "@openpet/core"
+import { createState, step, type Creature } from "@openpet/core"
 import { serializeTimeline } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
@@ -8,6 +8,7 @@ import {
   loadFixture,
   momentsOf,
   replay,
+  stepInputsOf,
   type Fixture,
   type Replay,
 } from "../replay/replay.ts"
@@ -73,15 +74,36 @@ test("parallel-probe: a failure ends only on a success of its own agent's tool t
   expect(success("t3")).toBeLessThan(success("t4"))
 })
 
+/**
+ * The first tick on which a feel is live while an event is remembered, which
+ * may bind the feel, or undefined.
+ */
+function firstRemembering(fixture: Fixture): number | undefined {
+  let state = createState(creature, { seed: 7, tickHz: 60 })
+  for (const input of stepInputsOf(creature, fixture, 60)) {
+    const { frame, state: next } = step(creature, state, input)
+    state = next
+    if (
+      state.affect.feelings.length > 0 &&
+      state.memory.some(({ key }) => key.kind === "event")
+    ) {
+      return frame.tick
+    }
+  }
+  return undefined
+}
+
 describe.each(fixtureNames())("replaying %s", (name) => {
   const fixture = loadFixture(name)
   let first: ReturnType<typeof momentsOf>[number] | undefined
+  let remembering: number | undefined
   let withMoments: Replay
   let without: Replay
   beforeAll(() => {
     first = momentsOf(creature, fixture).find(
       (fired) => fired.name === "recovered"
     )
+    remembering = firstRemembering(fixture)
     withMoments = replay(creature, fixture, 7)
     without = replay(forgetful, fixture, 7)
   })
@@ -91,19 +113,25 @@ describe.each(fixtureNames())("replaying %s", (name) => {
       frames: timeline.frames.filter((frame) => frame.tick < end),
     })
 
-  test("frames before the first recovery are the same as without moments", () => {
-    const end = first?.tick ?? Number.POSITIVE_INFINITY
+  test("frames before the first recovery, or a feel meeting a remembered event, are the same as without moments", () => {
+    const end = Math.min(
+      first?.tick ?? Number.POSITIVE_INFINITY,
+      remembering ?? Number.POSITIVE_INFINITY
+    )
     expect(
       firstDifference(upTo(withMoments, end), upTo(without, end))
     ).toBeUndefined()
   })
 
-  test("the timeline differs from one without moments only if recovered fires", () => {
+  test("the timeline differs from one without moments if recovered fires, and only if it does or a feel meets a remembered event", () => {
     const differs =
       firstDifference(
         serializeTimeline(withMoments),
         serializeTimeline(without)
       ) !== undefined
-    expect(differs).toBe(first !== undefined)
+    if (first !== undefined) expect(differs).toBe(true)
+    if (first === undefined && remembering === undefined) {
+      expect(differs).toBe(false)
+    }
   })
 })

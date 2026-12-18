@@ -261,9 +261,10 @@ function combine(mood: number, net: number): number {
 
 /**
  * A feel adds to the observed affect. Against `opposed`, its strongest part
- * the other way, a live impulse, the mood or the net of them all, of at least
- * `least`, it can take the result no further than a share of that part's own
- * size, and never past what the observed affect shows without it.
+ * the other way, a live impulse, a remembered event, the mood or the net of
+ * them all, of at least `least`, it can take the result no further than a
+ * share of that part's own size, and never past what the observed affect
+ * shows without it.
  */
 function bound(
   observed: number,
@@ -307,9 +308,11 @@ export function initialAffect(character: Character): AffectState {
  * events in `released`, takes one tick of mood, and moves the shown affect
  * toward the baseline plus the combined mood and impulses at a capped rate per
  * frame. The declared intents apply after the events. What they ask for moves
- * the shown affect too, bounded by the observed affect. `felt` is what they
- * added to this tick's target, and `observed` the offset from the baseline the
- * mood and impulses give, both before the rate cap.
+ * the shown affect too, bounded by the observed affect, which includes the
+ * events still `remembered`: each pulls by its appraisal, at least the
+ * creature's "slightly", until its fact expires or a moment releases it.
+ * `felt` is what they added to this tick's target, and `observed` the offset
+ * from the baseline the mood and impulses give, both before the rate cap.
  */
 export function stepAffect(
   affect: AffectState,
@@ -317,6 +320,7 @@ export function stepAffect(
   appraisal: Appraisal,
   declared: readonly Emotion[],
   released: readonly Fact[],
+  remembered: readonly Fact[],
   input: {
     readonly tracked: readonly Tracked[]
     readonly intents: readonly FeelIntent[]
@@ -475,6 +479,17 @@ export function stepAffect(
   const { live: stillFelt, felt } = feelingsAt(feelings, now, clocks, work)
   const shownStep = affectDefaults.shownPerSecond / tickHz
   const least = feelLevels.slightly * character.expressiveness
+  const recalled = { up: { ...neutral }, down: { ...neutral } }
+  for (const { key } of remembered) {
+    work.count++
+    if (key.kind !== "event") continue
+    const entry: Appraise | undefined = appraisal[key.name]
+    for (const d of ["pleasantness", "energy"] as const) {
+      const pull = (entry?.[d] ?? 0) * character.expressiveness
+      if (pull > 0) recalled.up[d] = Math.max(recalled.up[d], pull, least)
+      if (pull < 0) recalled.down[d] = Math.min(recalled.down[d], pull, -least)
+    }
+  }
   const nextMood = moveMood(mood, followed, moodPerTick, work)
   const offset = { pleasantness: 0, energy: 0 }
   const added = { pleasantness: 0, energy: 0 }
@@ -485,8 +500,8 @@ export function stepAffect(
     const feel = clamp(felt[d], 1)
     const opposed =
       feel > 0
-        ? Math.min(down[d], nextMood[d], observed)
-        : Math.max(up[d], nextMood[d], observed)
+        ? Math.min(down[d], recalled.down[d], nextMood[d], observed)
+        : Math.max(up[d], recalled.up[d], nextMood[d], observed)
     const bounded = bound(observed, feel, opposed, least)
     added[d] = bounded - observed
     const target = clamp(character.baseline[d] + bounded, 1)

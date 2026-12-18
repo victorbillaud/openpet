@@ -1775,8 +1775,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "Math.min(down[d], nextMood[d], observed)",
-        "Math.min(down[d], nextMood[d])",
+        "Math.min(down[d], recalled.down[d], nextMood[d], observed)",
+        "Math.min(down[d], recalled.down[d], nextMood[d])",
       ],
     ],
     projects: ["intents"],
@@ -2696,6 +2696,66 @@ const mutations = [
       ],
     ],
     projects: ["aliveness"],
+  },
+  {
+    name: "a remembered event never holds a feel back",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "? Math.min(down[d], recalled.down[d], nextMood[d], observed)",
+        "? Math.min(down[d], nextMood[d], observed)",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a remembered success never holds a feel back",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        ": Math.max(up[d], recalled.up[d], nextMood[d], observed)",
+        ": Math.max(up[d], nextMood[d], observed)",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a remembered event pulls only by its own size",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "recalled.up[d] = Math.max(recalled.up[d], pull, least)",
+        "recalled.up[d] = Math.max(recalled.up[d], pull)",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "recalled.down[d] = Math.min(recalled.down[d], pull, -least)",
+        "recalled.down[d] = Math.min(recalled.down[d], pull)",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a remembered event pulls both ways",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "if (pull > 0) recalled.up[d]",
+        "if (pull !== 0) recalled.up[d]",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "the affect reads no memory",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "    released,\n    memory,\n",
+        "    released,\n    [],\n",
+      ],
+    ],
+    projects: ["intents"],
   },
   {
     name: "the size isn't clamped",
