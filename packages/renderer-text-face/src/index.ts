@@ -20,10 +20,14 @@ const eyes = [
   { from: -Infinity, glyph: "-" },
 ] as const
 
-/** @experimental Provisional glyphs and thresholds, most open first. */
+/**
+ * @experimental Provisional glyphs and thresholds, most open first. `o` opens
+ * below lipsync's lowest peak, 0.175 at the lowest energy, so every syllable
+ * shows, and above its parted 0.04. No source.
+ */
 const openMouths = [
   { from: 0.7, glyph: "O" },
-  { from: 0.3, glyph: "o" },
+  { from: 0.15, glyph: "o" },
 ] as const
 
 /**

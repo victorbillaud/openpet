@@ -6,6 +6,8 @@ import {
   breathingDefaults,
   gaze,
   gazeDefaults,
+  lipsync,
+  lipsyncDefaults,
   sigh,
   yawn,
 } from "@openpet/behaviors"
@@ -325,16 +327,44 @@ describe.each([1, 2, 3])(
   }
 )
 
+test("opens the mouth on every syllable lipsync plays, even at the lowest energy, and keeps its parted rest closed", () => {
+  const mouthAt = (openness: number) =>
+    textFace({
+      tick: 0,
+      timeMs: 0,
+      channels: { "face.mouthOpenness": openness },
+    })[6]
+  const lips = lipsync()
+  for (const role of ["passing", "ending", "emphasized"] as const) {
+    let peak = 0
+    for (let k = 0; k < 20; k++) {
+      const { values } = lips.step(null, {
+        tickHz: 60,
+        holding: false,
+        affect: { pleasantness: 0, energy: -1 },
+        attention: { target: "user", x: 0, y: 0 },
+        babble: {
+          speaking: true,
+          syllables: [{ startsIn: -k, ticks: 20, role }],
+        },
+      })
+      peak = Math.max(peak, values["face.mouthOpenness"]!)
+    }
+    expect(mouthAt(peak), role).toBe("o")
+  }
+  expect(mouthAt(lipsyncDefaults.parted)).toBe("_")
+})
+
 test("shows the mouth curve the frames send on every closed mouth", () => {
   for (let curve = -1; curve <= 1; curve += 0.01) {
-    for (const openness of [0, 0.29, 0.3, 1]) {
+    for (const openness of [0, 0.14, 0.15, 1]) {
       const mouth = textFace({
         tick: 0,
         timeMs: 0,
         channels: { "face.mouthCurve": curve, "face.mouthOpenness": openness },
       })[6]
       const expected =
-        openness >= 0.3
+        openness >= 0.15
           ? openness >= 0.7
             ? "O"
             : "o"

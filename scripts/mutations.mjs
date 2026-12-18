@@ -725,6 +725,28 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "the text face opens the mouth from 0.3 again",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        '{ from: 0.15, glyph: "o" },',
+        '{ from: 0.3, glyph: "o" },',
+      ],
+    ],
+    projects: ["fidelity"],
+  },
+  {
+    name: "the text face opens the mouth at lipsync's parted rest",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        '{ from: 0.15, glyph: "o" },',
+        '{ from: 0.04, glyph: "o" },',
+      ],
+    ],
+    projects: ["fidelity"],
+  },
+  {
     name: "the text face writes every frame of a burst",
     edits: [
       [
