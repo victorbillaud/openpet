@@ -1221,6 +1221,21 @@
   "memory: a duplicate start writes its fact again": {
     "unit": "packages/core/test/moments.test.ts"
   },
+  "mind: createState accepts 33 letters in a do name": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "mind: createState allows uppercase do names": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "mind: createState coerces a non-string do name": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "mind: the parser accepts text after end": {
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "mind: the parser skips the second opening bracket": {
+    "unit": "packages/agent-kit/test/parser.test.ts"
+  },
   "moments fired by one event apply in declaration order": {
     "unit": "packages/core/test/moments.test.ts"
   },
