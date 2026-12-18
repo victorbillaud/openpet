@@ -79,7 +79,7 @@ test("fail closed before sending when the key is absent", async () => {
 
 test("abort a partial recording on HTTP, JSON, timeout or transport errors without exposing details", async () => {
   for (const fail of [
-    async () => new Response("offline", { status: 429 }),
+    async () => Response.json(response, { status: 429 }),
     async () => new Response("offline"),
     async () => {
       throw new DOMException("offline", "TimeoutError")
