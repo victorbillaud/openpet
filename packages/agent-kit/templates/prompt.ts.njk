@@ -18,22 +18,22 @@ export function contractPrompt(intents?: Intents): string {
   const target = intents?.look?.[0]
   const clip = intents?.do?.[0]
   if (emotion) {
-    lines.push(`{{ prompt.feel(
-      '${choices(intents.feel)}',
-      '${Object.keys(levels).join(", ")}',
-      '${emotion}',
-      '${replies[emotion]}'
-    ) }}`)
+    lines.push({{ literal(prompt.feel,
+      'choices(intents.feel)',
+      'Object.keys(levels).join(", ")',
+      'emotion',
+      'replies[emotion]'
+    ) }})
   }
   if (target) {
-    lines.push(`{{ prompt.look(
-      '${choices(intents.look)}',
-      '${target}',
-      '${looks[target]}'
-    ) }}`)
+    lines.push({{ literal(prompt.look,
+      'choices(intents.look)',
+      'target',
+      'looks[target]'
+    ) }})
   }
   if (clip) {
-    lines.push(`{{ prompt.action('${choices(intents.do)}', '${clip}') }}`)
+    lines.push({{ literal(prompt.action, 'choices(intents.do)', 'clip') }})
   }
   if (!lines.length) return ""
   return [{{ prompt.opening | trim | dump }}, ...lines, {{ prompt.closing | trim | dump }}].join("\n")
