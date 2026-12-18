@@ -367,3 +367,34 @@ test.each([
 test("the sigh sweep catches a clip whose breath pins the mix", () => {
   expect(stillestOverSigh(swell(0.5))).toBeGreaterThanOrEqual(ticks(100))
 })
+
+test("over every replay fixture, the demo creature blinks less often in a working turn than idle", () => {
+  const minutes = { idle: 0, turn: 0 }
+  const blinks = { idle: 0, turn: 0 }
+  for (const name of fixtureNames()) {
+    let state = createState(demo, { seed: 7, tickHz })
+    let eyes = 1
+    for (const input of stepInputsOf(demo, loadFixture(name), tickHz)) {
+      const next = step(demo, state, input)
+      const { turns, approvals } = next.state.work
+      const open = next.frame.channels["face.eyeOpenness"]!
+      if (approvals.length === 0) {
+        const context = turns.length > 0 ? "turn" : "idle"
+        minutes[context] += 1 / (60 * tickHz)
+        // Only a blink closes the eyes fully: clips stop at the floor and a
+        // yawn short of it.
+        if (open === 0 && eyes !== 0) blinks[context]++
+      }
+      eyes = open
+      state = next.state
+    }
+  }
+  const perMinute = {
+    idle: blinks.idle / minutes.idle,
+    turn: blinks.turn / minutes.turn,
+  }
+  console.log(
+    `Blinks a minute: ${perMinute.turn.toFixed(1)} in a working turn, ${perMinute.idle.toFixed(1)} idle.`
+  )
+  expect(perMinute.turn).toBeLessThan(perMinute.idle)
+}, 120_000)

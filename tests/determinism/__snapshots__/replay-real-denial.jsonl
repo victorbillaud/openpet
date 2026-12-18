@@ -1,4 +1,4 @@
-{"seed":7,"tickHz":60,"frames":249601,"sha256":"2d44f5b175294a99a21dac8906cc71101a1fdea00bb5c886050717608c88a106","sha256WithoutTime":"9068e6dbd3281cf23d99baaed84e967d4432ad4bf609fcab872ca86dd60bb141","sha256Events":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+{"seed":7,"tickHz":60,"frames":249601,"sha256":"17a6b906c1a488aeb6dfe91ae0ff9fc38d9ca29cee509144336cd01e96c51d12","sha256WithoutTime":"db3a45a5316a473f08050149dcf1e6140a86a078ace35ac49624880abf23795a","sha256Events":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
 {"tick":0,"affect.energy":0,"affect.pleasantness":0.1}
 {"tick":60,"affect.energy":0,"affect.pleasantness":0.1}
 {"tick":120,"affect.energy":0,"affect.pleasantness":0.1}

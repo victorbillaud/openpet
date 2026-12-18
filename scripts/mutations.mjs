@@ -4141,7 +4141,7 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/blink.ts",
-        "previous.tick >= msToTicks(doubleGapMinMs - closeMs - openMs, tickHz)",
+        "previous.tick >=\n          msToTicks(\n            (focused ? minIntervalMs : doubleGapMinMs) - closeMs - openMs,\n            tickHz\n          )",
         "previous.tick >= 0",
       ],
     ],
@@ -4176,6 +4176,39 @@ const mutations = [
         "packages/behaviors/src/blink.ts",
         "debt: (previous.debt ?? 0) + start - previous.tick,",
         "debt: start - previous.tick,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "focus never lengthens a blink's interval",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "focused ? Math.max(a.value, b.value) : Math.min(a.value, b.value)",
+        "Math.min(a.value, b.value)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze cue under focus needs only a double's rest",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "(focused ? minIntervalMs : doubleGapMinMs)",
+        "doubleGapMinMs",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "blink is focused whenever attention leaves the user",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        'const focused = attention.target === "work"',
+        'const focused = attention.target !== "user"',
       ],
     ],
     projects: ["unit"],

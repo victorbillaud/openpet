@@ -57,27 +57,35 @@ interface BlinkState {
 }
 
 /**
- * The shorter of two draws. Its spread over the whole interval range keeps
- * blinks from landing on the same point of each breath, even when energy
- * brings the breath's period close to the blink's mean.
+ * The shorter of two draws, or the longer under focus, where blinking falls
+ * (motion knowledge). Its spread over the whole interval range keeps blinks
+ * from landing on the same point of each breath, even when energy brings the
+ * breath's period close to the blink's mean.
  */
-function shorterOfTwo(
+function oneOfTwo(
   seed: number,
   min: number,
-  max: number
+  max: number,
+  focused: boolean
 ): { value: number; seed: number } {
   const a = randomInt(seed, min, max)
   const b = randomInt(a.seed, min, max)
-  return { value: Math.min(a.value, b.value), seed: b.seed }
+  return {
+    value: focused ? Math.max(a.value, b.value) : Math.min(a.value, b.value),
+    seed: b.seed,
+  }
 }
 
 /**
  * @experimental A reflex: `face.eyeOpenness` stays at 1 (open), then dips to 0
  * and back, also while another behavior holds the eyes. The interval from one
  * blink's start to the next is drawn within bounds. Sometimes a second blink
- * follows after a short gap, never a third. A large jump of attention's spot
- * brings the pending blink forward to that tick, if the eyes are open and
- * have rested since the last blink; otherwise the jump is ignored. The cued
+ * follows after a short gap, never a third. While attention is on the work,
+ * the creature is focused and blinks less: the interval is the longer of two
+ * draws instead of the shorter. A large jump of attention's spot brings the
+ * pending blink forward to that tick, if the eyes are open and have rested
+ * since the last blink, for the shortest interval under focus; otherwise the
+ * jump is ignored. The cued
  * blink replaces the pending one: the next blink comes a drawn interval after
  * the pending one was due, and never more than `maxIntervalMs` after the cued
  * one.
@@ -123,14 +131,15 @@ export function blink(
     seed: number,
     tickHz: number,
     canDouble: boolean,
-    debt = 0
+    debt = 0,
+    focused = false
   ): BlinkState {
     const ticks = (ms: number) => msToTicks(ms, tickHz)
     const roll = nextRandom(seed)
     const second = canDouble && roll.value < doubleChance
     const interval = second
       ? randomInt(roll.seed, ticks(doubleGapMinMs), ticks(doubleGapMaxMs))
-      : shorterOfTwo(roll.seed, ticks(minIntervalMs), ticks(maxIntervalMs))
+      : oneOfTwo(roll.seed, ticks(minIntervalMs), ticks(maxIntervalMs), focused)
     const length = ticks(closeMs) + ticks(openMs)
     const drawn = Math.max(interval.value, length + 1)
     return {
@@ -152,14 +161,19 @@ export function blink(
       const open = msToTicks(openMs, tickHz)
       const start = previous.interval - close - open
       const spot = { x: attention.x, y: attention.y }
+      const focused = attention.target === "work"
       const dx = spot.x - (previous.spot?.x ?? spot.x)
       const dy = spot.y - (previous.spot?.y ?? spot.y)
       const cued =
         dx * dx + dy * dy > gazeShiftThreshold * gazeShiftThreshold &&
         previous.tick < start &&
-        // Rested: the shortest time a double keeps the eyes open, reused with
-        // no source of its own.
-        previous.tick >= msToTicks(doubleGapMinMs - closeMs - openMs, tickHz)
+        // Rested: the shortest time a double keeps the eyes open, or under
+        // focus the shortest interval, each reused with no source of its own.
+        previous.tick >=
+          msToTicks(
+            (focused ? minIntervalMs : doubleGapMinMs) - closeMs - openMs,
+            tickHz
+          )
       const state = cued
         ? {
             ...previous,
@@ -179,7 +193,13 @@ export function blink(
           state.tick + 1 < state.interval
             ? { ...state, tick: state.tick + 1, spot }
             : {
-                ...nextBlink(state.seed, tickHz, !state.second, state.debt),
+                ...nextBlink(
+                  state.seed,
+                  tickHz,
+                  !state.second,
+                  state.debt,
+                  focused
+                ),
                 spot,
               },
         values: { "face.eyeOpenness": openness },

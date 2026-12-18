@@ -312,3 +312,35 @@ describe("a cued blink replaces the pending blink", () => {
     expect(Math.max(...gaps)).toBeLessThanOrEqual(maxInterval)
   })
 })
+
+describe("under focus, with attention on the work", () => {
+  const onWork: Attention = { target: "work", x: 0.9, y: 0 }
+  const restedFocused = ticks(blinkDefaults.minIntervalMs - closeMs - openMs)
+
+  test("blinks less often than with attention elsewhere", () => {
+    const count = (target: Attention["target"]) =>
+      blinkStarts(drive(() => ({ target, x: 0, y: 0 }), 30 * 60 * tickHz).eyes)
+        .length
+    expect(count("work")).toBeLessThan(0.8 * count("user"))
+  })
+
+  test("a gaze shift cues a blink only once the eyes have rested the shortest interval", () => {
+    const { seed, starts } = seedWhere(
+      ([start, pending]) => pending! - start! > blinkLength + restedFocused + 5
+    )
+    /** The eyes with attention moving from `from` to the work on `tick`. */
+    const focusing = (from: Attention, tick: number) =>
+      drive(
+        (at) => (at < tick ? from : onWork),
+        3600,
+        { gazeShiftThreshold },
+        seed
+      ).eyes
+    const early = starts[0]! + blinkLength + rested + 1
+    expect(focusing(spot(-0.9, 0), early)).toEqual(
+      focusing(spot(0.6, 0), early)
+    )
+    const ready = starts[0]! + blinkLength + restedFocused
+    expect(focusing(spot(-0.9, 0), ready)[ready]).toBeLessThan(1)
+  })
+})
