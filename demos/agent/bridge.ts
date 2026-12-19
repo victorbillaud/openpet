@@ -102,10 +102,7 @@ export function startTurn(port: LifecyclePort, turnId: string) {
         closed = true
         endText()
       }
-      for (const event of eventsOf(message, turnId)) {
-        if (event.type === "tool.started") endText()
-        port.send(event)
-      }
+      for (const event of eventsOf(message, turnId)) port.send(event)
     },
     stop() {
       if (closed) return

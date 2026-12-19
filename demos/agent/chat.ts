@@ -4,6 +4,7 @@ import { join } from "node:path"
 import { parseEnv } from "node:util"
 import { research } from "./research.ts"
 
+/** @experimental */
 export async function chat(request: IncomingMessage, response: ServerResponse) {
   const file = join(import.meta.dirname, ".env")
   const keys = existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {}

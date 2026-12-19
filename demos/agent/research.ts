@@ -92,12 +92,23 @@ function forBrowser(message: SDKMessage): AgentMessage | undefined {
     }
     case "user": {
       if (typeof message.message.content === "string") return
+      const output = message.tool_use_result
       const content = message.message.content.flatMap((block) => {
         if (block.type !== "tool_result") return []
         const { type, tool_use_id, is_error } = block
         const sources = is_error ? [] : sourcesOf(block.content)
         return [{ type, tool_use_id, is_error, sources }]
       })
+      const only = content[0]
+      if (
+        content.length === 1 &&
+        only &&
+        !only.is_error &&
+        !only.sources.length &&
+        record(output)
+      ) {
+        only.sources = sourcesOf(output.structuredContent)
+      }
       if (content.length) return { type, message: { content } }
       return
     }
@@ -106,6 +117,7 @@ function forBrowser(message: SDKMessage): AgentMessage | undefined {
   }
 }
 
+/** @experimental */
 export async function* research(
   prompt: string,
   abortController: AbortController,
@@ -117,6 +129,7 @@ export async function* research(
     options: {
       model: "claude-sonnet-5-5",
       systemPrompt,
+      verbatimPrompts: true,
       includePartialMessages: true,
       persistSession: false,
       settingSources: [],

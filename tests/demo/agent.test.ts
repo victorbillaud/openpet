@@ -138,8 +138,8 @@ test("sends immediately and ends each assistant text before tools or the next me
   receive(start("plan"))
   receive(delta("Look<fe"))
   receive(delta("el curious clearly/>"))
-  receive(tools)
   receive(end)
+  receive(tools)
   receive(results)
   receive(start("answer"))
   receive(delta("Done"))
@@ -163,6 +163,21 @@ test("sends immediately and ends each assistant text before tools or the next me
     "end",
     { type: "turn.ended", id: "turn" },
   ])
+})
+
+test("a tool block does not discard later text in the same assistant message", () => {
+  const { receive, calls, shown } = send()
+  receive(start("plan"))
+  receive(delta("Checking"))
+  receive(tools)
+  receive(delta(" both sites."))
+  receive(end)
+  expect(shown).toEqual([
+    ["plan", "Checking"],
+    ["plan", " both sites."],
+  ])
+  expect(calls.filter((call) => call === "end")).toHaveLength(1)
+  expect(calls.at(-1)).toBe("end")
 })
 
 test("shows only root text deltas, once, and ignores thinking, child messages and complete text", () => {
