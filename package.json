@@ -21,6 +21,7 @@
     "replay": "node demos/replay.ts"
   },
   "devDependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.352",
     "@changesets/cli": "^3.1.0",
     "@openpet/agent-kit": "workspace:*",
     "@openpet/behaviors": "workspace:*",
