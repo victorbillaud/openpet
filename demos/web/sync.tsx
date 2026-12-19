@@ -4,9 +4,9 @@ import { createWebAudioRenderer } from "@openpet/renderer-web-audio"
 import { Button } from "@ui-sdk/react/button"
 import { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
+import { SoundToggle, useSound } from "./sound-toggle.tsx"
 import { clickVoice, createBeats, flashOf } from "./sync/beat.ts"
 import { measureStalePairs } from "./sync/stale-pairs.ts"
-import { SoundToggle, useSound } from "./toolbar.tsx"
 
 const asMs = (seconds?: number) =>
   seconds === undefined ? "not reported" : `${(seconds * 1000).toFixed(1)} ms`

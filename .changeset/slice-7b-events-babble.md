@@ -3,7 +3,6 @@
 "@openpet/core": minor
 "@openpet/behaviors": minor
 "@openpet/testing": minor
-"@openpet/renderer-web-audio": minor
 "@openpet/renderer-canvas": minor
 "@openpet/renderer-text-face": minor
 ---
@@ -15,5 +14,3 @@ Breaking for core: `step` returns `events` beside the frame, `StepInput` require
 `@openpet/behaviors` adds `lipsync`, with `lipsyncDefaults` and `LipsyncOptions`: it opens `face.mouthOpenness` with each syllable from its first tick and holds the mouth parted through an utterance.
 
 `@openpet/testing` adds `Timeline.events`, each event with the tick of the frame it arrived beside, which `record` keeps, and `serializeEvents`. `serializeTimeline` still writes frames only.
-
-`@openpet/renderer-web-audio` adds `createWebAudioRenderer`, which schedules each syllable on an `AudioOutput` so it is heard when the canvas presents its time, never earlier, drops one more than 125 ms late, and stops or fades a cancelled one through its `ScheduledSound`. It makes no sound itself.

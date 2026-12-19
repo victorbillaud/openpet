@@ -1,20 +1,20 @@
 # openpet
 
-openpet gives an AI agent a living presence: a small creature with emotions, motion and a non-verbal voice.
+openpet gives an AI agent a living presence. A small creature looks up as the agent writes, winces when a tool keeps failing and brightens when it works again.
 
 A creature feels alive through small details. It blinks at irregular times, its emotions rise and fade, it keeps breathing, and it never freezes while the agent thinks. These details are easy to get subtly wrong, and every new app or device means starting again. openpet gets them right once, so you and your coding agent don't have to.
 
 ## How it works
 
-- **You build a creature from behaviors.** A behavior owns one aspect of being alive: blinking, breathing, gaze, startle, babble. A creature is a manifest: data that lists its behaviors and their parameters, the intents it accepts and the body channels it drives. Your coding agent can write one for you.
+- **You build a creature from behaviors.** Each behavior controls one detail, such as blinking, breathing, gaze or mouth movement. A creature is a manifest: data that lists its behaviors and their parameters, the intents it accepts and the body channels it drives. Your coding agent can write one for you.
 - **Your agent drives it with intents.** The agent in your product writes intents into its answer, such as "feel curious, clearly", and the creature acts on each one when the displayed text reaches it. In between, the behaviors keep the creature moving on their own. The creature also reacts to what the agent is doing, such as thinking, writing or calling a tool, with no prompt and no tokens.
-- **It runs anywhere.** A deterministic engine decides what the creature does. Renderers show it as pixels, sound or vibration. A versioned frame contract sits between them, so one creature runs on the web, in a terminal or on a phone, and the same inputs and seed always give the same result.
+- **It runs anywhere.** A deterministic engine decides what the creature does. Renderers draw it on a canvas or in a terminal. A versioned frame contract sits between them, so the same inputs and seed always give the same result.
 
-openpet is not speech synthesis: its voice is non-verbal sound. It is not a game engine, not an agent framework (it never calls a model) and not a catalog of finished creatures.
+Your app runs the agent. openpet never calls a model.
 
 ## Status
 
-A first experimental slice runs in a terminal and on a web page: a creature that breathes, blinks, sighs and yawns, the same way from the same seed every time. Try it with `pnpm demo` or `pnpm demo:web`. The first version builds one thin slice through every layer: a web host, a reference visual renderer and sound renderer, one agent bridge (AG-UI) and one creature.
+The first release is silent. The creature still moves its mouth as text appears. Try `pnpm demo` in a terminal or run `pnpm demo:web` and pick the `feel-tags` replay in the [web demo](demos/web/README.md).
 
 ## Packages
 
@@ -28,7 +28,6 @@ A first experimental slice runs in a terminal and on a web page: a creature that
 | `@openpet/host-web`           | Clock, tick scheduler and inputs for web apps                 |
 | `@openpet/host-terminal`      | Clock, tick scheduler and output for terminal apps            |
 | `@openpet/renderer-canvas`    | Reference visual renderer: draws a creature on a canvas       |
-| `@openpet/renderer-web-audio` | Reference sound renderer                                      |
 | `@openpet/renderer-text-face` | Draws a creature as a text face in a terminal (unpublished)   |
 | `@openpet/testing`            | The recorder and the conformance tests every part has to pass |
 

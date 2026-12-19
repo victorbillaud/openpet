@@ -17,7 +17,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select"
-import { Toggle } from "@ui-sdk/react/toggle"
 import {
   Toolbar,
   ToolbarButton,
@@ -25,8 +24,7 @@ import {
   ToolbarSeparator,
 } from "@ui-sdk/react/toolbar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip"
-import { memo, useCallback, useState } from "react"
-import { createSound } from "./sound.ts"
+import { memo, useState } from "react"
 import type { Session } from "./url.ts"
 import type { ViewName } from "./views.ts"
 
@@ -52,34 +50,6 @@ export const ViewSwitch = memo(function ViewSwitch({
       <SegmentedControlItem value="fox">Fox</SegmentedControlItem>
       <SegmentedControlItem value="canvas">Canvas</SegmentedControlItem>
     </SegmentedControl>
-  )
-})
-
-/** The page's sound, off on every load, and the toggle's state. */
-export function useSound() {
-  const [sound] = useState(() => createSound(() => new AudioContext()))
-  const [on, setOn] = useState(false)
-  const turn = useCallback(
-    (next: boolean) => {
-      setOn(next)
-      void sound.turn(next)
-    },
-    [sound]
-  )
-  return { sound, on, turn }
-}
-
-export const SoundToggle = memo(function SoundToggle({
-  on,
-  onSound,
-}: {
-  readonly on: boolean
-  readonly onSound: (on: boolean) => void
-}) {
-  return (
-    <Toggle pressed={on} onPressedChange={onSound}>
-      Sound
-    </Toggle>
   )
 })
 

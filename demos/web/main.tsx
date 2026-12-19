@@ -1,6 +1,5 @@
 import "./page.css"
 import { drawFace } from "@openpet/renderer-canvas"
-import { createWebAudioRenderer } from "@openpet/renderer-web-audio"
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
 import type { Fixture } from "../../tests/replay/inputs.ts"
@@ -12,12 +11,7 @@ import type { StreamEntry } from "./play.ts"
 import { startRun } from "./run.ts"
 import { Stream } from "./stream.tsx"
 import { InputTimeline } from "./timeline.tsx"
-import {
-  SessionToolbar,
-  SoundToggle,
-  ViewSwitch,
-  useSound,
-} from "./toolbar.tsx"
+import { SessionToolbar, ViewSwitch } from "./toolbar.tsx"
 import { formatSession, parseSession, type Session } from "./url.ts"
 import type { ViewName } from "./views.ts"
 
@@ -41,8 +35,6 @@ function App() {
   const [passed, setPassed] = useState(0)
   const [clock, setClock] = useState("")
   const [failure, setFailure] = useState<string>()
-  const { sound, on: soundOn, turn: turnSound } = useSound()
-  const [audioFailure, setAudioFailure] = useState<string>()
   const [fox, setFox] = useState<FoxSupport>()
   const [chosen, setChosen] = useState<ViewName>("fox")
   const view: ViewName = fox?.state === "ready" ? chosen : "canvas"
@@ -80,7 +72,6 @@ function App() {
     let stopped = false
     setStream([])
     setFailure(undefined)
-    setAudioFailure(undefined)
     const loading =
       session.scenario === undefined
         ? Promise.resolve(undefined)
@@ -98,7 +89,6 @@ function App() {
           fox: foxDraw,
         },
         shown,
-        audio: createWebAudioRenderer({ output: sound.output }),
         seed: session.seed,
         onViewError(failed, error) {
           if (failed === "canvas") setFailure(String(error))
@@ -109,7 +99,6 @@ function App() {
             })
           }
         },
-        onAudioError: (error) => setAudioFailure(String(error)),
         replay: fixture && {
           fixture,
           // A state set to the value it holds renders nothing, so React works
@@ -136,7 +125,7 @@ function App() {
       interrupt.current = undefined
       run?.stop()
     }
-  }, [session, restarts, foxResolved, sound])
+  }, [session, restarts, foxResolved])
 
   return (
     <>
@@ -154,7 +143,6 @@ function App() {
           disabled={fox?.state !== "ready"}
           onView={setChosen}
         />
-        <SoundToggle on={soundOn} onSound={turnSound} />
         {fox?.state === "unavailable" && <p className="reason">{fox.reason}</p>}
       </header>
       <main>
@@ -185,13 +173,7 @@ function App() {
         <p>
           {statusOf(session, unknownReplay)}
           {failure && ` The canvas failed and was detached: ${failure}`}
-          {audioFailure &&
-            ` The sound failed and was detached: ${audioFailure}`}
         </p>
-        <nav>
-          <a href="./listen.html">Listen to the voice</a>
-          <a href="./sync.html">Check sync</a>
-        </nav>
       </footer>
     </>
   )

@@ -1,6 +1,6 @@
 # Releasing
 
-Versions are managed with [Changesets](https://github.com/changesets/changesets). Every `@openpet/*` package releases together at one version, set in [.changeset/config.json](../.changeset/config.json).
+[Changesets](https://github.com/changesets/changesets) versions the release packages together. The experimental Web Audio renderer stays private and [outside the release](../.changeset/config.json).
 
 ## In a pull request
 
@@ -18,7 +18,7 @@ Pick the packages and the bump, and write one line a user would understand. Tool
 pnpm changeset version
 ```
 
-This consumes the changesets, bumps every package to the new version and writes the changelogs. Commit the result as `chore: version packages`.
+This consumes the changesets, bumps the release packages to the new version and writes their changelogs. Commit the result as `chore: version packages`.
 
 ## Publishing
 

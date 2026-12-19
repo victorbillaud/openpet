@@ -7,6 +7,6 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": [],
+  "ignore": ["@openpet/renderer-web-audio"],
   "privatePackages": { "version": true, "tag": false }
 }

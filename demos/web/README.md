@@ -5,12 +5,12 @@ The creature from the terminal demo on a web page: it breathes, blinks, looks ar
 **Temporary,** like the terminal demo. Both use [`../creature.ts`](../creature.ts), so the same seed gives the same timeline in both.
 
 ```bash
-pnpm demo:web                # serves the pages and prints the address. Takes --port
+pnpm demo:web                # serves the creature and prints the address. Takes --port
 ```
 
-It serves three pages: the creature at `/`, the [listening page](#the-listening-page) at `/listen.html`, and the [sync page](#the-sync-page) at `/sync.html`.
+The demo is silent. The creature moves its mouth as the text appears.
 
-Open the address. The toolbar picks the scenario, live or a fixture, and the seed, restarts the run, stops the agent or copies the run's link. **Stop** is the user's interrupt, `runtime.interrupt()`: the open text stops showing and the creature's voice stops with it. Every change starts a new run without reloading the page, and the address keeps the scenario and the seed: `?seed=7&replay=error-streak` opens that fixture at seed 7. A fixture plays at seed 7 unless `?seed` says otherwise, and live picks a random seed.
+Open the address. Use the toolbar to pick a scenario and seed, restart the run, stop the agent or copy the link. **Stop** interrupts the text stream and cancels upcoming syllables. Changing the scenario or seed starts a new run without reloading the page. The address keeps both settings. For example, `?seed=7&replay=error-streak` opens that fixture at seed 7. A fixture plays at seed 7 unless `?seed` says otherwise, and live picks a random seed.
 
 ![The page halfway through error-streak: the creature, the stream and the timeline](screenshots/error-streak.png)
 
@@ -23,20 +23,20 @@ One reveal per text owns how many code units show ([`play.ts`](play.ts)). The st
 
 The page is React with UI SDK parts (`@ui-sdk/react`), root dev dependencies that no package ships. `serve.ts` bundles `main.tsx` with esbuild and serves it from memory. The logic the components use lives in plain modules with tests in [`tests/demo/`](../../tests/demo/).
 
-## Sound
+## Audio experiments
 
-The creature babbles while a fixture's text streams, and the audio renderer plays each syllable next to the views. Sound is off on every page load. The **Sound** toggle in the header turns it on and off, and the page never remembers it. The first click that turns it on creates the AudioContext, so no browser plays sound before you ask for it. Turning it off fades what sounds, then suspends the context. A restart keeps sound as it is, since the toggle belongs to the page, not to the run ([`sound.ts`](sound.ts)). If the audio renderer fails, the runtime detaches it and the footer says why.
+Run `pnpm demo:web --audio` to serve the [listening page](#the-listening-page) and the [sync page](#the-sync-page). Each page starts muted. Click **Sound** to listen. The main demo stays silent.
 
-## The listening page
+### The listening page
 
-`/listen.html` is for tuning the voice by ear. It plays one of four scenarios on a loop at seed 7 on the canvas face: calm, working, a failure streak and a recovery. They live in [`listen/scenarios.ts`](listen/scenarios.ts), are demo-only, and are not the standard scenarios. Each has text, so the creature babbles. The Sound toggle works as on the main page.
+`/listen.html` is for tuning the voice by ear. It loops one of four [demo scenarios](listen/scenarios.ts) at seed 7 on the canvas face. Choose calm, working, a failure streak or a recovery.
 
 - **Voice.** A slider for each option of the audio renderer's voice, each starting at its default. A change makes a new audio renderer in that voice on the same output, from the next syllable on ([`listen/tuning.ts`](listen/tuning.ts)).
 - **Affect, for the sound alone.** Moving the pleasantness or the energy slider pins that channel in the frames the audio renderer gets. The canvas keeps drawing the creature's own affect. **Follow the creature** unpins both.
 
 The slider ranges are a starting point by ear.
 
-## The sync page
+### The sync page
 
 `/sync.html` is for filming. Once a second its canvas flashes white and the speaker clicks, at the same presentation time. It runs no runtime and no creature: it makes each tick's frame and click itself on the host clock and hands them to a real canvas playhead and a real audio renderer, so both go through the real presentation logic ([`sync/beat.ts`](sync/beat.ts)). After you turn sound on, it shows the output's reported latencies and whether it gives timestamp pairs, and says how to film it. The filmed offset becomes the canvas renderer's latency.
 

@@ -30,7 +30,7 @@ import {
   type SliderRange,
 } from "./listen/tuning.ts"
 import { startRun } from "./run.ts"
-import { SoundToggle, useSound } from "./toolbar.tsx"
+import { SoundToggle, useSound } from "./sound-toggle.tsx"
 
 const seed = 7
 const names = Object.keys(scenarios)
@@ -144,12 +144,14 @@ function Listen() {
     const run = startRun({
       draws: { canvas: (values) => drawFace(context, values) },
       shown: "canvas",
-      audio,
+      audio: {
+        renderer: audio,
+        onError: (error) =>
+          setFailure(`The sound failed and was detached: ${String(error)}`),
+      },
       seed,
       onViewError: (_, error) =>
         setFailure(`The canvas failed and was detached: ${String(error)}`),
-      onAudioError: (error) =>
-        setFailure(`The sound failed and was detached: ${String(error)}`),
       replay: {
         fixture,
         watch({ elapsedMs }) {
