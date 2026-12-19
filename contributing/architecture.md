@@ -251,7 +251,6 @@ Nobody has decided these. Don't pick one in passing. Settle it in code with a ma
 - **Contract shape.** The full list of blend modes, channel metadata beyond range, interpolation and blend mode, which profiles follow the face, and how the contract version is written and compared.
 - **Manifests.** The file format, the schema technology, and what customization levels 1 to 5 are. Levels 1 to 3 are data and levels 4 and 5 are code, but the levels themselves aren't defined. How far a clip may move the gaze, whether a clip may write `body.*`, and whether one clip may be reused across manifests.
 - **Clips.** The named set of easings, clips with no direction, and a release for a clip cut short.
-- **Intents.** How the contract prompt is phrased.
 - **Events.** The order of two producers' events on one tick, and whether anyone but the SDK may add a kind.
 - **Runtime.** Whether any part of the runtime needs an exception to the purity rules. Today it has none, and gets its clock and scheduler from the host adapter.
 - **Testing kit.** The recorder's input log and plot formats, the report a renderer gives for fidelity, the standard scenarios, and whether conformance tests replay whole recorded sessions, and from which corpus.
