@@ -1,11 +1,11 @@
 import { msToTicks } from "@openpet/core"
-import { gazeDefaults } from "@openpet/behaviors"
+import { longestShiftToUserMs } from "../attention/anti-patterns.ts"
 import { describe, expect, test } from "vitest"
 import { hiddenWorkStates, honesty } from "./checks.ts"
 import { observed, sent, tickHz, ticksOf } from "./observed.ts"
 
 const lag = msToTicks(
-  honesty.maxLagToShowWorkStateMs + gazeDefaults.shiftMs,
+  honesty.maxLagToShowWorkStateMs + longestShiftToUserMs,
   tickHz
 )
 const wait = msToTicks(honesty.pendingApprovalWaitMs, tickHz)

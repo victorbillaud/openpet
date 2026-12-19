@@ -1,4 +1,4 @@
-import { lipsync } from "@openpet/behaviors"
+import { lipsync, sighDefaults, yawnDefaults } from "@openpet/behaviors"
 import {
   clipDefaults,
   createState,
@@ -13,6 +13,8 @@ import { creature as demo } from "../../demos/creature.ts"
 const tickHz = 60
 const clips = demo.clips!
 const rest = (channel: string) => (channel === "face.eyeOpenness" ? 1 : 0)
+const [smallestSize, largestSize] = clipDefaults.sizeBounds
+const [smallestFactor, largestFactor] = clipDefaults.factorBounds
 
 /** Every frame's channels, with `clip` cued at `size` and `factor` before the first tick. */
 function played(clip: Clip, size: number, factor: number, ticks: number) {
@@ -64,9 +66,13 @@ describe.each(Object.entries(clips))("the demo's %s", (name, clip) => {
     expect(away).toHaveLength(away.at(-1)!)
   })
 
-  test("never takes the eyes below the floor, at size 1.5 and the largest factor", () => {
-    const largest = clipDefaults.factorBounds[1]
-    for (const channels of played(clip, 1.5, largest, 2 * tickHz)) {
+  test("never takes the eyes below the floor, at the largest size and factor", () => {
+    for (const channels of played(
+      clip,
+      largestSize,
+      largestFactor,
+      2 * tickHz
+    )) {
       expect(channels["face.eyeOpenness"] ?? 1).toBeGreaterThanOrEqual(
         clipDefaults.eyeFloor
       )
@@ -76,7 +82,7 @@ describe.each(Object.entries(clips))("the demo's %s", (name, clip) => {
   test.runIf("face.eyeOpenness" in clip.keys)(
     "keeps its eyes moving until they are back open, at any size and factor",
     () => {
-      for (const size of [0.5, 1, 1.5]) {
+      for (const size of [smallestSize, 1, largestSize]) {
         for (const factor of clipDefaults.factorBounds) {
           const eyes = played(clip, size, factor, 2 * tickHz).map(
             (channels) => channels["face.eyeOpenness"]!
@@ -100,14 +106,35 @@ test("brighten leaves the eyes alone", () => {
   expect(clips.brighten!.keys).not.toHaveProperty("face.eyeOpenness")
 })
 
+// Provisional, no source: the margins keep each reaction from reading as
+// another behavior's motion.
+test("the smallest relief closes the eyes clearly further than a sigh's deepest droop", () => {
+  const eyes = played(
+    clips.relief!,
+    smallestSize,
+    smallestFactor,
+    2 * tickHz
+  ).map((channels) => channels["face.eyeOpenness"]!)
+  expect(Math.min(...eyes)).toBeLessThanOrEqual(1 - sighDefaults.droop - 0.05)
+})
+
+test("the largest brighten opens the mouth less than half a full yawn", () => {
+  const mouth = played(
+    clips.brighten!,
+    largestSize,
+    largestFactor,
+    2 * tickHz
+  ).map((channels) => channels["face.mouthOpenness"]!)
+  expect(Math.max(...mouth)).toBeLessThan(yawnDefaults.mouthOpenness / 2)
+})
+
 test("each demo clip expresses its direction", () => {
   expect(clips.wince!.toward.pleasantness).toBeLessThan(0)
   expect(clips.relief!.toward.pleasantness).toBeGreaterThan(0)
   expect(clips.brighten!.toward.pleasantness).toBeGreaterThan(0)
 })
 
-describe("brighten at size 1.5 and the largest factor on the loudest syllable", () => {
-  const largest = clipDefaults.factorBounds[1]
+describe("brighten at the largest size and factor on the loudest syllable", () => {
   const creature: Creature = {
     behaviors: [lipsync()],
     babble: true,
@@ -130,7 +157,12 @@ describe("brighten at size 1.5 and the largest factor on the loudest syllable", 
           ...state,
           player: {
             ...state.player,
-            play: { clip: "brighten", size: 1.5, factor: largest, tick: 0 },
+            play: {
+              clip: "brighten",
+              size: largestSize,
+              factor: largestFactor,
+              tick: 0,
+            },
           },
         }
       }
@@ -155,9 +187,9 @@ describe("brighten at size 1.5 and the largest factor on the loudest syllable", 
   }
 
   // What the code does today, not a rule: lipsync peaks at 0.55 × 1.5 and
-  // brighten adds up to 0.3 × 1.5 × 1.15, so the mix pins the mouth at its
+  // brighten adds up to 0.3 × 1.25 × 1.1, so the mix pins the mouth at its
   // clamp. The motion expert accepts it for now, no longer than this.
-  test("pins the mouth at its clamp of 1 for at most 7 ticks of the syllable", () => {
+  test("pins the mouth at its clamp of 1 for at most 6 ticks of the syllable", () => {
     const alone = mouthWith()
     const loudest = alone.emphasized.at(-1)!
     expect(Math.max(...alone.mouth)).toBeCloseTo(0.825, 12)
@@ -172,6 +204,6 @@ describe("brighten at size 1.5 and the largest factor on the loudest syllable", 
       pinned = Math.max(pinned, during.filter((value) => value === 1).length)
     }
     expect(peak).toBe(1)
-    expect(pinned).toBe(7)
+    expect(pinned).toBe(6)
   })
 })

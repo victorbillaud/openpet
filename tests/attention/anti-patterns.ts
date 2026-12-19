@@ -9,10 +9,38 @@ import {
 import { workDefaults } from "../../packages/core/src/work.ts"
 
 /**
- * Two gazes this close look at one spot: more than two darts apart (0.06),
- * less than the nearest two distinct spots less their darts (0.14).
+ * Two gazes this close look at one spot: more than two darts apart (0.09),
+ * less than the nearest two distinct spots less their darts (0.11).
  */
 export const sameSpotRadius = attentionDefaults.minShift / 2
+
+const shiftMsOver = (distance: number) =>
+  gazeDefaults.shiftMs + gazeDefaults.shiftPerUnitMs * distance
+const { away } = attentionDefaults
+
+/**
+ * The longest gaze shift: between the farthest spots away on either side,
+ * each off by a dart.
+ */
+export const longestShiftMs = shiftMsOver(
+  Math.hypot(2 * away.x[1], away.y[1] - away.y[0]) + 2 * gazeDefaults.dartRadius
+)
+
+/**
+ * The most of the shifts into and out of a look that stays within
+ * `sameSpotRadius` of it: a shift between the nearest two spots. A longer
+ * shift spends less time near either end.
+ */
+export const stareShiftMs = shiftMsOver(attentionDefaults.minShift)
+
+/**
+ * The longest gaze shift onto the user: from the farthest spot away, off by a
+ * dart.
+ */
+export const longestShiftToUserMs = shiftMsOver(
+  Math.hypot(away.x[1], Math.max(-away.y[0], away.y[1])) +
+    gazeDefaults.dartRadius
+)
 
 export interface Stare {
   /** The tick of the stretch's first frame. */
@@ -24,15 +52,15 @@ export interface Stare {
 /**
  * Unblinking stare, the `maxGazeHold` half: each stretch where the gaze stays
  * within `sameSpotRadius` of where it started for more than `maxGazeHoldMs`
- * and one gaze shift. It counts the frames, so a hidden range, which produces
- * none, counts for nothing.
+ * and `stareShiftMs`. It counts the frames, so a hidden range, which
+ * produces none, counts for nothing.
  */
 export function unblinkingStares(
   frames: readonly Frame[],
   tickHz: number
 ): Stare[] {
   const longest = msToTicks(
-    attentionDefaults.maxGazeHoldMs + gazeDefaults.shiftMs,
+    attentionDefaults.maxGazeHoldMs + stareShiftMs,
     tickHz
   )
   const gaze = (frame: Frame) => ({
@@ -84,12 +112,13 @@ export function noContactStares(
   tickHz: number
 ): number[] {
   const ticks = (ms: number) => msToTicks(ms, tickHz)
-  const shift = ticks(gazeDefaults.shiftMs)
+  const shift = ticks(longestShiftMs)
+  const landing = ticks(longestShiftToUserMs)
   const limit =
     ticks(attentionDefaults.noContactTimeoutMs) +
     ticks(attentionDefaults.minGazeHoldMs) +
-    shift
-  const longest = ticks(attentionDefaults.maxGazeHoldMs) + shift
+    landing
+  const longest = ticks(attentionDefaults.maxGazeHoldMs) + landing
   const texts = textStates(inputs)
   const turns = new Map<string, string>()
   const approvals = new Map<string, string>()

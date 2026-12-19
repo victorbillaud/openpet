@@ -51,6 +51,16 @@ export const attentionDefaults = Object.freeze({
   minBreakMs: 1140,
   /** Provisional: Andrist et al., as `minBreakMs`. */
   maxBreakMs: 1960,
+  /**
+   * Provisional: how long a look at the user lasts while an approval waits.
+   * A listener looks away every 7.21 s and a speaker every 4.75 s (Andrist et
+   * al., verified, motion-and-feel knowledge). Looks from 3 s, with a break,
+   * look away about 12 times a minute, inside that range. A listener's rate
+   * would need looks longer than `maxGazeHoldMs`, which ends this range too,
+   * since the stare check bounds every look by it. The 3 s has no source of
+   * its own.
+   */
+  approvalLookMs: Object.freeze([3000, 4000] as const),
   /** Provisional: no source. Straight ahead. */
   user: Object.freeze({ x: 0, y: 0 }),
   /** Provisional: no source. Below and to one side, the side drawn once for the creature's life. */
@@ -335,7 +345,11 @@ export function stepAttention(
       next =
         from.target === target
           ? [rule, "away", breakMs]
-          : [rule, target, holdMs]
+          : [
+              rule,
+              target,
+              rule === 1 ? attentionDefaults.approvalLookMs : holdMs,
+            ]
       break
     }
   }

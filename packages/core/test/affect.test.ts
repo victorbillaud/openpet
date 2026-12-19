@@ -530,9 +530,10 @@ describe("a skipped gap", () => {
     expect(after.state.affect.mood.energy).toBeCloseTo(moodPerTick, 15)
   })
 
-  test("costs the same work however long it is", () => {
+  test("costs the same work however long it is, on either side of the approval's cap", () => {
     expect(skip(at(10)).work).toBe(skip(at(12)).work)
-    expect(skip(at(600)).work).toBe(skip(1).work)
+    expect(skip(1).work).toBe(skip(at(12)).work)
+    expect(skip(at(600)).work).toBe(skip(at(130)).work)
   })
 
   test("moves the mood toward the aged impulses by its rate over the whole gap", () => {

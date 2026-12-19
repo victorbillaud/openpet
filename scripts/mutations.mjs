@@ -725,6 +725,28 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "the text face opens the mouth from 0.3 again",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        '{ from: 0.15, glyph: "o" },',
+        '{ from: 0.3, glyph: "o" },',
+      ],
+    ],
+    projects: ["fidelity"],
+  },
+  {
+    name: "the text face opens the mouth at lipsync's parted rest",
+    edits: [
+      [
+        "packages/renderer-text-face/src/index.ts",
+        '{ from: 0.15, glyph: "o" },',
+        '{ from: 0.04, glyph: "o" },',
+      ],
+    ],
+    projects: ["fidelity"],
+  },
+  {
     name: "the text face writes every frame of a burst",
     edits: [
       [
@@ -913,8 +935,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "const strength = scale * character.expressiveness",
-        "const strength = scale",
+        "scale * character.expressiveness",
+        "scale",
       ],
     ],
     projects: ["unit"],
@@ -1775,8 +1797,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "Math.min(down[d], nextMood[d], observed)",
-        "Math.min(down[d], nextMood[d])",
+        "Math.min(down[d], recalled.down[d], nextMood[d], observed)",
+        "Math.min(down[d], recalled.down[d], nextMood[d])",
       ],
     ],
     projects: ["intents"],
@@ -2280,6 +2302,50 @@ const mutations = [
     projects: ["unit", "determinism"],
   },
   {
+    name: "smile stops at its limit with a corner",
+    edits: [
+      [
+        "packages/behaviors/src/smile.ts",
+        ": limit - (limit - knee) * left * left",
+        ": Math.min(limit, size)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "smile reaches the channel's edge",
+    edits: [
+      [
+        "packages/behaviors/src/smile.ts",
+        "? limit\n            : limit - (limit - knee) * left * left",
+        "? edge\n            : limit - (limit - knee) * left * left",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "smile accepts a limit at the channel's edge",
+    edits: [
+      [
+        "packages/behaviors/src/smile.ts",
+        "limit >= edge / 2 && limit < edge",
+        "limit >= edge / 2 && limit <= edge",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "breathing doubles its energy gain",
+    edits: [
+      [
+        "packages/behaviors/src/breathing.ts",
+        "  energyGain: 1,\n",
+        "  energyGain: 2,\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "breathing ignores energy",
     edits: [
       [
@@ -2641,6 +2707,275 @@ const mutations = [
       ],
     ],
     projects: ["unit"],
+  },
+  {
+    name: "a feel sizes a play from half to one and a half",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "sizeBounds: Object.freeze([0.75, 1.25] as const),",
+        "sizeBounds: Object.freeze([0.5, 1.5] as const),",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a play's factor spreads 15% either way",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "factorBounds: Object.freeze([0.9, 1.1] as const),",
+        "factorBounds: Object.freeze([0.85, 1.15] as const),",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a remembered event never holds a feel back",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "? Math.min(down[d], recalled.down[d], nextMood[d], observed)",
+        "? Math.min(down[d], nextMood[d], observed)",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a remembered success never holds a feel back",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        ": Math.max(up[d], recalled.up[d], nextMood[d], observed)",
+        ": Math.max(up[d], nextMood[d], observed)",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a remembered event pulls only by its own size",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "recalled.up[d] = Math.max(recalled.up[d], pull, least)",
+        "recalled.up[d] = Math.max(recalled.up[d], pull)",
+      ],
+      [
+        "packages/core/src/affect.ts",
+        "recalled.down[d] = Math.min(recalled.down[d], pull, -least)",
+        "recalled.down[d] = Math.min(recalled.down[d], pull)",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a remembered event pulls both ways",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "if (pull > 0) recalled.up[d]",
+        "if (pull !== 0) recalled.up[d]",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "the affect reads no memory",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "    released,\n    memory,\n",
+        "    released,\n    [],\n",
+      ],
+    ],
+    projects: ["intents"],
+  },
+  {
+    name: "a long approval never calms its turn",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "    if (cap <= now) {\n",
+        "    if (false) {\n",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a long approval calms every agent's turn",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "const from = calmFrom.get(hold.agent)",
+        "const from = Math.min(...calmFrom.values())",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a long approval's turn falls from the tick it's seen, not from the cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "calmFrom.set(agent, Math.min(cap, calmFrom.get(agent) ?? cap))",
+        "calmFrom.set(agent, now)",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a long approval reads the default cap, not its own",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        'holdCapMsOf(appraisal, "approval.requested")',
+        "affectDefaults.holdCapMs",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a calmed turn never holds again",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "if (!hold?.calmed || waiting.has(hold.agent)) return impulse",
+        "if (true) return impulse",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a calmed turn is gone before its grant",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "      if (impulse.hold?.calmed) live.push(impulse)\n",
+        "",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a long approval calms a turn whose own cap passed first",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "if (from === undefined || from > impulse.fallsFrom) return impulse",
+        "if (from === undefined) return impulse",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a calmed turn holds again while a long approval of its agent waits",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "      if (at + approvalCap <= now) waiting.add(agent)\n",
+        "",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a calmed turn waits for its agent's approvals short of their caps",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "if (at + approvalCap <= now) waiting.add(agent)",
+        "waiting.add(agent)",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a calmed turn waits for every agent's long approvals",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "if (!hold?.calmed || waiting.has(hold.agent)) return impulse",
+        "if (!hold?.calmed || waiting.size > 0) return impulse",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a renewed turn keeps its calmed mark",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "hold: { ...(agent === undefined ? {} : { agent }), id, until },",
+        "hold,",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a long approval's calm takes its agent's latest cap",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "calmFrom.set(agent, Math.min(cap, calmFrom.get(agent) ?? cap))",
+        "calmFrom.set(agent, cap)",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a renewed turn rises at once instead of with its attack",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "bornAt: fallen ? now : impulse.bornAt,",
+        "bornAt: impulse.bornAt,",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "a renewed turn starts its attack again while it still falls",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "bornAt: fallen ? now : impulse.bornAt,",
+        "bornAt: now,",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a renewed turn holds only as long as an approval",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "fallsFrom: now + turnCap,",
+        "fallsFrom: now + approvalCap,",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "a long approval calms every held impulse of its agent",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        'impulse.cause.type === "turn.started" ? impulse.hold : undefined',
+        "impulse.hold",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
+    name: "an approval's look at the user lasts as any look",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "rule === 1 ? attentionDefaults.approvalLookMs : holdMs",
+        "holdMs",
+      ],
+    ],
+    projects: ["attention"],
   },
   {
     name: "the size isn't clamped",
@@ -3772,8 +4107,8 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/gaze.ts",
-        "const length = msToTicks(shiftMs, tickHz)",
-        "const length = msToTicks(2 * shiftMs, tickHz)",
+        "shiftMs + shiftPerUnitMs * Math.sqrt(dx * dx + dy * dy),",
+        "2 * (shiftMs + shiftPerUnitMs * Math.sqrt(dx * dx + dy * dy)),",
       ],
     ],
     projects: ["unit"],
@@ -3849,8 +4184,8 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/gaze.ts",
-        "if (state.shifted < length) {",
-        "if (state.shifted < length && state.sinceDart + 1 < state.dartInterval) {",
+        "if (state.shifted < state.length) {",
+        "if (state.shifted < state.length && state.sinceDart + 1 < state.dartInterval) {",
       ],
       [
         "packages/behaviors/src/gaze.ts",
@@ -3898,8 +4233,63 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/gaze.ts",
-        "if (!(shiftMs > 0)) throw",
-        "if (false) throw",
+        "if (!(shiftMs > 0 && shiftPerUnitMs >= 0)) {",
+        "if (!(shiftPerUnitMs >= 0)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "gaze accepts a shift that shortens with distance",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "if (!(shiftMs > 0 && shiftPerUnitMs >= 0)) {",
+        "if (!(shiftMs > 0)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift takes the same time whatever its distance",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "shiftMs + shiftPerUnitMs * Math.sqrt(dx * dx + dy * dy),",
+        "shiftMs + shiftPerUnitMs,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze shift's distance runs from the last spot, not from the eyes",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "const dx = attention.x - previous.eyes.x\n      const dy = attention.y - previous.eyes.y",
+        "const dx = attention.x - previous.to.x\n      const dy = attention.y - previous.to.y",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "gaze shifts take no longer with distance by default",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "shiftPerUnitMs: 50,",
+        "shiftPerUnitMs: 0,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "darts keep the old radius",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "dartRadius: 0.045,",
+        "dartRadius: 0.03,",
       ],
     ],
     projects: ["unit"],
@@ -3942,7 +4332,7 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/blink.ts",
-        "previous.tick >= msToTicks(doubleGapMinMs - closeMs - openMs, tickHz)",
+        "previous.tick >=\n          msToTicks(\n            (focused ? minIntervalMs : doubleGapMinMs) - closeMs - openMs,\n            tickHz\n          )",
         "previous.tick >= 0",
       ],
     ],
@@ -3964,8 +4354,52 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/blink.ts",
-        "{ ...previous, tick: start, debt: start - previous.tick }",
-        "{ ...previous, tick: start, debt: start - previous.tick, seed: (previous.seed * 7 + 1) >>> 0 }",
+        "debt: (previous.debt ?? 0) + start - previous.tick,",
+        "debt: (previous.debt ?? 0) + start - previous.tick, seed: (previous.seed * 7 + 1) >>> 0,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cue in a double's gap drops the debt the gap carries",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "debt: (previous.debt ?? 0) + start - previous.tick,",
+        "debt: start - previous.tick,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "focus never lengthens a blink's interval",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "focused ? Math.max(a.value, b.value) : Math.min(a.value, b.value)",
+        "Math.min(a.value, b.value)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a gaze cue under focus needs only a double's rest",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "(focused ? minIntervalMs : doubleGapMinMs)",
+        "doubleGapMinMs",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "blink is focused whenever attention leaves the user",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        'const focused = attention.target === "work"',
+        'const focused = attention.target !== "user"',
       ],
     ],
     projects: ["unit"],
@@ -4136,8 +4570,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        'from.target === target\n          ? [rule, "away", breakMs]\n          : [rule, target, holdMs]',
-        "[rule, target, holdMs]",
+        'from.target === target\n          ? [rule, "away", breakMs]\n          : [\n              rule,\n              target,\n              rule === 1 ? attentionDefaults.approvalLookMs : holdMs,\n            ]',
+        "[rule, target, rule === 1 ? attentionDefaults.approvalLookMs : holdMs]",
       ],
     ],
     projects: ["attention"],
@@ -4253,8 +4687,8 @@ const mutations = [
     edits: [
       [
         "packages/behaviors/src/blink.ts",
-        "debt: start - previous.tick }",
-        "debt: 0 }",
+        "debt: (previous.debt ?? 0) + start - previous.tick,",
+        "debt: 0,",
       ],
     ],
     projects: ["unit"],
@@ -4277,17 +4711,6 @@ const mutations = [
         "packages/behaviors/src/blink.ts",
         "interval: second ? drawn : Math.min(",
         "interval: Math.min(",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a second cue adds to the first one's debt",
-    edits: [
-      [
-        "packages/behaviors/src/blink.ts",
-        "debt: start - previous.tick }",
-        "debt: start - previous.tick + (previous.debt ?? 0) }",
       ],
     ],
     projects: ["unit"],
@@ -5791,8 +6214,52 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "clamp(voice.volume * energyLoudness ** energy, 0, 1)",
-        "clamp(voice.volume, 0, 1)",
+        "voice.volume * energyLoudness ** clamp(energy, -1, 1),",
+        "voice.volume,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice keeps the old loudness span",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "const energyLoudness = 4",
+        "const energyLoudness = 1.5",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's peak leaves no room for the filter's resonance",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "const maxPeak = 0.65",
+        "const maxPeak = 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an extreme energy silences the audio voice",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "energyLoudness ** clamp(energy, -1, 1),",
+        "energyLoudness ** energy,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio voice's peak is far under full scale",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/voice.ts",
+        "const maxPeak = 0.65",
+        "const maxPeak = 0.5",
       ],
     ],
     projects: ["unit"],
@@ -5875,12 +6342,12 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the audio voice's peak goes past 1",
+    name: "the audio voice's peak has no ceiling",
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "clamp(voice.volume * energyLoudness ** energy, 0, 1)",
-        "voice.volume * energyLoudness ** energy",
+        "      voice.volume * energyLoudness ** clamp(energy, -1, 1),\n      maxPeak\n",
+        "      voice.volume * energyLoudness ** clamp(energy, -1, 1),\n      Infinity\n",
       ],
     ],
     projects: ["unit"],
@@ -5901,8 +6368,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-web-audio/src/voice.ts",
-        "voice.volume * energyLoudness ** energy",
-        "voice.volume * (1 + energy * 0.5)",
+        "voice.volume * energyLoudness ** clamp(energy, -1, 1),",
+        "voice.volume * (1 + energy * 0.5),",
       ],
     ],
     projects: ["unit"],

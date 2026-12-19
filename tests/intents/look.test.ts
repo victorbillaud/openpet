@@ -4,6 +4,7 @@ import { attentionDefaults, msToTicks } from "@openpet/core"
 import { serializeTimeline } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
+import { longestShiftToUserMs } from "../attention/anti-patterns.ts"
 import { firstDifference } from "../first-difference.ts"
 import { at, run, tickHz, type Log } from "./log.ts"
 
@@ -52,7 +53,7 @@ describe("a look in streamed text", () => {
     expect(reached).toBeLessThanOrEqual(
       at(3) +
         msToTicks(
-          attentionDefaults.minGazeHoldMs + gazeDefaults.shiftMs,
+          attentionDefaults.minGazeHoldMs + longestShiftToUserMs,
           tickHz
         )
     )

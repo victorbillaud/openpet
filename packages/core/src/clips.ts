@@ -30,8 +30,10 @@ export type Clips = Readonly<Record<string, Clip>>
 export const clipDefaults = Object.freeze({
   /** Provisional, no source: at any size, a clip never takes the eyes below this, so it never reads as a blink. */
   eyeFloor: 0.25,
+  /** Provisional, no source: the size a feel gives a play, from strongly against its direction to strongly along it. Narrow enough that the smallest relief still reads apart from a sigh and the largest brighten from a yawn. */
+  sizeBounds: Object.freeze([0.75, 1.25] as const),
   /** Provisional, no source: each play scales its size by a factor drawn within these bounds, so no two plays look the same. */
-  factorBounds: Object.freeze([0.85, 1.15] as const),
+  factorBounds: Object.freeze([0.9, 1.1] as const),
 })
 
 /** A clip the engine plays. `tick` counts the ticks of it shown: 0 means cued this tick. */
@@ -145,9 +147,11 @@ function pull(affect: Affect, toward: Affect): number {
   )
 }
 
-/** From 0.5 to 1.5: how far the feel pulls along `toward`, against "strongly". */
+/** Within `clipDefaults.sizeBounds`: how far the feel pulls along `toward`, against "strongly". */
 export function sizeOf(felt: Affect, toward: Affect): number {
-  return 1 + 0.5 * clamp(pull(felt, toward) / feelLevels.strongly, 1)
+  const [smallest, largest] = clipDefaults.sizeBounds
+  const reach = clamp(pull(felt, toward) / feelLevels.strongly, 1)
+  return (smallest + largest + (largest - smallest) * reach) / 2
 }
 
 /**

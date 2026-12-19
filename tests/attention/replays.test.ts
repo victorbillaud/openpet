@@ -203,7 +203,7 @@ describe("approval-wait", () => {
       const lasted = waiting[i + 1]!.lived - look.lived
       const [shortest, longest] =
         look.target === "user"
-          ? [attentionDefaults.minGazeHoldMs, attentionDefaults.maxGazeHoldMs]
+          ? attentionDefaults.approvalLookMs
           : [attentionDefaults.minBreakMs, attentionDefaults.maxBreakMs]
       expect(lasted).toBeGreaterThanOrEqual(ticks(shortest))
       expect(lasted).toBeLessThanOrEqual(ticks(longest))
@@ -217,6 +217,24 @@ describe("approval-wait", () => {
     expect(after.find(({ target }) => target !== "away")?.target).toBe("work")
   })
 })
+
+test.each(["approval-wait", "approval-long"])(
+  "%s looks away from the user as often as a listener does, while the approval is pending",
+  (name) => {
+    const { looks, inputs } = runOf(name)
+    const requested = tickOf(inputs, "approval.requested")
+    const resolved = tickOf(inputs, "approval.granted")
+    const away = looks.filter(
+      ({ tick, target }) =>
+        tick >= requested && tick < resolved && target === "away"
+    ).length
+    const perMinute = away / ((resolved - requested) / tickHz / 60)
+    // Andrist et al.: a look away every 7.21 s while listening and every
+    // 4.75 s while speaking (motion-and-feel knowledge).
+    expect(perMinute).toBeGreaterThanOrEqual(60 / 7.21)
+    expect(perMinute).toBeLessThanOrEqual(60 / 4.75)
+  }
+)
 
 describe("look-tags", () => {
   let looks: Started[]

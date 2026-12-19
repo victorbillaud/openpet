@@ -40,10 +40,11 @@ describe.each(fixtureNames())("replaying %s", (name) => {
     expect(reReacting(log)).toEqual([])
   })
 
-  test("every size lies within 0.5 and 1.5", () => {
+  test("every size lies within its bounds", () => {
+    const [smallest, largest] = clipDefaults.sizeBounds
     for (const { size } of log) {
-      expect(size).toBeGreaterThanOrEqual(0.5)
-      expect(size).toBeLessThanOrEqual(1.5)
+      expect(size).toBeGreaterThanOrEqual(smallest)
+      expect(size).toBeLessThanOrEqual(largest)
     }
   })
 

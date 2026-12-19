@@ -680,7 +680,13 @@ export function step(
     creature.appraisal ?? {},
     creature.intents?.feel ?? [],
     released,
-    { tracked: opened.tracked, intents: intents.feel, skippedTicks },
+    memory,
+    {
+      tracked: opened.tracked,
+      approvals: { before: state.work.approvals, after: opened.work.approvals },
+      intents: intents.feel,
+      skippedTicks,
+    },
     now,
     state.tickHz,
     work

@@ -32,8 +32,9 @@ describe("the text face", () => {
 
   test.each([
     [0, "   ( ◕_◕ )   "],
-    [0.29, "   ( ◕_◕ )   "],
-    [0.3, "   ( ◕o◕ )   "],
+    [0.04, "   ( ◕_◕ )   "],
+    [0.14, "   ( ◕_◕ )   "],
+    [0.15, "   ( ◕o◕ )   "],
     [0.69, "   ( ◕o◕ )   "],
     [0.7, "   ( ◕O◕ )   "],
     [1, "   ( ◕O◕ )   "],
@@ -57,7 +58,7 @@ describe("the text face", () => {
     "shows an open mouth whatever its curve, here %d",
     (mouthCurve) => {
       expect(
-        face({ "face.mouthCurve": mouthCurve, "face.mouthOpenness": 0.3 })
+        face({ "face.mouthCurve": mouthCurve, "face.mouthOpenness": 0.15 })
       ).toBe("   ( ◕o◕ )   ")
     }
   )

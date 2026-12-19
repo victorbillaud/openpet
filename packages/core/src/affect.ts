@@ -2,7 +2,7 @@ import type { LifecycleEvent } from "./events.ts"
 import { emotions, feelLevels, type Emotion, type FeelIntent } from "./feel.ts"
 import type { Fact } from "./moments.ts"
 import { msToTicks } from "./time.ts"
-import type { Tracked } from "./work.ts"
+import type { Open, Tracked } from "./work.ts"
 
 /** @experimental A point in the affect's two dimensions. 0 is neutral. */
 export interface Affect {
@@ -60,6 +60,12 @@ interface Impulse {
     readonly agent?: string
     readonly id: string
     readonly until: readonly IdEventType[]
+    /**
+     * Set on a turn's hold once a pending approval of its agent passes its
+     * cap: the impulse falls from that cap, stays once fallen, and holds
+     * again when the last such approval ends.
+     */
+    readonly calmed?: true
   }
 }
 
@@ -174,7 +180,10 @@ function impulsesAt(
   for (const impulse of impulses) {
     work.count++
     const { u, left: unreleased } = envelope(impulse, now, clocks)
-    if (u >= 1) continue
+    if (u >= 1) {
+      if (impulse.hold?.calmed) live.push(impulse)
+      continue
+    }
     let left = unreleased
     if (impulse.releasedAt !== undefined) {
       const r = (now - impulse.releasedAt) / clocks.releaseTicks
@@ -261,9 +270,10 @@ function combine(mood: number, net: number): number {
 
 /**
  * A feel adds to the observed affect. Against `opposed`, its strongest part
- * the other way, a live impulse, the mood or the net of them all, of at least
- * `least`, it can take the result no further than a share of that part's own
- * size, and never past what the observed affect shows without it.
+ * the other way, a live impulse, a remembered event, the mood or the net of
+ * them all, of at least `least`, it can take the result no further than a
+ * share of that part's own size, and never past what the observed affect
+ * shows without it.
  */
 function bound(
   observed: number,
@@ -298,18 +308,26 @@ export function initialAffect(character: Character): AffectState {
 }
 
 /**
- * Ages every clock to `now`, the lived tick, in closed form, moving the mood
- * toward the aged impulses by the whole gap's rate, then applies the events in
- * order, as the open work read them: a duplicate start does nothing, and an
- * end, or a silent close, lets the holds on its agent and id fall from now. A
- * repeat of a type on the same tick gives no impulse, so on a wake tick only
- * the first event of each type does. Then it releases the impulses of the
- * events in `released`, takes one tick of mood, and moves the shown affect
- * toward the baseline plus the combined mood and impulses at a capped rate per
- * frame. The declared intents apply after the events. What they ask for moves
- * the shown affect too, bounded by the observed affect. `felt` is what they
- * added to this tick's target, and `observed` the offset from the baseline the
- * mood and impulses give, both before the rate cap.
+ * Ages every clock to `now`, the lived tick, in closed form. A turn's hold
+ * whose own cap hadn't passed when a pending approval of its agent passed its
+ * hold cap falls from that cap, and stays once fallen, so a long wait calms
+ * down. Then it moves the mood toward the aged impulses by the whole gap's
+ * rate and applies the events in order, as the open work read them: a
+ * duplicate start does nothing, and an end, or a silent close, lets the holds
+ * on its agent and id fall from now. A repeat of a type on the same tick gives
+ * no impulse, so on a wake tick only the first event of each type does. Once
+ * no approval of its agent past its cap is open after the events, however the
+ * last one closed, the calmed turn holds again with a fresh cap, and a turn
+ * that fell all the way rises again from a fresh attack. Then it releases
+ * the impulses of the events in `released`, takes one tick of mood, and moves
+ * the shown affect toward the baseline plus the combined mood and impulses at
+ * a capped rate per frame. The declared intents apply after the events. What
+ * they ask for moves the shown affect too, bounded by the observed affect,
+ * which includes the events still `remembered`: each pulls by its appraisal,
+ * at least the creature's "slightly", until its fact expires or a moment
+ * releases it.
+ * `felt` is what they added to this tick's target, and `observed` the offset
+ * from the baseline the mood and impulses give, both before the rate cap.
  */
 export function stepAffect(
   affect: AffectState,
@@ -317,8 +335,14 @@ export function stepAffect(
   appraisal: Appraisal,
   declared: readonly Emotion[],
   released: readonly Fact[],
+  remembered: readonly Fact[],
   input: {
     readonly tracked: readonly Tracked[]
+    /** The approvals open before the tick's events and after them. */
+    readonly approvals: {
+      readonly before: readonly Open[]
+      readonly after: readonly Open[]
+    }
     readonly intents: readonly FeelIntent[]
     readonly skippedTicks: number
   },
@@ -335,6 +359,30 @@ export function stepAffect(
   }
   const moodPerTick = affectDefaults.moodPerMinute / (60 * tickHz)
   let { mood, impulses, lastSeen, feelings } = affect
+  const approvalCap = msToTicks(
+    holdCapMsOf(appraisal, "approval.requested"),
+    tickHz
+  )
+  /** For each agent, the earliest cap one of its pending approvals passed. */
+  const calmFrom = new Map<string | undefined, number>()
+  for (const { agent, at } of input.approvals.before) {
+    work.count++
+    const cap = at + approvalCap
+    if (cap <= now) {
+      calmFrom.set(agent, Math.min(cap, calmFrom.get(agent) ?? cap))
+    }
+  }
+  if (calmFrom.size > 0) {
+    impulses = impulses.map((impulse) => {
+      work.count++
+      const hold =
+        impulse.cause.type === "turn.started" ? impulse.hold : undefined
+      if (!hold) return impulse
+      const from = calmFrom.get(hold.agent)
+      if (from === undefined || from > impulse.fallsFrom) return impulse
+      return { ...impulse, fallsFrom: from, hold: { ...hold, calmed: true } }
+    })
+  }
   if (input.skippedTicks > 0) {
     const aged = impulsesAt(impulses, now, clocks, work).followed
     mood = moveMood(mood, aged, moodPerTick * input.skippedTicks, work)
@@ -423,6 +471,28 @@ export function stepAffect(
     ]
   }
 
+  const turnCap = msToTicks(holdCapMsOf(appraisal, "turn.started"), tickHz)
+  if (calmFrom.size > 0) {
+    const waiting = new Set<string | undefined>()
+    for (const { agent, at } of input.approvals.after) {
+      work.count++
+      if (at + approvalCap <= now) waiting.add(agent)
+    }
+    impulses = impulses.map((impulse) => {
+      work.count++
+      const { hold } = impulse
+      if (!hold?.calmed || waiting.has(hold.agent)) return impulse
+      const { agent, id, until } = hold
+      const fallen = now - impulse.fallsFrom >= clocks.fallTicks
+      return {
+        ...impulse,
+        bornAt: fallen ? now : impulse.bornAt,
+        fallsFrom: now + turnCap,
+        hold: { ...(agent === undefined ? {} : { agent }), id, until },
+      }
+    })
+  }
+
   if (released.length > 0) {
     impulses = impulses.map((impulse) => {
       if (impulse.releasedAt !== undefined) return impulse
@@ -475,6 +545,17 @@ export function stepAffect(
   const { live: stillFelt, felt } = feelingsAt(feelings, now, clocks, work)
   const shownStep = affectDefaults.shownPerSecond / tickHz
   const least = feelLevels.slightly * character.expressiveness
+  const recalled = { up: { ...neutral }, down: { ...neutral } }
+  for (const { key } of remembered) {
+    work.count++
+    if (key.kind !== "event") continue
+    const entry: Appraise | undefined = appraisal[key.name]
+    for (const d of ["pleasantness", "energy"] as const) {
+      const pull = (entry?.[d] ?? 0) * character.expressiveness
+      if (pull > 0) recalled.up[d] = Math.max(recalled.up[d], pull, least)
+      if (pull < 0) recalled.down[d] = Math.min(recalled.down[d], pull, -least)
+    }
+  }
   const nextMood = moveMood(mood, followed, moodPerTick, work)
   const offset = { pleasantness: 0, energy: 0 }
   const added = { pleasantness: 0, energy: 0 }
@@ -485,8 +566,8 @@ export function stepAffect(
     const feel = clamp(felt[d], 1)
     const opposed =
       feel > 0
-        ? Math.min(down[d], nextMood[d], observed)
-        : Math.max(up[d], nextMood[d], observed)
+        ? Math.min(down[d], recalled.down[d], nextMood[d], observed)
+        : Math.max(up[d], recalled.up[d], nextMood[d], observed)
     const bounded = bound(observed, feel, opposed, least)
     added[d] = bounded - observed
     const target = clamp(character.baseline[d] + bounded, 1)

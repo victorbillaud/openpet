@@ -144,6 +144,21 @@
   "a behavior may declare an affect.* channel": {
     "unit": "packages/core/test/engine.test.ts"
   },
+  "a calmed turn holds again while a long approval of its agent waits": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a calmed turn is gone before its grant": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a calmed turn never holds again": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a calmed turn waits for every agent's long approvals": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a calmed turn waits for its agent's approvals short of their caps": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
   "a cancelled tool gates do": {
     "unit": "packages/core/test/clips.test.ts"
   },
@@ -216,6 +231,9 @@
   },
   "a compact summary is reduced like any entry": {
     "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "a cue in a double's gap drops the debt the gap carries": {
+    "unit": "packages/behaviors/test/blink.test.ts"
   },
   "a cued blink adds a blink: its debt is dropped": {
     "unit": "packages/behaviors/test/blink.test.ts"
@@ -309,6 +327,9 @@
   "a feel overrides an observed affect of any size": {
     "intents": "tests/intents/observed.test.ts"
   },
+  "a feel sizes a play from half to one and a half": {
+    "aliveness": "tests/aliveness/reactions.test.ts"
+  },
   "a frame leaves out affect.energy": {
     "unit": "packages/core/test/engine.test.ts"
   },
@@ -316,6 +337,9 @@
     "unit": "packages/core/test/clips.test.ts"
   },
   "a gaze cue draws an extra value": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
+  "a gaze cue under focus needs only a double's rest": {
     "unit": "packages/behaviors/test/blink.test.ts"
   },
   "a gaze shift cues a blink right after one": {
@@ -337,6 +361,12 @@
     "unit": "packages/behaviors/test/blink.test.ts"
   },
   "a gaze shift starts a tick after the new spot": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "a gaze shift takes the same time whatever its distance": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "a gaze shift's distance runs from the last spot, not from the eyes": {
     "unit": "packages/behaviors/test/gaze.test.ts"
   },
   "a held channel drops the reflex's proposal": {
@@ -363,6 +393,27 @@
   },
   "a hold with no cap of its own lasts 1 s": {
     "unit": "packages/core/test/affect.test.ts"
+  },
+  "a long approval calms a turn whose own cap passed first": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a long approval calms every agent's turn": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a long approval calms every held impulse of its agent": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a long approval never calms its turn": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a long approval reads the default cap, not its own": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a long approval's calm takes its agent's latest cap": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a long approval's turn falls from the tick it's seen, not from the cap": {
+    "aliveness": "tests/aliveness/affect.test.ts"
   },
   "a look at the place already looked at keeps an older waiting look": {
     "unit": "packages/core/test/attention.test.ts"
@@ -433,6 +484,9 @@
   "a play ignores its factor": {
     "unit": "packages/core/test/clips.test.ts"
   },
+  "a play's factor spreads 15% either way": {
+    "aliveness": "tests/aliveness/reactions.test.ts"
+  },
   "a playing clip doesn't count as a writer for the claim rule": {
     "unit": "packages/core/test/clips.test.ts"
   },
@@ -488,8 +542,32 @@
   "a releasing moment keeps the facts it counted": {
     "unit": "packages/core/test/moments.test.ts"
   },
+  "a remembered event never holds a feel back": {
+    "intents": "tests/intents/observed.test.ts"
+  },
+  "a remembered event pulls both ways": {
+    "intents": "tests/intents/observed.test.ts"
+  },
+  "a remembered event pulls only by its own size": {
+    "intents": "tests/intents/observed.test.ts"
+  },
+  "a remembered success never holds a feel back": {
+    "intents": "tests/intents/observed.test.ts"
+  },
   "a renderer can widen the breath's range": {
     "unit": "packages/contract/test/profile.test.ts"
+  },
+  "a renewed turn holds only as long as an approval": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a renewed turn keeps its calmed mark": {
+    "aliveness": "tests/aliveness/affect.test.ts"
+  },
+  "a renewed turn rises at once instead of with its attack": {
+    "determinism": "tests/determinism/replay.test.ts"
+  },
+  "a renewed turn starts its attack again while it still falls": {
+    "aliveness": "tests/aliveness/affect.test.ts"
   },
   "a repeat counts in full however soon it comes": {
     "unit": "packages/core/test/affect.test.ts"
@@ -500,9 +578,6 @@
   },
   "a request on the claim's last held tick is granted": {
     "unit": "packages/core/test/mixer.test.ts"
-  },
-  "a second cue adds to the first one's debt": {
-    "unit": "packages/behaviors/test/blink.test.ts"
   },
   "a session.start keeps the fields it doesn't know": {
     "unit": "packages/core/test/runtime.test.ts"
@@ -636,6 +711,9 @@
     "attention": "tests/attention/replays.test.ts",
     "unit": "packages/core/test/attention.test.ts"
   },
+  "an approval's look at the user lasts as any look": {
+    "attention": "tests/attention/replays.test.ts"
+  },
   "an away spot may land next to the last one": {
     "attention": "tests/attention/replays.test.ts"
   },
@@ -659,6 +737,9 @@
   },
   "an event with no appraisal entry gets a default impulse": {
     "unit": "packages/core/test/moments.test.ts"
+  },
+  "an extreme energy silences the audio voice": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
   },
   "an impulse jumps to its peak": {
     "unit": "packages/core/test/affect.test.ts"
@@ -964,11 +1045,17 @@
   "blink accepts any gaze shift threshold": {
     "unit": "packages/behaviors/test/blink.test.ts"
   },
+  "blink is focused whenever attention leaves the user": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
   "blink is not a reflex": {
     "aliveness": "tests/aliveness/creature.test.ts"
   },
   "breathing changes speed mid-breath": {
     "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/behaviors/test/breathing.test.ts"
+  },
+  "breathing doubles its energy gain": {
     "unit": "packages/behaviors/test/breathing.test.ts"
   },
   "breathing ignores energy": {
@@ -1065,6 +1152,9 @@
   "darts come at half the shortest interval": {
     "unit": "packages/behaviors/test/gaze.test.ts"
   },
+  "darts keep the old radius": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
   "darts may wait twice the longest interval": {
     "unit": "packages/behaviors/test/gaze.test.ts"
   },
@@ -1092,6 +1182,9 @@
   "face.gazeY can't look down": {
     "unit": "packages/contract/test/profile.test.ts"
   },
+  "focus never lengthens a blink's interval": {
+    "unit": "packages/behaviors/test/blink.test.ts"
+  },
   "frame time counts frame ticks instead of lived time": {
     "determinism": "tests/determinism/replay.test.ts",
     "unit": "packages/core/test/engine.test.ts"
@@ -1104,6 +1197,9 @@
     "determinism": "tests/determinism/replay.test.ts",
     "unit": "packages/core/test/engine.test.ts"
   },
+  "gaze accepts a shift that shortens with distance": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
   "gaze accepts an instant shift": {
     "unit": "packages/behaviors/test/gaze.test.ts"
   },
@@ -1111,6 +1207,9 @@
     "unit": "packages/behaviors/test/gaze.test.ts"
   },
   "gaze mirrors attention's spot": {
+    "unit": "packages/behaviors/test/gaze.test.ts"
+  },
+  "gaze shifts take no longer with distance by default": {
     "unit": "packages/behaviors/test/gaze.test.ts"
   },
   "held impulses feed the mood": {
@@ -1877,8 +1976,17 @@
   "session.start keeps the releases before it": {
     "unit": "packages/core/test/moments.test.ts"
   },
+  "smile accepts a limit at the channel's edge": {
+    "unit": "packages/behaviors/test/smile.test.ts"
+  },
   "smile ignores the affect": {
     "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/behaviors/test/smile.test.ts"
+  },
+  "smile reaches the channel's edge": {
+    "unit": "packages/behaviors/test/smile.test.ts"
+  },
+  "smile stops at its limit with a corner": {
     "unit": "packages/behaviors/test/smile.test.ts"
   },
   "strongly moves the affect less than clearly": {
@@ -1897,6 +2005,9 @@
   "the affect moves at twice the rate cap": {
     "aliveness": "tests/aliveness/affect.test.ts",
     "unit": "packages/core/test/affect.test.ts"
+  },
+  "the affect reads no memory": {
+    "intents": "tests/intents/observed.test.ts"
   },
   "the audio context output counts a note as started only from the clock it reads": {
     "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
@@ -2090,6 +2201,9 @@
   "the audio voice ignores its pleasantness gain": {
     "unit": "packages/renderer-web-audio/test/voice.test.ts"
   },
+  "the audio voice keeps the old loudness span": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
   "the audio voice lets pleasantness move an ending's end pitch 7 semitones": {
     "unit": "packages/renderer-web-audio/test/voice.test.ts"
   },
@@ -2105,7 +2219,13 @@
   "the audio voice's loudness ignores energy": {
     "unit": "packages/renderer-web-audio/test/voice.test.ts"
   },
-  "the audio voice's peak goes past 1": {
+  "the audio voice's peak has no ceiling": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice's peak is far under full scale": {
+    "unit": "packages/renderer-web-audio/test/voice.test.ts"
+  },
+  "the audio voice's peak leaves no room for the filter's resonance": {
     "unit": "packages/renderer-web-audio/test/voice.test.ts"
   },
   "the audio voice's pitch ignores energy": {
@@ -2622,6 +2742,12 @@
   },
   "the text face narrows as it glances": {
     "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
+  "the text face opens the mouth at lipsync's parted rest": {
+    "fidelity": "tests/fidelity/text-face.test.ts"
+  },
+  "the text face opens the mouth from 0.3 again": {
+    "fidelity": "tests/fidelity/text-face.test.ts"
   },
   "the text face presents on arrival with no delay": {
     "unit": "packages/renderer-text-face/test/text-face.test.ts"

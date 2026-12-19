@@ -1,7 +1,15 @@
-import type { Affect, Creature, Intent } from "@openpet/core"
+import {
+  createState,
+  feelLevels,
+  step,
+  type Affect,
+  type Creature,
+  type Intent,
+} from "@openpet/core"
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
-import { at, declaring, feel, run, type Log, type Run } from "./log.ts"
+import { loadFixture, stepInputsOf } from "../replay/replay.ts"
+import { at, declaring, feel, run, tickHz, type Log, type Run } from "./log.ts"
 
 type Dimension = keyof Affect
 
@@ -188,4 +196,114 @@ test("two failures that net past one alone keep half of the net", () => {
     expect(observed[tick]).toBeLessThan(-0.14)
     expect(felt[tick]).toBeCloseTo(observed[tick]! / 2, 12)
   }
+})
+
+describe("a remembered event", () => {
+  const subject = declaring(["pleased", "concerned"])
+  const pleased = feel("pleased", "strongly")
+  const failure: Log = [[1, { type: "tool.failed", id: "t1" }]]
+  /** When the failure's fact is gone, in seconds. */
+  const forgotten =
+    run(subject, 2, failure).state.memory.find(
+      ({ key }) => key.kind === "event"
+    )!.until / tickHz
+
+  test("holds a feel back after its impulse has fallen, until its fact expires", () => {
+    const observed = offsets(run(subject, 25, failure), "pleasantness")
+    const felt = offsets(
+      run(subject, 25, [...failure, [17, pleased]]),
+      "pleasantness"
+    )
+    for (let tick = at(17); tick < at(forgotten); tick++) {
+      expect(felt[tick]).toBeCloseTo(observed[tick]!, 12)
+    }
+    expect(
+      felt[at(forgotten + 0.5)]! - observed[at(forgotten + 0.5)]!
+    ).toBeGreaterThan(0.1)
+  })
+
+  test("never holds back a feel its own way", () => {
+    const observed = offsets(run(subject, 25, failure), "pleasantness")
+    const felt = offsets(
+      run(subject, 25, [...failure, [17, feel("concerned", "clearly")]]),
+      "pleasantness"
+    )
+    expect(felt[at(18.5)]! - observed[at(18.5)]!).toBeLessThan(-0.1)
+  })
+
+  test("frees the feel once a success releases it", () => {
+    const recovery: Log = [
+      ...failure,
+      [1.5, { type: "tool.started", id: "t2" }],
+      [3, { type: "tool.succeeded", id: "t2" }],
+    ]
+    const observed = offsets(run(subject, 8, recovery), "pleasantness")
+    const felt = offsets(
+      run(subject, 8, [...recovery, [5, pleased]]),
+      "pleasantness"
+    )
+    expect(felt[at(6)]! - observed[at(6)]!).toBeGreaterThan(0.1)
+  })
+
+  test("of a success binds a feel against it, at least by the creature's slightly", () => {
+    const remembering: Creature = {
+      ...declaring(["concerned"]),
+      moments: {
+        ...creature.moments,
+        going: {
+          on: "tool.succeeded",
+          counts: "tool.succeeded",
+          atLeast: 3,
+          cooldownMs: 0,
+        },
+      },
+    }
+    const success: Log = [[1, { type: "tool.succeeded", id: "t1" }]]
+    const concerned = feel("concerned", "clearly")
+    const observed = offsets(run(remembering, 25, success), "pleasantness")
+    const felt = offsets(
+      run(remembering, 25, [...success, [17, concerned]]),
+      "pleasantness"
+    )
+    for (let tick = at(17); tick < at(forgotten); tick++) {
+      expect(felt[tick]).toBeCloseTo(observed[tick]!, 12)
+    }
+  })
+})
+
+test("on failure-fades-under-feel, pleasantness never shows past what the observed affect allows while the failure is remembered", () => {
+  const fixture = loadFixture("failure-fades-under-feel")
+  const least = feelLevels.slightly * creature.character!.expressiveness
+  /** A bound part keeps half of itself. */
+  const floor = -least / 2
+  const replayed = (keepIntents: boolean) => {
+    let state = createState(creature, { seed: 7, tickHz })
+    const shown: number[] = []
+    const remembered: boolean[] = []
+    for (const input of stepInputsOf(creature, fixture, tickHz)) {
+      const next = step(
+        creature,
+        state,
+        keepIntents ? input : { ...input, intents: [] }
+      )
+      state = next.state
+      shown.push(
+        next.frame.channels["affect.pleasantness"]! - baseline.pleasantness
+      )
+      remembered.push(
+        state.memory.some(
+          ({ key }) => key.kind === "event" && key.name === "tool.failed"
+        )
+      )
+    }
+    return { shown, remembered }
+  }
+  const felt = replayed(true)
+  const observed = replayed(false).shown
+  const living = felt.remembered.flatMap((is, tick) => (is ? [tick] : []))
+  expect(living.length).toBeGreaterThan(at(19))
+  const past = living.filter(
+    (tick) => felt.shown[tick]! > Math.max(observed[tick]!, floor) + 1e-12
+  )
+  expect(past).toEqual([])
 })
