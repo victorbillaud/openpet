@@ -8,7 +8,7 @@ The creature from the terminal demo on a web page: it breathes, blinks, looks ar
 pnpm demo:web                # serves the pages and prints the address. Takes --port
 ```
 
-It serves three pages: the creature at `/`, the [listening page](#the-listening-page) at `/listen.html`, and the [sync page](#the-sync-page) at `/sync.html`.
+Open `/` for the creature, `/listen.html` for the [reference voice](#the-listening-page), `/voices.html` for the [voice sketchbook](#the-voice-sketchbook), or `/sync.html` for the [sync page](#the-sync-page).
 
 Open the address. The toolbar picks the scenario, live or a fixture, and the seed, restarts the run, stops the agent or copies the run's link. **Stop** is the user's interrupt, `runtime.interrupt()`: the open text stops showing and the creature's voice stops with it. Every change starts a new run without reloading the page, and the address keeps the scenario and the seed: `?seed=7&replay=error-streak` opens that fixture at seed 7. A fixture plays at seed 7 unless `?seed` says otherwise, and live picks a random seed.
 
@@ -35,6 +35,12 @@ The creature babbles while a fixture's text streams, and the audio renderer play
 - **Affect, for the sound alone.** Moving the pleasantness or the energy slider pins that channel in the frames the audio renderer gets. The canvas keeps drawing the creature's own affect. **Follow the creature** unpins both.
 
 The slider ranges are a starting point by ear.
+
+## The voice sketchbook
+
+Open `/voices.html`, pick a scenario and press **Play loop**. Pick a voice to hear the opening again. The sketches live only in [this demo](voices/synth.ts).
+
+Tune each voice separately. The feeling sliders override the sound across voices. **Follow creature** clears both overrides. Use **Copy settings** to share a voice and the scenario you heard it in.
 
 ## The sync page
 
