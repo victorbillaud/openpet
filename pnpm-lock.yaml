@@ -78,7 +78,7 @@ importers:
         specifier: runtime:24
         version: runtime:24.23.0
       nunjucks:
-        specifier: ^3.2.4
+        specifier: 3.2.4
         version: 3.2.4
       prettier:
         specifier: ^3.10.1
