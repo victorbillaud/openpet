@@ -1,6 +1,7 @@
 packages:
   - packages/*
 allowBuilds:
+  "@parcel/watcher": false
   "@vgpu/adapter-node": false
   esbuild: true
   webgpu: false
