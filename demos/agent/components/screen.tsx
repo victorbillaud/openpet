@@ -23,7 +23,6 @@ import { TraceCollapsible, TraceLine } from "./ui/trace.tsx"
 
 type ScreenProps = {
   turns: readonly Turn[]
-  ready: boolean
   onSend(question: string): void
   onStop(): void
   children: ReactNode
@@ -32,36 +31,22 @@ type ScreenProps = {
 const example = "What’s new in Firefox 140?"
 
 /** @experimental */
-export function Screen({
-  turns,
-  ready,
-  onSend,
-  onStop,
-  children,
-}: ScreenProps) {
+export function Screen({ turns, onSend, onStop, children }: ScreenProps) {
   const running = turns.at(-1)?.status === "running"
   return (
     <main className="research">
       <header className="flex items-center gap-2">
-        <svg viewBox="0 0 32 32" className="size-8" aria-hidden="true">
-          <path
-            fill="currentColor"
-            className="text-primary"
-            d="M2 5Q2 2 5 4L12 9Q16 8 20 9L27 4Q30 2 30 5L28 16L31 20L19 28Q16 30 13 28L1 20L4 16Z"
-          />
-          <path
-            fill="currentColor"
-            className="text-background"
-            d="M2 21Q10 19 16 26Q22 19 30 21L16 31Z"
-          />
-          <path
-            fill="currentColor"
-            d="M9 17a1.5 2 0 1 0 3 0a1.5 2 0 1 0-3 0m11 0a1.5 2 0 1 0 3 0a1.5 2 0 1 0-3 0M13 25Q16 24 19 25Q16 31 13 25"
-          />
+        <svg
+          viewBox="0 0 24 24"
+          className="size-6 -rotate-12 fill-primary"
+          aria-hidden="true"
+        >
+          <rect x="3" y="2" width="7" height="20" rx="3.5" />
+          <rect x="15" y="2" width="7" height="20" rx="3.5" />
         </svg>
         <h1 className="text-xl font-semibold tracking-tight">openpet</h1>
       </header>
-      <aside className="garden">{children}</aside>
+      <aside className="creature">{children}</aside>
       {turns.length === 0 ? (
         <Empty>
           <h2 className="font-serif text-[clamp(2rem,4.4vw,4.5rem)] leading-[1.05] tracking-tight">
@@ -71,11 +56,7 @@ export function Screen({
           <p className="text-pretty text-muted-foreground">
             I’ll look it up and share my sources.
           </p>
-          <Button
-            variant="outline"
-            disabled={!ready}
-            onClick={() => onSend(example)}
-          >
+          <Button variant="outline" onClick={() => onSend(example)}>
             <Search data-icon="inline-start" />
             {example}
             <ArrowUpRight data-icon="inline-end" />
@@ -84,12 +65,7 @@ export function Screen({
       ) : (
         <Chat turns={turns} />
       )}
-      <PromptInput
-        ready={ready}
-        running={running}
-        onSend={onSend}
-        onStop={onStop}
-      />
+      <PromptInput running={running} onSend={onSend} onStop={onStop} />
     </main>
   )
 }
@@ -190,14 +166,13 @@ function Sources({ sources }: Pick<Turn, "sources">) {
 }
 
 function PromptInput({
-  ready,
   running,
   onSend,
   onStop,
-}: Pick<ScreenProps, "ready" | "onSend" | "onStop"> & { running: boolean }) {
+}: Pick<ScreenProps, "onSend" | "onStop"> & { running: boolean }) {
   const [text, setText] = useState("")
   const question = text.trim()
-  const canSend = ready && !running && question.length > 0
+  const canSend = !running && question.length > 0
   return (
     <form
       onSubmit={(event) => {
@@ -210,7 +185,7 @@ function PromptInput({
       <InputGroup>
         <InputGroupTextarea
           aria-label="Ask a question"
-          placeholder={ready ? "Ask a question…" : "Starting…"}
+          placeholder="Ask a question…"
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {

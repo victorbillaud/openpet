@@ -1,18 +1,16 @@
-import type { Renderer } from "@openpet/contract"
 import { createRuntime } from "@openpet/core"
 import { createWebHost } from "@openpet/host-web"
 import { creature } from "./creature.ts"
+import { createRenderer } from "./renderer.ts"
 
 /** @experimental */
-export function startRuntime(
-  renderers: readonly Renderer[],
-  onRendererError: (error: unknown, renderer: Renderer) => void
-) {
+export function startRuntime(canvas: HTMLCanvasElement) {
+  const renderer = createRenderer(canvas)
   const runtime = createRuntime({
     creature,
     seed: crypto.getRandomValues(new Int32Array(1))[0]!,
-    renderers,
-    onRendererError,
+    renderers: [renderer],
+    onRendererError: console.error,
   })
 
   function reportPresence() {
@@ -31,6 +29,7 @@ export function startRuntime(
       window.removeEventListener("focus", reportPresence)
       window.removeEventListener("blur", reportPresence)
       host.stop()
+      renderer.stop()
     },
   }
 }

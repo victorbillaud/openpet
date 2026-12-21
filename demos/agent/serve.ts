@@ -15,7 +15,7 @@ const { outputFiles } = await build({
   bundle: true,
   format: "esm",
   jsx: "automatic",
-  loader: { ".wgsl": "text" },
+  loader: { ".frag": "text" },
   write: false,
 })
 const html = readFileSync(join(root, "index.html"))
