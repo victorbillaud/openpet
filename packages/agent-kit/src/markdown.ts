@@ -7,6 +7,8 @@ interface Open {
   readonly fence?:
     { readonly marker: string; readonly depth: number } | undefined
   readonly paragraph: boolean
+  /** Whether the last line opened a list item and left it empty. */
+  readonly bare?: boolean
   /** The length of the backtick run that opened a code span, or 0. */
   readonly span: number
 }
@@ -27,9 +29,6 @@ interface Line extends Open {
 export function createCodeTracker() {
   let open: Open = { containers: [], paragraph: false, span: 0 }
   let line = ""
-  // The current line up to `read`, once something visible fixed its blocks.
-  let current: { code: boolean; span: number } | undefined
-  let read = 0
   return {
     /** Takes the text in order. */
     add(text: string) {
@@ -38,28 +37,19 @@ export function createCodeTracker() {
       for (const next of lines) {
         open = closeLine(open, line.replace(/\r$/, ""))
         line = next
-        current = undefined
-        read = 0
       }
     },
     /** Whether an emoji that comes next is code. */
     inCode(): boolean {
-      const { code, span } = current ?? readLine(open, line + "x")
-      current = { code, span: spanAfter(span, line.slice(read)) }
-      read = line.length
-      return code || current.span > 0
+      const { code, span } = closeLine(open, line + "x")
+      return code || span > 0
     },
   }
 }
 
-function closeLine(open: Open, line: string): Open {
-  const { containers, fence, paragraph, span, content } = readLine(open, line)
-  return {
-    containers,
-    fence,
-    paragraph,
-    span: paragraph ? spanAfter(span, content) : 0,
-  }
+function closeLine(open: Open, line: string): Line {
+  const read = readLine(open, line)
+  return { ...read, span: spanAfter(read.span, read.content) }
 }
 
 function spanAfter(span: number, text: string): number {
@@ -109,7 +99,13 @@ function readLine(open: Open, line: string): Line {
   for (;;) {
     const indent = rest.search(/[^ ]/)
     const content = rest.slice(indent)
-    if (indent < 0) return { ...block, content: "" }
+    // A blank line ends an item that is still empty.
+    if (indent < 0) {
+      const bare = containers.length > kept
+      const inItem = !bare && kept === open.containers.length
+      if (open.bare && inItem) containers.pop()
+      return { ...block, bare, content: "" }
+    }
     const continues = open.paragraph && containers.length === kept
     const text = {
       containers: continues ? open.containers : containers,
@@ -143,8 +139,8 @@ function readLine(open: Open, line: string): Line {
     return {
       ...block,
       fence: { marker, depth: containers.length },
-      // Backticks later on this line would make its marker a code span.
-      span: text.span,
+      // Backticks later on this line would make a backtick marker a code span,
+      // so it counts as one until the line ends.
       code: marker[0] === "~",
       content,
     }

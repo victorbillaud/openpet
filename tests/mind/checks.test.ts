@@ -394,6 +394,11 @@ describe("with emoji on", () => {
     expect(mappedShare).toEqual({ added: 0, target: "met" })
   })
 
+  test("emoji alone can take the replies with a cue past a third", () => {
+    const row = sample(ten + "😄", "neutral", ten, ten + "😄")
+    expect(score([row], cheerful).frequency).toBe("missed")
+  })
+
   test("the mapped share is compared in points, from a zero baseline too", () => {
     const result = score([sample("a😄"), sample()], cheerful)
     expect(result.mappedShare).toEqual({ added: 25, target: "missed" })

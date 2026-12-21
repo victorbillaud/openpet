@@ -9351,8 +9351,8 @@ const mutations = [
     edits: [
       [
         "tests/mind/checks.ts",
-        "if (cues.length) counts.tagged++",
-        "counts.tagged += cues.length",
+        "if (cues.length) counts.either++",
+        "counts.either += cues.length",
       ],
     ],
     projects: ["mind"],
@@ -9425,8 +9425,8 @@ const mutations = [
     edits: [
       [
         "tests/mind/checks.ts",
-        "return text.length",
-        'return condition === "baseline" ? raw.length : text.length',
+        "stripped: reply.stripped.length",
+        'stripped: condition === "baseline" ? raw.length : reply.stripped.length',
       ],
     ],
     projects: ["mind"],
@@ -9436,8 +9436,8 @@ const mutations = [
     edits: [
       [
         "tests/mind/checks.ts",
-        "return text.length",
-        "return text.trim().length",
+        "stripped: reply.stripped.length",
+        "stripped: reply.stripped.trim().length",
       ],
     ],
     projects: ["mind"],
@@ -9445,7 +9445,11 @@ const mutations = [
   {
     name: "mind: length counts code points",
     edits: [
-      ["tests/mind/checks.ts", "return text.length", "return [...text].length"],
+      [
+        "tests/mind/checks.ts",
+        "stripped: reply.stripped.length",
+        "stripped: [...reply.stripped].length",
+      ],
     ],
     projects: ["mind"],
   },
@@ -9454,15 +9458,21 @@ const mutations = [
     edits: [
       [
         "tests/mind/checks.ts",
-        "(row[0]! + row[1]!) / (b[i]![0]! + b[i]![1]!)",
-        "row[0]! / b[i]![0]!",
+        "(row[0]![shown] + row[1]![shown]) /\n              (b[i]![0]![shown] + b[i]![1]![shown])",
+        "row[0]![shown] / b[i]![0]![shown]",
       ],
     ],
     projects: ["mind"],
   },
   {
     name: "mind: baseline repetitions reversed",
-    edits: [["tests/mind/checks.ts", "row[1]! / row[0]!", "row[0]! / row[1]!"]],
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "row[1]!.stripped / row[0]!.stripped",
+        "row[0]!.stripped / row[1]!.stripped",
+      ],
+    ],
     projects: ["mind"],
   },
   {
@@ -9954,8 +9964,8 @@ const mutations = [
     edits: [
       [
         "packages/agent-kit/src/markdown.ts",
-        "span: paragraph ? spanAfter(span, content) : 0",
-        "span: spanAfter(span, content)",
+        "span: continues ? open.span : 0",
+        "span: open.span",
       ],
     ],
     projects: ["unit"],

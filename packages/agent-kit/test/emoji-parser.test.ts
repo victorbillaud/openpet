@@ -354,6 +354,7 @@ describe("an emoji in code is text", () => {
     ["in a list item's second paragraph", "10. a\n\n    😄"],
     ["three spaces in", "   😄"],
     ["after indented code", "    a\n😄"],
+    ["in an item whose quote held an empty item", "- > -\n\n    😄"],
   ]
   test.each(fires)("but it fires %s", (_, input) => {
     expect(read(input)).toEqual({
@@ -376,6 +377,7 @@ describe("an emoji in code is text", () => {
     ["a fence's info", "~~~ 😄\na\n~~~"],
     ["a backtick fence's info", "``` 😄\na\n```"],
     ["a fence that cuts a paragraph", "a\n```\n😄\n```"],
+    ["a fence that cuts an open span", "a\n    ```\n``` 😄\n```"],
     ["an open fence", "```\na\n\n😄"],
     ["a fence with a shorter one in it", "````\n```\n😄\n````"],
     ["a fence with tildes in it", "```\n~~~\n😄\n```"],
@@ -389,6 +391,7 @@ describe("an emoji in code is text", () => {
     ["indented code in a list", "- a\n\n      😄"],
     ["indented code that starts an item", "-     😄"],
     ["indented code in a quote", ">     😄"],
+    ["indented code after an empty item and a blank line", "10)\n\n    😄"],
   ]
   test.each(code)("in %s", (_, input) => {
     for (const display of ["keep", "strip"] as const)
