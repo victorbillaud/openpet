@@ -13,7 +13,7 @@ The server [selects fields from Claude's messages](server/messages.ts) and strea
 
 ## Follow one turn
 
-1. **Start one runtime per page.** [runtime.ts](openpet/runtime.ts) connects the [creature](../creature.ts) to the [renderers](components/fox.tsx). The web host keeps the fox moving between questions. The page reports presence from tab visibility and window focus.
+1. **Start one runtime per page.** [runtime.ts](openpet/runtime.ts) connects the [creature](openpet/creature.ts) to the [renderers](components/fox.tsx). The web host keeps the fox moving between questions. The page reports presence from tab visibility and window focus.
 2. **Configure Claude.** Set `includePartialMessages: true` in the [server query](server/research.ts) to receive text deltas. Add `contractPrompt(creature.intents)` to Claude's instructions. The browser passes the same intents to `createLifecyclePort`.
 3. **Start one turn per question.** [ask.ts](chat/ask.ts) calls `startTurn` and passes each message to `turn.receive`. In [bridge.ts](openpet/bridge.ts), `eventsOf` maps tool calls and results to lifecycle events. The tool result flag determines success or failure.
 4. **Display only what `appendText` receives.** The bridge feeds deltas to `pushText` and ignores the repeated text in complete messages. It pairs `startText` and `endText` by assistant message ID so the mouth can rest during a search. The port strips intent tags and keeps the mouth in sync with the revealed text.

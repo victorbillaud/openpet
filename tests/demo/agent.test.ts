@@ -8,7 +8,7 @@ import { expect, test, vi } from "vitest"
 import { ask } from "../../demos/agent/chat/ask.ts"
 import { eventsOf, startTurn } from "../../demos/agent/openpet/bridge.ts"
 import type { AgentMessage } from "../../demos/agent/server/messages.ts"
-import { creature } from "../../demos/creature.ts"
+import { creature } from "../../demos/agent/openpet/creature.ts"
 
 const tools = {
   type: "assistant",
@@ -18,7 +18,7 @@ const tools = {
         type: "tool_use",
         id: "a",
         name: "mcp__firecrawl__firecrawl_search",
-        detail: "foxes",
+        detail: "Firefox 140",
       },
       {
         type: "tool_use",
@@ -109,6 +109,21 @@ test("one turn reveals two texts with tool calls in between", () => {
     { showText: 4 },
     "endText",
     { type: "turn.ended", id: "turn" },
+  ])
+})
+
+test("strips every cue and sends only the creature's declared intents", () => {
+  const { receive, calls, shown } = send()
+  receive(start("answer"))
+  receive(delta("<look work/>Done<do rel"))
+  receive(delta("ief/>"))
+  receive(end)
+  expect(shown).toEqual([["answer", "Done"]])
+  expect(calls).toEqual([
+    { type: "turn.started", id: "turn" },
+    { showText: 4 },
+    { verb: "look", target: "work" },
+    "endText",
   ])
 })
 

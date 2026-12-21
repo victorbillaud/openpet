@@ -1,7 +1,7 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk"
 import { createLifecyclePort, type CloseReason } from "@openpet/agent-kit"
 import type { LifecycleEvent, Runtime } from "@openpet/core"
-import { creature } from "../../creature.ts"
+import { creature } from "./creature.ts"
 import type { AgentMessage } from "../server/messages.ts"
 
 type Message = AgentMessage | SDKMessage

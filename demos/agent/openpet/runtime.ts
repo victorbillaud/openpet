@@ -1,7 +1,7 @@
 import type { Renderer } from "@openpet/contract"
 import { createRuntime } from "@openpet/core"
 import { createWebHost } from "@openpet/host-web"
-import { creature } from "../../creature.ts"
+import { creature } from "./creature.ts"
 
 /** @experimental */
 export function startRuntime(
