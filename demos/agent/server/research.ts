@@ -14,8 +14,7 @@ const systemPrompt = nunjucks.renderString(
 export async function* research(
   prompt: string,
   abortController: AbortController,
-  anthropicKey: string,
-  firecrawlKey: string
+  keys: { anthropic: string; firecrawl: string }
 ) {
   const messages = query({
     prompt,
@@ -35,13 +34,13 @@ export async function* research(
         firecrawl: {
           type: "http",
           url: "https://mcp.firecrawl.dev/v2/mcp",
-          headers: { Authorization: `Bearer ${firecrawlKey}` },
+          headers: { Authorization: `Bearer ${keys.firecrawl}` },
         },
       },
       env: {
         PATH: process.env.PATH,
         HOME: process.env.HOME,
-        ANTHROPIC_API_KEY: anthropicKey,
+        ANTHROPIC_API_KEY: keys.anthropic,
         ENABLE_TOOL_SEARCH: "false",
       },
       abortController,
