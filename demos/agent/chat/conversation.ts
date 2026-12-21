@@ -1,5 +1,5 @@
 import { createIntentParser } from "@openpet/agent-kit"
-import type { AgentMessage } from "../server/messages.ts"
+import type { AgentMessage } from "../messages.ts"
 
 /** @experimental */
 export type ToolCall = {

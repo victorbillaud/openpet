@@ -1,4 +1,4 @@
-import type { AgentMessage } from "../server/messages.ts"
+import type { AgentMessage } from "../messages.ts"
 import type { Turn } from "./conversation.ts"
 
 /** @experimental */

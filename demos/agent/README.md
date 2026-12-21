@@ -9,7 +9,7 @@ Claude messages → bridge → lifecycle port ─┬→ runtime → renderer →
 
 Keep your existing chat UI, state and transport. Reuse the [runtime setup](openpet/runtime.ts) and adapt the [bridge](openpet/bridge.ts) to your agent's messages. The SDK supplies the runtime and [lifecycle port](../../packages/agent-kit/src/port.ts).
 
-The server [selects fields from Claude's messages](server/messages.ts) and streams them over SSE as `AgentMessage`. If you receive Claude's messages directly, remove the `AgentMessage` import in the bridge and use `SDKMessage` alone for `Message`.
+The server [selects fields from Claude's messages](server/for-browser.ts) and streams them over SSE as [`AgentMessage`](messages.ts). If you receive Claude's messages directly, remove the `AgentMessage` import in the bridge and use `SDKMessage` alone for `Message`.
 
 ## Follow one turn
 

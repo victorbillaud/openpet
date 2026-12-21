@@ -23,7 +23,8 @@ export function ask(
       for await (const message of messages) {
         if (request.signal.aborted) return
         turn.receive(message)
-        if (message.type !== "stream_event") reply.receive(message)
+        if (message.type === "stream_event") continue
+        reply.receive(message)
         if (message.type === "result") return
       }
       failure = "The connection closed before the answer finished."

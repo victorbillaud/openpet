@@ -6,8 +6,8 @@ import type {
 import { createRuntime, type Runtime } from "@openpet/core"
 import { expect, test, vi } from "vitest"
 import { ask } from "../../demos/agent/chat/ask.ts"
+import type { AgentMessage } from "../../demos/agent/messages.ts"
 import { eventsOf, startTurn } from "../../demos/agent/openpet/bridge.ts"
-import type { AgentMessage } from "../../demos/agent/server/messages.ts"
 import { creature } from "../../demos/agent/openpet/creature.ts"
 
 const tools = {
