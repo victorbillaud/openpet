@@ -1,6 +1,6 @@
 # Connect a chat to openpet
 
-This research chat gives Claude a silent creature. It uses **one runtime per page**, **one turn per question** and **one text per assistant message**. The mouth can rest between messages while Firecrawl searches.
+This research chat gives Claude a silent creature. It uses **one runtime per page**, **one turn per question** and **one text per root assistant message**. The mouth rests between messages while Firecrawl searches.
 
 ```text
 Claude messages → bridge → lifecycle port ─┬→ runtime → renderer → creature
@@ -26,23 +26,23 @@ Without keys, you can still see the creature. The first [bridge test](../../test
 pnpm test tests/demo/agent.test.ts --reporter=verbose
 ```
 
-## Read the integration
+## Follow one question
 
-Keep your existing chat UI and transport. Start with these four files in `openpet/`.
+Open [ask.ts](chat/ask.ts) and [bridge.ts](openpet/bridge.ts) side by side. The bridge accepts Claude’s native `SDKMessage` objects, so you can keep your UI and transport.
 
-1. **Declare the creature.** [creature.ts](openpet/creature.ts) defines how it moves and responds to work. The [server query](server/research.ts) adds `contractPrompt(creature.intents)` to Claude’s instructions. The browser passes the same intents to `createLifecyclePort`.
-2. **Draw the face.** [renderer.ts](openpet/renderer.ts) uses `createPlayhead` for timing and passes face values to the [shader](shaders/creature.frag). [serve.ts](serve.ts) loads `.frag` files as text. If WebGL2 fails to start, the SDK’s `createCanvasRenderer` draws a plain face.
-3. **Start the runtime.** [main.tsx](main.tsx) passes an empty element to [startRuntime](openpet/runtime.ts), which mounts the canvas and starts the web host. The host keeps the creature moving between questions. The page reports presence from tab visibility and window focus.
-4. **Connect the agent.** [bridge.ts](openpet/bridge.ts) opens a lifecycle port for each turn. Adapt `eventsOf` to your agent’s messages. Tool outcomes come from the tool result’s `is_error` flag.
+1. **Send.** `ask` passes the runtime, a turn ID and the chat’s [`appendText` callback](chat/conversation.ts) to `startTurn`. The bridge opens a lifecycle port and sends `turn.started`.
+2. **Stream.** Give each message to `turn.receive` first so `endText` can release the last characters before the chat checks the reply. The bridge pairs `startText` and `endText` by message ID.
+3. **Display.** Feed only deltas to `pushText` because complete messages repeat the text. Render only what `appendText` receives. The port’s reveal strips tags and drives the mouth from that text.
+4. **Report work.** Adapt `eventsOf` to map your agent’s messages to lifecycle events. Claude reports tool outcomes through `is_error`.
+5. **Finish.** The SDK result ends or fails the turn. Close the port in `finally` for errors and disconnects. **Stop** aborts the request and calls `turn.close("abort")` to interrupt the runtime and cancel the turn immediately.
 
-## Follow one answer
+## Set up the page
 
-Set `includePartialMessages: true` to receive Claude’s text deltas. [messages.ts](messages.ts) selects the fields the server streams over SSE and derives the browser’s `AgentMessage` type from them. The bridge also accepts Claude’s native `SDKMessage` objects.
+[creature.ts](openpet/creature.ts) defines how the creature responds to work. The [server query](server/research.ts) adds `contractPrompt(creature.intents)` to Claude’s instructions and enables `includePartialMessages` for text deltas. Pass the same intents to `createLifecyclePort` in the browser.
 
-In [ask.ts](chat/ask.ts), pass each message to `turn.receive`. The bridge pairs `startText` and `endText` by assistant message ID. Only deltas go to `pushText` because complete messages repeat the text.
+In [main.tsx](main.tsx), [startRuntime](openpet/runtime.ts) mounts a canvas in an empty element, starts the web host and reports presence from tab visibility and window focus. The host keeps the creature moving between questions.
 
-**Display only what `appendText` receives.** The port’s reveal strips intent tags and drives the mouth from the same text.
+## Specific to this demo
 
-**Stop** aborts the request and calls `turn.close("abort")`. The port interrupts the runtime and cancels the turn. The `finally` block handles errors and disconnects.
-
-For follow-ups, [the browser](chat/stream.ts) resends completed questions and revealed replies as JSON context for a fresh query. Reload to clear the conversation.
+- [messages.ts](messages.ts) selects the fields sent over SSE. For follow-ups, [the browser](chat/stream.ts) resends completed questions and revealed replies as JSON context for a fresh query. Reload to clear the conversation.
+- [renderer.ts](openpet/renderer.ts) uses `createPlayhead` for timing and passes face values to the [shader](shaders/creature.frag). [serve.ts](serve.ts) loads `.frag` files as text. If WebGL2 fails to start, the SDK’s `createCanvasRenderer` draws a plain face.
