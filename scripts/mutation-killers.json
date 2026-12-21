@@ -1164,6 +1164,120 @@
   "eligibility reads the claims held on the pick tick, not on the first tick of the play": {
     "unit": "packages/core/test/selection.test.ts"
   },
+  "emoji: a Map passes for a map": {
+    "unit": "packages/agent-kit/test/emoji.test.ts"
+  },
+  "emoji: a component matches": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: a drop overtakes an intent": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: a feel fires before its emoji": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "emoji: a joiner binds after any character": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: a keycap joins": {
+    "unit": "packages/agent-kit/test/emoji.test.ts"
+  },
+  "emoji: a line keeps its first answer past a backtick": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: a matched emoji is no text to Markdown": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: a shorter fence closes a longer one": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: a skipped space still counts": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: a stripped emoji still counts": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "emoji: a tag inside a stripped emoji drifts": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: a tag leaves a run open": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: a tag waits for no held emoji": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: a wide space indents a list": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: an indented line that goes on a paragraph is code": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: an open fence outlives its list": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: an open span ends with its line": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: an open span outlives its paragraph": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: an undeclared emotion is active": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "emoji: an unknown emotion passes": {
+    "unit": "packages/agent-kit/test/emoji.test.ts"
+  },
+  "emoji: an unknown level passes": {
+    "unit": "packages/agent-kit/test/emoji.test.ts"
+  },
+  "emoji: any text is a key": {
+    "unit": "packages/agent-kit/test/emoji.test.ts"
+  },
+  "emoji: code feels": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: every copy in a run feels": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "emoji: half a character shows early": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: indented code feels": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: strip leaves two spaces": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: strip takes a space after a word": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: strip takes any whitespace": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: tags keep their place before stripping": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "emoji: text leaves a run open": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
+  "emoji: the port ignores emojiDisplay": {
+    "unit": "packages/agent-kit/test/port.test.ts"
+  },
+  "emoji: the port takes a malformed map": {
+    "unit": "packages/agent-kit/test/emoji.test.ts"
+  },
+  "emoji: the prompt lets an emoji join a feel tag": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "emoji: the prompt lists no emoji to a creature with none": {
+    "unit": "packages/agent-kit/test/prompt.test.ts"
+  },
+  "emoji: the reveal ignores emojiDisplay": {
+    "unit": "packages/agent-kit/test/reveal.test.ts"
+  },
+  "emoji: three half flags make one": {
+    "unit": "packages/agent-kit/test/emoji-parser.test.ts"
+  },
   "every event takes the same place in the order": {
     "unit": "packages/core/test/moments.test.ts"
   },
@@ -1338,7 +1452,13 @@
   "mind: a dropped feel can contradict the outcome": {
     "mind": "tests/mind/checks.test.ts"
   },
+  "mind: a kept emoji fills an empty reply": {
+    "mind": "tests/mind/checks.test.ts"
+  },
   "mind: a pair of backslashes escapes a backtick": {
+    "mind": "tests/mind/checks.test.ts"
+  },
+  "mind: a run is one copy": {
     "mind": "tests/mind/checks.test.ts"
   },
   "mind: a second tag counts as another reply": {
@@ -1413,6 +1533,9 @@
   "mind: each resample repeats the first task": {
     "mind": "tests/mind/length.test.ts"
   },
+  "mind: emoji are not attempts": {
+    "mind": "tests/mind/checks.test.ts"
+  },
   "mind: empty baseline passes": {
     "mind": "tests/mind/checks.test.ts"
   },
@@ -1430,6 +1553,9 @@
   },
   "mind: extra tasks pass": {
     "mind": "tests/mind/corpus.test.ts"
+  },
+  "mind: frequency ignores emoji": {
+    "mind": "tests/mind/checks.test.ts"
   },
   "mind: indented code goes unreported": {
     "mind": "tests/mind/checks.test.ts"
@@ -1449,6 +1575,9 @@
   "mind: length trims whitespace": {
     "mind": "tests/mind/checks.test.ts"
   },
+  "mind: lengths count the emoji": {
+    "mind": "tests/mind/checks.test.ts"
+  },
   "mind: line breaks end code spans": {
     "mind": "tests/mind/checks.test.ts"
   },
@@ -1460,6 +1589,9 @@
   },
   "mind: midpoint rounding misses the inclusive lower bound": {
     "mind": "tests/mind/length.test.ts"
+  },
+  "mind: more mapped emoji than the baseline passes": {
+    "mind": "tests/mind/checks.test.ts"
   },
   "mind: no attempts pass validity": {
     "mind": "tests/mind/checks.test.ts"
