@@ -40,7 +40,7 @@ export {
   type FeelIntent,
   type FeelLevel,
 } from "./feel.ts"
-export type { Intent, Intents } from "./intents.ts"
+export type { EmojiFeel, Intent, Intents } from "./intents.ts"
 export type { Fact, FactKey, Moment, Moments } from "./moments.ts"
 export { nextRandom, randomInt } from "./random.ts"
 export {
