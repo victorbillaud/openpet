@@ -6,7 +6,7 @@ import type {
 import { createRuntime, type Runtime } from "@openpet/core"
 import { expect, test, vi } from "vitest"
 import { ask } from "../../demos/agent/chat/ask.ts"
-import type { AgentMessage } from "../../demos/agent/messages.ts"
+import { forBrowser, type AgentMessage } from "../../demos/agent/messages.ts"
 import { eventsOf, startTurn } from "../../demos/agent/openpet/bridge.ts"
 import { creature } from "../../demos/agent/openpet/creature.ts"
 
@@ -32,13 +32,15 @@ const tools = {
 
 const results = {
   type: "user",
+  parent_tool_use_id: null,
   message: {
+    role: "user",
     content: [
-      { type: "tool_result", tool_use_id: "b", is_error: true, sources: [] },
-      { type: "tool_result", tool_use_id: "a", sources: [] },
+      { type: "tool_result", tool_use_id: "b", is_error: true },
+      { type: "tool_result", tool_use_id: "a" },
     ],
   },
-} satisfies AgentMessage
+} satisfies SDKUserMessage
 
 const success = {
   type: "result",
@@ -87,7 +89,7 @@ test("one turn reveals two texts with tool calls in between", () => {
   receive(delta("el curious clearly/>"))
   receive(end)
   receive(tools)
-  receive(results)
+  receive(forBrowser(results)!)
   receive(start("answer"))
   receive(delta("Done"))
   receive(end)

@@ -37,7 +37,7 @@ Keep your existing chat UI and transport. Start with these four files in `openpe
 
 ## Follow one answer
 
-Set `includePartialMessages: true` to receive Claude’s text deltas. The server [selects fields](server/for-browser.ts) to stream over SSE as [`AgentMessage`](messages.ts). The bridge also accepts Claude’s native `SDKMessage` objects.
+Set `includePartialMessages: true` to receive Claude’s text deltas. [messages.ts](messages.ts) selects the fields the server streams over SSE and derives the browser’s `AgentMessage` type from them. The bridge also accepts Claude’s native `SDKMessage` objects.
 
 In [ask.ts](chat/ask.ts), pass each message to `turn.receive`. The bridge pairs `startText` and `endText` by assistant message ID. Only deltas go to `pushText` because complete messages repeat the text.
 

@@ -3,7 +3,7 @@ import { query } from "@anthropic-ai/claude-agent-sdk"
 import { contractPrompt } from "@openpet/agent-kit"
 import nunjucks from "nunjucks"
 import { creature } from "../openpet/creature.ts"
-import { forBrowser } from "./for-browser.ts"
+import { forBrowser } from "../messages.ts"
 
 const systemPrompt = nunjucks.renderString(
   readFileSync(new URL("./research.njk", import.meta.url), "utf8"),
