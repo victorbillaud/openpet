@@ -4,7 +4,7 @@ import { createServer } from "node:http"
 import { join } from "node:path"
 import { parseArgs } from "node:util"
 import { build } from "esbuild"
-import { chat } from "./chat.ts"
+import { chat } from "./server/chat.ts"
 
 const { values } = parseArgs({
   options: { port: { type: "string", default: "8001" } },

@@ -1,14 +1,37 @@
-import { readFileSync } from "node:fs"
-import { query, type SDKMessage } from "@anthropic-ai/claude-agent-sdk"
-import { contractPrompt } from "@openpet/agent-kit"
-import nunjucks from "nunjucks"
-import { creature } from "../creature.ts"
-import type { AgentMessage } from "./bridge.ts"
+import type {
+  SDKMessage,
+  SDKResultMessage,
+} from "@anthropic-ai/claude-agent-sdk"
 
-const systemPrompt = nunjucks.renderString(
-  readFileSync(new URL("./research.njk", import.meta.url), "utf8"),
-  { contract: contractPrompt(creature.intents) }
-)
+interface ToolUse {
+  type: "tool_use"
+  id: string
+  name: string
+  detail: string
+}
+
+interface ToolResult {
+  type: "tool_result"
+  tool_use_id: string
+  is_error?: boolean
+  sources: readonly { url: string; title: string }[]
+}
+
+/** @experimental */
+export type AgentMessage =
+  | { type: "assistant"; message: { content: readonly ToolUse[] } }
+  | { type: "user"; message: { content: readonly ToolResult[] } }
+  | {
+      type: "stream_event"
+      event:
+        | { type: "message_start"; message: { id: string } }
+        | {
+            type: "content_block_delta"
+            delta: { type: "text_delta"; text: string }
+          }
+        | { type: "message_stop" }
+    }
+  | Pick<SDKResultMessage, "type" | "subtype" | "is_error">
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
@@ -49,7 +72,8 @@ function sourcesOf(content: unknown): { url: string; title: string }[] {
   )
 }
 
-function forBrowser(message: SDKMessage): AgentMessage | undefined {
+/** @experimental */
+export function forBrowser(message: SDKMessage): AgentMessage | undefined {
   if ("parent_tool_use_id" in message && message.parent_tool_use_id) return
   const { type } = message
   switch (type) {
@@ -114,57 +138,5 @@ function forBrowser(message: SDKMessage): AgentMessage | undefined {
     }
     case "result":
       return { type, subtype: message.subtype, is_error: message.is_error }
-  }
-}
-
-/** @experimental */
-export async function* research(
-  prompt: string,
-  abortController: AbortController,
-  anthropicKey: string,
-  firecrawlKey: string
-) {
-  const messages = query({
-    prompt,
-    options: {
-      model: "claude-sonnet-5-5",
-      systemPrompt,
-      verbatimPrompts: true,
-      includePartialMessages: true,
-      persistSession: false,
-      settingSources: [],
-      skills: [],
-      tools: [],
-      permissionMode: "dontAsk",
-      strictMcpConfig: true,
-      allowedTools: ["mcp__firecrawl__*"],
-      mcpServers: {
-        firecrawl: {
-          type: "http",
-          url: "https://mcp.firecrawl.dev/v2/mcp",
-          headers: { Authorization: `Bearer ${firecrawlKey}` },
-        },
-      },
-      env: {
-        PATH: process.env.PATH,
-        HOME: process.env.HOME,
-        ANTHROPIC_API_KEY: anthropicKey,
-        ENABLE_TOOL_SEARCH: "false",
-      },
-      abortController,
-    },
-  })
-  for await (const message of messages) {
-    if (
-      message.type === "system" &&
-      message.subtype === "init" &&
-      message.mcp_servers.some(
-        (server) => server.status === "failed" || server.status === "needs-auth"
-      )
-    ) {
-      throw new Error("Firecrawl could not connect.")
-    }
-    const part = forBrowser(message)
-    if (part) yield part
   }
 }

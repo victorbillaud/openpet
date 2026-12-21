@@ -6,7 +6,7 @@ import { research } from "./research.ts"
 
 /** @experimental */
 export async function chat(request: IncomingMessage, response: ServerResponse) {
-  const file = join(import.meta.dirname, ".env")
+  const file = join(import.meta.dirname, "../.env")
   const keys = existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {}
   const { ANTHROPIC_API_KEY, FIRECRAWL_API_KEY } = keys
   if (!ANTHROPIC_API_KEY || !FIRECRAWL_API_KEY) {

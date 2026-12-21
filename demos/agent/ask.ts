@@ -1,7 +1,8 @@
 import { createLifecyclePort, type CloseReason } from "@openpet/agent-kit"
 import type { Runtime } from "@openpet/core"
 import { creature } from "../creature.ts"
-import { startTurn, type AgentMessage } from "./bridge.ts"
+import { startTurn } from "./bridge.ts"
+import type { AgentMessage } from "./server/messages.ts"
 import type { Turn } from "./screen.tsx"
 
 async function* messages(response: Response) {

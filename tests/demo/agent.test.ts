@@ -5,11 +5,8 @@ import type {
 } from "@anthropic-ai/claude-agent-sdk"
 import { createLifecyclePort } from "@openpet/agent-kit"
 import { expect, test } from "vitest"
-import {
-  eventsOf,
-  startTurn,
-  type AgentMessage,
-} from "../../demos/agent/bridge.ts"
+import { eventsOf, startTurn } from "../../demos/agent/bridge.ts"
+import type { AgentMessage } from "../../demos/agent/server/messages.ts"
 import { creature } from "../../demos/creature.ts"
 
 const tools = {
