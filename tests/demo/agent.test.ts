@@ -129,6 +129,18 @@ test("strips every cue and sends only the creature's declared intents", () => {
   ])
 })
 
+test("feels from the emoji in an answer and keeps them in the chat", () => {
+  const { receive, calls, shown } = send()
+  receive(start("answer"))
+  receive(delta("Done 😃😃"))
+  receive(delta(" 😌"))
+  receive(end)
+  expect(shown.map(([, text]) => text).join("")).toBe("Done 😃😃 😌")
+  expect(calls.filter((call) => Object.hasOwn(Object(call), "verb"))).toEqual([
+    { verb: "feel", emotion: "pleased", level: "clearly" },
+  ])
+})
+
 test("maps each tool block by its own id, even when results arrive out of order", () => {
   expect(eventsOf(tools, "turn")).toEqual([
     { type: "tool.started", id: "a" },

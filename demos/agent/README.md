@@ -38,7 +38,7 @@ Open [ask.ts](chat/ask.ts) and [bridge.ts](openpet/bridge.ts) side by side. The 
 
 ## Set up the page
 
-[creature.ts](openpet/creature.ts) defines how the creature responds to work. The [server query](server/research.ts) adds `contractPrompt(creature.intents)` to Claude’s instructions and enables `includePartialMessages` for text deltas. Pass the same intents to `createLifecyclePort` in the browser.
+[creature.ts](openpet/creature.ts) defines how the creature responds to work. The [server query](server/research.ts) adds `contractPrompt(creature.intents)` to Claude’s instructions and enables `includePartialMessages` for text deltas. Pass the same intents to `createLifecyclePort` in the browser. With `emoji: "default"` in them, an emoji such as 😃 in an answer is a feeling too, and stays in the chat.
 
 In [main.tsx](main.tsx), [startRuntime](openpet/runtime.ts) mounts a canvas in an empty element, starts the web host and reports presence from tab visibility and window focus. The host keeps the creature moving between questions.
 

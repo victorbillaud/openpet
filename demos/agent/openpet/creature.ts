@@ -18,5 +18,6 @@ export const creature: Creature = {
   intents: {
     feel: ["curious", "pleased", "concerned"],
     look: ["user", "work"],
+    emoji: "default",
   },
 }
