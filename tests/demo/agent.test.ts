@@ -3,9 +3,10 @@ import type {
   SDKPartialAssistantMessage,
   SDKUserMessage,
 } from "@anthropic-ai/claude-agent-sdk"
-import { createLifecyclePort } from "@openpet/agent-kit"
-import { expect, test } from "vitest"
-import { eventsOf, startTurn } from "../../demos/agent/bridge.ts"
+import { createRuntime, type Runtime } from "@openpet/core"
+import { expect, test, vi } from "vitest"
+import { ask } from "../../demos/agent/chat/ask.ts"
+import { eventsOf, startTurn } from "../../demos/agent/openpet/bridge.ts"
 import type { AgentMessage } from "../../demos/agent/server/messages.ts"
 import { creature } from "../../demos/creature.ts"
 
@@ -58,24 +59,58 @@ const end = {
   event: { type: "message_stop" },
 } satisfies AgentMessage
 
-function send() {
+function recordRuntime() {
   const calls: unknown[] = []
-  const shown: [string, string][] = []
-  const port = createLifecyclePort(
-    {
-      send: (event) => calls.push(event),
-      showText: (units) => calls.push(units),
-      express: (intent) => calls.push(intent),
-      endText: () => calls.push("end"),
-      interrupt: () => calls.push("cut"),
-    },
-    creature.intents,
-    (id, part) => {
-      if (part.text) shown.push([id, part.text])
-    }
-  )
-  return { ...startTurn(port, "turn"), port, calls, shown }
+  const runtime: Runtime = {
+    ...createRuntime({ creature, seed: 1, renderers: [] }),
+    send: (event) => calls.push(event),
+    showText: (units) => calls.push({ showText: units }),
+    express: (intent) => calls.push(intent),
+    endText: () => calls.push("endText"),
+    interrupt: () => calls.push("interrupt"),
+  }
+  return { runtime, calls }
 }
+
+function send() {
+  const { runtime, calls } = recordRuntime()
+  const shown: [string, string][] = []
+  const turn = startTurn(runtime, "turn", (id, text) => shown.push([id, text]))
+  return { ...turn, calls, shown }
+}
+
+test("one turn reveals two texts with tool calls in between", () => {
+  const { receive, close, calls, shown } = send()
+  expect(calls).toEqual([{ type: "turn.started", id: "turn" }])
+  receive(start("plan"))
+  receive(delta("Look<fe"))
+  receive(delta("el curious clearly/>"))
+  receive(end)
+  receive(tools)
+  receive(results)
+  receive(start("answer"))
+  receive(delta("Done"))
+  receive(end)
+  receive(success)
+  close("disconnect")
+  expect(shown).toEqual([
+    ["plan", "Look"],
+    ["answer", "Done"],
+  ])
+  expect(calls).toEqual([
+    { type: "turn.started", id: "turn" },
+    { showText: 4 },
+    { verb: "feel", emotion: "curious", level: "clearly" },
+    "endText",
+    { type: "tool.started", id: "a" },
+    { type: "tool.started", id: "b" },
+    { type: "tool.failed", id: "b" },
+    { type: "tool.succeeded", id: "a" },
+    { showText: 4 },
+    "endText",
+    { type: "turn.ended", id: "turn" },
+  ])
+})
 
 test("maps each tool block by its own id, even when results arrive out of order", () => {
   expect(eventsOf(tools, "turn")).toEqual([
@@ -129,39 +164,6 @@ test.each([
   }
 )
 
-test("sends immediately and ends each assistant text before tools or the next message", () => {
-  const { receive, port, calls, shown } = send()
-  expect(calls).toEqual([{ type: "turn.started", id: "turn" }])
-  receive(start("plan"))
-  receive(delta("Look<fe"))
-  receive(delta("el curious clearly/>"))
-  receive(end)
-  receive(tools)
-  receive(results)
-  receive(start("answer"))
-  receive(delta("Done"))
-  receive(end)
-  receive(success)
-  port.close("disconnect")
-  expect(shown).toEqual([
-    ["plan", "Look"],
-    ["answer", "Done"],
-  ])
-  expect(calls).toEqual([
-    { type: "turn.started", id: "turn" },
-    4,
-    { verb: "feel", emotion: "curious", level: "clearly" },
-    "end",
-    { type: "tool.started", id: "a" },
-    { type: "tool.started", id: "b" },
-    { type: "tool.failed", id: "b" },
-    { type: "tool.succeeded", id: "a" },
-    4,
-    "end",
-    { type: "turn.ended", id: "turn" },
-  ])
-})
-
 test("a tool block does not discard later text in the same assistant message", () => {
   const { receive, calls, shown } = send()
   receive(start("plan"))
@@ -173,8 +175,8 @@ test("a tool block does not discard later text in the same assistant message", (
     ["plan", "Checking"],
     ["plan", " both sites."],
   ])
-  expect(calls.filter((call) => call === "end")).toHaveLength(1)
-  expect(calls.at(-1)).toBe("end")
+  expect(calls.filter((call) => call === "endText")).toHaveLength(1)
+  expect(calls.at(-1)).toBe("endText")
 })
 
 test("shows only root text deltas, once, and ignores thinking, child messages and complete text", () => {
@@ -235,7 +237,12 @@ test("shows only root text deltas, once, and ignores thinking, child messages an
     ["answer", "Hi"],
     ["answer", "!"],
   ])
-  expect(calls).toEqual([{ type: "turn.started", id: "turn" }, 2, 1, "end"])
+  expect(calls).toEqual([
+    { type: "turn.started", id: "turn" },
+    { showText: 2 },
+    { showText: 1 },
+    "endText",
+  ])
 })
 
 test("a failed result closes unfinished text and ignores late messages", () => {
@@ -247,43 +254,89 @@ test("a failed result closes unfinished text and ignores late messages", () => {
   receive(tools)
   expect(calls).toEqual([
     { type: "turn.started", id: "turn" },
-    2,
-    "end",
+    { showText: 2 },
+    "endText",
     { type: "turn.failed", id: "turn" },
   ])
 })
 
 test("Stop cuts an open reply and cancels once even if the SDK later reports failure", () => {
-  const { receive, stop, calls, shown, port } = send()
+  const { receive, close, calls, shown } = send()
   receive(start("answer"))
   receive(delta("Hi<lo"))
-  stop()
-  stop()
+  close("abort")
+  close("abort")
   receive(delta("ok user/>"))
   receive(start("late"))
   receive(delta("late"))
   receive({ type: "result", subtype: "error_during_execution", is_error: true })
-  port.close("abort")
+  close("disconnect")
   expect(shown).toEqual([["answer", "Hi"]])
   expect(calls).toEqual([
     { type: "turn.started", id: "turn" },
-    2,
-    "cut",
+    { showText: 2 },
+    "interrupt",
     { type: "turn.cancelled", id: "turn" },
   ])
 })
 
 test("Stop during a tool interrupts even between texts and ignores late results", () => {
-  const { receive, stop, calls } = send()
+  const { receive, close, calls } = send()
   receive(tools)
-  stop()
+  close("abort")
   receive(results)
   receive(success)
   expect(calls).toEqual([
     { type: "turn.started", id: "turn" },
     { type: "tool.started", id: "a" },
     { type: "tool.started", id: "b" },
-    "cut",
+    "interrupt",
     { type: "turn.cancelled", id: "turn" },
   ])
+})
+
+test.each([
+  ["error", "turn.failed"],
+  ["disconnect", "turn.cancelled"],
+] as const)(
+  "a stream %s ends the open text and ignores late messages",
+  (reason, outcome) => {
+    const { receive, close, calls, shown } = send()
+    receive(start("answer"))
+    receive(delta("Hi"))
+    close(reason)
+    receive(start("late"))
+    receive(delta("later"))
+    receive(success)
+    expect(shown).toEqual([["answer", "Hi"]])
+    expect(calls).toEqual([
+      { type: "turn.started", id: "turn" },
+      { showText: 2 },
+      "endText",
+      { type: outcome, id: "turn" },
+    ])
+  }
+)
+
+test("Stop aborts the request and immediately cancels the same turn", () => {
+  const request = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(""))
+  try {
+    const { runtime, calls } = recordRuntime()
+    let id: string | undefined
+    const stop = ask(runtime, [], "What changed in Firefox?", (turn) => {
+      id = turn.id
+    })
+    expect(calls).toEqual([{ type: "turn.started", id }])
+    stop()
+    expect(request.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
+    expect(calls).toEqual([
+      { type: "turn.started", id },
+      "interrupt",
+      { type: "turn.cancelled", id },
+    ])
+  } finally {
+    request.mockRestore()
+  }
 })

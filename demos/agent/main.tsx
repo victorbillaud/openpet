@@ -1,9 +1,10 @@
 import type { Runtime } from "@openpet/core"
 import { useEffect, useRef, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { ask } from "./ask.ts"
+import { ask } from "./chat/ask.ts"
+import type { Turn } from "./chat/conversation.ts"
 import { Fox } from "./components/fox.tsx"
-import { Screen, type Turn } from "./screen.tsx"
+import { Screen } from "./components/screen.tsx"
 
 function App() {
   const [runtime, setRuntime] = useState<Runtime>()

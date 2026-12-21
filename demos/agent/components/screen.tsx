@@ -1,4 +1,3 @@
-import { createIntentParser } from "@openpet/agent-kit"
 import { useState, type ReactNode } from "react"
 import {
   ArrowUp,
@@ -11,36 +10,16 @@ import {
   Search,
   Square,
 } from "lucide-react"
-import { Button } from "./components/ui/button.tsx"
-import { Empty } from "./components/ui/empty.tsx"
+import { labelText, type ToolCall, type Turn } from "../chat/conversation.ts"
+import { Button } from "./ui/button.tsx"
+import { Empty } from "./ui/empty.tsx"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupTextarea,
-} from "./components/ui/input-group.tsx"
-import { Bubble, Message, MessageScroller } from "./components/ui/message.tsx"
-import { TraceCollapsible, TraceLine } from "./components/ui/trace.tsx"
-
-type ToolCall = {
-  readonly type: "tool"
-  readonly id: string
-  readonly name: string
-  readonly detail: string
-  readonly state: "running" | "succeeded" | "failed" | "cancelled"
-}
-
-/** @experimental */
-export type Turn = {
-  readonly id: string
-  readonly question: string
-  readonly parts: readonly (
-    | { readonly type: "text"; readonly id: string; readonly text: string }
-    | ToolCall
-  )[]
-  readonly sources: readonly { readonly url: string; readonly title: string }[]
-  readonly status: "running" | "done" | "failed" | "stopped"
-  readonly error?: string
-}
+} from "./ui/input-group.tsx"
+import { Bubble, Message, MessageScroller } from "./ui/message.tsx"
+import { TraceCollapsible, TraceLine } from "./ui/trace.tsx"
 
 type ScreenProps = {
   turns: readonly Turn[]
@@ -51,12 +30,6 @@ type ScreenProps = {
 }
 
 const example = "What’s new in Firefox 140?"
-
-function withoutCues(text: string) {
-  if (!text.includes("<")) return text
-  const parser = createIntentParser()
-  return parser.push(text).text + parser.end().text
-}
 
 /** @experimental */
 export function Screen({
@@ -127,7 +100,7 @@ function Chat({ turns }: Pick<ScreenProps, "turns">) {
       {turns.map((turn) => (
         <article key={turn.id} className="flex min-w-0 flex-col gap-5">
           <Message align="end" aria-label="You">
-            <Bubble>{withoutCues(turn.question)}</Bubble>
+            <Bubble>{labelText(turn.question)}</Bubble>
           </Message>
           <Message aria-label="Assistant" aria-busy={turn.status === "running"}>
             {turn.parts.map((part, index) =>
@@ -148,7 +121,7 @@ function Chat({ turns }: Pick<ScreenProps, "turns">) {
             {turn.status === "stopped" && <TraceLine>Stopped</TraceLine>}
             {turn.status === "failed" && (
               <p role="alert" className="text-sm text-destructive">
-                {turn.error ?? "The request failed."}
+                {turn.error ?? "The research request failed. Please try again."}
               </p>
             )}
             {turn.sources.length > 0 && <Sources sources={turn.sources} />}
@@ -168,7 +141,7 @@ const toolStates = {
 
 function Tool({ call }: { call: ToolCall }) {
   const { Icon, label } = toolStates[call.state]
-  const detail = withoutCues(call.detail)
+  const detail = labelText(call.detail)
   return (
     <TraceCollapsible
       title={
@@ -206,7 +179,7 @@ function Sources({ sources }: Pick<Turn, "sources">) {
           className="hover:underline"
         >
           <TraceLine>
-            {withoutCues(title) || url}
+            {labelText(title) || url}
             <ArrowUpRight />
             <span className="sr-only">Opens in a new tab</span>
           </TraceLine>
