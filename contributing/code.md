@@ -32,7 +32,7 @@ The rules live in [eslint.config.mjs](../eslint.config.mjs), with tests in [scri
 
 Write prompts and text templates in Nunjucks `.njk` files. Keep the wording and examples together. Pass values to the template as data.
 
-After editing the [contract prompt](../packages/agent-kit/templates/contract.njk), run `pnpm generate:prompt` and commit the generated TypeScript with the template. This keeps Nunjucks out of the shipped agent kit. Tests can render templates directly, as the [mind report](../tests/mind/report.njk) does.
+After editing the [contract prompt](../packages/agent-kit/templates/contract.njk), run `pnpm generate:prompt` and commit the generated TypeScript with the template. This keeps Nunjucks out of the shipped agent kit. The kit's [Unicode data](../scripts/generate-unicode.mjs) is generated too, with `pnpm generate:unicode`, from the files of one pinned version. Tests can render templates directly, as the [mind report](../tests/mind/report.njk) does.
 
 ## Comments
 
