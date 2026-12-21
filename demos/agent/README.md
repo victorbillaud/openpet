@@ -9,14 +9,14 @@ Claude messages → bridge → lifecycle port ─┬→ runtime → renderer →
 
 Keep your existing chat UI, state and transport. Reuse the [runtime setup](openpet/runtime.ts) and adapt the [bridge](openpet/bridge.ts) to your agent's messages. The SDK supplies the runtime and [lifecycle port](../../packages/agent-kit/src/port.ts).
 
-The demo server [selects fields from Claude's messages](server/messages.ts) and streams them over SSE as `AgentMessage`. If you already receive Claude's `SDKMessage` directly, remove the `AgentMessage` import in the bridge and use `SDKMessage` alone for `Message`.
+The server [selects fields from Claude's messages](server/messages.ts) and streams them over SSE as `AgentMessage`. If you receive Claude's messages directly, remove the `AgentMessage` import in the bridge and use `SDKMessage` alone for `Message`.
 
 ## Follow one turn
 
 1. **Start one runtime per page.** [runtime.ts](openpet/runtime.ts) connects the [creature](../creature.ts) to the [renderers](components/fox.tsx). The web host keeps the fox moving between questions. The page reports presence from tab visibility and window focus.
-2. **Share the creature's intents.** On the server, [research.ts](server/research.ts) adds `contractPrompt(creature.intents)` to Claude's instructions. The browser passes the same declarations to `createLifecyclePort`.
-3. **Start one turn per question.** Follow the message loop in [ask.ts](chat/ask.ts) into `turn.receive`. In [bridge.ts](openpet/bridge.ts), `eventsOf` maps tool calls and results to lifecycle events. The tool result flag determines success or failure.
-4. **Display only the text the port reveals.** Feed assistant deltas to `pushText`. The port strips intent tags and keeps the mouth in sync with the text it passes to `appendText`. Pair `startText` and `endText` for each assistant message ID so the mouth can rest during a search.
+2. **Configure Claude.** Set `includePartialMessages: true` in the [server query](server/research.ts) to receive text deltas. Add `contractPrompt(creature.intents)` to Claude's instructions. The browser passes the same intents to `createLifecyclePort`.
+3. **Start one turn per question.** [ask.ts](chat/ask.ts) calls `startTurn` and passes each message to `turn.receive`. In [bridge.ts](openpet/bridge.ts), `eventsOf` maps tool calls and results to lifecycle events. The tool result flag determines success or failure.
+4. **Display only what `appendText` receives.** The bridge feeds deltas to `pushText` and ignores the repeated text in complete messages. It pairs `startText` and `endText` by assistant message ID so the mouth can rest during a search. The port strips intent tags and keeps the mouth in sync with the revealed text.
 5. **Handle interruptions.** In [ask.ts](chat/ask.ts), **Stop** aborts the request and calls `turn.close("abort")`. The port interrupts the runtime and cancels the turn. Cleanup in `finally` covers errors and disconnects.
 
 ## Try it
