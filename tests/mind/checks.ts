@@ -1,5 +1,6 @@
 import nunjucks from "nunjucks"
-import type { Emotion } from "@openpet/core"
+import type { Emotion, Intents } from "@openpet/core"
+import { creature } from "../../demos/creature.ts"
 import type { RecordedTask } from "./corpus.ts"
 import { inspectReply } from "./cues.ts"
 import { compareLengths } from "./length.ts"
@@ -17,7 +18,8 @@ type Position = ReturnType<typeof inspectReply>["cues"][number] & {
 
 function measure(
   tasks: readonly RecordedTask[],
-  condition: "baseline" | "prompted"
+  condition: "baseline" | "prompted",
+  intents: Intents
 ) {
   const counts = {
     replies: 0,
@@ -27,6 +29,10 @@ function measure(
     leaks: 0,
     repeatedFeel: 0,
     tagged: 0,
+    mapped: 0,
+    both: 0,
+    either: 0,
+    anyEmoji: 0,
     multiple: 0,
     opposite: 0,
     caseVariants: 0,
@@ -45,13 +51,20 @@ function measure(
       (reply) => reply.condition === condition
     )
     return replies.map(({ text: raw }, index) => {
-      const { text, accepted, cues, leaks, openings } = inspectReply(raw)
+      const reply = inspectReply(raw, intents)
+      const { accepted, cues, leaks, openings } = reply
+      const tagged = cues.some((cue) => "tag" in cue)
+      const mapped = cues.some((cue) => "emoji" in cue)
       counts.replies++
-      if (!text.trim()) counts.empty++
+      if (!reply.stripped.trim()) counts.empty++
       counts.valid += accepted.length
       counts.attempts += cues.length
       counts.leaks += leaks
-      if (cues.length) counts.tagged++
+      if (tagged) counts.tagged++
+      if (mapped) counts.mapped++
+      if (tagged && mapped) counts.both++
+      if (cues.length) counts.either++
+      if (reply.anyEmoji) counts.anyEmoji++
       if (cues.length > 1) counts.multiple++
       if (cues.filter((cue) => cue.verb === "feel").length > 1)
         counts.repeatedFeel++
@@ -73,15 +86,18 @@ function measure(
         counts.byOutcome[task.outcome][cue.verb]++
         counts.cues.push({ task: task.id, repetition: index + 1, ...cue })
       }
-      return text.length
+      return { kept: reply.kept.length, stripped: reply.stripped.length }
     })
   })
   return { counts, lengths }
 }
 
-export function score(tasks: readonly RecordedTask[]) {
-  const { counts: prompted, lengths: p } = measure(tasks, "prompted")
-  const { counts: baseline, lengths: b } = measure(tasks, "baseline")
+export function score(
+  tasks: readonly RecordedTask[],
+  intents: Intents = creature.intents ?? {}
+) {
+  const { counts: prompted, lengths: p } = measure(tasks, "prompted", intents)
+  const { counts: baseline, lengths: b } = measure(tasks, "baseline", intents)
   const failures: string[] = []
   if (prompted.leaks) failures.push("leaks")
   if (prompted.repeatedFeel) failures.push("repeated feel")
@@ -92,17 +108,35 @@ export function score(tasks: readonly RecordedTask[]) {
     : prompted.valid * 100 >= prompted.attempts * 95
       ? "met"
       : "missed"
-  const frequency = prompted.tagged * 3 <= prompted.replies ? "met" : "missed"
+  const frequency = prompted.either * 3 <= prompted.replies ? "met" : "missed"
+  const added =
+    (prompted.mapped / prompted.replies - baseline.mapped / baseline.replies) *
+    100
+  const mappedShare = { added, target: added <= 0 ? "met" : "missed" }
   const aa = baseline.empty
     ? undefined
-    : compareLengths(b.map((row) => row[1]! / row[0]!))
-  const length =
+    : compareLengths(b.map((row) => row[1]!.stripped / row[0]!.stripped))
+  const paired = (shown: "kept" | "stripped") =>
     baseline.empty || prompted.empty
       ? undefined
       : compareLengths(
-          p.map((row, i) => (row[0]! + row[1]!) / (b[i]![0]! + b[i]![1]!))
+          p.map(
+            (row, i) =>
+              (row[0]![shown] + row[1]![shown]) /
+              (b[i]![0]![shown] + b[i]![1]![shown])
+          )
         )
-  return { prompted, baseline, failures, validity, frequency, length, aa }
+  return {
+    prompted,
+    baseline,
+    failures,
+    validity,
+    frequency,
+    mappedShare,
+    length: paired("stripped"),
+    keptLength: paired("kept"),
+    aa,
+  }
 }
 
 const templates = new nunjucks.Environment(
