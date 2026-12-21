@@ -10120,6 +10120,72 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "emoji: a drop overtakes an intent",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        ".sort((a, b) => a.offset - b.offset)",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a matched emoji is no text to Markdown",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "      markdown.add(grapheme)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a line keeps its first answer past a backtick",
+    edits: [
+      [
+        "packages/agent-kit/src/markdown.ts",
+        "/[`\\n]/.test(text)",
+        "/\\n/.test(text)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a wide space indents a list",
+    edits: [
+      [
+        "packages/agent-kit/src/markdown.ts",
+        "/[^ ]/.test(rest.slice(0, inside))",
+        "rest.slice(0, inside).trim()",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a Map passes for a map",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji.ts",
+        'Object.prototype.toString.call(map) !== "[object Object]"',
+        'typeof map !== "object" || map === null',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a keycap joins",
+    edits: [
+      [
+        "packages/agent-kit/src/graphemes.ts",
+        "^(?:DFK|${element}(?:Z${element})*)$",
+        "^(?:DFK|${element})(?:Z(?:DFK|${element}))*$",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "mind: emoji are not attempts",
     edits: [["tests/mind/cues.ts", "[...cues, ...emoji]", "[...cues]"]],
     projects: ["mind"],

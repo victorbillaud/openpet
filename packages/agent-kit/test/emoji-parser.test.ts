@@ -134,6 +134,14 @@ describe("offsets count the text finally shown", () => {
     })
   })
 
+  test("a drop before an intent loses neither", () => {
+    expect(read("a<look sky/>b<look user/>c")).toEqual({
+      text: "abc",
+      intents: at([2, look]),
+      dropped: [{ offset: 1, tag: "<look sky/>", reason: "undeclared" }],
+    })
+  })
+
   test("drops move with the text", () => {
     const input = "a 😄 b<do wave/> 👍<look/>c"
     const drops = (first: number, second: number) => [
@@ -161,6 +169,7 @@ describe("a match is one whole grapheme", () => {
     ["a skin tone", "👍🏽"],
     ["a combining mark", "😄\u0301"],
     ["a spacing mark", "😄\u0903"],
+    ["a mark new in Unicode 18.0", "😄\u{1d127}"],
     ["a prepended mark", "\u0600😄"],
     ["a joined emoji at the start", "👩\u200d👩\u200d👧"],
     ["a joined emoji at the end", "👩\u200d😄"],
@@ -181,6 +190,7 @@ describe("a match is one whole grapheme", () => {
   test.each([
     ["after a joiner that joins nothing", "a\u200d😄", 4],
     ["after a joiner with a mark behind it", "👧\u200d\u0301\u200d😄", 7],
+    ["after a spacing mark and a joiner", "👧\u0903\u200d😄", 6],
     ["after two joiners", "👧\u200d\u200d😄", 6],
     ["after two flags", "🇪🇸🇫🇷", 8],
     ["after a flag and a letter", "🇪🇸🇪a😄", 9],
@@ -350,6 +360,10 @@ describe("an emoji in code is text", () => {
     ["after a list that held an open fence", "- ```\n  a\n\n😄"],
     ["after a quote that held an open fence", "> ```\n> a\n\n😄"],
     ["in an indented line that goes on a paragraph", "a\n    😄"],
+    [
+      "in a list whose fence ends at a wide space",
+      "- ```\n  a\n\u3000\u3000😄",
+    ],
     ["in a nested list", "- a\n\n    - 😄"],
     ["in a list item's second paragraph", "10. a\n\n    😄"],
     ["three spaces in", "   😄"],
@@ -400,6 +414,10 @@ describe("an emoji in code is text", () => {
         intents: [],
         dropped: [],
       })
+  })
+
+  test("but an indented line goes on a paragraph of one emoji", () => {
+    expect(read("😄\n    😄").intents).toEqual(at([2, grin], [9, grin]))
   })
 
   test("and ends a run", () => {

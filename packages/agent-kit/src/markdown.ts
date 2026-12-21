@@ -29,9 +29,12 @@ interface Line extends Open {
 export function createCodeTracker() {
   let open: Open = { containers: [], paragraph: false, span: 0 }
   let line = ""
+  // Past its first emoji, only a backtick can change the answer for a line.
+  let code: boolean | undefined
   return {
     /** Takes the text in order. */
     add(text: string) {
+      if (/[`\n]/.test(text)) code = undefined
       const [end = "", ...lines] = text.split("\n")
       line += end
       for (const next of lines) {
@@ -41,8 +44,11 @@ export function createCodeTracker() {
     },
     /** Whether an emoji that comes next is code. */
     inCode(): boolean {
-      const { code, span } = closeLine(open, line + "x")
-      return code || span > 0
+      if (code === undefined) {
+        const read = closeLine(open, line + "x")
+        code = read.code || read.span > 0
+      }
+      return code
     },
   }
 }
@@ -67,10 +73,10 @@ function spanAfter(span: number, text: string): number {
 
 /** Tabs as the spaces they stand for: a tab stop every four columns. */
 function untabbed(line: string): string {
-  let text = line
-  for (let at = text.indexOf("\t"); at >= 0; at = text.indexOf("\t"))
-    text = text.slice(0, at) + " ".repeat(4 - (at % 4)) + text.slice(at + 1)
-  return text
+  return line.replace(/[^\t]*\t/g, (part) => {
+    const width = part.length - 1
+    return part.slice(0, width) + " ".repeat(4 - (width % 4))
+  })
 }
 
 function readLine(open: Open, line: string): Line {
@@ -80,7 +86,7 @@ function readLine(open: Open, line: string): Line {
     const inside =
       container === ">" ? /^ {0,3}> ?/.exec(rest)?.[0].length : container
     if (inside === undefined) break
-    if (container !== ">" && rest.slice(0, inside).trim()) break
+    if (container !== ">" && /[^ ]/.test(rest.slice(0, inside))) break
     rest = rest.slice(inside)
     kept++
   }
@@ -128,7 +134,7 @@ function readLine(open: Open, line: string): Line {
     const [item, number = "1"] =
       /^(?:[-+*]|(\d{1,9})[.)])(?= |$)/.exec(content) ?? []
     const inner = content.slice(item?.length)
-    if (item && !(follows && (Number(number) !== 1 || !inner.trim()))) {
+    if (item && !(follows && (Number(number) !== 1 || !/[^ ]/.test(inner)))) {
       const gap = /^ {1,4}(?=[^ ])/.exec(inner)?.[0].length ?? 1
       containers.push(indent + item.length + gap)
       rest = inner.slice(gap)

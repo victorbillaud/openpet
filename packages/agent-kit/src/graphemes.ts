@@ -57,8 +57,8 @@ export function createGraphemes(): (code: number) => boolean {
   }
 }
 
-const element = "(?:[EVBW]|[VW]F|[BW]M|DFK)"
-const sequence = new RegExp(`^${element}(?:Z${element})*$`)
+const element = "(?:[EVBW]|[VW]F|[BW]M)"
+const sequence = new RegExp(`^(?:DFK|${element}(?:Z${element})*)$`)
 const nations = ["gbeng", "gbsct", "gbwls"].map((code) =>
   String.fromCodePoint(
     0x1f3f4,
@@ -67,7 +67,10 @@ const nations = ["gbeng", "gbsct", "gbwls"].map((code) =>
   )
 )
 
-/** @experimental Whether a text is exactly one valid emoji (UTS #51). */
+/**
+ * @experimental Whether a text is exactly one valid emoji (UTS #51). Of the
+ * flags spelled with tags, only the three recommended ones are known.
+ */
 export function isEmoji(text: string): boolean {
   const codes = [...text].map((character) => character.codePointAt(0)!)
   if (codes.length === 2 && codes.every(isRegional)) {
