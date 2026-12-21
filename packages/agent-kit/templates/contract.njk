@@ -12,6 +12,10 @@ feel expresses the tone your reply gives the user about the work. Use at most on
 <feel {{ emotion }} clearly/>{{ example }}
 {%- endmacro %}
 
+{% macro emoji(names) -%}
+Each of these emoji in your text is a feel too: {{ names }}. One you would already use counts as your one feel. Don't add an emoji for the creature, and don't pair one with a feel tag.
+{%- endmacro %}
+
 {% macro look(names, target, example) -%}
 look directs attention. Choose {{ names }}.
 {{ example }}<look {{ target }}/>

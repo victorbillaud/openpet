@@ -1,4 +1,5 @@
-import type { FeelLevel, Intent, Intents } from "@openpet/core"
+import type { Intent, Intents } from "@openpet/core"
+import { isLevel } from "./vocabulary.ts"
 
 /** @experimental Reads intent tags out of the mind's streamed text. */
 export interface IntentParser {
@@ -40,13 +41,6 @@ interface Tag {
   readonly name: string
   readonly read: (body: string, intents?: Intents) => Reading
 }
-
-/** @experimental */
-export const levels = {
-  slightly: true,
-  clearly: true,
-  strongly: true,
-} satisfies Record<FeelLevel, true>
 
 const tags: readonly Tag[] = [
   { name: "feel", read: readFeel },
@@ -193,8 +187,4 @@ function readDo(body: string, intents?: Intents): Reading {
   const clip = intents?.do?.find((declared) => declared === word)
   if (clip === undefined) return "undeclared"
   return { verb: "do", clip }
-}
-
-function isLevel(word: string): word is FeelLevel {
-  return Object.hasOwn(levels, word)
 }

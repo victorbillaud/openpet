@@ -1,6 +1,7 @@
 // Generated from templates/contract.njk by pnpm generate:prompt.
 import type { AttentionTarget, Emotion, Intents } from "@openpet/core"
-import { levels } from "./parser.ts"
+import { activeEmoji } from "./emoji.ts"
+import { levels } from "./vocabulary.ts"
 
 const replies = {
   pleased: "All tests passed.",
@@ -24,6 +25,9 @@ function choices(names: readonly string[] | undefined) {
 /** @experimental System prompt for the loaded creature. Empty when it declares no intents. */
 export function contractPrompt(intents?: Intents): string {
   const lines: string[] = []
+  const emoji = [...activeEmoji(intents)]
+    .map(([written, feel]) => `${written} ${feel.emotion} ${feel.level}`)
+    .join(", ")
   const emotion = intents?.feel?.[0]
   const target = intents?.look?.[0]
   const clip = intents?.do?.[0]
@@ -31,6 +35,10 @@ export function contractPrompt(intents?: Intents): string {
     lines.push(`feel expresses the tone your reply gives the user about the work. Use at most one feel per reply. Choose ${choices(intents.feel)}. Choose a level of ${Object.keys(levels).join(", ")}.
 <feel ${emotion} clearly/>${replies[emotion]}`)
   }
+  if (emoji)
+    lines.push(
+      `Each of these emoji in your text is a feel too: ${emoji}. One you would already use counts as your one feel. Don't add an emoji for the creature, and don't pair one with a feel tag.`
+    )
   if (target) {
     lines.push(`look directs attention. Choose ${choices(intents.look)}.
 ${looks[target]}<look ${target}/>`)
