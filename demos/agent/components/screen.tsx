@@ -46,7 +46,7 @@ export function Screen({ turns, onSend, onStop, children }: ScreenProps) {
         </svg>
         <h1 className="text-xl font-semibold tracking-tight">openpet</h1>
       </header>
-      <aside className="creature">{children}</aside>
+      {children}
       {turns.length === 0 ? (
         <Empty>
           <h2 className="font-serif text-[clamp(2rem,4.4vw,4.5rem)] leading-[1.05] tracking-tight">

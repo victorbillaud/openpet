@@ -7,13 +7,13 @@ import { Screen } from "./components/screen.tsx"
 import { startRuntime } from "./openpet/runtime.ts"
 
 function App() {
-  const canvas = useRef<HTMLCanvasElement>(null)
+  const view = useRef<HTMLElement>(null)
   const runtime = useRef<Runtime>(null)
   const stop = useRef<() => void>(undefined)
   const [turns, setTurns] = useState<readonly Turn[]>([])
 
   useLayoutEffect(() => {
-    const live = startRuntime(canvas.current!)
+    const live = startRuntime(view.current!)
     runtime.current = live.runtime
     return () => {
       stop.current?.()
@@ -30,12 +30,7 @@ function App() {
 
   return (
     <Screen turns={turns} onSend={send} onStop={() => stop.current?.()}>
-      <canvas
-        ref={canvas}
-        width={1024}
-        height={1024}
-        aria-label="The creature"
-      />
+      <aside ref={view} className="creature" aria-label="The creature" />
     </Screen>
   )
 }

@@ -2,10 +2,27 @@ import { createCanvasRenderer, createPlayhead } from "@openpet/renderer-canvas"
 import fragment from "../shaders/creature.frag"
 
 /** @experimental */
-export function createRenderer(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false })
-  if (!gl) return createCanvasRenderer({ context: canvas.getContext("2d")! })
+export function createRenderer() {
+  let canvas = createCanvas()
+  try {
+    const gl = canvas.getContext("webgl2", { alpha: false, antialias: false })
+    if (gl) return { canvas, renderer: shaderRenderer(gl) }
+  } catch (error) {
+    console.error(error)
+    // A canvas that acquired WebGL can't switch to 2D.
+    canvas = createCanvas()
+  }
+  const renderer = createCanvasRenderer({ context: canvas.getContext("2d")! })
+  return { canvas, renderer }
+}
 
+function createCanvas() {
+  const canvas = document.createElement("canvas")
+  canvas.width = canvas.height = 1024
+  return canvas
+}
+
+function shaderRenderer(gl: WebGL2RenderingContext) {
   const program = createProgram(gl)
   gl.useProgram(program)
   const breath = gl.getUniformLocation(program, "breath")

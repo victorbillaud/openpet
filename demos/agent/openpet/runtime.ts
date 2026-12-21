@@ -4,8 +4,9 @@ import { creature } from "./creature.ts"
 import { createRenderer } from "./renderer.ts"
 
 /** @experimental */
-export function startRuntime(canvas: HTMLCanvasElement) {
-  const renderer = createRenderer(canvas)
+export function startRuntime(view: HTMLElement) {
+  const { canvas, renderer } = createRenderer()
+  view.append(canvas)
   const runtime = createRuntime({
     creature,
     seed: crypto.getRandomValues(new Int32Array(1))[0]!,
@@ -30,6 +31,7 @@ export function startRuntime(canvas: HTMLCanvasElement) {
       window.removeEventListener("blur", reportPresence)
       host.stop()
       renderer.stop()
+      canvas.remove()
     },
   }
 }
