@@ -7,3 +7,4 @@ coverage
 .claude/.cc-writes
 /timeline.jsonl
 /plots
+/demos/agent/.env

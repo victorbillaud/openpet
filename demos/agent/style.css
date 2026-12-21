@@ -1,0 +1,81 @@
+@import "tailwindcss" source(none);
+@source "./**/*.tsx";
+
+@theme {
+  --color-background: #060607;
+  --color-card: #171719;
+  --color-foreground: #f6f5f2;
+  --color-muted: #222225;
+  --color-muted-foreground: #acabaf;
+  --color-primary: #09bdad;
+  --color-primary-foreground: var(--color-background);
+  --color-border: #37373b;
+  --color-ring: var(--color-primary);
+  --color-success: #4dceb5;
+  --color-destructive: #ff8a84;
+  --font-serif: Georgia, "Times New Roman", serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 100dvh;
+    align-items: center;
+    color: var(--color-foreground);
+    background-color: var(--color-background);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+.research {
+  display: grid;
+  grid-template-rows: auto min(74vw, 34dvh) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(0.625rem, 2dvh, 1.25rem);
+  width: 100%;
+  max-width: 40rem;
+  height: 100dvh;
+  margin-inline: auto;
+  padding: 1rem;
+}
+
+.creature {
+  min-height: 0;
+}
+
+.creature canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@media (max-width: 40rem) and (max-height: 38rem) {
+  .research {
+    grid-template-rows: auto 22dvh minmax(0, 1fr) auto;
+    padding: 0.75rem;
+  }
+}
+
+@media (min-width: 60rem), (orientation: landscape) and (min-width: 40rem) {
+  .research {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: min(3dvh, 2rem) 4vw;
+    max-width: 96rem;
+    max-height: clamp(34rem, 52vw, 50rem);
+    padding: min(4vw, 5dvh, 4rem);
+  }
+
+  .creature {
+    grid-area: 1 / 2 / -1;
+  }
+}
