@@ -1,11 +1,28 @@
 import { emotions, type Emotion, type Intents } from "@openpet/core"
 import { expect, test } from "vitest"
-import { contractPrompt } from "../src/index.ts"
+import {
+  contractPrompt,
+  createIntentParser,
+  createLifecyclePort,
+  createReveal,
+} from "../src/index.ts"
 
 const feel = Object.keys(emotions) as Emotion[]
 const pleased = { emotion: "pleased", level: "clearly" }
 
-const setups: Record<string, (intents: Intents) => unknown> = { contractPrompt }
+const idle = {
+  send: () => {},
+  showText: () => {},
+  express: () => {},
+  endText: () => {},
+  interrupt: () => {},
+}
+const setups: Record<string, (intents: Intents) => unknown> = {
+  contractPrompt,
+  createIntentParser,
+  createReveal: (intents) => createReveal(idle, intents),
+  createLifecyclePort: (intents) => createLifecyclePort(idle, intents),
+}
 
 const malformed: readonly (readonly [string, unknown])[] = [
   ["another word than default", "all"],

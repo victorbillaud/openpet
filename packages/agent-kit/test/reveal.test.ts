@@ -137,3 +137,57 @@ test("a cut drops a held prefix and admits no later chunk", () => {
   expect(() => reveal.push("late")).toThrow()
   expect(calls).toEqual(["cut"])
 })
+
+const cheerful = {
+  look: ["user"],
+  feel: ["pleased"],
+  emoji: { "😄": { emotion: "pleased", level: "clearly" } },
+} as const
+const grin = { verb: "feel", emotion: "pleased", level: "clearly" }
+
+test.each([
+  [undefined, "A😄😄B", 3, 5],
+  ["keep", "A😄😄B", 3, 5],
+  ["strip", "AB", 1, 1],
+] as const)(
+  "emojiDisplay %s fires each intent once its place is shown",
+  (emojiDisplay, shown, feelAt, lookAt) => {
+    const calls: unknown[] = []
+    const reveal = createReveal(
+      {
+        showText: () => {},
+        express: (intent) => calls.push([reveal.shown, intent]),
+        endText: () => {},
+        interrupt: () => {},
+      },
+      cheerful,
+      { manual: true, emojiDisplay }
+    )
+    const parts = [reveal.push("A😄😄<look user/>B"), reveal.end()]
+    expect(parts.map((part) => part.text).join("")).toBe(shown)
+    for (let units = 0; units <= shown.length; units++) reveal.showTo(units)
+    expect(calls).toEqual([
+      [feelAt, grin],
+      [lookAt, look],
+    ])
+  }
+)
+
+test("a cut drops the emoji not yet reached", () => {
+  const calls: unknown[] = []
+  const reveal = createReveal(
+    {
+      showText: () => {},
+      express: (intent) => calls.push(intent),
+      endText: () => {},
+      interrupt: () => calls.push("cut"),
+    },
+    cheerful,
+    { manual: true }
+  )
+  reveal.push("A😄B😄")
+  reveal.showTo(3)
+  reveal.cut()
+  reveal.showTo(6)
+  expect(calls).toEqual([grin, "cut"])
+})

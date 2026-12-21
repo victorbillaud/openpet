@@ -1,7 +1,9 @@
 import type { Intent, Intents } from "@openpet/core"
+import { createEmojiReader, type EmojiDisplay } from "./emoji-reader.ts"
+import { activeEmoji } from "./emoji.ts"
 import { isLevel } from "./vocabulary.ts"
 
-/** @experimental Reads intent tags out of the mind's streamed text. */
+/** @experimental Reads intent tags and the creature's emoji out of the mind's streamed text. */
 export interface IntentParser {
   push(chunk: string): ParsedText
   /** The stream ended: normally, with an error or cut off by the user. All three are handled alike. */
@@ -57,8 +59,15 @@ const afterName = /[\s/>]/
 // source. The longest valid tag, `<feel concerned strongly/>`, is 26.
 const maxTagLength = 64
 
-/** @experimental */
-export function createIntentParser(intents?: Intents): IntentParser {
+/** @experimental Throws `RangeError` on a malformed `intents.emoji`. */
+export function createIntentParser(
+  intents?: Intents,
+  { emojiDisplay = "keep" }: { readonly emojiDisplay?: EmojiDisplay } = {}
+): IntentParser {
+  const emoji = activeEmoji(intents)
+  const readEmoji = emoji.size
+    ? createEmojiReader(emoji, emojiDisplay)
+    : undefined
   let held = ""
   let released = 0
   let ended = false
@@ -66,7 +75,7 @@ export function createIntentParser(intents?: Intents): IntentParser {
     const { rest, ...parsed } = scan(held + chunk, final, released, intents)
     held = rest
     released += parsed.text.length
-    return parsed
+    return readEmoji ? readEmoji(parsed, final) : parsed
   }
   return {
     push(chunk) {
