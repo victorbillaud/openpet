@@ -21,7 +21,7 @@ export function forBrowser(sdk: SDKMessage) {
         const delta = { type: event.delta.type, text: event.delta.text }
         return { type, event: { type: event.type, delta } }
       }
-      if (event.type === "message_stop")
+      if (event.type === "content_block_stop" || event.type === "message_stop")
         return { type, event: { type: event.type } }
       return
     }
