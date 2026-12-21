@@ -43,7 +43,7 @@ export async function record(
     throw new Error("The maintainer must set ANTHROPIC_API_KEY.")
   assert.equal(
     protocol.promptHash,
-    "bc1b9616e865d6f61dc17881196b11c8927aa72c9d30733eaa6f3f9d92cdf6d2",
+    "41e4fd1bb6b853f8f842d088b5ad0a8c819027dd1c3438ad225dc0da05aecd47",
     "The demo prompt changed."
   )
   const headers = {

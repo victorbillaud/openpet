@@ -26,7 +26,12 @@ export const settings = {
 } as const
 export const prompt = contractPrompt(creature.intents)
 const promptHash = createHash("sha256").update(prompt).digest("hex")
-export const protocol = { ...settings, apiVersion: "2023-06-01", promptHash }
+export const protocol = {
+  ...settings,
+  apiVersion: "2023-06-01",
+  emoji: creature.intents?.emoji,
+  promptHash,
+}
 export type Corpus = typeof protocol & {
   readonly tasks: readonly RecordedTask[]
 }

@@ -181,6 +181,7 @@ export const creature: Creature = {
     look: ["user", "work"],
     /** Not wince, so a replay shows a clip the mind may not do dropped. */
     do: ["brighten", "relief"],
+    emoji: "default",
   },
   babble: true,
 }
