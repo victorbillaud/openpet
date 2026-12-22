@@ -1,7 +1,8 @@
 /**
  * An element that keeps its `style` attribute the way a browser does: the
  * page's own text until a declaration changes, then the declarations written
- * out, and an empty attribute once the last one is removed.
+ * out, and an empty attribute once the last one is removed. A variable may be
+ * empty, and then reads like a missing one.
  */
 export function fakeElement(given: Readonly<Record<string, string>> = {}) {
   const attributes = new Map(Object.entries(given))
@@ -20,7 +21,8 @@ export function fakeElement(given: Readonly<Record<string, string>> = {}) {
       getPropertyPriority: (name: string) => declared.get(name)?.priority ?? "",
       setProperty(name: string, value: string, priority = "") {
         writes.push(name)
-        declared.set(name, { value, priority })
+        if (value === "") return void element.style.removeProperty(name)
+        declared.set(name, { value: value.trim(), priority })
         attributes.set("style", element.style.cssText)
       },
       removeProperty(name: string) {
@@ -56,7 +58,8 @@ function declarationsOf(text: string) {
       /^\s*([^:\s]+)\s*:\s*(.*?)\s*(?:!\s*(important)\s*)?$/.exec(
         declaration
       ) ?? []
-    if (name && value) declared.set(name, { value, priority: priority ?? "" })
+    if (name && (value || name.startsWith("--")))
+      declared.set(name, { value: value ?? "", priority: priority ?? "" })
   }
   return declared
 }

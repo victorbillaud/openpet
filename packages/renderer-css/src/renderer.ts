@@ -72,6 +72,7 @@ export function createCssRenderer(options: {
   const { style } = element
   const written = new Map<string, string>()
   let restore: (() => void) | undefined
+  let stopped = false
 
   function put(name: string, value: string | null) {
     // Chrome updates the `style` attribute only when it is read: removing it
@@ -86,11 +87,13 @@ export function createCssRenderer(options: {
     const styles = element.getAttribute("style")
     const declared = style.cssText
     const state = element.getAttribute(attribute)
+    // An empty variable reads as "", like a missing one. A space sets it back.
+    const isSet = (name: string) => `; ${declared}`.includes(`; ${name}:`)
     const before = [...writers.keys()].map(
       (name) =>
         [
           name,
-          style.getPropertyValue(name),
+          style.getPropertyValue(name) || (isSet(name) ? " " : ""),
           style.getPropertyPriority(name),
         ] as const
     )
@@ -105,6 +108,8 @@ export function createCssRenderer(options: {
   }
 
   function write(name: string, value: string | number) {
+    // A page that watches the style may call `stop` in the middle of a draw.
+    if (stopped) return
     const text =
       typeof value === "number" ? String(Number(value.toFixed(4))) : value
     if (written.get(name) === text) return
@@ -130,9 +135,10 @@ export function createCssRenderer(options: {
     ...playhead,
     capabilities: { channels: ids, events: ["clip"] },
     stop() {
+      if (stopped) return
+      stopped = true
       playhead.stop()
       restore?.()
-      restore = undefined
     },
   }
 }

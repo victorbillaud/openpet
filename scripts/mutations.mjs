@@ -526,6 +526,28 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "the CSS renderer drops the page's empty variables on stop",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        ' || (isSet(name) ? " " : "")',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer finishes a draw that stops it",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "    if (stopped) return\n    const text",
+        "    const text",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "the CSS renderer drops the page's own variables on stop",
     edits: [
       [

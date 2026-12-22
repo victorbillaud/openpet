@@ -247,6 +247,10 @@ describe("stop", () => {
           "--openpet-clip: fish !important; top: 1px; --openpet-reflex-breath: 3",
       },
     ],
+    [
+      "an empty variable of the same name",
+      { style: "--openpet-clip: ; color:red" },
+    ],
   ])("gives back an element that had %s", (_, attributes) => {
     const { renderer, show, attributes: now } = setup(attributes)
     show(channels, [wince])
@@ -256,6 +260,18 @@ describe("stop", () => {
     renderer.stop()
     show(channels, [wince])
     expect(now()).toEqual(attributes)
+  })
+
+  test("in the middle of a draw, from a page that watches the style, writes nothing more", () => {
+    const { renderer, element, show, attributes } = setup({ class: "logo" })
+    const { setProperty } = element.style
+    let sets = 0
+    element.style.setProperty = (...declaration) => {
+      setProperty(...declaration)
+      if (++sets === 3) renderer.stop()
+    }
+    show(channels, [wince])
+    expect(attributes()).toEqual({ class: "logo" })
   })
 
   test("before the first draw leaves the element alone", () => {

@@ -375,6 +375,7 @@ const clauses: Readonly<
       {},
       { style: "" },
       { style: "color:red" },
+      { style: "--openpet-clip: ; color:red" },
       {
         style:
           "--openpet-clip: fish !important; opacity: 1; --openpet-reflex-breath: 3",
