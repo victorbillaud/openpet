@@ -1,4 +1,5 @@
 import {
+  faceProfile,
   presentationDelayMs,
   type Frame,
   type SyllableEvent,
@@ -6,7 +7,7 @@ import {
 } from "@openpet/contract"
 import { breathing } from "@openpet/behaviors"
 import { createRuntime, defaultTickHz, planningHorizonMs } from "@openpet/core"
-import { createPlayhead } from "@openpet/renderer-canvas"
+import { createPlayhead } from "@openpet/playhead"
 import {
   createWebAudioRenderer,
   noteOf,
@@ -46,7 +47,7 @@ const eventsOf = (frame: Frame): SyllableEvent[] =>
 
 /**
  * Runs a creature for 20 s on a display that refreshes at `displayHz`, with
- * one stall, through a canvas playhead and the audio renderer on one host
+ * one stall, through a playhead and the audio renderer on one host
  * clock. The playhead draws a breath that rises with frame time, so its draws
  * tell when it presents each engine time.
  */
@@ -55,6 +56,7 @@ function play(displayHz: number, reports: Reports, latencyMs: number) {
   let pending: (() => void)[] = []
   const draws: { readonly time: number; readonly position: number }[] = []
   const ruler = createPlayhead({
+    channels: faceProfile.channels,
     draw: (values) =>
       draws.push({ time: fake.now(), position: values["face.breath"] * 1e6 }),
     now: fake.now,

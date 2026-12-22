@@ -152,7 +152,7 @@ const mutations = [
     name: "linear interpolation ignores where it is between the frames",
     edits: [
       [
-        "packages/renderer-canvas/src/interpolate.ts",
+        "packages/playhead/src/interpolate.ts",
         "linear: (from, to, t) => from * (1 - t) + to * t,",
         "linear: (from) => from,",
       ],
@@ -193,10 +193,10 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the canvas jumps to the newest frame, as if only the latest mattered",
+    name: "the playhead jumps to the newest frame, as if only the latest mattered",
     edits: [
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "dropBefore(playhead)\n",
         "frames = frames.slice(-1)\n",
       ],
@@ -204,10 +204,10 @@ const mutations = [
     projects: ["unit", "fidelity"],
   },
   {
-    name: "the canvas keeps its first offset",
+    name: "the playhead keeps its first offset",
     edits: [
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "offset = Math.min(offset, arrival - frame.timeMs)",
         "offset = offset === Infinity ? arrival - frame.timeMs : offset",
       ],
@@ -215,10 +215,10 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the canvas takes the newest offset instead of the smallest",
+    name: "the playhead takes the newest offset instead of the smallest",
     edits: [
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "offset = Math.min(offset, arrival - frame.timeMs)",
         "offset = arrival - frame.timeMs",
       ],
@@ -226,10 +226,10 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the canvas presents with no delay",
+    name: "the playhead presents with no delay",
     edits: [
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "time - offset - presentationDelayMs + latencyMs",
         "time - offset + latencyMs",
       ],
@@ -237,10 +237,10 @@ const mutations = [
     projects: ["unit", "fidelity"],
   },
   {
-    name: "the canvas presents late, at twice the delay",
+    name: "the playhead presents late, at twice the delay",
     edits: [
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "time - offset - presentationDelayMs + latencyMs",
         "time - offset - 2 * presentationDelayMs + latencyMs",
       ],
@@ -248,20 +248,20 @@ const mutations = [
     projects: ["unit", "fidelity"],
   },
   {
-    name: "the canvas resumes where it stopped after a stall instead of jumping to the present",
+    name: "the playhead resumes where it stopped after a stall instead of jumping to the present",
     edits: [
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "let stopped = false",
         "let stopped = false\n  let resumed: number | undefined\n  let drawnAt = 0",
       ],
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "const playhead = playheadAt(now())",
         "const time = now()\n      const playhead = resumed === undefined ? playheadAt(time) : Math.min(playheadAt(time), resumed + Math.min(time - drawnAt, 50))\n      resumed = playhead\n      drawnAt = time",
       ],
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "dropBefore(playheadAt(arrival))",
         "dropBefore(resumed ?? -Infinity)",
       ],
@@ -269,17 +269,15 @@ const mutations = [
     projects: ["unit", "fidelity"],
   },
   {
-    name: "the canvas blends across a skipped gap",
-    edits: [
-      ["packages/renderer-canvas/src/renderer.ts", "!b || skipped(a, b)", "!b"],
-    ],
+    name: "the playhead blends across a skipped gap",
+    edits: [["packages/playhead/src/playhead.ts", "!b || skipped(a, b)", "!b"]],
     projects: ["unit"],
   },
   {
-    name: "the canvas draws its first frame on arrival, before it is due",
+    name: "the playhead draws its first frame on arrival, before it is due",
     edits: [
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "if (playhead >= a.timeMs) {",
         "if (true) {",
       ],
@@ -287,15 +285,15 @@ const mutations = [
     projects: ["unit", "demo"],
   },
   {
-    name: "the canvas takes its first span for a tick, though it may be a gap",
-    edits: [["packages/renderer-canvas/src/renderer.ts", "spans < 2 || ", ""]],
+    name: "the playhead takes its first span for a tick, though it may be a gap",
+    edits: [["packages/playhead/src/playhead.ts", "spans < 2 || ", ""]],
     projects: ["unit"],
   },
   {
-    name: "the canvas finds a skipped gap with no margin for rounding",
+    name: "the playhead finds a skipped gap with no margin for rounding",
     edits: [
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "(b.tick - a.tick + 0.5) * msPerTick",
         "(b.tick - a.tick) * msPerTick",
       ],
@@ -303,10 +301,10 @@ const mutations = [
     projects: ["unit", "fidelity"],
   },
   {
-    name: "the canvas extrapolates past the newest frame",
+    name: "the playhead extrapolates past the newest frame",
     edits: [
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "frames[passed + 1] && frames[passed + 1]!.timeMs <= playhead",
         "frames[passed + 2] && frames[passed + 1]!.timeMs <= playhead",
       ],
@@ -314,15 +312,15 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the canvas eases the breath toward each new value",
+    name: "the playhead eases the breath toward each new value",
     edits: [
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "let stopped = false",
         "let stopped = false\n  let eased = 0",
       ],
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "draw(values)",
         'draw({ ...values, "face.breath": (eased += (values["face.breath"] - eased) * 0.15) })',
       ],
@@ -330,10 +328,10 @@ const mutations = [
     projects: ["fidelity"],
   },
   {
-    name: "a canvas that failed to draw is never detached",
+    name: "a playhead that failed to draw is never detached",
     edits: [
       [
-        "packages/renderer-canvas/src/renderer.ts",
+        "packages/playhead/src/playhead.ts",
         "if (failure) throw failure.error",
         "if (failure) return",
       ],
@@ -341,12 +339,67 @@ const mutations = [
     projects: ["unit", "fidelity"],
   },
   {
-    name: "the canvas keeps drawing after stop",
+    name: "the playhead keeps drawing after stop",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "if (stopped) return",
+        "if (stopped && !stopped) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead rests a `min` channel at 0",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "min: (meta) => meta.range[1],",
+        "min: () => 0,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead rests an `add` channel at the bottom of its range",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "add: () => 0,",
+        "add: (meta) => meta.range[0],",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead slides a channel the next frame lacks to rest",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "b?.channels[id] ?? start",
+        "b?.channels[id] ?? rest",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead declares no channels",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "capabilities: { channels: Object.keys(channels), events: [] },",
+        "capabilities: { channels: [], events: [] },",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the canvas declares the playhead's capabilities instead of its own",
     edits: [
       [
         "packages/renderer-canvas/src/renderer.ts",
-        "if (stopped) return",
-        "if (stopped && !stopped) return",
+        "    capabilities: { channels: faceChannels, events: [] },\n",
+        "",
       ],
     ],
     projects: ["unit"],

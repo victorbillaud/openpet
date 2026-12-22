@@ -1,5 +1,6 @@
 import "./page.css"
-import { createPlayhead } from "@openpet/renderer-canvas"
+import { faceProfile } from "@openpet/contract"
+import { createPlayhead } from "@openpet/playhead"
 import { createWebAudioRenderer } from "@openpet/renderer-web-audio"
 import { Button } from "@ui-sdk/react/button"
 import { useEffect, useRef, useState } from "react"
@@ -23,6 +24,7 @@ function Sync() {
     const element = canvas.current!
     const context = element.getContext("2d")!
     const playhead = createPlayhead({
+      channels: faceProfile.channels,
       draw(values) {
         context.fillStyle = flashOf(values)
         context.fillRect(0, 0, element.width, element.height)

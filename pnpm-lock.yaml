@@ -38,6 +38,9 @@ importers:
       '@openpet/host-web':
         specifier: workspace:*
         version: link:packages/host-web
+      '@openpet/playhead':
+        specifier: workspace:*
+        version: link:packages/playhead
       '@openpet/renderer-canvas':
         specifier: workspace:*
         version: link:packages/renderer-canvas
@@ -192,11 +195,24 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
+  packages/playhead:
+    dependencies:
+      '@openpet/contract':
+        specifier: workspace:*
+        version: link:../contract
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
   packages/renderer-canvas:
     dependencies:
       '@openpet/contract':
         specifier: workspace:*
         version: link:../contract
+      '@openpet/playhead':
+        specifier: workspace:*
+        version: link:../playhead
     devDependencies:
       typescript:
         specifier: 'catalog:'

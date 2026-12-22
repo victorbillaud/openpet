@@ -1,0 +1,6 @@
+---
+"@openpet/playhead": minor
+"@openpet/renderer-canvas": minor
+---
+
+Breaking: `createPlayhead` and `interpolate` move from `@openpet/renderer-canvas` to a new package, `@openpet/playhead`, which any renderer may import. `createPlayhead` now takes `channels`, a record from channel id to its metadata, and plays those channels instead of the face profile's. Pass `faceProfile.channels` to play the face as before. A channel the frame lacks shows its rest, which follows from its blend mode. The timing is unchanged, and so is what the canvas renderer draws.

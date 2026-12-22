@@ -1,4 +1,6 @@
-import { createCanvasRenderer, createPlayhead } from "@openpet/renderer-canvas"
+import { faceProfile } from "@openpet/contract"
+import { createPlayhead } from "@openpet/playhead"
+import { createCanvasRenderer } from "@openpet/renderer-canvas"
 import fragment from "../shaders/creature.frag"
 
 /** @experimental */
@@ -32,6 +34,7 @@ function shaderRenderer(gl: WebGL2RenderingContext) {
   const mouthOpenness = gl.getUniformLocation(program, "mouthOpenness")
 
   const playhead = createPlayhead({
+    channels: faceProfile.channels,
     draw(face) {
       gl.uniform1f(breath, face["face.breath"])
       gl.uniform1f(eyeOpenness, face["face.eyeOpenness"])
