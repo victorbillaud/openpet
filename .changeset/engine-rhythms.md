@@ -12,4 +12,4 @@ The engine runs the breath, blink and gaze timing for every creature, and a brid
 - Adds the lifecycle event `tool.ended`: the tool returned, and nobody typed how it went. It closes the tool, is no success and clears no failure.
 - A hold ends when its own work closes, whichever end closed it. A `holdsUntil` that lists only `approval.granted` now also ends on a denial.
 - The AG-UI bridge sends `tool.ended` for a tool result, and for a tool message without a string error if its call is still open. One `tool.failed` may follow it for the same call.
-- Behavior change in the AG-UI bridge: it finds who called a tool by the call's id. An error that names no agent, on a subagent's call, was ignored. It is now that subagent's `tool.failed`.
+- Behavior change in the AG-UI bridge: it finds who called a tool by the call's id. An error on a subagent's call that names no agent, or one that never had the call, was ignored. It is now that subagent's `tool.failed`.
