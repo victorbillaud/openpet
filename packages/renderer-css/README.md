@@ -21,3 +21,16 @@ The variables inherit, so any part inside the element reads them. The renderer m
 Importing the package touches no page, and `element` needs only the few methods its type names, so a fake one works in Node. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
 
 **Never:** Setting a visual property, combining channels, or knowing the art it writes on.
+
+## Start from the starter
+
+Copy [examples/starter/](../../examples/starter/): a creature, and a stylesheet that draws its breath, the agent's state and three reactions on any element.
+
+- **Load `starter.css` before every other stylesheet,** Tailwind included. It sits in a cascade layer named `openpet`, so any rule you write then wins over it, in a layer or not.
+- **A reaction is the one exception.** It adds to your own `transform`. `transform: none` doesn't stop it, and `animation: none` does.
+- **`transition: all` on the element damps the breath.** Name the properties you want to ease.
+- **Put your own `animation` on a wrapper or on a part.** On the element itself, it stops the sway and the reactions.
+- **Browsers.** By MDN's compatibility data, the breath, waiting and the reactions need Chrome 118, Firefox 115 or Safari 16. The sway of an agent at work moves smoothly from Firefox 128 and Safari 16.4 on, and jumps from side to side before them. Only current Chrome and Firefox were tried.
+- **In a shadow root,** load the starter in the page too, or the sway jumps: a browser ignores `@property` there.
+- **An SVG part with its own `transform` attribute** that turns or scales it moves, because its pivot changes. Hand the renderer a `<g>` around it.
+- **An inline `<span>`** ignores transforms. Give it `display: inline-block`.

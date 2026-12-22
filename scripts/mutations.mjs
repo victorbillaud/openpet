@@ -603,6 +603,17 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "the starter creature's recovered opens no pool",
+    edits: [
+      [
+        "examples/starter/creature.ts",
+        '    recovered: { reactions: ["relief", "brighten"] },\n',
+        "",
+      ],
+    ],
+    projects: ["aliveness"],
+  },
+  {
     name: "the web host waits for a display frame before tick zero",
     edits: [
       [
