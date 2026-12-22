@@ -750,11 +750,11 @@ export function step(
     opened.work,
     opened.tracked,
     {
-      text: attention.speaking,
+      speaking: state.attention.speaking,
+      speaks: attention.speaking,
       shown: input.shown,
       wake: skippedTicks > 0,
       interrupted,
-      restarted,
     },
     now,
     state.tickHz,

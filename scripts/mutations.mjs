@@ -1147,11 +1147,7 @@ const mutations = [
   {
     name: "an end hands memory no start",
     edits: [
-      [
-        "packages/core/src/work.ts",
-        "      ...(start ? { start: { kind, ...start } } : {}),\n",
-        "",
-      ],
+      ["packages/core/src/work.ts", "      ...(start ? { start } : {}),\n", ""],
     ],
     projects: ["unit"],
   },
@@ -1622,14 +1618,8 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "an agent that waits also works",
-    edits: [
-      [
-        "packages/core/src/agent.ts",
-        "return placed.size > before",
-        "return agents.length > 0",
-      ],
-    ],
+    name: "an agent's lower state replaces its higher one",
+    edits: [["packages/core/src/agent.ts", "above > 0 ||", "above !== 0 ||"]],
     projects: ["unit"],
   },
   {
@@ -1637,21 +1627,15 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "    waiting: place(approvals),\n    // The shown text is the root's, the agent with no id.\n    speaking: place(text ? [{}] : []),",
-        "    speaking: place(text ? [{}] : []),\n    waiting: place(approvals),",
+        "  waiting: 0,\n  speaking: 1,",
+        "  waiting: 1,\n  speaking: 0,",
       ],
     ],
     projects: ["unit"],
   },
   {
     name: "a tool counts as work with no turn open",
-    edits: [
-      [
-        "packages/core/src/agent.ts",
-        "place(tools.filter(({ inTurn }) => inTurn))",
-        "place(tools)",
-      ],
-    ],
+    edits: [["packages/core/src/agent.ts", "if (inTurn)", "if (at >= 0)"]],
     projects: ["unit"],
   },
   {
@@ -1681,8 +1665,13 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "if (standings[standing]) {",
-        "if (standings[standing] && !(kind && cancelled.has(kind))) {",
+        "if (standings.has(each)) continue",
+        "if (standings.has(each) && !cutting) continue",
+      ],
+      [
+        "packages/core/src/agent.ts",
+        "if (standings.has(standing)) {",
+        "if (standings.has(standing) && !cut.has(standing)) {",
       ],
     ],
     projects: ["unit"],
@@ -1692,8 +1681,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "return rising && !turnsAround",
-        "return rising && turnsAround === null",
+        "return rising && !cut.has(standing)",
+        "return rising && now < 0",
       ],
     ],
     projects: ["unit"],
@@ -1703,8 +1692,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "tick.restarted || (kind && cancelled.has(kind))",
-        "tick.restarted",
+        "return rising && !cut.has(standing)",
+        "return rising",
       ],
     ],
     projects: ["unit"],
@@ -1714,8 +1703,19 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "tick.restarted || (kind && cancelled.has(kind))",
-        "kind && cancelled.has(kind)",
+        '  "session.start",\n  "turn.cancelled",',
+        '  "turn.cancelled",',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cancelled turn still lets a rise finish",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        '  "session.start",\n  "turn.cancelled",',
+        '  "session.start",',
       ],
     ],
     projects: ["unit"],
@@ -1780,8 +1780,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "      interrupted,\n      restarted,\n    },\n    now,",
-        "      interrupted,\n      restarted,\n    },\n    state.tick,",
+        "      interrupted,\n    },\n    now,\n    state.tickHz,\n    work\n  )\n  const mixed",
+        "      interrupted,\n    },\n    state.tick,\n    state.tickHz,\n    work\n  )\n  const mixed",
       ],
     ],
     projects: ["unit"],
@@ -1799,13 +1799,7 @@ const mutations = [
   },
   {
     name: "an interrupt lets speaking finish its rise",
-    edits: [
-      [
-        "packages/core/src/agent.ts",
-        'if (standing === "speaking" && tick.interrupted) {',
-        'if (standing === "speaking" && tick.interrupted && !rising) {',
-      ],
-    ],
+    edits: [["packages/core/src/agent.ts", '    cut.add("speaking")\n', ""]],
     projects: ["unit"],
   },
   {
@@ -1824,13 +1818,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        'if (standing === "speaking" && tick.interrupted) {',
-        "if (tick.interrupted) {",
-      ],
-      [
-        "packages/core/src/agent.ts",
-        "if (standings[standing]) {",
-        "if (standings[standing] && !tick.interrupted) {",
+        "if (standings.has(standing)) {",
+        "if (standings.has(standing) && !tick.interrupted) {",
       ],
     ],
     projects: ["unit"],
@@ -1869,8 +1858,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "let started = said",
-        "let started = false",
+        "    started = true\n    read(open,",
+        "    read(open,",
       ],
     ],
     projects: ["unit"],
@@ -1880,8 +1869,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "let started = said",
-        "let started = tick.shown.length > 0",
+        "tick.shown.some(({ units }) => units > 0)",
+        "tick.shown.length > 0",
       ],
     ],
     projects: ["unit"],
@@ -1891,8 +1880,19 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "else if (each.at === now && !tick.wake) brief.push(each)",
-        "else if (each.at > now) brief.push(each)",
+        '{ standing: "working", fresh: at === now }',
+        '{ standing: "working", fresh: false }',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a turn as short as a tick gives no rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        '{ standing: "thinking", fresh: at === now }',
+        '{ standing: "thinking", fresh: false }',
       ],
     ],
     projects: ["unit"],
@@ -1902,8 +1902,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "else if (each.at === now && !tick.wake) brief.push(each)",
-        "else if (!tick.wake) brief.push(each)",
+        '{ standing: "working", fresh: at === now }',
+        '{ standing: "working", fresh: true }',
       ],
     ],
     projects: ["unit"],
@@ -1913,8 +1913,35 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "    approvals,\n    tick.text ||",
-        '    [...approvals, ...brief.filter(({ kind }) => kind === "approval")],\n    tick.text ||',
+        "if (approval.at < now || pending.has(approval)) {",
+        "if (approval.at >= 0) {",
+      ],
+      [
+        "packages/core/src/agent.ts",
+        '{ standing: "waiting", fresh: false }',
+        '{ standing: "waiting", fresh: true }',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an approval as short as a tick hides a tool",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "if (approval.at < now || pending.has(approval)) {",
+        "if (approval.at >= 0) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an approval still pending counts only from the next tick",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "if (approval.at < now || pending.has(approval)) {",
+        "if (approval.at < now) {",
       ],
     ],
     projects: ["unit"],
@@ -1924,20 +1951,16 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "      else if (each.at === now",
-        "      if (each.at === now",
+        "return brief.has(standing) && !cut.has(standing)",
+        "return brief.has(standing)",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "a tool as short as a tick gives a rise after a skipped gap",
+    name: "work or text as short as a tick gives a rise after a skipped gap",
     edits: [
-      [
-        "packages/core/src/agent.ts",
-        "else if (each.at === now && !tick.wake) brief.push(each)",
-        "else if (each.at === now) brief.push(each)",
-      ],
+      ["packages/core/src/agent.ts", "if (!tick.wake) {", "if (now >= 0) {"],
     ],
     projects: ["unit"],
   },
@@ -1946,19 +1969,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "tick.text || (said && !tick.wake)",
-        "tick.text",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "a text as short as a tick gives a rise after a skipped gap",
-    edits: [
-      [
-        "packages/core/src/agent.ts",
-        "tick.text || (said && !tick.wake)",
-        "tick.text || said",
+        '{ standing: "speaking", fresh: true }',
+        '{ standing: "speaking", fresh: false }',
       ],
     ],
     projects: ["unit"],
@@ -1970,6 +1982,84 @@ const mutations = [
         "packages/core/src/agent.ts",
         "{ from, to: 1, since: now, over: true }",
         "{ from, to: 1, since: now }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the agent's state reads only what the tick ends on",
+    edits: [
+      ["packages/core/src/agent.ts", "read(left, text,", "read(open, text,"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an agent's last state of the tick counts, not its highest",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "hold(highest, agent, held)",
+        "highest.set(agent, held)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a new tool beside an older one gives no rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "above > 0 || (above === 0 && held.fresh)",
+        "above > 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cancel on the tick turns a rise around whatever ended the state",
+    edits: [["packages/core/src/agent.ts", "else cut.delete(each)", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "any event that ends a state turns its rise around",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "read(left, text, cuts.has(event.type))",
+        "read(left, text, true)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a text open before the tick hides no tool on it",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "tick.speaking && !tick.interrupted",
+        "tick.speaking && now < 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupted text still hides a tool on its tick",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "tick.speaking && !tick.interrupted",
+        "tick.speaking",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a text a session.start closed still hides a tool",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        '    if (event.type === "session.start") text = undefined\n',
+        "",
       ],
     ],
     projects: ["unit"],
@@ -3869,6 +3959,28 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "a clip's event rounds its length to ticks",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "      lengthMs: lengthOf(clip),",
+        "      lengthMs: (Math.round(lengthOf(clip) * 0.06) * 1000) / 60,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a tick with a clip hands out a list that isn't frozen",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "    events: starting\n      ? Object.freeze([",
+        "    events: starting\n      ? Array.from([",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "a clip's event comes again on every tick it plays",
     edits: [
       [
@@ -4403,8 +4515,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "if (start && left === 0 && !wake) owed = true",
-        "if (start && left === 0) owed = true",
+        "if (start && open.turns.length === 0 && !wake) owed = true",
+        "if (start && open.turns.length === 0) owed = true",
       ],
     ],
     projects: ["unit"],
@@ -5131,8 +5243,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "if (start && left === 0 && !wake) owed = true",
-        "if (start && left === 0) owed = true",
+        "if (start && open.turns.length === 0 && !wake) owed = true",
+        "if (start && open.turns.length === 0) owed = true",
       ],
     ],
     projects: ["attention"],
@@ -8038,8 +8150,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "if (start && left === 0 && !wake) owed = true",
-        "if (left === 0 && !wake) owed = true",
+        "if (start && open.turns.length === 0 && !wake) owed = true",
+        "if (open.turns.length === 0 && !wake) owed = true",
       ],
     ],
     projects: ["unit"],

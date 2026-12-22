@@ -234,7 +234,7 @@ export function stepAttention(
   let connected = tick.entered || tick.interrupted
   let owed = wake && !tick.wasAway ? undefined : attention.owed
   let asked = wake || tick.interrupted ? undefined : attention.asked
-  for (const { event, start, duplicate, turns: left } of tracked) {
+  for (const { event, start, duplicate, open } of tracked) {
     work.count++
     switch (event.type) {
       case "turn.started":
@@ -248,7 +248,7 @@ export function stepAttention(
       case "turn.ended":
       case "turn.failed":
       case "turn.cancelled":
-        if (start && left === 0 && !wake) owed = true
+        if (start && open.turns.length === 0 && !wake) owed = true
         break
       case "approval.requested":
         asked = undefined

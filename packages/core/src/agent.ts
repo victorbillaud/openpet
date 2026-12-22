@@ -2,7 +2,7 @@ import type { agentChannels } from "@openpet/contract"
 import type { ShownText } from "./babble.ts"
 import { smoothstep } from "./ease.ts"
 import { msToTicks } from "./time.ts"
-import type { Closed, Open, OpenTool, Tracked, WorkState } from "./work.ts"
+import type { OpenWork, Tracked } from "./work.ts"
 
 export const agentDefaults = Object.freeze({
   /** Provisional: perception-bound, like an impulse's attack, which must land within frames (PF.Magic, motion-and-feel knowledge). */
@@ -11,8 +11,21 @@ export const agentDefaults = Object.freeze({
   fallMs: 1000,
 })
 
-/** What an agent is doing, one at a time. */
-type Standing = "waiting" | "speaking" | "working" | "thinking"
+/** What an agent is doing, one at a time: the lowest rank that fits. */
+const rankOf = Object.freeze({
+  waiting: 0,
+  speaking: 1,
+  working: 2,
+  thinking: 3,
+})
+type Standing = keyof typeof rankOf
+
+interface Held {
+  readonly standing: Standing
+  /** It holds it with work or text that is new on this tick. */
+  readonly fresh: boolean
+}
+type Holders = Map<string | undefined, Held>
 
 /** A channel on its way to 0 or 1, or there. */
 interface Ease {
@@ -43,32 +56,11 @@ export const initialAgent: AgentState = Object.freeze({
   }),
 })
 
-/** The standings at least one agent has. Each agent has the first it qualifies for. */
-function standingsOf(
-  turns: readonly Open[],
-  tools: readonly OpenTool[],
-  approvals: readonly Open[],
-  text: boolean,
-  work: { count: number }
-): Record<Standing, boolean> {
-  const placed = new Set<string | undefined>()
-  /** Whether one of `agents` has no standing yet. */
-  const place = (agents: readonly { readonly agent?: string }[]) => {
-    const before = placed.size
-    for (const { agent } of agents) {
-      work.count++
-      placed.add(agent)
-    }
-    return placed.size > before
-  }
-  work.count += tools.length
-  return {
-    waiting: place(approvals),
-    // The shown text is the root's, the agent with no id.
-    speaking: place(text ? [{}] : []),
-    working: place(tools.filter(({ inTurn }) => inTurn)),
-    thinking: place(turns),
-  }
+/** Keeps the higher of `held` and what `agent` already holds. */
+function hold(holders: Holders, agent: string | undefined, held: Held): void {
+  const kept = holders.get(agent)
+  const above = kept ? rankOf[kept.standing] - rankOf[held.standing] : 1
+  if (above > 0 || (above === 0 && held.fresh)) holders.set(agent, held)
 }
 
 const starts: ReadonlySet<string> = new Set([
@@ -76,7 +68,8 @@ const starts: ReadonlySet<string> = new Set([
   "tool.started",
   "approval.requested",
 ])
-const cancels: ReadonlySet<string> = new Set([
+const cuts: ReadonlySet<string> = new Set([
+  "session.start",
   "turn.cancelled",
   "tool.cancelled",
 ])
@@ -84,22 +77,24 @@ const cancels: ReadonlySet<string> = new Set([
 /**
  * Moves each `agent.*` channel toward 1 while an agent has its standing, and
  * toward 0 otherwise. A rise finishes before the fall, unless a cancel, a
- * `session.start` or, for speaking, an interrupt ended the standing. A tool, a
- * text or a turn that opened and closed on this tick gives one rise if it
- * would have been its agent's standing: not after a skipped gap, and not if a
- * cancel closed it. An approval that short gives none, since nobody was asked.
+ * `session.start` or, for speaking, an interrupt ended the standing. It reads
+ * the tick in order: the interrupt, the events, the text. A standing that began
+ * and ended on this tick still gives one rise if it was the highest its agent
+ * had and came with something new: not after a skipped gap, and not if a cancel
+ * ended it. An approval that short doesn't count at all: nobody was asked.
  */
 export function stepAgent(
   state: AgentState,
-  open: WorkState,
+  open: OpenWork,
   tracked: readonly Tracked[],
   tick: {
-    /** Whether a text is open once the tick's text applied. */
-    readonly text: boolean
+    /** Whether a text was open before the tick. */
+    readonly speaking: boolean
+    /** Whether a text is open after it. */
+    readonly speaks: boolean
     readonly shown: readonly ShownText[]
     readonly wake: boolean
     readonly interrupted: boolean
-    readonly restarted: boolean
   },
   now: number,
   tickHz: number,
@@ -116,33 +111,85 @@ export function stepAgent(
     return taken < length ? from + (to - from) * smoothstep(taken / length) : to
   }
 
-  work.count += tick.shown.length
-  const said = tick.shown.some(({ units }) => units > 0)
-  let started = said
-  const cancelled = new Set<Closed["kind"]>()
-  const brief: Closed[] = []
-  for (const { event, start, closed, duplicate } of tracked) {
-    work.count++
-    if (starts.has(event.type) && !duplicate) started = true
-    for (const each of start ? [start, ...closed] : closed) {
+  const pending = new Set(open.approvals)
+  let standings = new Set<Standing>(
+    (Object.keys(rankOf) as Standing[]).filter(
+      (each) => state.eases[each].to === 1 && !state.eases[each].over
+    )
+  )
+  /** The standings whose last end on this tick was a cancel or an interrupt. */
+  const cut = new Set<Standing>()
+  /** The highest standing each agent had on this tick. */
+  const highest: Holders = new Map()
+  const read = (
+    { turns, tools, approvals }: OpenWork,
+    text: Held | undefined,
+    cutting: boolean
+  ) => {
+    work.count += 1 + turns.length + tools.length + approvals.length
+    const holders: Holders = new Map()
+    for (const approval of approvals) {
+      if (approval.at < now || pending.has(approval)) {
+        hold(holders, approval.agent, { standing: "waiting", fresh: false })
+      }
+    }
+    // The shown text is the root's, the agent with no id.
+    if (text) hold(holders, undefined, text)
+    for (const { agent, at, inTurn } of tools) {
+      if (inTurn)
+        hold(holders, agent, { standing: "working", fresh: at === now })
+    }
+    for (const { agent, at } of turns) {
+      hold(holders, agent, { standing: "thinking", fresh: at === now })
+    }
+    const before = standings
+    standings = new Set()
+    for (const [agent, held] of holders) {
       work.count++
-      if (cancels.has(event.type)) cancelled.add(each.kind)
-      else if (each.at === now && !tick.wake) brief.push(each)
+      standings.add(held.standing)
+      hold(highest, agent, held)
+    }
+    for (const each of before) {
+      if (standings.has(each)) continue
+      if (cutting) cut.add(each)
+      else cut.delete(each)
     }
   }
-  const stopped = !started && (tick.interrupted || state.stopped === true)
 
-  const { turns, tools, approvals } = open
-  const standings = standingsOf(turns, tools, approvals, tick.text, work)
-  const briefly = standingsOf(
-    [...turns, ...brief.filter(({ kind }) => kind === "turn")],
-    [...tools, ...brief.filter(({ kind }) => kind === "tool")],
-    approvals,
-    tick.text || (said && !tick.wake),
-    work
+  let text: Held | undefined =
+    tick.speaking && !tick.interrupted
+      ? { standing: "speaking", fresh: false }
+      : undefined
+  if (tick.interrupted && state.eases.speaking.to === 1) {
+    standings.delete("speaking")
+    cut.add("speaking")
+  }
+  let started = false
+  for (const { event, duplicate, open: left } of tracked) {
+    if (starts.has(event.type) && !duplicate) started = true
+    if (event.type === "session.start") text = undefined
+    read(left, text, cuts.has(event.type))
+  }
+  work.count += tick.shown.length
+  if (tick.shown.some(({ units }) => units > 0)) {
+    started = true
+    read(open, { standing: "speaking", fresh: true }, false)
+  }
+  read(
+    open,
+    tick.speaks ? { standing: "speaking", fresh: false } : undefined,
+    false
   )
+  const stopped = !started && (tick.interrupted || state.stopped === true)
+  const brief = new Set<Standing>()
+  if (!tick.wake) {
+    for (const { standing, fresh } of highest.values()) {
+      work.count++
+      if (fresh) brief.add(standing)
+    }
+  }
 
-  const next = (standing: Standing, kind?: Closed["kind"]): Ease => {
+  const next = (standing: Standing): Ease => {
     work.count++
     const before = state.eases[standing]
     const rising = before.to === 1 && now - before.since < rise
@@ -151,7 +198,7 @@ export function stepAgent(
         ? { from: 1, to: 0, since: before.since + rise }
         : before
     const from = valueAt(ease, now - 1)
-    if (standings[standing]) {
+    if (standings.has(standing)) {
       if (ease.to === 1 && !ease.over) return ease
       if (stopped) return ease
       return ease.over
@@ -159,22 +206,23 @@ export function stepAgent(
         : { from, to: 1, since: now }
     }
     if (ease.to === 1) {
-      if (standing === "speaking" && tick.interrupted) {
+      if (standing === "speaking" && tick.interrupted && cut.has(standing)) {
         return { from, to: 0, since: now + 1 }
       }
       if (ease.over) return ease
-      const turnsAround = tick.restarted || (kind && cancelled.has(kind))
-      return rising && !turnsAround
+      return rising && !cut.has(standing)
         ? { ...ease, over: true }
         : { from, to: 0, since: now }
     }
-    return briefly[standing] ? { from, to: 1, since: now, over: true } : ease
+    return brief.has(standing) && !cut.has(standing)
+      ? { from, to: 1, since: now, over: true }
+      : ease
   }
   const eases = {
-    waiting: next("waiting", "approval"),
+    waiting: next("waiting"),
     speaking: next("speaking"),
-    working: next("working", "tool"),
-    thinking: next("thinking", "turn"),
+    working: next("working"),
+    thinking: next("thinking"),
   }
   return {
     state: { eases, ...(stopped ? { stopped } : {}) },

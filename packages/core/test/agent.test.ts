@@ -446,6 +446,97 @@ describe("within one tick", () => {
       )
   })
 
+  test.each<[string, Line, Partial<StepInput>, Partial<StepInput>[]]>([
+    [
+      "a tool after its rise was cancelled",
+      "working",
+      { events: [turn(), tool()] },
+      [{ events: [event("tool.cancelled", "x"), ...flash] }],
+    ],
+    [
+      "a turn after a session.start",
+      "thinking",
+      { events: [turn()] },
+      [{ events: [restart, turn("t2"), event("turn.ended", "t2")] }],
+    ],
+    [
+      "a text after an interrupt",
+      "speaking",
+      { shown: says },
+      [{ interrupted: true, shown: saysAndStops }],
+    ],
+  ])("%s still reaches 1", (_, name, before, [input]) => {
+    const line = lineOf(name, run({ 0: before, 5: input! }, 5 + 2 * rise))
+    expect(Math.max(...line.slice(5))).toBe(1)
+  })
+
+  test.each<[string, Line, LifecycleEvent[], Partial<StepInput>]>([
+    [
+      "the root speaks as a waiting subagent's tool is cancelled",
+      "working",
+      [turn(), tool(), tool("z", "a1"), ask("p", "a1")],
+      { events: [event("tool.cancelled", "z", "a1")], shown: says },
+    ],
+    [
+      "an agent waits as the second of its tools is cancelled",
+      "working",
+      [turn(), tool(), tool("y")],
+      { events: [event("tool.cancelled", "y"), ask()] },
+    ],
+    [
+      "the root works as a working subagent is cancelled",
+      "thinking",
+      [turn(), turn("s", "a1"), tool("z", "a1")],
+      { events: [tool(), event("turn.cancelled", "s", "a1")] },
+    ],
+  ])("a cancel that didn't end the state leaves its rise: %s", (...given) => {
+    const [, name, events, input] = given
+    const frames = run({ 0: { events }, 5: input }, rise + 5)
+    expectLine(lineOf(name, frames), [...rising(rise), ...falling(5)])
+  })
+
+  test("a subagent's tool lights though the last turn ends before it", () => {
+    const events = [
+      tool("z", "a1"),
+      event("turn.ended", "t"),
+      event("tool.succeeded", "z", "a1"),
+    ]
+    expectLine(after("working", { events: [turn()] }, { events }), pulse)
+  })
+
+  test("a tool lights only if it ran once its agent no longer waited", () => {
+    const before = { events: [turn(), ask()] }
+    const granted = event("approval.granted", "p")
+    const early = { events: [...flash, granted] }
+    expect(after("working", before, early)).toEqual(quiet)
+    const late = { events: [granted, ...flash] }
+    expectLine(after("working", before, late), pulse)
+  })
+
+  test("a new tool lights beside an older one that waiting hid", () => {
+    const before = { events: [turn(), tool(), ask()] }
+    const events = [
+      event("approval.granted", "p"),
+      ...flash,
+      event("tool.succeeded", "x"),
+    ]
+    expectLine(after("working", before, { events }), pulse)
+  })
+
+  test.each<[string, Partial<StepInput>]>([
+    ["an interrupt", { interrupted: true, events: flash }],
+    ["a session.start", { events: [restart, turn("t2"), ...flash] }],
+  ])("a tool lights once %s has closed its agent's text", (_, input) => {
+    const before = { events: [turn()], shown: says }
+    expectLine(after("working", before, input), pulse)
+  })
+
+  test("a tool lights nothing on the tick its agent's text ends", () => {
+    const before = { events: [turn()], shown: says }
+    const input = { events: flash, shown: stopsTalking }
+    expect(after("working", before, input)).toEqual(quiet)
+  })
+
   test("a tool still lights while another agent waits", () => {
     const before = { events: [turn(), ask("p", "a1")] }
     expectLine(after("working", before, { events: flash }), pulse)

@@ -84,6 +84,7 @@ function run(
   const frames = []
   const states = []
   const published: Published[] = []
+  const lists = []
   for (let i = 0; i < ticks; i++) {
     const next = step(creature, state, {
       events: [],
@@ -97,8 +98,9 @@ function run(
     states.push(state)
     const { tick, timeMs } = next.frame
     published.push(...next.events.map((event) => ({ tick, timeMs, event })))
+    lists.push(next.events)
   }
-  return { frames, states, published }
+  return { frames, states, published, lists }
 }
 
 /** The factors the player draws at `seed` from the stream `key`, in order. */
@@ -706,7 +708,7 @@ describe("the event of a clip", () => {
   })
   const creature: Creature = {
     ...playing("swing", swing),
-    clips: { swing, nod: lasting(300) },
+    clips: { swing, nod: lasting(210) },
     intents: { do: ["nod", "swing"], feel: ["pleased"] },
   }
   const doing = (clip: string): Partial<StepInput> => ({
@@ -719,11 +721,11 @@ describe("the event of a clip", () => {
   test.each([
     ["a reaction", fail, "swing", 200],
     ["a do with keys", doing("swing"), "swing", 200],
-    ["a do with a length", doing("nod"), "nod", 300],
+    ["a do with a length", doing("nod"), "nod", 210],
   ])(
     "comes once, on the first tick %s shows, at its frame's time",
     (_, input, name, lengthMs) => {
-      const { published, states } = run(creature, 120, { 5: input })
+      const { published, states, lists } = run(creature, 120, { 5: input })
       const { size, factor } = states[5]!.player.play!
       expect(published).toEqual([
         {
@@ -738,9 +740,9 @@ describe("the event of a clip", () => {
         },
       ])
       const { event } = published[0]!
-      expect(Object.isFrozen(event) && Object.isFrozen(event.payload)).toBe(
-        true
-      )
+      for (const each of [lists[6], event, event.payload]) {
+        expect(Object.isFrozen(each)).toBe(true)
+      }
     }
   )
 
