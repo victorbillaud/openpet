@@ -1754,6 +1754,9 @@
   "mind: createState allows uppercase clip names": {
     "unit": "packages/core/test/clips.test.ts"
   },
+  "mind: createState checks the name of only the clips `do` declares": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "mind: createState coerces a non-string do name": {
     "unit": "packages/core/test/clips.test.ts"
   },
@@ -2465,6 +2468,49 @@
     "intents": "tests/intents/observed.test.ts",
     "unit": "packages/core/test/intents.test.ts"
   },
+  "the CSS renderer declares no clip event": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer drops the page's own variables on stop": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer drops the priority of the page's own variables on stop": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer keeps the capitals of a channel's id": {
+    "fidelity": "tests/fidelity/css.test.ts",
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer leaves its variables behind after stop": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer lets a channel write the clip's variables": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer lets two channels share a variable": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer names a state from 0.4 on": {
+    "fidelity": "tests/fidelity/css.test.ts",
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer ranks waiting last": {
+    "fidelity": "tests/fidelity/css.test.ts",
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer reads the page when it loads": {
+    "unit": "packages/renderer-css/test/import.test.ts"
+  },
+  "the CSS renderer rounds to 3 decimals": {
+    "fidelity": "tests/fidelity/css.test.ts",
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer takes a builder's metadata for a shared channel": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer writes unchanged values again": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the affect drifts with a counter shared across runs": {
     "determinism": "tests/determinism/heartbeat.test.ts"
   },
@@ -2998,6 +3044,9 @@
   "the parser releases a possible tag start before it can tell": {
     "unit": "packages/agent-kit/test/parser.test.ts"
   },
+  "the playhead asks for a draw after stop": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
   "the playhead blends across a skipped gap": {
     "unit": "packages/playhead/test/playhead.test.ts"
   },
@@ -3022,10 +3071,16 @@
     "fidelity": "tests/fidelity/audio.test.ts",
     "unit": "packages/playhead/test/playhead.test.ts"
   },
+  "the playhead keeps a clip past its end": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
   "the playhead keeps drawing after stop": {
     "unit": "packages/playhead/test/playhead.test.ts"
   },
   "the playhead keeps its first offset": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead keeps the older of two clips that overlap": {
     "unit": "packages/playhead/test/playhead.test.ts"
   },
   "the playhead may import core": {
@@ -3042,11 +3097,17 @@
   "the playhead rests a `min` channel at 0": {
     "unit": "packages/playhead/test/playhead.test.ts"
   },
+  "the playhead rests an `add` channel at 0, outside its range": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
   "the playhead rests an `add` channel at the bottom of its range": {
     "unit": "packages/playhead/test/playhead.test.ts"
   },
   "the playhead resumes where it stopped after a stall instead of jumping to the present": {
     "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead shows a clip before its time": {
     "unit": "packages/playhead/test/playhead.test.ts"
   },
   "the playhead slides a channel the next frame lacks to rest": {
@@ -3185,6 +3246,9 @@
   },
   "the stare check's radius reaches the next spot": {
     "attention": "tests/attention/anti-patterns.test.ts"
+  },
+  "the starter creature's recovered opens no pool": {
+    "aliveness": "tests/aliveness/starter.test.ts"
   },
   "the step ignores intents": {
     "determinism": "tests/determinism/replay.test.ts",
