@@ -7973,8 +7973,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        'calls.set(toolCallId, "retired")',
-        "",
+        'calls.set(key, type === "tool.ended" ? "returned" : "retired")',
+        'calls.set(key, "returned")',
       ],
     ],
     projects: ["unit"],
@@ -8006,8 +8006,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        'typeof error !== "string"',
-        "false",
+        'typeof error === "string" ? "tool.failed" : "tool.ended"',
+        '"tool.failed"',
       ],
     ],
     projects: ["unit"],
@@ -8017,8 +8017,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        'typeof error !== "string"',
-        '!error || typeof error !== "string"',
+        'typeof error === "string" ? "tool.failed" : "tool.ended"',
+        'typeof error === "string" && error ? "tool.failed" : "tool.ended"',
       ],
     ],
     projects: ["unit"],
@@ -8028,8 +8028,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        "const calls = tools.get(agent)\n      if",
-        "const calls = tools.get(undefined)\n      if",
+        "port.send({ type, id: key, ...(owner ? { agent: owner } : {}) })",
+        "port.send({ type, id: key })",
       ],
     ],
     projects: ["unit"],
@@ -10536,6 +10536,105 @@ const mutations = [
     name: "tool.ended: the replay has no lane for it",
     edits: [["demos/lanes.ts", '  "tool.ended",\n', ""]],
     projects: ["demo"],
+  },
+  {
+    name: "AG-UI ignores a tool result",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'duringRun("result")',
+        'duringRun("ignore")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI reports a returned call again",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'state === "retired" || (state === "returned" && type === "tool.ended")',
+        'state === "retired"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI drops an error after its result",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'state === "returned" && type === "tool.ended"',
+        'state === "returned"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI reports a retired call",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'state === "retired" || (state === "returned" && type === "tool.ended")',
+        'state === "returned" && type === "tool.ended"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI takes a result's agent for its call's owner",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "(having.length === 1 ? having[0] : undefined)",
+        "undefined",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI guesses between two agents with the same call id",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "(having.length === 1 ? having[0] : undefined)",
+        "having[0]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI looks past the named agent's own call",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "having.find(([each]) => each === agent) ??",
+        "having.find(([each]) => each === undefined) ??",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI forgets that a retired call had an owner",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "([, calls]) => calls.has(key)",
+        '([, calls]) => calls.has(key) && calls.get(key) !== "retired"',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI takes the end of the arguments for a return",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        '  TOOL_CALL_RESULT: duringRun("result"),\n',
+        '  TOOL_CALL_RESULT: duringRun("result"),\n  TOOL_CALL_END: duringRun("result"),\n',
+      ],
+    ],
+    projects: ["unit"],
   },
 ]
 

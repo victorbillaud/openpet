@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { createLifecyclePort } from "@openpet/agent-kit"
 import type { LifecycleEvent } from "@openpet/core"
 import { bridgeConformance } from "@openpet/testing"
-import { expect, test, vi } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 import { bridgeAgUi } from "../src/index.ts"
 import { transitions, type Phase } from "../src/table.ts"
 
@@ -18,6 +18,12 @@ const finishChild = { type: "SUBAGENT_FINISHED", subagentRunId: "s" }
 const tool = { type: "TOOL_CALL_START", toolCallId: "tool" }
 const failure = { id: "m", role: "tool", toolCallId: "tool", error: "" }
 const snapshot = { type: "MESSAGES_SNAPSHOT", messages: [failure] }
+const toolResult = {
+  type: "TOOL_CALL_RESULT",
+  toolCallId: "tool",
+  content: "exit 1",
+}
+const returned = { id: "m", role: "tool", toolCallId: "tool", content: "ok" }
 const message = {
   type: "TEXT_MESSAGE_START",
   messageId: "m",
@@ -34,6 +40,7 @@ const ended = { type: "turn.ended", id: "one" }
 const failed = { type: "turn.failed", id: "one" }
 const cancelled = { type: "turn.cancelled", id: "one" }
 const started = { type: "tool.started", id: "tool" }
+const toolEnded = { type: "tool.ended", id: "tool" }
 const toolFailed = { type: "tool.failed", id: "tool" }
 const childStart = { type: "turn.started", id: "s", agent: "s" }
 const childEnd = { ...childStart, type: "turn.ended" }
@@ -97,6 +104,7 @@ for (const name of ["chosen", "cancelled"]) {
       { type: "tool.started", id: "id-5" },
       { type: "approval.requested", id },
       { type: name === "chosen" ? "approval.granted" : "approval.denied", id },
+      { type: "tool.ended", id: "id-5" },
       { type: "turn.ended", id: "id-2" },
     ])
   })
@@ -202,7 +210,7 @@ test.each(["s", "other"])(
   }
 )
 
-test("only typed errors for this turn and agent count, once per call", async () => {
+test("only typed errors for this turn and agent count as failures, once per call", async () => {
   const sub = { subagentRunId: "s" }
   const messages = [{ ...failure, ...sub }]
   const result = await observe([
@@ -243,6 +251,7 @@ test("only typed errors for this turn and agent count, once per call", async () 
     childStart,
     started,
     { ...started, agent: "s" },
+    toolEnded,
     request,
     grant,
     { ...toolFailed, agent: "s" },
@@ -344,18 +353,200 @@ test("a resume belonging to another thread cannot grant", async () => {
   ])
 })
 
-test("a tool result without a typed error never reports an outcome", async () => {
-  const result = await observe([
-    start,
-    tool,
-    { type: "TOOL_CALL_RESULT", toolCallId: "tool", content: "exit 1" },
-    {
-      ...snapshot,
-      messages: [{ role: "tool", toolCallId: "tool", content: "ok" }],
-    },
-    end,
-  ])
-  expect(result.events).toEqual([opened, started, ended])
+describe("a tool's return", () => {
+  const sub = { subagentRunId: "s" }
+  const other = { subagentRunId: "other" }
+  const of = (agent: string, event: object) => ({ ...event, agent })
+  const withMessages = (...messages: object[]) => ({ ...snapshot, messages })
+
+  test.each<[string, unknown[], unknown[]]>([
+    ["a result alone returns the call", [toolResult], [toolEnded]],
+    ["a result twice returns it once", [toolResult, toolResult], [toolEnded]],
+    [
+      "a late error follows a result, once",
+      [toolResult, snapshot, snapshot, toolResult],
+      [toolEnded, toolFailed],
+    ],
+    [
+      "an error with no result fails it, and a later result says nothing",
+      [snapshot, toolResult, withMessages(returned)],
+      [toolFailed],
+    ],
+    [
+      "a message with no error returns an open call, once",
+      [withMessages(returned), withMessages(returned)],
+      [toolEnded],
+    ],
+    [
+      "a message with no error says nothing after the result",
+      [toolResult, withMessages(returned)],
+      [toolEnded],
+    ],
+    [
+      "an error that isn't a string is no error",
+      [withMessages({ ...returned, error: true })],
+      [toolEnded],
+    ],
+    [
+      "the end of the arguments is no return",
+      [{ type: "TOOL_CALL_END", toolCallId: "tool" }],
+      [],
+    ],
+    [
+      "a result or a message for a call never seen says nothing",
+      [
+        { ...toolResult, toolCallId: "unseen" },
+        withMessages({ ...returned, toolCallId: "unseen" }),
+        { ...toolResult, toolCallId: undefined },
+      ],
+      [],
+    ],
+    [
+      "a message in a resumed run's input returns an open call",
+      [pause, { ...resume, input: { ...resume.input, messages: [returned] } }],
+      [request, grant, toolEnded],
+    ],
+  ])("%s", async (_, stream, reported) => {
+    const { events } = await observe([start, tool, ...stream, error])
+    expect(events).toEqual([opened, started, ...reported, failed])
+  })
+
+  test.each<[string, object]>([
+    ["untagged", toolResult],
+    ["tagged with its agent", { ...toolResult, ...sub }],
+    ["tagged with an agent that never had it", { ...toolResult, ...other }],
+  ])("a result %s returns the subagent's call", async (_, answer) => {
+    const { events } = await observe([start, { ...tool, ...sub }, answer, end])
+    expect(events).toEqual([
+      opened,
+      of("s", started),
+      of("s", toolEnded),
+      ended,
+    ])
+  })
+
+  test("a result tagged with an agent that never had the call returns the root's", async () => {
+    const { events } = await observe([
+      start,
+      tool,
+      { ...toolResult, ...sub },
+      end,
+    ])
+    expect(events).toEqual([opened, started, toolEnded, ended])
+  })
+
+  test.each<[string, unknown[], unknown[]]>([
+    ["alone", [], []],
+    ["after its result", [toolResult], [of("s", toolEnded)]],
+  ])(
+    "an untagged error on a subagent's call fails it under the subagent, %s",
+    async (_, before, reported) => {
+      const { events } = await observe([
+        start,
+        child,
+        { ...tool, ...sub },
+        ...before,
+        snapshot,
+        snapshot,
+        finishChild,
+        end,
+      ])
+      expect(events).toEqual([
+        opened,
+        childStart,
+        of("s", started),
+        ...reported,
+        of("s", toolFailed),
+        childEnd,
+        ended,
+      ])
+    }
+  )
+
+  test("with the same id in two agents, each result returns its own agent's call, and an untagged one the root's", async () => {
+    const { events } = await observe([
+      start,
+      tool,
+      { ...tool, ...sub },
+      toolResult,
+      { ...toolResult, ...sub },
+      end,
+    ])
+    expect(events).toEqual([
+      opened,
+      started,
+      of("s", started),
+      toolEnded,
+      of("s", toolEnded),
+      ended,
+    ])
+  })
+
+  test("nothing says whose call it is when two subagents have the id and neither is named", async () => {
+    const { events } = await observe([
+      start,
+      { ...tool, ...sub },
+      { ...tool, ...other },
+      toolResult,
+      snapshot,
+      end,
+    ])
+    expect(events).toEqual([
+      opened,
+      of("s", started),
+      of("other", started),
+      ended,
+    ])
+  })
+
+  describe("with the id retired in a suspended subagent", () => {
+    const suspended = [
+      start,
+      child,
+      { ...tool, ...sub },
+      { ...finishChild, outcome: { type: "suspended" } },
+    ]
+    const before = [opened, childStart, of("s", started), childEnd]
+    const stale = [
+      { ...toolResult, ...sub },
+      withMessages({ ...failure, ...sub }),
+      withMessages({ ...returned, ...sub }),
+    ]
+
+    test("a result or an error on it says nothing, tagged or not", async () => {
+      const { events } = await observe([
+        ...suspended,
+        toolResult,
+        snapshot,
+        ...stale,
+        end,
+      ])
+      expect(events).toEqual([...before, ended])
+    })
+
+    test("neither moves to the open call of another subagent, which its own error still fails", async () => {
+      const { events } = await observe([
+        ...suspended,
+        { ...tool, ...other },
+        toolResult,
+        snapshot,
+        ...stale,
+        withMessages({ ...failure, ...other }),
+        end,
+      ])
+      expect(events).toEqual([
+        ...before,
+        of("other", started),
+        of("other", toolFailed),
+        ended,
+      ])
+    })
+
+    test("neither moves to the root's open call", async () => {
+      const { events } = await observe([...suspended, tool, ...stale, end])
+      expect(events).toEqual([...before, started, ended])
+    })
+  })
 })
 
 const examples = {
@@ -367,11 +558,12 @@ const examples = {
   SUBAGENT_FINISHED: finishChild,
   SUBAGENT_ERROR: { ...finishChild, type: "SUBAGENT_ERROR" },
   TOOL_CALL_START: tool,
+  TOOL_CALL_RESULT: toolResult,
   MESSAGES_SNAPSHOT: snapshot,
   TEXT_MESSAGE_START: message,
   TEXT_MESSAGE_CONTENT: content,
   TEXT_MESSAGE_END: endText,
-  other: { type: "TOOL_CALL_RESULT", toolCallId: "tool", content: "ok" },
+  other: { type: "TOOL_CALL_END", toolCallId: "tool" },
 } satisfies Record<keyof typeof transitions, unknown>
 
 const running = {
@@ -383,6 +575,7 @@ const running = {
   SUBAGENT_FINISHED: [childEnd],
   SUBAGENT_ERROR: [{ ...childStart, type: "turn.failed" }],
   TOOL_CALL_START: [started],
+  TOOL_CALL_RESULT: [toolEnded],
   MESSAGES_SNAPSHOT: [toolFailed],
   TEXT_MESSAGE_START: ["startText"],
   TEXT_MESSAGE_CONTENT: ["pushText"],
@@ -396,7 +589,12 @@ async function check(phase: Phase, column: keyof typeof examples) {
   if (phase !== "idle") {
     if (column === "SUBAGENT_FINISHED" || column === "SUBAGENT_ERROR")
       before.push(child)
-    if (column === "MESSAGES_SNAPSHOT") before.push(tool)
+    if (
+      column === "MESSAGES_SNAPSHOT" ||
+      column === "TOOL_CALL_RESULT" ||
+      column === "other"
+    )
+      before.push(tool)
     if (column === "TEXT_MESSAGE_END" || column === "TEXT_MESSAGE_CONTENT")
       before.push(message)
   }
@@ -764,14 +962,13 @@ test.each(["stream", "snapshot", "input"])(
     const result = await observe([
       ...before,
       inherited,
-      snapshot,
-      { ...snapshot, messages: [{ ...failure, subagentRunId: "s" }] },
+      { ...tool, toolCallId: "root" },
       end,
     ])
     expect(result.events).toEqual([
       opened,
       { ...started, agent: "s" },
-      { ...toolFailed, agent: "s" },
+      { ...started, id: "root" },
       ended,
     ])
     expect(result.text).toEqual([])

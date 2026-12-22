@@ -1,7 +1,8 @@
 import type { CloseReason, LifecyclePort } from "@openpet/agent-kit"
 import { transitions, type Phase } from "./table.ts"
 
-type Calls = Map<string, "open" | "retired">
+/** A returned call may still fail once. A retired one says nothing more. */
+type Calls = Map<string, "open" | "returned" | "retired">
 type Fields = Record<string, unknown>
 const object = (value: unknown): value is Fields =>
   typeof value === "object" && value !== null
@@ -59,22 +60,39 @@ export async function bridgeAgUi(
     assistants.set(messageId, agent)
     return true
   }
+  /**
+   * Reports that a call returned or failed. `agent` says who ran the tool,
+   * which may not be who called it. So the call is that agent's if it ever had
+   * the id, retired included, or else the only agent's that did.
+   */
+  const settle = (
+    key: string,
+    agent: string | undefined,
+    type: "tool.ended" | "tool.failed"
+  ) => {
+    const having = [...tools].filter(([, calls]) => calls.has(key))
+    const own =
+      having.find(([each]) => each === agent) ??
+      (having.length === 1 ? having[0] : undefined)
+    if (!own) return
+    const [owner, calls] = own
+    const state = calls.get(key)
+    if (state === "retired" || (state === "returned" && type === "tool.ended"))
+      return
+    calls.set(key, type === "tool.ended" ? "returned" : "retired")
+    port.send({ type, id: key, ...(owner ? { agent: owner } : {}) })
+  }
   const messages = (value: unknown) => {
     for (const result of records(value)) {
       const { role, toolCallId, error, subagentRunId: agent } = result
       if (agent !== undefined && !id(agent)) continue
       if (role === "assistant" && id(result.id)) remember(result.id, agent)
-      if (role !== "tool" || typeof error !== "string" || !id(toolCallId))
-        continue
-      const calls = tools.get(agent)
-      if (calls?.get(toolCallId) === "open") {
-        calls.set(toolCallId, "retired")
-        port.send({
-          type: "tool.failed",
-          id: toolCallId,
-          ...(agent ? { agent } : {}),
-        })
-      }
+      if (role !== "tool" || !id(toolCallId)) continue
+      settle(
+        toolCallId,
+        agent,
+        typeof error === "string" ? "tool.failed" : "tool.ended"
+      )
     }
   }
 
@@ -218,6 +236,9 @@ export async function bridgeAgUi(
           })
           break
         }
+        case "result":
+          if (id(toolCallId)) settle(toolCallId, agent, "tool.ended")
+          break
         case "messages":
           messages(event.messages)
           break

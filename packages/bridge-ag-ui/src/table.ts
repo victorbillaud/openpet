@@ -14,6 +14,7 @@ export const transitions = {
   SUBAGENT_FINISHED: duringRun("turn.ended"),
   SUBAGENT_ERROR: duringRun("turn.failed"),
   TOOL_CALL_START: duringRun("tool"),
+  TOOL_CALL_RESULT: duringRun("result"),
   MESSAGES_SNAPSHOT: duringRun("messages"),
   TEXT_MESSAGE_START: duringRun("startText"),
   TEXT_MESSAGE_CONTENT: duringRun("pushText"),
