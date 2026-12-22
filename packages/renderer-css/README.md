@@ -14,7 +14,9 @@ It imports `@openpet/contract` and [`@openpet/playhead`](../playhead/README.md),
 - **The clip that shows,** on three variables: `--openpet-clip` is `openpet-` plus its name, `--openpet-clip-progress` runs from 0 to 1 over its length, and `--openpet-clip-size` is 1 as authored. When none shows, they are `none`, 0 and 1.
 - **The agent's state,** on the attribute `data-openpet-agent`: `waiting`, `speaking`, `working`, `thinking` or `none`.
 
-The variables inherit, so any part inside the element reads them. The renderer moves nothing itself: your CSS does. It rounds each value to 4 decimals and writes it only when it changes.
+The variables inherit, so any part inside the element reads them. The renderer moves nothing itself: your CSS does. Never show `--openpet-agent-*` or `--openpet-affect-*` as a number, a bar or a gauge. It rounds each value to 4 decimals and writes it only when it changes.
+
+**One renderer per element.** To swap creatures, stop the first renderer before you create the next, or the first one's variables stay on the element.
 
 **When you remove the element, call `stop()`.** The element gets back the style and the attribute it had before the first draw. If the page changed the element's style meanwhile, the page's changes stay and only the variables go back.
 
@@ -28,9 +30,11 @@ Copy [examples/starter/](../../examples/starter/): a creature, and a stylesheet 
 
 - **Load `starter.css` before every other stylesheet,** Tailwind included. It sits in a cascade layer named `openpet`, so any rule you write then wins over it, in a layer or not.
 - **A reaction is the one exception.** It adds to your own `transform`. `transform: none` doesn't stop it, and `animation: none` does.
+- **A reaction adds its fade or its color too,** so the fade doesn't show and the color comes out wrong. Give them a keyframe block of their own, with `animation-composition: replace`.
 - **`transition: all` on the element damps the breath.** Name the properties you want to ease.
 - **Put your own `animation` on a wrapper or on a part.** On the element itself, it stops the sway and the reactions.
 - **Browsers.** By MDN's compatibility data, the breath, waiting and the reactions need Chrome 118, Firefox 115 or Safari 16. The sway of an agent at work moves smoothly from Firefox 128 and Safari 16.4 on, and jumps from side to side before them. Only current Chrome and Firefox were tried.
 - **In a shadow root,** load the starter in the page too, or the sway jumps: a browser ignores `@property` there.
-- **An SVG part with its own `transform` attribute** that turns or scales it moves, because its pivot changes. Hand the renderer a `<g>` around it.
-- **An inline `<span>`** ignores transforms. Give it `display: inline-block`.
+- **An element you turn or scale yourself** jumps at the first draw, because the starter puts its pivot at its foot. Set your own `transform-origin`. For an SVG part with a `transform` attribute, hand the renderer a `<g>` around it.
+- **A drawing that fills its `<svg>`** is cut when it rises or sways. Hand the renderer the `<svg>` itself, or set `overflow: visible` on it.
+- **An inline element,** such as `<span>` or `<a>`, ignores transforms. Give it `display: inline-block`. A `<tspan>` always ignores them: use its `<text>`.
