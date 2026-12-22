@@ -2,6 +2,7 @@ import {
   presentationDelayMs,
   type BlendMode,
   type ChannelMeta,
+  type ClipEvent,
   type Frame,
   type Renderer,
 } from "@openpet/contract"
@@ -20,12 +21,25 @@ const rests: Readonly<Record<BlendMode, (meta: ChannelMeta) => number>> = {
   min: (meta) => meta.range[1],
 }
 
+/** The newest of `timed` due at `playhead`, and those after it. */
+function fromNewestDue<T extends { readonly timeMs: number }>(
+  timed: T[],
+  playhead: number
+): T[] {
+  let passed = 0
+  while (timed[passed + 1] && timed[passed + 1]!.timeMs <= playhead) passed++
+  return passed > 0 ? timed.slice(passed) : timed
+}
+
 /**
  * @experimental Plays the channels it is given on frame time and gives `draw`
- * their values at the playhead, by the same ids. A channel the frame lacks
- * starts from its rest and moves to the next frame's value if that frame has
- * it. Its rest is the value of its range closest to 0 for `add`, and the top
- * of its range for `min`. When only the next frame lacks it, it holds its
+ * their values at the playhead, by the same ids, and the clip that shows
+ * there, if any. The clip's `size` is 1 as authored, and its `progress` runs
+ * from 0 to 1 over its length, linear on frame time. A clip that arrives late
+ * joins partway, and the newest of two that overlap shows. A channel the frame
+ * lacks starts from its rest and moves to the next frame's value if that frame
+ * has it. Its rest is the value of its range closest to 0 for `add`, and the
+ * top of its range for `min`. When only the next frame lacks it, it holds its
  * value until that frame's time. The playhead presents engine time T at T plus
  * the clock offset plus `presentationDelayMs`, never earlier, where the offset
  * is the smallest difference it has seen between a frame's arrival on `now`
@@ -38,7 +52,16 @@ const rests: Readonly<Record<BlendMode, (meta: ChannelMeta) => number>> = {
  */
 export function createPlayhead<Id extends string>(options: {
   readonly channels: Readonly<Record<Id, ChannelMeta>>
-  readonly draw: (values: Readonly<Record<NoInfer<Id>, number>>) => void
+  readonly draw: (
+    values: Readonly<Record<NoInfer<Id>, number>>,
+    clip:
+      | {
+          readonly name: string
+          readonly size: number
+          readonly progress: number
+        }
+      | undefined
+  ) => void
   readonly now?: () => number
   readonly requestFrame?: (draw: () => void) => void
 }): Renderer & { stop(): void } {
@@ -54,6 +77,7 @@ export function createPlayhead<Id extends string>(options: {
     interpolation: meta.interpolation,
   }))
   let frames: Frame[] = []
+  let clips: ClipEvent[] = []
   let offset = Infinity
   let msPerTick = Infinity
   let spans = 0
@@ -65,11 +89,16 @@ export function createPlayhead<Id extends string>(options: {
     time - offset - presentationDelayMs + latencyMs
 
   function dropBefore(playhead: number) {
-    let passed = 0
-    while (frames[passed + 1] && frames[passed + 1]!.timeMs <= playhead) {
-      passed++
-    }
-    if (passed > 0) frames = frames.slice(passed)
+    frames = fromNewestDue(frames, playhead)
+    clips = fromNewestDue(clips, playhead)
+  }
+
+  function clipAt(playhead: number) {
+    const [clip] = clips
+    if (!clip) return undefined
+    const { name, size, lengthMs } = clip.payload
+    const progress = (playhead - clip.timeMs) / lengthMs
+    return progress >= 0 && progress < 1 ? { name, size, progress } : undefined
   }
 
   // Frame times are divisions, so two spans of one tick can differ in the
@@ -96,7 +125,7 @@ export function createPlayhead<Id extends string>(options: {
             return [id, interpolate(interpolation, start, end, t)]
           })
         ) as Record<Id, number>
-        draw(values)
+        draw(values, clipAt(playhead))
       }
     } catch (error) {
       failure = { error }
@@ -108,7 +137,8 @@ export function createPlayhead<Id extends string>(options: {
   return {
     contract: 1,
     capabilities: { channels: Object.keys(channels), events: [] },
-    render(frame) {
+    render(frame, events) {
+      if (stopped) return
       if (failure) throw failure.error
       const arrival = now()
       offset = Math.min(offset, arrival - frame.timeMs)
@@ -121,6 +151,7 @@ export function createPlayhead<Id extends string>(options: {
         )
       }
       frames.push(frame)
+      for (const event of events) if (event.kind === "clip") clips.push(event)
       dropBefore(playheadAt(arrival))
       if (drawing) return
       drawing = true

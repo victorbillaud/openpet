@@ -305,8 +305,8 @@ const mutations = [
     edits: [
       [
         "packages/playhead/src/playhead.ts",
-        "frames[passed + 1] && frames[passed + 1]!.timeMs <= playhead",
-        "frames[passed + 2] && frames[passed + 1]!.timeMs <= playhead",
+        "timed[passed + 1] && timed[passed + 1]!.timeMs <= playhead",
+        "timed[passed + 2] && timed[passed + 1]!.timeMs <= playhead",
       ],
     ],
     projects: ["unit"],
@@ -321,8 +321,8 @@ const mutations = [
       ],
       [
         "packages/playhead/src/playhead.ts",
-        "draw(values)",
-        'draw({ ...values, "face.breath": (eased += (values["face.breath"] - eased) * 0.15) })',
+        "draw(values, clipAt(playhead))",
+        'draw({ ...values, "face.breath": (eased += (values["face.breath"] - eased) * 0.15) }, clipAt(playhead))',
       ],
     ],
     projects: ["fidelity"],
@@ -343,8 +343,52 @@ const mutations = [
     edits: [
       [
         "packages/playhead/src/playhead.ts",
-        "if (stopped) return",
-        "if (stopped && !stopped) return",
+        "if (stopped) return\n    try {",
+        "try {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead asks for a draw after stop",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "if (stopped) return\n      if (failure)",
+        "if (failure)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead keeps a clip past its end",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "progress >= 0 && progress < 1",
+        "progress >= 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead shows a clip before its time",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "progress >= 0 && progress < 1",
+        "progress < 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead keeps the older of two clips that overlap",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "clips = fromNewestDue(clips, playhead)",
+        "clips = clips.filter(({ timeMs, payload }) => playhead < timeMs + payload.lengthMs)",
       ],
     ],
     projects: ["unit"],
