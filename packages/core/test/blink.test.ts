@@ -71,8 +71,26 @@ describe("blink's bounds can be tuned, not switched off", () => {
       "a double blink gap minimum above its maximum",
       { doubleGapMinMs: 400, doubleGapMaxMs: 300 },
     ],
+    ["a longest interval with no end", { maxIntervalMs: Infinity }],
+    [
+      "a longest interval with no end in ticks",
+      { maxIntervalMs: Number.MAX_VALUE },
+    ],
   ])("rejects %s", (_, options) => {
     expect(() => load(options)).toThrow(RangeError)
+  })
+
+  test("accepts an infinite gaze shift threshold, a distance: no shift cues a blink", () => {
+    const state = load({ gazeShiftThreshold: Infinity })
+    expect(state).toEqual(load({}))
+    const options = { ...blinkDefaults, gazeShiftThreshold: Infinity }
+    const next = stepBlink(
+      stepBlink(state.rhythms.blink, options, spot(-1, 0), tickHz).state,
+      options,
+      spot(1, 0),
+      tickHz
+    )
+    expect(next.state.debt).toBeUndefined()
   })
 
   test("accepts tuned bounds", () => {
@@ -80,6 +98,42 @@ describe("blink's bounds can be tuned, not switched off", () => {
       load({ minIntervalMs: 1000, maxIntervalMs: 9000 })
     ).not.toThrow()
   })
+})
+
+describe("options so short that a blink outlasts the longest interval", () => {
+  const short: BlinkOptions = {
+    ...blinkDefaults,
+    closeMs: 1,
+    openMs: 100,
+    doubleGapMinMs: 102,
+    doubleGapMaxMs: 102,
+    minIntervalMs: 103,
+    maxIntervalMs: 107,
+  }
+
+  test.each(
+    [1, 5, 10, 24, 30, 60, 120, 144].flatMap((hz) =>
+      [short.doubleChance, 1e-9].map((doubleChance) => [hz, doubleChance])
+    )
+  )(
+    "at %d Hz, with a double's chance at %d, every blink still shuts the eyes and opens them",
+    (hz, doubleChance) => {
+      const options = { ...short, doubleChance: doubleChance! }
+      let state = initialBlink(1, options, hz!)
+      const eyes: number[] = []
+      for (let tick = 0; tick < 3600; tick++) {
+        const next = stepBlink(state, options, ahead, hz!)
+        eyes.push(next.eyeOpenness)
+        state = next.state
+      }
+      const starts = blinkStarts(eyes)
+      expect(starts.length).toBeGreaterThan(200)
+      const whole = starts.slice(1).map((to, i) => eyes.slice(starts[i], to))
+      expect(whole.filter((blink) => !blink.includes(0))).toEqual([])
+      expect(whole.filter((blink) => !blink.includes(1))).toEqual([])
+      expect(eyes[0]).toBe(1)
+    }
+  )
 })
 
 describe("a large gaze shift", () => {

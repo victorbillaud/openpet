@@ -69,6 +69,9 @@ describe("gaze's bounds can be tuned, not switched off", () => {
     ["no wait between darts", { minDartIntervalMs: 0 }],
     ["a minimum above the maximum", { minDartIntervalMs: 2000 }],
     ["a negative radius", { dartRadius: -0.01 }],
+    ["a shift that never lands", { shiftMs: Infinity }],
+    ["a shift that never lands far away", { shiftPerUnitMs: Infinity }],
+    ["darts that never come", { maxDartIntervalMs: Infinity }],
     [
       "a radius that takes the farthest spot out of range",
       { dartRadius: 0.11 },

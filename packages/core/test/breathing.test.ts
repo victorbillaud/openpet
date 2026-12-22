@@ -129,6 +129,12 @@ describe("breathing's bounds can be tuned, not switched off", () => {
     ["an infinite energy gain", { energyGain: Infinity }],
     ["a shortest period above the draw's minimum", { shortestPeriodMs: 3600 }],
     ["a longest period below the draw's maximum", { longestPeriodMs: 4400 }],
+    ["a longest period with no end", { longestPeriodMs: Infinity }],
+    ["a shortest period with no start", { shortestPeriodMs: -Infinity }],
+    [
+      "a drawn period with no end",
+      { maxPeriodMs: Infinity, longestPeriodMs: Infinity },
+    ],
   ])("rejects %s", (_, options) => {
     expect(() => load(options)).toThrow(RangeError)
   })

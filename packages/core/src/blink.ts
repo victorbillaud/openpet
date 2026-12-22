@@ -1,11 +1,16 @@
 import type { Attention } from "./attention.ts"
 import { smoothstep } from "./ease.ts"
 import { nextRandom, randomInt } from "./random.ts"
-import { msToTicks } from "./time.ts"
+import { checkFinite, msToTicks } from "./time.ts"
 
 /** @experimental */
 export interface BlinkOptions {
   readonly minIntervalMs: number
+  /**
+   * The longest interval, unless one whole blink and an open tick take longer.
+   * They can when the options are very short, since `closeMs` and `openMs`
+   * each round to whole ticks.
+   */
   readonly maxIntervalMs: number
   readonly closeMs: number
   readonly openMs: number
@@ -72,16 +77,31 @@ function oneOfTwo(
   }
 }
 
-export function checkBlink({
-  minIntervalMs,
-  maxIntervalMs,
-  closeMs,
-  openMs,
-  doubleChance,
-  doubleGapMinMs,
-  doubleGapMaxMs,
-  gazeShiftThreshold,
-}: BlinkOptions): void {
+export function checkBlink(
+  {
+    minIntervalMs,
+    maxIntervalMs,
+    closeMs,
+    openMs,
+    doubleChance,
+    doubleGapMinMs,
+    doubleGapMaxMs,
+    gazeShiftThreshold,
+  }: BlinkOptions,
+  tickHz: number
+): void {
+  checkFinite(
+    "Blink",
+    {
+      minIntervalMs,
+      maxIntervalMs,
+      closeMs,
+      openMs,
+      doubleGapMinMs,
+      doubleGapMaxMs,
+    },
+    tickHz
+  )
   if (!(closeMs > 0 && openMs > 0)) {
     throw new RangeError("Blink needs closeMs > 0 and openMs > 0.")
   }
@@ -129,12 +149,14 @@ function nextBlink(
   const interval = second
     ? randomInt(roll.seed, ticks(doubleGapMinMs), ticks(doubleGapMaxMs))
     : oneOfTwo(roll.seed, ticks(minIntervalMs), ticks(maxIntervalMs), focused)
-  const length = ticks(closeMs) + ticks(openMs)
-  const drawn = Math.max(interval.value, length + 1)
+  const shortest = ticks(closeMs) + ticks(openMs) + 1
+  const drawn = Math.max(interval.value, shortest)
   return {
     seed: interval.seed,
     tick: 0,
-    interval: second ? drawn : Math.min(drawn + debt, ticks(maxIntervalMs)),
+    interval: second
+      ? drawn
+      : Math.max(shortest, Math.min(drawn + debt, ticks(maxIntervalMs))),
     second,
     ...(second && debt > 0 ? { debt } : {}),
   }
@@ -156,7 +178,7 @@ export const initialBlink = (
  * since the last blink, for the shortest interval under focus; otherwise the
  * jump is ignored. The cued blink replaces the pending one: the next blink
  * comes a drawn interval after the pending one was due, and never more than
- * `maxIntervalMs` after the cued one.
+ * the longest interval after the cued one.
  */
 export function stepBlink(
   previous: BlinkState,

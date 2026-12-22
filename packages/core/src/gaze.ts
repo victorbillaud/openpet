@@ -2,7 +2,7 @@ import { faceProfile } from "@openpet/contract"
 import { attentionDefaults, type Attention } from "./attention.ts"
 import { smoothstep } from "./ease.ts"
 import { nextRandom, randomInt } from "./random.ts"
-import { msToTicks } from "./time.ts"
+import { checkFinite, msToTicks } from "./time.ts"
 
 /** @experimental */
 export interface GazeOptions {
@@ -66,13 +66,21 @@ const ahead: Spot = { x: 0, y: 0 }
 const farthest = attentionDefaults.away.x[1]
 const edge = faceProfile.channels["face.gazeX"].range[1]
 
-export function checkGaze({
-  shiftMs,
-  shiftPerUnitMs,
-  dartRadius,
-  minDartIntervalMs,
-  maxDartIntervalMs,
-}: GazeOptions): void {
+export function checkGaze(
+  {
+    shiftMs,
+    shiftPerUnitMs,
+    dartRadius,
+    minDartIntervalMs,
+    maxDartIntervalMs,
+  }: GazeOptions,
+  tickHz: number
+): void {
+  checkFinite(
+    "Gaze",
+    { shiftMs, shiftPerUnitMs, minDartIntervalMs, maxDartIntervalMs },
+    tickHz
+  )
   if (!(shiftMs > 0 && shiftPerUnitMs >= 0)) {
     throw new RangeError("Gaze needs shiftMs > 0 and shiftPerUnitMs >= 0.")
   }

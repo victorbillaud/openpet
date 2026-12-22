@@ -1,6 +1,6 @@
 import { smoothstep } from "./ease.ts"
 import { nextRandom, randomInt } from "./random.ts"
-import { msToTicks } from "./time.ts"
+import { checkFinite, msToTicks } from "./time.ts"
 
 /** @experimental */
 export interface BreathingOptions {
@@ -51,15 +51,23 @@ interface Paced extends Drawn {
 
 export type BreathingState = Drawn | Paced
 
-export function checkBreathing({
-  minPeriodMs,
-  maxPeriodMs,
-  inhaleShare,
-  minDepth,
-  energyGain,
-  shortestPeriodMs,
-  longestPeriodMs,
-}: BreathingOptions): void {
+export function checkBreathing(
+  {
+    minPeriodMs,
+    maxPeriodMs,
+    inhaleShare,
+    minDepth,
+    energyGain,
+    shortestPeriodMs,
+    longestPeriodMs,
+  }: BreathingOptions,
+  tickHz: number
+): void {
+  checkFinite(
+    "Breathing",
+    { minPeriodMs, maxPeriodMs, shortestPeriodMs, longestPeriodMs },
+    tickHz
+  )
   if (!(minPeriodMs > 0 && minPeriodMs <= maxPeriodMs)) {
     throw new RangeError("Breathing needs 0 < minPeriodMs <= maxPeriodMs.")
   }

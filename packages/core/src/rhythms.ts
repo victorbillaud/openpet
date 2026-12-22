@@ -53,9 +53,9 @@ export function initialRhythms(
   tickHz: number
 ): RhythmsState {
   const { breathing, blink, gaze } = optionsOf(tuning)
-  checkBreathing(breathing)
-  checkBlink(blink)
-  checkGaze(gaze)
+  checkBreathing(breathing, tickHz)
+  checkBlink(blink, tickHz)
+  checkGaze(gaze, tickHz)
   return {
     breathing: initialBreathing(
       streamSeed(seed, "breathing"),

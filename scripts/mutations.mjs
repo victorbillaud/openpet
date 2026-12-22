@@ -4699,8 +4699,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/blink.ts",
-        "interval: second ? drawn : Math.min(",
-        "interval: Math.min(",
+        "interval: second\n      ? drawn\n      : Math.max(",
+        "interval: Math.max(",
       ],
     ],
     projects: ["unit"],
@@ -10317,18 +10317,26 @@ const mutations = [
   {
     name: "rhythms: breathing options are never checked",
     edits: [
-      ["packages/core/src/rhythms.ts", "  checkBreathing(breathing)\n", ""],
+      [
+        "packages/core/src/rhythms.ts",
+        "  checkBreathing(breathing, tickHz)\n",
+        "",
+      ],
     ],
     projects: ["unit"],
   },
   {
     name: "rhythms: blink options are never checked",
-    edits: [["packages/core/src/rhythms.ts", "  checkBlink(blink)\n", ""]],
+    edits: [
+      ["packages/core/src/rhythms.ts", "  checkBlink(blink, tickHz)\n", ""],
+    ],
     projects: ["unit"],
   },
   {
     name: "rhythms: gaze options are never checked",
-    edits: [["packages/core/src/rhythms.ts", "  checkGaze(gaze)\n", ""]],
+    edits: [
+      ["packages/core/src/rhythms.ts", "  checkGaze(gaze, tickHz)\n", ""],
+    ],
     projects: ["unit"],
   },
   {
@@ -10393,6 +10401,94 @@ const mutations = [
         "packages/behaviors/src/gaze.ts",
         "step: (state, { gaze })",
         "step: (state, { attention: gaze })",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: the longest interval cuts a blink short",
+    edits: [
+      [
+        "packages/core/src/blink.ts",
+        "Math.max(shortest, Math.min(drawn + debt, ticks(maxIntervalMs)))",
+        "Math.min(drawn + debt, ticks(maxIntervalMs))",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: the shortest interval leaves no open tick",
+    edits: [
+      [
+        "packages/core/src/blink.ts",
+        "ticks(closeMs) + ticks(openMs) + 1",
+        "ticks(closeMs) + ticks(openMs)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: a duration may have no end",
+    edits: [
+      [
+        "packages/core/src/time.ts",
+        "if (!Number.isFinite(ms * tickHz)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: a duration may have no end in ticks",
+    edits: [
+      [
+        "packages/core/src/time.ts",
+        "!Number.isFinite(ms * tickHz)",
+        "!Number.isFinite(ms)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: breathing's longest period may have no end",
+    edits: [
+      [
+        "packages/core/src/breathing.ts",
+        "{ minPeriodMs, maxPeriodMs, shortestPeriodMs, longestPeriodMs },\n    tickHz\n  )",
+        "{ minPeriodMs, maxPeriodMs, shortestPeriodMs },\n    tickHz\n  )",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: gaze's longest wait for a dart may have no end",
+    edits: [
+      [
+        "packages/core/src/gaze.ts",
+        "{ shiftMs, shiftPerUnitMs, minDartIntervalMs, maxDartIntervalMs },\n    tickHz",
+        "{ shiftMs, shiftPerUnitMs, minDartIntervalMs },\n    tickHz",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: a gaze shift may never land",
+    edits: [
+      [
+        "packages/core/src/gaze.ts",
+        "{ shiftMs, shiftPerUnitMs, minDartIntervalMs, maxDartIntervalMs },\n    tickHz",
+        "{ minDartIntervalMs, maxDartIntervalMs },\n    tickHz",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: the gaze shift threshold must be finite",
+    edits: [
+      [
+        "packages/core/src/blink.ts",
+        "if (!(gazeShiftThreshold > 0)) {",
+        "if (!(gazeShiftThreshold > 0 && gazeShiftThreshold < Infinity)) {",
       ],
     ],
     projects: ["unit"],
