@@ -88,11 +88,13 @@ describe("the web demo's timeline marks", () => {
       events: [
         [0, "session.start"],
         [1000, "user.typed"],
+        [1500, "tool.ended", "t0"],
         [2000, "tool.failed", "t1"],
       ],
     })
     expect(marks).toEqual([
       { atMs: 0, row: row("session.start"), label: "session.start" },
+      { atMs: 1500, row: row("tool.ended"), label: "tool.ended" },
       { atMs: 2000, row: row("tool.failed"), label: "tool.failed" },
     ])
   })

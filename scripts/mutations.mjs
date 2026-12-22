@@ -1163,39 +1163,6 @@ const mutations = [
     projects: ["aliveness"],
   },
   {
-    name: "the demo creature's denial leaves the approval held",
-    edits: [
-      [
-        "demos/creature.ts",
-        'holdsUntil: ["approval.granted", "approval.denied"]',
-        'holdsUntil: ["approval.granted"]',
-      ],
-    ],
-    projects: ["aliveness"],
-  },
-  {
-    name: "the demo creature's failed turn leaves the turn held",
-    edits: [
-      [
-        "demos/creature.ts",
-        'holdsUntil: ["turn.ended", "turn.failed", "turn.cancelled"]',
-        'holdsUntil: ["turn.ended", "turn.cancelled"]',
-      ],
-    ],
-    projects: ["aliveness"],
-  },
-  {
-    name: "the demo creature's cancelled turn leaves the turn held",
-    edits: [
-      [
-        "demos/creature.ts",
-        'holdsUntil: ["turn.ended", "turn.failed", "turn.cancelled"]',
-        'holdsUntil: ["turn.ended", "turn.failed"]',
-      ],
-    ],
-    projects: ["aliveness"],
-  },
-  {
     name: "the demo creature's failed turn weighs less than a failed tool",
     edits: [
       [
@@ -1371,8 +1338,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "hold.until.includes(event.type)\n",
-        'hold.until.includes(event.type) && event.type !== "turn.ended"\n',
+        '    if ("id" in event) {\n      const kind',
+        '    if ("id" in event && event.type !== "turn.ended") {\n      const kind',
       ],
     ],
     projects: ["unit"],
@@ -10492,6 +10459,83 @@ const mutations = [
       ],
     ],
     projects: ["unit"],
+  },
+  {
+    name: "hold: an end it doesn't list leaves it",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "type === event.type || (start && type.startsWith(kind))",
+        "type === event.type",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "hold: an end that closes nothing ends one of its kind",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "(start && type.startsWith(kind))",
+        "type.startsWith(kind)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "hold: another kind's end with its id ends it",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "(start && type.startsWith(kind))",
+        "start",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "hold: a listed end needs an open start",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "type === event.type || (start && type.startsWith(kind))",
+        "start && type.startsWith(kind)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "tool.ended: the tool stays open",
+    edits: [
+      ["packages/core/src/work.ts", '  "tool.ended": ["tool", false],\n', ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "tool.ended: it answers a failure",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        'event.type === "tool.succeeded" && start',
+        '(event.type === "tool.succeeded" || event.type === "tool.ended") && start',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "tool.ended: the port refuses it",
+    edits: [["packages/core/src/events.ts", '  "tool.ended",\n', ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "tool.ended: the honesty check keeps the tool started",
+    edits: [["tests/honesty/checks.ts", '        case "tool.ended":\n', ""]],
+    projects: ["honesty"],
+  },
+  {
+    name: "tool.ended: the replay has no lane for it",
+    edits: [["demos/lanes.ts", '  "tool.ended",\n', ""]],
+    projects: ["demo"],
   },
 ]
 

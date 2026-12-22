@@ -83,6 +83,7 @@ const roles: Readonly<
   "turn.failed": ["turn", false],
   "turn.cancelled": ["turn", false],
   "tool.started": ["tool", true],
+  "tool.ended": ["tool", false],
   "tool.succeeded": ["tool", false],
   "tool.failed": ["tool", false],
   "tool.cancelled": ["tool", false],

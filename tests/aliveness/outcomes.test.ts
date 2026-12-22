@@ -32,6 +32,7 @@ const held = (state: EngineState, type: LifecycleEvent["type"]) =>
 
 describe("the demo creature's outcomes", () => {
   test.each([
+    ["tool.started", "tool.ended"],
     ["tool.started", "tool.cancelled"],
     ["approval.requested", "approval.granted"],
     ["approval.requested", "approval.denied"],

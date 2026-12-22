@@ -204,6 +204,7 @@ function failures() {
           }
           return false
         }
+        case "tool.ended":
         case "tool.cancelled":
           agent.starts.delete(event.id)
           return false

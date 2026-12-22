@@ -28,6 +28,12 @@ interface Appraise {
 }
 
 interface HeldAppraise extends Appraise {
+  /**
+   * The end events that end the hold. Each also names a kind of work, a turn,
+   * a tool or an approval: when such work with the hold's agent and id closes,
+   * the hold ends, whichever end closed it. So a hold that lists only
+   * `approval.granted` also ends on a denial.
+   */
   readonly holdsUntil?: readonly IdEventType[]
   /** How long a hold lasts at most when no end event arrives. */
   readonly holdCapMs?: number
@@ -35,8 +41,8 @@ interface HeldAppraise extends Appraise {
 
 /**
  * @experimental How each lifecycle event type moves the affect. A type with no
- * entry does nothing. An event with an id may hold its impulse until an end
- * event of a type in `holdsUntil` with the same id arrives.
+ * entry does nothing. An event with an id may hold its impulse until the work
+ * `holdsUntil` names closes.
  */
 export type Appraisal = {
   readonly [T in EventType]?: T extends IdEventType ? HeldAppraise : Appraise
@@ -403,7 +409,7 @@ export function stepAffect(
         fallsFrom: Math.min(impulse.fallsFrom, now),
       }
     })
-  for (const { event, duplicate, closed } of input.tracked) {
+  for (const { event, start, duplicate, closed } of input.tracked) {
     work.count++
     if (duplicate) continue
     if (event.type === "session.start") {
@@ -421,11 +427,14 @@ export function stepAffect(
       )
     }
     if ("id" in event) {
+      const kind = event.type.slice(0, event.type.indexOf(".") + 1)
       impulses = letFall(
         (hold) =>
           hold.id === event.id &&
           hold.agent === event.agent &&
-          hold.until.includes(event.type)
+          hold.until.some(
+            (type) => type === event.type || (start && type.startsWith(kind))
+          )
       )
     }
     const entry: HeldAppraise | undefined = appraisal[event.type]

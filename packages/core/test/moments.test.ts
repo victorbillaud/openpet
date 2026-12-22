@@ -345,6 +345,20 @@ describe("a moment that releases", () => {
     expect(fired(states)).toEqual([])
   })
 
+  test("doesn't fire on a tool that only returned, which releases no failure", () => {
+    const returned: LifecycleEvent = { type: "tool.ended", id: "t2" }
+    const states = run(
+      demoLike,
+      ticks(at(2), {
+        0: [failed("t1")],
+        [at(1)]: [started("t2"), returned],
+      })
+    )
+    expect(fired(states)).toEqual([])
+    expect(states.at(-1)!.memory).toEqual(states[0]!.memory)
+    expect(states.at(-1)!.affect.impulses).toEqual(states[0]!.affect.impulses)
+  })
+
   const failureImpulses = (state: EngineState) =>
     state.affect.impulses.filter((impulse) => impulse.pleasantness < 0)
 

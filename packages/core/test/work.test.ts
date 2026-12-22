@@ -134,6 +134,14 @@ describe("the open work", () => {
     }
   )
 
+  test("a tool that returned closes, by its own agent and id", () => {
+    const after = workOf({
+      0: [root("tool.started", "x"), sub("tool.started", "x")],
+      1: [root("tool.started", "y"), root("tool.ended", "x")],
+    })
+    expect(ids(after[1]!.tools)).toEqual(["a1/x", "y"])
+  })
+
   test("nothing closes on a timer", () => {
     const after = workOf({
       0: [
@@ -193,6 +201,39 @@ describe("the open work", () => {
     expect(after[0]!.seen).toBe(2)
     expect(after[0]!.tools).toEqual([{ agent: "a1", id: "x", at: 0, order: 1 }])
     expect(after[2]!.tools).toEqual([{ id: "y", at: 2, order: 3 }])
+  })
+})
+
+describe("a tool that returned", () => {
+  const failing = [
+    root("turn.started", "t"),
+    root("tool.started", "x"),
+    root("tool.failed", "x"),
+  ]
+
+  test("answers no failure, even when it started after it", () => {
+    const after = workOf({
+      0: failing,
+      1: [root("tool.started", "y"), root("tool.ended", "y")],
+      2: [root("tool.succeeded", "y")],
+    })
+    expect(after[1]!.unanswered).toEqual([{ order: 2 }])
+    expect(after[2]!.unanswered).toEqual([{ order: 2 }])
+  })
+
+  test("may still fail: its late failure stands until a later tool succeeds", () => {
+    const after = workOf({
+      0: [root("turn.started", "t"), root("tool.started", "x")],
+      1: [root("tool.ended", "x")],
+      2: [root("tool.failed", "x")],
+      3: [root("tool.started", "y"), root("tool.succeeded", "y")],
+    })
+    expect(after.map(({ unanswered }) => unanswered)).toEqual([
+      [],
+      [],
+      [{ order: 3 }],
+      [],
+    ])
   })
 })
 

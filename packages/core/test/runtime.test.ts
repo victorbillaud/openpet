@@ -738,6 +738,7 @@ describe("send", () => {
     "turn.failed",
     "turn.cancelled",
     "tool.started",
+    "tool.ended",
     "tool.succeeded",
     "tool.failed",
     "tool.cancelled",
