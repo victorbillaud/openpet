@@ -10225,6 +10225,39 @@ const mutations = [
     edits: [["tests/mind/checks.ts", "added <= 0", "true"]],
     projects: ["mind"],
   },
+  {
+    name: "hashes: a new channel joins the face",
+    edits: [
+      ["tests/filtered.ts", ".filter(([channel]) => face.has(channel))", ""],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "hashes: the face leaves out the vertical gaze",
+    edits: [["tests/filtered.ts", '  "face.gazeY",\n', ""]],
+    projects: ["determinism"],
+  },
+  {
+    name: "hashes: the face leaves out frame time",
+    edits: [
+      [
+        "tests/filtered.ts",
+        "      timeMs,\n      channels: Object",
+        "      timeMs: 0,\n      channels: Object",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "hashes: a new kind of event joins the speech",
+    edits: [["tests/filtered.ts", "speech.has(event.kind)", "true"]],
+    projects: ["determinism"],
+  },
+  {
+    name: "hashes: the speech leaves out cancels",
+    edits: [["tests/filtered.ts", '["syllable", "cancel"]', '["syllable"]']],
+    projects: ["determinism"],
+  },
 ]
 
 export { mutations }
