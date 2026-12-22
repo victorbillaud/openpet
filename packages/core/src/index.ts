@@ -1,5 +1,6 @@
 export { faceProfile } from "@openpet/contract"
 export type { Affect, AffectState, Appraisal, Character } from "./affect.ts"
+export type { AgentState } from "./agent.ts"
 export {
   attentionDefaults,
   lookTargets,
@@ -54,5 +55,5 @@ export {
   type SelectionState,
 } from "./selection.ts"
 export { createRuntime, type Runtime } from "./runtime.ts"
-export type { Open, Unanswered, WorkState } from "./work.ts"
+export type { Open, OpenTool, Unanswered, WorkState } from "./work.ts"
 export { defaultTickHz, msToTicks, planningHorizonMs } from "./time.ts"

@@ -21,7 +21,7 @@ openpet gives an AI agent a living presence: a creature with emotions, motion an
 - **Feel lives in the engine.** Easing, overshoot and micro-motion are part of the channel values, so no renderer can smooth them away.
 - **Spend effort only where people perceive it.**
 - **Silence is the default.** Most moments get no reaction. Selection picks one reaction or none, and the creature spends its expression mostly while the user is present.
-- **Honesty.** The creature shows the state of the work, never the model's feelings. It has no needs of its own. Renderers may read the affect to shape how the creature looks and sounds (posture, color, motion, voice), but never display it as a number, a bar, a gauge or an emotion label. The creature shows causes, not meters. Success and failure come from observed events, never from the agent's words. Being left alone is normal.
+- **Honesty.** The creature shows the state of the work, never the model's feelings. It has no needs of its own. Renderers may read the affect to shape how the creature looks and sounds (posture, color, motion, voice), but never display it as a number, a bar, a gauge or an emotion label. A renderer may name the agent's state in words or icons, but never shows `agent.*` as a number, a bar or a gauge. The creature shows causes, not meters. Success and failure come from observed events, never from the agent's words. Being left alone is normal.
 - **Lock late.** A part becomes stable only if changing it later would break someone else's part, and only after two different implementations use it. Every export carries a stability label: experimental, beta or stable.
 
 ## Read first

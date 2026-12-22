@@ -292,15 +292,16 @@ describe("holds", () => {
 
 describe("events that do nothing", () => {
   /**
-   * Attention and the open work follow turns whatever the appraisal, and the
-   * blink and the gaze follow attention, so they are left out.
+   * Attention, the open work and the agent's state follow turns whatever the
+   * appraisal, and the blink and the gaze follow attention, so they are left
+   * out.
    */
   const seen = (ticks: Tick[]) =>
     ticks.map(({ frame, state }) => ({
       channels: Object.fromEntries(
         Object.entries(frame.channels).filter(
           ([channel]) =>
-            !channel.startsWith("attention.") && channel !== "reflex.blink"
+            !/^(agent|attention)\./.test(channel) && channel !== "reflex.blink"
         )
       ),
       state: {
@@ -308,6 +309,7 @@ describe("events that do nothing", () => {
         rhythms: state.rhythms.breathing,
         attention: undefined,
         work: undefined,
+        agent: undefined,
       },
     }))
   const quiet = seen(run(waiting, at(20)))

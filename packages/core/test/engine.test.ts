@@ -1,5 +1,6 @@
 import {
   affectChannels,
+  agentChannels,
   attentionChannels,
   reflexChannels,
 } from "@openpet/contract"
@@ -136,6 +137,10 @@ describe("the engine step", () => {
     expect(Object.keys(frame!.channels)).toEqual([
       "affect.energy",
       "affect.pleasantness",
+      "agent.speaking",
+      "agent.thinking",
+      "agent.waiting",
+      "agent.working",
       "attention.x",
       "attention.y",
       "body.a",
@@ -382,6 +387,7 @@ describe("channels and body profiles", () => {
   test.each([
     ...Object.entries({
       ...affectChannels,
+      ...agentChannels,
       ...attentionChannels,
       ...reflexChannels,
     }),
@@ -411,6 +417,10 @@ describe("channels and body profiles", () => {
     expect(frame!.channels).toEqual({
       "affect.energy": 0,
       "affect.pleasantness": 0,
+      "agent.speaking": 0,
+      "agent.thinking": 0,
+      "agent.waiting": 0,
+      "agent.working": 0,
       "attention.x": expect.any(Number),
       "attention.y": expect.any(Number),
       "reflex.blink": 0,

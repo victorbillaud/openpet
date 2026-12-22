@@ -15,6 +15,7 @@ import {
   type Appraisal,
   type Character,
 } from "./affect.ts"
+import { initialAgent, stepAgent, type AgentState } from "./agent.ts"
 import {
   plannedBy,
   stepBabble,
@@ -174,6 +175,7 @@ export interface EngineState {
   readonly babble: BabbleState
   readonly presence: Presence
   readonly work: WorkState
+  readonly agent: AgentState
 }
 
 /** @experimental What reaches the engine at one tick boundary. */
@@ -261,7 +263,7 @@ const sameMeta = (a: ChannelMeta, b: ChannelMeta) =>
   a.range[1] === b.range[1]
 
 /** Only the engine writes the channels under these. */
-const sharedPrefixes = ["affect.", "attention.", "reflex."]
+const sharedPrefixes = ["affect.", "agent.", "attention.", "reflex."]
 
 /** Every channel a behavior or a clip writes, with its metadata. */
 function channelsOf(
@@ -528,6 +530,7 @@ export function createState(
       syllables: [],
     },
     work: noWork,
+    agent: initialAgent,
   }
 }
 
@@ -724,9 +727,43 @@ export function step(
     state.tickHz,
     work
   )
+  const attention = stepAttention(
+    state.attention,
+    opened.work,
+    opened.tracked,
+    intents.look,
+    creature.intents?.look ?? [],
+    {
+      wake: skippedTicks > 0,
+      interrupted,
+      away,
+      wasAway: state.presence === "away",
+      entered: presence === "here" && state.presence !== "here",
+      shown: input.shown,
+    },
+    now,
+    state.tickHz,
+    work
+  )
+  const agent = stepAgent(
+    state.agent,
+    opened.work,
+    opened.tracked,
+    {
+      text: attention.speaking,
+      shown: input.shown,
+      wake: skippedTicks > 0,
+      interrupted,
+      restarted,
+    },
+    now,
+    state.tickHz,
+    work
+  )
   const mixed = new Map([
     ["affect.energy", affect.shown.energy],
     ["affect.pleasantness", affect.shown.pleasantness],
+    ...Object.entries(agent.values),
     ["attention.x", gaze.x],
     ["attention.y", gaze.y],
     ["reflex.blink", 1 - eyeOpenness],
@@ -867,25 +904,6 @@ export function step(
       )
     : { babble: state.babble, memory: done.memory, events: noEvents }
 
-  const attention = stepAttention(
-    state.attention,
-    opened.work,
-    opened.tracked,
-    intents.look,
-    creature.intents?.look ?? [],
-    {
-      wake: skippedTicks > 0,
-      interrupted,
-      away,
-      wasAway: state.presence === "away",
-      entered: presence === "here" && state.presence !== "here",
-      shown: input.shown,
-    },
-    now,
-    state.tickHz,
-    work
-  )
-
   return {
     state: {
       ...state,
@@ -905,6 +923,7 @@ export function step(
       attention: { ...attention, given: looking },
       babble: babbled.babble,
       work: opened.work,
+      agent: agent.state,
     },
     frame: Object.freeze({
       tick: state.tick,

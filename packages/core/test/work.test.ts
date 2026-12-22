@@ -199,7 +199,9 @@ describe("the open work", () => {
       2: [{ type: "session.start" }, root("tool.started", "y")],
     })
     expect(after[0]!.seen).toBe(2)
-    expect(after[0]!.tools).toEqual([{ agent: "a1", id: "x", at: 0, order: 1 }])
+    expect(after[0]!.tools).toEqual([
+      { agent: "a1", id: "x", at: 0, order: 1, inTurn: true },
+    ])
     expect(after[2]!.tools).toEqual([{ id: "y", at: 2, order: 3 }])
   })
 })

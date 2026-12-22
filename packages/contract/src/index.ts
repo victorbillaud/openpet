@@ -1,5 +1,6 @@
 export {
   affectChannels,
+  agentChannels,
   attentionChannels,
   reflexChannels,
 } from "./channels.ts"

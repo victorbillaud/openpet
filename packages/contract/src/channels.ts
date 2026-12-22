@@ -23,6 +23,23 @@ export const affectChannels = Object.freeze({
 } as const) satisfies Readonly<Record<string, ChannelMeta>>
 
 /**
+ * @experimental What the agent is doing, in every frame, whatever the
+ * creature's body. A channel is 1 while an agent is in its state and 0 while
+ * none is. Each agent is in one state, the first here that fits: waiting for
+ * an answer to an approval, speaking, working with a tool, or thinking in an
+ * open turn. Two channels may be up at once, with several agents or while one
+ * takes over from another. Only the engine writes them. A renderer may name
+ * the state in words or icons, never show a channel as a number, a bar or a
+ * gauge. A one-word badge shows the first channel here above 0.5.
+ */
+export const agentChannels = Object.freeze({
+  "agent.waiting": share,
+  "agent.speaking": share,
+  "agent.working": share,
+  "agent.thinking": share,
+} as const) satisfies Readonly<Record<string, ChannelMeta>>
+
+/**
  * @experimental The breath and the blinks, in every frame, whatever the
  * creature's body. Only the engine writes them. No sigh, yawn or clip shows
  * on them.

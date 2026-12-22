@@ -1545,18 +1545,18 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        'const sharedPrefixes = ["affect.", "attention.", "reflex."]',
-        'const sharedPrefixes = ["attention.", "reflex."]',
+        'const sharedPrefixes = ["affect.", "agent.", "attention.", "reflex."]',
+        'const sharedPrefixes = ["agent.", "attention.", "reflex."]',
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "a behavior may declare an attention.* or a reflex.* channel",
+    name: "a behavior may declare an agent.*, attention.* or reflex.* channel",
     edits: [
       [
         "packages/core/src/engine.ts",
-        'const sharedPrefixes = ["affect.", "attention.", "reflex."]',
+        'const sharedPrefixes = ["affect.", "agent.", "attention.", "reflex."]',
         'const sharedPrefixes = ["affect."]',
       ],
     ],
@@ -1613,6 +1613,359 @@ const mutations = [
         "packages/core/src/engine.ts",
         '["attention.x", gaze.x],\n    ["attention.y", gaze.y],',
         '["attention.x", rhythms.gaze.to.x],\n    ["attention.y", rhythms.gaze.to.y],',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an agent that waits also works",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "return placed.size > before",
+        "return agents.length > 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the root's text outranks its approval",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "    waiting: place(approvals),\n    // The shown text is the root's, the agent with no id.\n    speaking: place(text ? [{}] : []),",
+        "    speaking: place(text ? [{}] : []),\n    waiting: place(approvals),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a tool counts as work with no turn open",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "place(tools.filter(({ inTurn }) => inTurn))",
+        "place(tools)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a tool nobody closed counts again in the next turn",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "      if (lists.turn.length > 0) return\n",
+        "      if (lists.turn.length >= 0) return\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a tool stops counting while another agent's turn is still open",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "      if (lists.turn.length > 0) return\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cancel drops a state another agent is still in",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "if (standings[standing]) {",
+        "if (standings[standing] && !(kind && cancelled.has(kind))) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a state that ends early turns its rise around",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "return rising && !turnsAround",
+        "return rising && turnsAround === null",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cancelled state still finishes its rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "tick.restarted || (kind && cancelled.has(kind))",
+        "tick.restarted",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a session.start still lets a rise finish",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "tick.restarted || (kind && cancelled.has(kind))",
+        "kind && cancelled.has(kind)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a finished rise never falls once its state is over",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "before.over && !rising\n",
+        "before.over && !rising && before.from > 1\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a rise that starts during a fall starts from 0",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        ": { from, to: 1, since: now }",
+        ": { from: 0, to: 1, since: now }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a state that returns restarts its unfinished rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "? { from: ease.from, to: 1, since: ease.since }",
+        "? { from, to: 1, since: now }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an agent.* channel falls as fast as it rises",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "const length = to === 1 ? rise : fall",
+        "const length = to === 1 ? rise : rise",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an agent.* channel moves linearly",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "from + (to - from) * smoothstep(taken / length)",
+        "from + (to - from) * (taken / length)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the agent's state ages on frame ticks instead of lived time",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "      interrupted,\n      restarted,\n    },\n    now,",
+        "      interrupted,\n      restarted,\n    },\n    state.tick,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt drops speaking on its own tick",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "return { from, to: 0, since: now + 1 }",
+        "return { from, to: 0, since: now }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt lets speaking finish its rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        'if (standing === "speaking" && tick.interrupted) {',
+        'if (standing === "speaking" && tick.interrupted && !rising) {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt holds speaking though it was falling",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "before.over && !rising\n",
+        "before.over && !rising && !tick.interrupted\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt drops a tool still open",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        'if (standing === "speaking" && tick.interrupted) {',
+        "if (tick.interrupted) {",
+      ],
+      [
+        "packages/core/src/agent.ts",
+        "if (standings[standing]) {",
+        "if (standings[standing] && !tick.interrupted) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "thinking pulses after an interrupt",
+    edits: [
+      ["packages/core/src/agent.ts", "      if (stopped) return ease\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt stops new rises on its own tick only",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "(tick.interrupted || state.stopped === true)",
+        "tick.interrupted",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a duplicate start ends the stop",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "starts.has(event.type) && !duplicate",
+        "starts.has(event.type)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "new text doesn't end the stop",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "let started = said",
+        "let started = false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a text that ends ends the stop",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "let started = said",
+        "let started = tick.shown.length > 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a tool as short as a tick gives no rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "else if (each.at === now && !tick.wake) brief.push(each)",
+        "else if (each.at > now) brief.push(each)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "any tool that closes gives a rise, however old",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "else if (each.at === now && !tick.wake) brief.push(each)",
+        "else if (!tick.wake) brief.push(each)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an approval as short as a tick lights waiting",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "    approvals,\n    tick.text ||",
+        '    [...approvals, ...brief.filter(({ kind }) => kind === "approval")],\n    tick.text ||',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cancelled tool as short as a tick gives a rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "      else if (each.at === now",
+        "      if (each.at === now",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a tool as short as a tick gives a rise after a skipped gap",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "else if (each.at === now && !tick.wake) brief.push(each)",
+        "else if (each.at === now) brief.push(each)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a text as short as a tick gives no rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "tick.text || (said && !tick.wake)",
+        "tick.text",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a text as short as a tick gives a rise after a skipped gap",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "tick.text || (said && !tick.wake)",
+        "tick.text || said",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a rise from a tool as short as a tick never falls",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "{ from, to: 1, since: now, over: true }",
+        "{ from, to: 1, since: now }",
       ],
     ],
     projects: ["unit"],

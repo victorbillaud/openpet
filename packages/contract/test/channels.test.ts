@@ -1,11 +1,17 @@
 import { describe, expect, test } from "vitest"
 import {
   affectChannels,
+  agentChannels,
   attentionChannels,
   reflexChannels,
 } from "../src/index.ts"
 
-const groups = { affectChannels, attentionChannels, reflexChannels }
+const groups = {
+  affectChannels,
+  agentChannels,
+  attentionChannels,
+  reflexChannels,
+}
 
 describe("the shared channels", () => {
   test.each(Object.entries(groups))(
@@ -25,10 +31,23 @@ describe("the shared channels", () => {
     expect(Object.fromEntries(all)).toEqual({
       "affect.pleasantness": { ...line, range: [-1, 1] },
       "affect.energy": { ...line, range: [-1, 1] },
+      "agent.waiting": { ...line, range: [0, 1] },
+      "agent.speaking": { ...line, range: [0, 1] },
+      "agent.working": { ...line, range: [0, 1] },
+      "agent.thinking": { ...line, range: [0, 1] },
       "attention.x": { ...line, range: [-1, 1] },
       "attention.y": { ...line, range: [-1, 1] },
       "reflex.breath": { ...line, range: [-1, 1] },
       "reflex.blink": { ...line, range: [0, 1] },
     })
+  })
+
+  test("list the agent's states in the order a badge reads them", () => {
+    expect(Object.keys(agentChannels)).toEqual([
+      "agent.waiting",
+      "agent.speaking",
+      "agent.working",
+      "agent.thinking",
+    ])
   })
 })
