@@ -28,8 +28,8 @@ export const affectChannels = Object.freeze({
  * falls to 0 once none is. Each agent is in one state, the first here that
  * fits: waiting for an answer to an approval, speaking, working with a tool,
  * or thinking in an open turn. A tool counts only while a turn has been open
- * since it started, of any agent. After the user's stop nothing rises until
- * something new starts. Two channels may be up at once, with several agents or
+ * since it started, of any agent. After the user's stop no channel starts
+ * to rise until something new starts. Two channels may be up at once, with several agents or
  * while one takes over from another. Only the engine writes them. A renderer
  * may name the state in words or icons, never show a channel as a number, a
  * bar or a gauge. A one-word badge shows the first channel here above 0.5.

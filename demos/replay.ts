@@ -4,6 +4,7 @@ import {
   agentChannels,
   attentionChannels,
   reflexChannels,
+  type Frame,
 } from "@openpet/contract"
 import {
   fixtureNames,
@@ -64,15 +65,23 @@ for (const name of names.length ? names : known) {
   const sharedTop = clipsTop + laneHeight + 14
   const height =
     sharedTop + sharedChannels.length * (shared.height + shared.gap)
-  const drawn = frames.filter(
-    (_, i) => i % every === 0 || i === frames.length - 1
+  const buckets = Array.from(
+    { length: Math.ceil(frames.length / every) },
+    (_, i) => frames.slice(i * every, (i + 1) * every)
   )
+  // Each bucket's lowest and highest frame, so a long session keeps its blinks.
   const pointsOf = (channel: string, yOf: (value: number) => number) =>
-    drawn
-      .map(
-        (frame) =>
-          `${x(frame.tick).toFixed(1)},${yOf(frame.channels[channel]!).toFixed(1)}`
-      )
+    buckets
+      .flatMap((bucket) => {
+        const valueOf = (frame: Frame) => frame.channels[channel]!
+        const low = bucket.reduce((a, b) => (valueOf(b) < valueOf(a) ? b : a))
+        const high = bucket.reduce((a, b) => (valueOf(b) > valueOf(a) ? b : a))
+        const ends = low.tick < high.tick ? [low, high] : [high, low]
+        return ends.map(
+          (frame) =>
+            `${x(frame.tick).toFixed(1)},${yOf(valueOf(frame)).toFixed(1)}`
+        )
+      })
       .join(" ")
 
   const polylines = lines.map(

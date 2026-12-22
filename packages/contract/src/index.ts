@@ -187,9 +187,15 @@ export const clipSizeRange = [0.675, 1.375] as const
 export interface ClipPlay {
   /** The clip's name in the creature's manifest. */
   readonly name: string
-  /** 1 is as authored. Within `clipSizeRange`. */
+  /**
+   * 1 is as authored. Within `clipSizeRange`. A face may show less of it on the
+   * eyes, which a clip never closes far enough to read as a blink.
+   */
   readonly size: number
-  /** As authored, in ms. The size never changes it. */
+  /**
+   * As authored, in ms. The size never changes it. A face may take longer: a
+   * yawn or a skipped gap can pause the clip partway.
+   */
   readonly lengthMs: number
 }
 
