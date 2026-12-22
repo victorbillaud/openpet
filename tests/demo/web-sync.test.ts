@@ -1,5 +1,9 @@
-import { presentationDelayMs, type SyllableEvent } from "@openpet/contract"
-import { createPlayhead } from "@openpet/renderer-canvas"
+import {
+  faceProfile,
+  presentationDelayMs,
+  type SyllableEvent,
+} from "@openpet/contract"
+import { createPlayhead } from "@openpet/playhead"
 import { createWebAudioRenderer } from "@openpet/renderer-web-audio"
 import { describe, expect, test } from "vitest"
 import {
@@ -37,6 +41,7 @@ describe("the sync page's beat", () => {
     const draws: { readonly at: number; readonly color: string }[] = []
     const beats = createBeats([
       createPlayhead({
+        channels: faceProfile.channels,
         draw: (values) =>
           draws.push({ at: fake.now(), color: flashOf(values) }),
         now: fake.now,

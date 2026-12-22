@@ -27,6 +27,7 @@ The first release is silent. The creature still moves its mouth as text appears.
 | `@openpet/bridge-ag-ui`       | Turns an AG-UI event stream into lifecycle events             |
 | `@openpet/host-web`           | Clock, tick scheduler and inputs for web apps                 |
 | `@openpet/host-terminal`      | Clock, tick scheduler and output for terminal apps            |
+| `@openpet/playhead`           | Plays a creature's channels on a renderer's own clock         |
 | `@openpet/renderer-canvas`    | Reference visual renderer: draws a creature on a canvas       |
 | `@openpet/renderer-text-face` | Draws a creature as a text face in a terminal (unpublished)   |
 | `@openpet/testing`            | The recorder and the conformance tests every part has to pass |

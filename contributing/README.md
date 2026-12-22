@@ -15,10 +15,11 @@ Everything you need to work on openpet, for people and agents alike. Start with 
 
 ## The repo
 
-- `packages/contract`: the frame contract. The only package renderers import.
+- `packages/contract`: the frame contract, which every renderer imports.
 - `packages/core`: the engine, affect, mixer, runtime and manifest schema. `skills/openpet` is the builder skill it ships.
 - `packages/behaviors`: the official behaviors.
 - `packages/agent-kit` and `packages/bridge-*`: how an agent drives a creature.
+- `packages/playhead`: a renderer's timing, for any channels. The only other package a renderer may import.
 - `packages/host-*`: host adapters. `packages/renderer-*`: renderers.
 - `packages/testing`: the recorder and the conformance tests.
 - `examples`: starter creatures.
@@ -29,7 +30,7 @@ Everything you need to work on openpet, for people and agents alike. Start with 
 
 ## Where things stand
 
-Steps 1 to 3 are under way. The contract with its version, the face profile, the shared affect and the shared lines a body with no face can draw, the engine step and its mixer, the affect and appraisal, memory and moments, selection, lifecycle events, the runtime, the `feel`, `look` and `do` intents and their inline tag parser and reveal in the agent kit, emoji as a second spelling of `feel`, the lifecycle port, the AG-UI bridge, bridge conformance, attention, clips and the player that plays them, events beside each frame, one for each clip that plays, the shown text a host reports, babble, breathing, blink, gaze, sigh, yawn, smile, lipsync, the demo creature's wince, relief and brighten clips, the recorder, a terminal host, a text-face renderer, a web host, a canvas renderer and an audio renderer that voices each syllable as one synthesized note on an AudioContext exist, all experimental. `pnpm demo` shows the creature in a terminal, `pnpm demo:web` shows it on a web page, as a toon fox or as the canvas renderer's face, and plays a replay fixture on it, with the fixture's stream and its inputs on a timeline, `pnpm record` writes its timeline, and `pnpm replay` plots its affect, its clips and the shared lines over replayed agent sessions, with `feel`, `look` and `do` tags in their text. Smile and breathing read the affect, so the face shows it, gaze follows attention, so the eyes show the state of the work, and lipsync moves the creature's mouth as the replayed text appears. The [web demo](../demos/web/README.md#audio-experiments) keeps sound experiments separate from the silent creature.
+Steps 1 to 3 are under way. The contract with its version, the face profile, the shared affect and the shared lines a body with no face can draw, the engine step and its mixer, the affect and appraisal, memory and moments, selection, lifecycle events, the runtime, the `feel`, `look` and `do` intents and their inline tag parser and reveal in the agent kit, emoji as a second spelling of `feel`, the lifecycle port, the AG-UI bridge, bridge conformance, attention, clips and the player that plays them, events beside each frame, one for each clip that plays, the shown text a host reports, babble, breathing, blink, gaze, sigh, yawn, smile, lipsync, the demo creature's wince, relief and brighten clips, the recorder, a terminal host, a text-face renderer, a web host, a playhead that plays any channels on a renderer's own clock, a canvas renderer that draws through it and an audio renderer that voices each syllable as one synthesized note on an AudioContext exist, all experimental. `pnpm demo` shows the creature in a terminal, `pnpm demo:web` shows it on a web page, as a toon fox or as the canvas renderer's face, and plays a replay fixture on it, with the fixture's stream and its inputs on a timeline, `pnpm record` writes its timeline, and `pnpm replay` plots its affect, its clips and the shared lines over replayed agent sessions, with `feel`, `look` and `do` tags in their text. Smile and breathing read the affect, so the face shows it, gaze follows attention, so the eyes show the state of the work, and lipsync moves the creature's mouth as the replayed text appears. The [web demo](../demos/web/README.md#audio-experiments) keeps sound experiments separate from the silent creature.
 
 The build order, each step demoable:
 
@@ -45,7 +46,7 @@ The build order, each step demoable:
 - **Code is the source of truth.** Types and conformance tests define the contract. Markdown explains how to work.
 - **Settle in code.** When a change settles an item under [Not settled yet](architecture.md#not-settled-yet), it removes the item in the same change. Ask a maintainer first.
 - **Ask before changing what users see.** A public API's name or shape, a dependency rule, an invariant, a new dependency or a principle needs a maintainer's sign-off. Internal layout, tests and tooling don't.
-- **Experts.** Before merging a change to contract, core, behaviors, the agent kit, a bridge, a host adapter or a renderer, run the [expert-review](../.agents/skills/expert-review/SKILL.md) skill.
+- **Experts.** Before merging a change to contract, core, behaviors, the agent kit, a bridge, a host adapter, the playhead or a renderer, run the [expert-review](../.agents/skills/expert-review/SKILL.md) skill.
 
 ## Before a pull request
 

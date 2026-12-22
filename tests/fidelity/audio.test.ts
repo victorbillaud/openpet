@@ -1,4 +1,5 @@
 import {
+  faceProfile,
   presentationDelayMs,
   type Frame,
   type SyllableEvent,
@@ -6,7 +7,7 @@ import {
 } from "@openpet/contract"
 import { breathing } from "@openpet/behaviors"
 import { createRuntime, defaultTickHz, planningHorizonMs } from "@openpet/core"
-import { createPlayhead } from "@openpet/renderer-canvas"
+import { createPlayhead } from "@openpet/playhead"
 import {
   createWebAudioRenderer,
   noteOf,
@@ -46,7 +47,7 @@ const eventsOf = (frame: Frame): SyllableEvent[] =>
 
 /**
  * Runs a creature for 20 s on a display that refreshes at `displayHz`, with
- * one stall, through a canvas playhead and the audio renderer on one host
+ * one stall, through a playhead and the audio renderer on one host
  * clock. The playhead draws a breath that rises with frame time, so its draws
  * tell when it presents each engine time.
  */
@@ -55,6 +56,7 @@ function play(displayHz: number, reports: Reports, latencyMs: number) {
   let pending: (() => void)[] = []
   const draws: { readonly time: number; readonly position: number }[] = []
   const ruler = createPlayhead({
+    channels: faceProfile.channels,
     draw: (values) =>
       draws.push({ time: fake.now(), position: values["face.breath"] * 1e6 }),
     now: fake.now,
@@ -169,9 +171,9 @@ describe.each<[number, Reports, number]>([
  * Replays a fixture with the demo creature at seed 7 through the audio
  * renderer on the fake output, on the replay's host clock. Keeps each event
  * with the host time and the audio time it arrived at and the affect of its
- * frame, and when the canvas
- * playhead presents an engine time, by its rule: the time plus the smallest
- * lead of a frame's arrival over its time, plus the presentation delay.
+ * frame, and when the playhead presents an engine time, by its rule: the time
+ * plus the smallest lead of a frame's arrival over its time, plus the
+ * presentation delay.
  */
 const heard = perFixture((name) => {
   const fake = fakeOutput()

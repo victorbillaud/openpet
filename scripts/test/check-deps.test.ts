@@ -29,6 +29,13 @@ function renderer(source: string) {
   })
 }
 
+function playhead(source: string) {
+  return workspace({
+    "packages/playhead/package.json": pkg("playhead"),
+    "packages/playhead/src/index.ts": source,
+  })
+}
+
 function agentKit(source: string) {
   return workspace({
     "packages/agent-kit/package.json": pkg("agent-kit"),
@@ -36,11 +43,47 @@ function agentKit(source: string) {
   })
 }
 
-describe("renderers depend only on the frame contract", () => {
+describe("renderers depend only on the frame contract and the playhead", () => {
   test("a renderer may import the contract", () => {
     expect(
       checkDeps(renderer(`import type { Frame } from "@openpet/contract"\n`))
     ).toEqual([])
+  })
+
+  test("a renderer may import and depend on the playhead", () => {
+    const root = workspace({
+      "packages/renderer-canvas/package.json": pkg("renderer-canvas", {
+        "@openpet/playhead": "workspace:*",
+      }),
+      "packages/renderer-canvas/src/index.ts": `import { createPlayhead } from "@openpet/playhead"\n`,
+    })
+    expect(checkDeps(root)).toEqual([])
+  })
+
+  test.each(["import", "import type"])(
+    "a renderer reaching another renderer by `%s` fails",
+    (keyword) => {
+      const problems = checkDeps(
+        renderer(`${keyword} { Voice } from "@openpet/renderer-web-audio"\n`)
+      )
+      expect(problems).toHaveLength(1)
+      expect(problems[0]).toContain(
+        "renderer may not import @openpet/renderer-web-audio"
+      )
+    }
+  )
+
+  test("a renderer declaring another renderer as a dependency fails", () => {
+    const root = workspace({
+      "packages/renderer-canvas/package.json": pkg("renderer-canvas", {
+        "@openpet/renderer-web-audio": "workspace:*",
+      }),
+    })
+    const problems = checkDeps(root)
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain(
+      "renderer may not depend on @openpet/renderer-web-audio"
+    )
   })
 
   test("a renderer importing core fails", () => {
@@ -81,6 +124,30 @@ describe("renderers depend only on the frame contract", () => {
       }),
     })
     expect(checkDeps(root)[0]).toContain("may not depend on @openpet/core")
+  })
+})
+
+describe("the playhead depends only on the frame contract", () => {
+  test("the playhead may import the contract", () => {
+    expect(
+      checkDeps(playhead(`import type { Frame } from "@openpet/contract"\n`))
+    ).toEqual([])
+  })
+
+  test.each([
+    "core",
+    "behaviors",
+    "agent-kit",
+    "testing",
+    "bridge-ag-ui",
+    "host-web",
+    "renderer-canvas",
+  ])("the playhead importing %s fails", (name) => {
+    const problems = checkDeps(
+      playhead(`import { x } from "@openpet/${name}"\n`)
+    )
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain(`playhead may not import @openpet/${name}`)
   })
 })
 
@@ -130,9 +197,11 @@ describe("every other rule from the table", () => {
     ["behaviors", "@openpet/contract", false],
     ["bridge-ag-ui", "@openpet/agent-kit", true],
     ["bridge-ag-ui", "@openpet/core", false],
+    ["bridge-ag-ui", "@openpet/bridge-other", true],
     ["host-web", "@openpet/core", true],
     ["host-web", "@openpet/contract", true],
     ["host-web", "@openpet/behaviors", false],
+    ["host-web", "@openpet/host-terminal", true],
     ["testing", "@openpet/core", true],
     ["testing", "@openpet/renderer-canvas", false],
   ]

@@ -1,5 +1,6 @@
-import type { Renderer } from "@openpet/contract"
-import { createPlayhead, type FaceValues } from "@openpet/renderer-canvas"
+import { faceProfile, type Renderer } from "@openpet/contract"
+import { createPlayhead } from "@openpet/playhead"
+import type { FaceValues } from "@openpet/renderer-canvas"
 
 export type ViewName = "fox" | "canvas"
 
@@ -33,6 +34,7 @@ export function createViews(options: {
       view,
       createPlayhead({
         ...clock,
+        channels: faceProfile.channels,
         draw: (values) => {
           if (view === shown) draw(values)
         },

@@ -215,10 +215,6 @@
   "a cancelled turn still lets a rise finish": {
     "unit": "packages/core/test/agent.test.ts"
   },
-  "a canvas that failed to draw is never detached": {
-    "fidelity": "tests/fidelity/canvas.test.ts",
-    "unit": "packages/renderer-canvas/test/renderer.test.ts"
-  },
   "a channel may sit outside body.* and every profile": {
     "unit": "packages/core/test/engine.test.ts"
   },
@@ -582,6 +578,10 @@
   "a play's factor spreads 15% either way": {
     "aliveness": "tests/aliveness/reactions.test.ts"
   },
+  "a playhead that failed to draw is never detached": {
+    "fidelity": "tests/fidelity/canvas.test.ts",
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
   "a playing clip doesn't count as a writer for the claim rule": {
     "unit": "packages/core/test/clips.test.ts"
   },
@@ -651,6 +651,12 @@
   },
   "a renderer can widen the breath's range": {
     "unit": "packages/contract/test/profile.test.ts"
+  },
+  "a renderer may import another renderer": {
+    "scripts": "scripts/test/check-deps.test.ts"
+  },
+  "a renderer may not import the playhead": {
+    "scripts": "scripts/test/check-deps.test.ts"
   },
   "a renewed turn holds only as long as an approval": {
     "aliveness": "tests/aliveness/affect.test.ts"
@@ -1632,7 +1638,7 @@
     "determinism": "tests/determinism/step-inputs.test.ts"
   },
   "linear interpolation ignores where it is between the frames": {
-    "unit": "packages/renderer-canvas/test/interpolate.test.ts"
+    "unit": "packages/playhead/test/playhead.test.ts"
   },
   "lipsync opens the mouth a tick after a syllable starts": {
     "babble": "tests/babble/mouth.test.ts",
@@ -2719,17 +2725,7 @@
   "the bound weighs only the net of the observed affect, not its strongest single part": {
     "intents": "tests/intents/observed.test.ts"
   },
-  "the canvas blends across a skipped gap": {
-    "unit": "packages/renderer-canvas/test/renderer.test.ts"
-  },
-  "the canvas draws its first frame on arrival, before it is due": {
-    "demo": "tests/demo/web-views.test.ts",
-    "unit": "packages/renderer-canvas/test/renderer.test.ts"
-  },
-  "the canvas eases the breath toward each new value": {
-    "fidelity": "tests/fidelity/canvas.test.ts"
-  },
-  "the canvas extrapolates past the newest frame": {
+  "the canvas declares the playhead's capabilities instead of its own": {
     "unit": "packages/renderer-canvas/test/renderer.test.ts"
   },
   "the canvas eyes ignore their openness": {
@@ -2751,44 +2747,12 @@
   "the canvas face ignores the breath": {
     "unit": "packages/renderer-canvas/test/face.test.ts"
   },
-  "the canvas finds a skipped gap with no margin for rounding": {
-    "fidelity": "tests/fidelity/canvas.test.ts",
-    "unit": "packages/renderer-canvas/test/renderer.test.ts"
-  },
   "the canvas ignores face.mouthCurve": {
     "fidelity": "tests/fidelity/canvas.test.ts",
     "unit": "packages/renderer-canvas/test/face.test.ts"
   },
-  "the canvas jumps to the newest frame, as if only the latest mattered": {
-    "fidelity": "tests/fidelity/canvas.test.ts",
-    "unit": "packages/renderer-canvas/test/renderer.test.ts"
-  },
-  "the canvas keeps drawing after stop": {
-    "unit": "packages/renderer-canvas/test/renderer.test.ts"
-  },
-  "the canvas keeps its first offset": {
-    "unit": "packages/renderer-canvas/test/renderer.test.ts"
-  },
   "the canvas mouth ignores its openness": {
     "unit": "packages/renderer-canvas/test/face.test.ts"
-  },
-  "the canvas presents late, at twice the delay": {
-    "fidelity": "tests/fidelity/canvas.test.ts",
-    "unit": "packages/renderer-canvas/test/renderer.test.ts"
-  },
-  "the canvas presents with no delay": {
-    "fidelity": "tests/fidelity/canvas.test.ts",
-    "unit": "packages/renderer-canvas/test/renderer.test.ts"
-  },
-  "the canvas resumes where it stopped after a stall instead of jumping to the present": {
-    "fidelity": "tests/fidelity/canvas.test.ts",
-    "unit": "packages/renderer-canvas/test/renderer.test.ts"
-  },
-  "the canvas takes its first span for a tick, though it may be a gap": {
-    "unit": "packages/renderer-canvas/test/renderer.test.ts"
-  },
-  "the canvas takes the newest offset instead of the smallest": {
-    "unit": "packages/renderer-canvas/test/renderer.test.ts"
   },
   "the character's baseline isn't checked": {
     "unit": "packages/core/test/affect.test.ts"
@@ -3033,6 +2997,66 @@
   },
   "the parser releases a possible tag start before it can tell": {
     "unit": "packages/agent-kit/test/parser.test.ts"
+  },
+  "the playhead blends across a skipped gap": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead declares no channels": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead draws its first frame on arrival, before it is due": {
+    "demo": "tests/demo/web-views.test.ts",
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead eases the breath toward each new value": {
+    "fidelity": "tests/fidelity/audio.test.ts"
+  },
+  "the playhead extrapolates past the newest frame": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead finds a skipped gap with no margin for rounding": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead jumps to the newest frame, as if only the latest mattered": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead keeps drawing after stop": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead keeps its first offset": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead may import core": {
+    "scripts": "scripts/test/check-deps.test.ts"
+  },
+  "the playhead presents late, at twice the delay": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead presents with no delay": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead rests a `min` channel at 0": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead rests an `add` channel at the bottom of its range": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead resumes where it stopped after a stall instead of jumping to the present": {
+    "fidelity": "tests/fidelity/audio.test.ts",
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead slides a channel the next frame lacks to rest": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead takes its first span for a tick, though it may be a gap": {
+    "unit": "packages/playhead/test/playhead.test.ts"
+  },
+  "the playhead takes the newest offset instead of the smallest": {
+    "unit": "packages/playhead/test/playhead.test.ts"
   },
   "the playing clip mixes after the behaviors instead of in name order": {
     "unit": "packages/core/test/clips.test.ts"
