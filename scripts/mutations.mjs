@@ -1163,39 +1163,6 @@ const mutations = [
     projects: ["aliveness"],
   },
   {
-    name: "the demo creature's denial leaves the approval held",
-    edits: [
-      [
-        "demos/creature.ts",
-        'holdsUntil: ["approval.granted", "approval.denied"]',
-        'holdsUntil: ["approval.granted"]',
-      ],
-    ],
-    projects: ["aliveness"],
-  },
-  {
-    name: "the demo creature's failed turn leaves the turn held",
-    edits: [
-      [
-        "demos/creature.ts",
-        'holdsUntil: ["turn.ended", "turn.failed", "turn.cancelled"]',
-        'holdsUntil: ["turn.ended", "turn.cancelled"]',
-      ],
-    ],
-    projects: ["aliveness"],
-  },
-  {
-    name: "the demo creature's cancelled turn leaves the turn held",
-    edits: [
-      [
-        "demos/creature.ts",
-        'holdsUntil: ["turn.ended", "turn.failed", "turn.cancelled"]',
-        'holdsUntil: ["turn.ended", "turn.failed"]',
-      ],
-    ],
-    projects: ["aliveness"],
-  },
-  {
     name: "the demo creature's failed turn weighs less than a failed tool",
     edits: [
       [
@@ -1371,8 +1338,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/affect.ts",
-        "hold.until.includes(event.type)\n",
-        'hold.until.includes(event.type) && event.type !== "turn.ended"\n',
+        '    if ("id" in event) {\n      const kind',
+        '    if ("id" in event && event.type !== "turn.ended") {\n      const kind',
       ],
     ],
     projects: ["unit"],
@@ -2338,7 +2305,7 @@ const mutations = [
     name: "breathing doubles its energy gain",
     edits: [
       [
-        "packages/behaviors/src/breathing.ts",
+        "packages/core/src/breathing.ts",
         "  energyGain: 1,\n",
         "  energyGain: 2,\n",
       ],
@@ -2349,7 +2316,7 @@ const mutations = [
     name: "breathing ignores energy",
     edits: [
       [
-        "packages/behaviors/src/breathing.ts",
+        "packages/core/src/breathing.ts",
         "Math.max(slowestRate, 1 + energyGain * energy)",
         "Math.max(slowestRate, 1)",
       ],
@@ -2360,9 +2327,9 @@ const mutations = [
     name: "breathing changes speed mid-breath",
     edits: [
       [
-        "packages/behaviors/src/breathing.ts",
-        '"inhale" in state ? state : pace(state.drawn, affect.energy, tickHz)',
-        "pace(state.drawn, affect.energy, tickHz)",
+        "packages/core/src/breathing.ts",
+        '"inhale" in state ? state : pace(state.drawn, energy, options, tickHz)',
+        "pace(state.drawn, energy, options, tickHz)",
       ],
     ],
     projects: ["unit", "determinism"],
@@ -2371,7 +2338,7 @@ const mutations = [
     name: "breathing's rate has no floor, so low energy breathes fastest",
     edits: [
       [
-        "packages/behaviors/src/breathing.ts",
+        "packages/core/src/breathing.ts",
         "Math.max(slowestRate, 1 + energyGain * energy)",
         "1 + energyGain * energy",
       ],
@@ -4106,7 +4073,7 @@ const mutations = [
     name: "a gaze shift lasts twice its length",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "shiftMs + shiftPerUnitMs * Math.sqrt(dx * dx + dy * dy),",
         "2 * (shiftMs + shiftPerUnitMs * Math.sqrt(dx * dx + dy * dy)),",
       ],
@@ -4117,7 +4084,7 @@ const mutations = [
     name: "a gaze shift is linear",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "const eased = smoothstep(shifted / length)",
         "const eased = shifted / length",
       ],
@@ -4128,9 +4095,9 @@ const mutations = [
     name: "a gaze shift starts a tick after the new spot",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
-        "              shifted: 0,\n",
-        "              shifted: -1,\n",
+        "packages/core/src/gaze.ts",
+        "          shifted: 0,\n",
+        "          shifted: -1,\n",
       ],
     ],
     projects: ["unit"],
@@ -4139,7 +4106,7 @@ const mutations = [
     name: "a gaze shift mid-shift restarts from the spot it was heading to",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "from: previous.eyes,",
         "from: previous.to,",
       ],
@@ -4150,7 +4117,7 @@ const mutations = [
     name: "a dart lands twice as far",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "const scale = dartRadius /",
         "const scale = (2 * dartRadius) /",
       ],
@@ -4161,7 +4128,7 @@ const mutations = [
     name: "darts come at half the shortest interval",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "msToTicks(minDartIntervalMs, tickHz),",
         "msToTicks(minDartIntervalMs / 2, tickHz),",
       ],
@@ -4172,7 +4139,7 @@ const mutations = [
     name: "darts may wait twice the longest interval",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "msToTicks(maxDartIntervalMs, tickHz)\n",
         "msToTicks(2 * maxDartIntervalMs, tickHz)\n",
       ],
@@ -4183,14 +4150,14 @@ const mutations = [
     name: "the eyes dart during a shift",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "if (state.shifted < state.length) {",
         "if (state.shifted < state.length && state.sinceDart + 1 < state.dartInterval) {",
       ],
       [
-        "packages/behaviors/src/gaze.ts",
-        "          shifted,\n",
-        "          shifted,\n          sinceDart: state.sinceDart + 1,\n",
+        "packages/core/src/gaze.ts",
+        "      shifted,\n",
+        "      shifted,\n      sinceDart: state.sinceDart + 1,\n",
       ],
     ],
     projects: ["unit"],
@@ -4199,7 +4166,7 @@ const mutations = [
     name: "a dart adds to the last dart",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "eyes: { x: state.to.x + u * scale, y: state.to.y + v * scale },",
         "eyes: { x: state.eyes.x + u * scale, y: state.eyes.y + v * scale },",
       ],
@@ -4210,7 +4177,7 @@ const mutations = [
     name: "gaze mirrors attention's spot",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "to: { x: attention.x, y: attention.y },",
         "to: { x: -attention.x, y: attention.y },",
       ],
@@ -4221,7 +4188,7 @@ const mutations = [
     name: "gaze accepts any dart radius",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "if (!(dartRadius >= 0 && farthest + dartRadius <= edge)) {",
         "if (false) {",
       ],
@@ -4232,7 +4199,7 @@ const mutations = [
     name: "gaze accepts an instant shift",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "if (!(shiftMs > 0 && shiftPerUnitMs >= 0)) {",
         "if (!(shiftPerUnitMs >= 0)) {",
       ],
@@ -4243,7 +4210,7 @@ const mutations = [
     name: "gaze accepts a shift that shortens with distance",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "if (!(shiftMs > 0 && shiftPerUnitMs >= 0)) {",
         "if (!(shiftMs > 0)) {",
       ],
@@ -4254,7 +4221,7 @@ const mutations = [
     name: "a gaze shift takes the same time whatever its distance",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "shiftMs + shiftPerUnitMs * Math.sqrt(dx * dx + dy * dy),",
         "shiftMs + shiftPerUnitMs,",
       ],
@@ -4265,9 +4232,9 @@ const mutations = [
     name: "a gaze shift's distance runs from the last spot, not from the eyes",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
-        "const dx = attention.x - previous.eyes.x\n      const dy = attention.y - previous.eyes.y",
-        "const dx = attention.x - previous.to.x\n      const dy = attention.y - previous.to.y",
+        "packages/core/src/gaze.ts",
+        "const dx = attention.x - previous.eyes.x\n  const dy = attention.y - previous.eyes.y",
+        "const dx = attention.x - previous.to.x\n  const dy = attention.y - previous.to.y",
       ],
     ],
     projects: ["unit"],
@@ -4276,7 +4243,7 @@ const mutations = [
     name: "gaze shifts take no longer with distance by default",
     edits: [
       [
-        "packages/behaviors/src/gaze.ts",
+        "packages/core/src/gaze.ts",
         "shiftPerUnitMs: 50,",
         "shiftPerUnitMs: 0,",
       ],
@@ -4286,11 +4253,7 @@ const mutations = [
   {
     name: "darts keep the old radius",
     edits: [
-      [
-        "packages/behaviors/src/gaze.ts",
-        "dartRadius: 0.045,",
-        "dartRadius: 0.03,",
-      ],
+      ["packages/core/src/gaze.ts", "dartRadius: 0.045,", "dartRadius: 0.03,"],
     ],
     projects: ["unit"],
   },
@@ -4298,7 +4261,7 @@ const mutations = [
     name: "a gaze shift cues a blink when it is under the threshold",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         "dx * dx + dy * dy > gazeShiftThreshold * gazeShiftThreshold &&",
         "dx * dx + dy * dy < gazeShiftThreshold * gazeShiftThreshold &&",
       ],
@@ -4309,7 +4272,7 @@ const mutations = [
     name: "any gaze shift cues a blink",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         "dx * dx + dy * dy > gazeShiftThreshold * gazeShiftThreshold &&",
         "dx * dx + dy * dy > 0 &&",
       ],
@@ -4319,11 +4282,7 @@ const mutations = [
   {
     name: "a gaze shift restarts a blink under way",
     edits: [
-      [
-        "packages/behaviors/src/blink.ts",
-        "previous.tick < start &&",
-        "true &&",
-      ],
+      ["packages/core/src/blink.ts", "previous.tick < start &&", "true &&"],
     ],
     projects: ["unit"],
   },
@@ -4331,8 +4290,8 @@ const mutations = [
     name: "a gaze shift cues a blink right after one",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
-        "previous.tick >=\n          msToTicks(\n            (focused ? minIntervalMs : doubleGapMinMs) - closeMs - openMs,\n            tickHz\n          )",
+        "packages/core/src/blink.ts",
+        "previous.tick >=\n      msToTicks(\n        (focused ? minIntervalMs : doubleGapMinMs) - closeMs - openMs,\n        tickHz\n      )",
         "previous.tick >= 0",
       ],
     ],
@@ -4342,7 +4301,7 @@ const mutations = [
     name: "a dropped gaze cue waits for the next tick",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         "? { ...state, tick: state.tick + 1, spot }",
         "? { ...state, tick: state.tick + 1, spot: cued || dx * dx + dy * dy <= gazeShiftThreshold * gazeShiftThreshold ? spot : previous.spot }",
       ],
@@ -4353,7 +4312,7 @@ const mutations = [
     name: "a gaze cue draws an extra value",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         "debt: (previous.debt ?? 0) + start - previous.tick,",
         "debt: (previous.debt ?? 0) + start - previous.tick, seed: (previous.seed * 7 + 1) >>> 0,",
       ],
@@ -4364,7 +4323,7 @@ const mutations = [
     name: "a cue in a double's gap drops the debt the gap carries",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         "debt: (previous.debt ?? 0) + start - previous.tick,",
         "debt: start - previous.tick,",
       ],
@@ -4375,7 +4334,7 @@ const mutations = [
     name: "focus never lengthens a blink's interval",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         "focused ? Math.max(a.value, b.value) : Math.min(a.value, b.value)",
         "Math.min(a.value, b.value)",
       ],
@@ -4386,7 +4345,7 @@ const mutations = [
     name: "a gaze cue under focus needs only a double's rest",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         "(focused ? minIntervalMs : doubleGapMinMs)",
         "doubleGapMinMs",
       ],
@@ -4397,7 +4356,7 @@ const mutations = [
     name: "blink is focused whenever attention leaves the user",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         'const focused = attention.target === "work"',
         'const focused = attention.target !== "user"',
       ],
@@ -4408,7 +4367,7 @@ const mutations = [
     name: "blink accepts any gaze shift threshold",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         "if (!(gazeShiftThreshold > 0)) {",
         "if (false) {",
       ],
@@ -4416,10 +4375,10 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "a bare blink() cues on a gaze shift",
+    name: "the blink cues on a gaze shift by default",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         "gazeShiftThreshold: Infinity,",
         "gazeShiftThreshold: 0.73,",
       ],
@@ -4428,9 +4387,7 @@ const mutations = [
   },
   {
     name: "the demo creature leaves the gaze cue off",
-    edits: [
-      ["demos/creature.ts", "blink({ gazeShiftThreshold: 0.73 }),", "blink(),"],
-    ],
+    edits: [["demos/creature.ts", "gazeShiftThreshold: 0.73,", ""]],
     projects: ["determinism"],
   },
   {
@@ -4686,7 +4643,7 @@ const mutations = [
     name: "a cued blink adds a blink: its debt is dropped",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         "debt: (previous.debt ?? 0) + start - previous.tick,",
         "debt: 0,",
       ],
@@ -4697,7 +4654,7 @@ const mutations = [
     name: "a cued blink's debt stretches past the longest interval",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         "Math.min(drawn + debt, ticks(maxIntervalMs))",
         "drawn + debt",
       ],
@@ -4708,9 +4665,9 @@ const mutations = [
     name: "a cued blink's debt stretches a double's gap",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
-        "interval: second ? drawn : Math.min(",
-        "interval: Math.min(",
+        "packages/core/src/blink.ts",
+        "interval: second\n      ? drawn\n      : Math.max(",
+        "interval: Math.max(",
       ],
     ],
     projects: ["unit"],
@@ -4719,7 +4676,7 @@ const mutations = [
     name: "a cued blink's debt is never cleared",
     edits: [
       [
-        "packages/behaviors/src/blink.ts",
+        "packages/core/src/blink.ts",
         "...(second && debt > 0 ? { debt } : {}),",
         "...(debt > 0 ? { debt } : {}),",
       ],
@@ -8016,8 +7973,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        'calls.set(toolCallId, "retired")',
-        "",
+        'calls?.set(key, type === "tool.ended" ? "returned" : "retired")',
+        'calls?.set(key, "returned")',
       ],
     ],
     projects: ["unit"],
@@ -8049,8 +8006,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        'typeof error !== "string"',
-        "false",
+        'typeof error === "string" ? "tool.failed" : "tool.ended"',
+        '"tool.failed"',
       ],
     ],
     projects: ["unit"],
@@ -8060,8 +8017,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        'typeof error !== "string"',
-        '!error || typeof error !== "string"',
+        'typeof error === "string" ? "tool.failed" : "tool.ended"',
+        'typeof error === "string" && error ? "tool.failed" : "tool.ended"',
       ],
     ],
     projects: ["unit"],
@@ -8071,8 +8028,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        "const calls = tools.get(agent)\n      if",
-        "const calls = tools.get(undefined)\n      if",
+        "port.send({ type, id: key, ...(owner ? { agent: owner } : {}) })",
+        "port.send({ type, id: key })",
       ],
     ],
     projects: ["unit"],
@@ -10224,6 +10181,531 @@ const mutations = [
     name: "mind: more mapped emoji than the baseline passes",
     edits: [["tests/mind/checks.ts", "added <= 0", "true"]],
     projects: ["mind"],
+  },
+  {
+    name: "hashes: a new channel joins the face",
+    edits: [
+      ["tests/filtered.ts", ".filter(([channel]) => face.has(channel))", ""],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "hashes: the face leaves out the vertical gaze",
+    edits: [["tests/filtered.ts", '  "face.gazeY",\n', ""]],
+    projects: ["determinism"],
+  },
+  {
+    name: "hashes: the face leaves out frame time",
+    edits: [
+      [
+        "tests/filtered.ts",
+        "      timeMs,\n      channels: Object",
+        "      timeMs: 0,\n      channels: Object",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "hashes: a new kind of event joins the speech",
+    edits: [["tests/filtered.ts", "speech.has(event.kind)", "true"]],
+    projects: ["determinism"],
+  },
+  {
+    name: "hashes: the speech leaves out cancels",
+    edits: [["tests/filtered.ts", '["syllable", "cancel"]', '["syllable"]']],
+    projects: ["determinism"],
+  },
+  {
+    name: "rhythms: the state keeps none of them",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "      presence,\n      rhythms,\n",
+        "      presence,\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: the breath's stream is the blink's",
+    edits: [
+      [
+        "packages/core/src/rhythms.ts",
+        'streamSeed(seed, "breathing")',
+        'streamSeed(seed, "blink")',
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "rhythms: the gaze's stream is the blink's",
+    edits: [
+      [
+        "packages/core/src/rhythms.ts",
+        'streamSeed(seed, "gaze")',
+        'streamSeed(seed, "blink")',
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "rhythms: a creature's breathing options are ignored",
+    edits: [
+      [
+        "packages/core/src/rhythms.ts",
+        "{ ...breathingDefaults, ...breathing }",
+        "breathingDefaults",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: a creature's blink options are ignored",
+    edits: [
+      [
+        "packages/core/src/rhythms.ts",
+        "{ ...blinkDefaults, ...blink }",
+        "blinkDefaults",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: a creature's gaze options are ignored",
+    edits: [
+      [
+        "packages/core/src/rhythms.ts",
+        "{ ...gazeDefaults, ...gaze }",
+        "gazeDefaults",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: breathing options are never checked",
+    edits: [
+      [
+        "packages/core/src/rhythms.ts",
+        "  checkBreathing(breathing, tickHz)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: blink options are never checked",
+    edits: [
+      ["packages/core/src/rhythms.ts", "  checkBlink(blink, tickHz)\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: gaze options are never checked",
+    edits: [
+      ["packages/core/src/rhythms.ts", "  checkGaze(gaze, tickHz)\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: the breath reads the pleasantness",
+    edits: [
+      [
+        "packages/core/src/rhythms.ts",
+        "affect.energy,",
+        "affect.pleasantness,",
+      ],
+    ],
+    projects: ["determinism"],
+  },
+  {
+    name: "rhythms: behaviors read the previous tick's gaze",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "Object.freeze({ x: eyes.x, y: eyes.y })",
+        "Object.freeze({ x: state.rhythms.gaze.eyes.x, y: state.rhythms.gaze.eyes.y })",
+      ],
+    ],
+    projects: ["unit", "determinism"],
+  },
+  {
+    name: "rhythms: a claim on the gaze stops it",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "      presence,\n      rhythms,\n",
+        '      presence,\n      rhythms: holders.has("face.gazeX") ? { ...rhythms, gaze: state.rhythms.gaze } : rhythms,\n',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: breathing draws a full breath always",
+    edits: [
+      [
+        "packages/behaviors/src/breathing.ts",
+        '"face.breath": breath }',
+        '"face.breath": breath > 0 ? 1 : 0 }',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: blink draws the breath",
+    edits: [
+      [
+        "packages/behaviors/src/blink.ts",
+        "step: (state, { eyeOpenness })",
+        "step: (state, { breath: eyeOpenness })",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: gaze draws attention's spot",
+    edits: [
+      [
+        "packages/behaviors/src/gaze.ts",
+        "step: (state, { gaze })",
+        "step: (state, { attention: gaze })",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: the longest interval cuts a blink short",
+    edits: [
+      [
+        "packages/core/src/blink.ts",
+        "Math.max(shortest, Math.min(drawn + debt, ticks(maxIntervalMs)))",
+        "Math.min(drawn + debt, ticks(maxIntervalMs))",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: the shortest interval leaves no open tick",
+    edits: [
+      [
+        "packages/core/src/blink.ts",
+        "ticks(closeMs) + ticks(openMs) + 1",
+        "ticks(closeMs) + ticks(openMs)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: a duration may have no end",
+    edits: [
+      [
+        "packages/core/src/time.ts",
+        "if (!Number.isFinite(ms * tickHz)) {",
+        "if (false) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: a duration may have no end in ticks",
+    edits: [
+      [
+        "packages/core/src/time.ts",
+        "!Number.isFinite(ms * tickHz)",
+        "!Number.isFinite(ms)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: breathing's longest period may have no end",
+    edits: [
+      [
+        "packages/core/src/breathing.ts",
+        "{ minPeriodMs, maxPeriodMs, shortestPeriodMs, longestPeriodMs },\n    tickHz\n  )",
+        "{ minPeriodMs, maxPeriodMs, shortestPeriodMs },\n    tickHz\n  )",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: gaze's longest wait for a dart may have no end",
+    edits: [
+      [
+        "packages/core/src/gaze.ts",
+        "      minDartIntervalMs,\n      maxDartIntervalMs,\n    },\n    tickHz",
+        "      minDartIntervalMs,\n    },\n    tickHz",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: a gaze shift may never land",
+    edits: [
+      [
+        "packages/core/src/gaze.ts",
+        '      shiftMs,\n      shiftPerUnitMs,\n      // No two points in range are 3 gaze units apart.\n      "shiftMs + 3 * shiftPerUnitMs": shiftMs + 3 * shiftPerUnitMs,\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: the gaze shift threshold must be finite",
+    edits: [
+      [
+        "packages/core/src/blink.ts",
+        "if (!(gazeShiftThreshold > 0)) {",
+        "if (!(gazeShiftThreshold > 0 && gazeShiftThreshold < Infinity)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "hold: an end it doesn't list leaves it",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "type === event.type || (start && type.startsWith(kind))",
+        "type === event.type",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "hold: an end that closes nothing ends one of its kind",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "(start && type.startsWith(kind))",
+        "type.startsWith(kind)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "hold: another kind's end with its id ends it",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "(start && type.startsWith(kind))",
+        "start",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "hold: a listed end needs an open start",
+    edits: [
+      [
+        "packages/core/src/affect.ts",
+        "type === event.type || (start && type.startsWith(kind))",
+        "start && type.startsWith(kind)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "tool.ended: the tool stays open",
+    edits: [
+      ["packages/core/src/work.ts", '  "tool.ended": ["tool", false],\n', ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "tool.ended: it answers a failure",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        'event.type === "tool.succeeded" && start',
+        '(event.type === "tool.succeeded" || event.type === "tool.ended") && start',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "tool.ended: the port refuses it",
+    edits: [["packages/core/src/events.ts", '  "tool.ended",\n', ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "tool.ended: the honesty check keeps the tool started",
+    edits: [["tests/honesty/checks.ts", '        case "tool.ended":\n', ""]],
+    projects: ["honesty"],
+  },
+  {
+    name: "tool.ended: the replay has no lane for it",
+    edits: [["demos/lanes.ts", '  "tool.ended",\n', ""]],
+    projects: ["demo"],
+  },
+  {
+    name: "AG-UI ignores a tool result",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        'duringRun("result")',
+        'duringRun("ignore")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI reports a returned call again",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'if (state !== "open" && !(state === "returned" && type === "tool.failed"))\n      return',
+        'if (state !== "open" && state !== "returned") return',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI drops an error after its result",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'if (state !== "open" && !(state === "returned" && type === "tool.failed"))\n      return',
+        'if (state !== "open") return',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI reports a retired call",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'if (state !== "open" && !(state === "returned" && type === "tool.failed"))\n      return',
+        'if (state === undefined || (state === "returned" && type === "tool.ended"))\n      return',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI takes a result's agent for its call's owner",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "if (!had || (had.size > 1 && !had.has(agent))) return",
+        "if (!had?.has(agent)) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI guesses between two agents with the same call id",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "if (!had || (had.size > 1 && !had.has(agent))) return",
+        "if (!had) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI looks past the named agent's own call",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "had.has(agent) ? agent : [...had][0]",
+        "had.has(undefined) ? undefined : [...had][0]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI forgets that a retired call had an owner",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "const had = callers.get(key)",
+        'const had = new Set(\n      [...(callers.get(key) ?? [])].filter(\n        (each) => tools.get(each)?.get(key) !== "retired"\n      )\n    )',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI forgets who had a call in an earlier turn",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "tools.clear()",
+        "tools.clear()\n            callers.clear()",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI drops an error that names an agent without the call",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'if (state !== "open" && !(state === "returned" && type === "tool.failed"))\n      return',
+        'if (state !== "open" && !(state === "returned" && type === "tool.failed"))\n      return\n    if (type === "tool.failed" && agent && agent !== owner) return',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI reopens a returned call on a repeated start",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "if (calls.has(toolCallId)) break",
+        'if (calls.has(toolCallId) && calls.get(toolCallId) !== "returned") break',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI leaves a finished child's returned calls open to an error",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'calls?.forEach((_, key) => calls.set(key, "retired"))',
+        'calls?.forEach((state, key) => {\n      if (state === "open") calls.set(key, "retired")\n    })',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI takes the end of the arguments for a return",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/table.ts",
+        '  TOOL_CALL_RESULT: duringRun("result"),\n',
+        '  TOOL_CALL_RESULT: duringRun("result"),\n  TOOL_CALL_END: duringRun("result"),\n',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: a behavior can move the gaze another one reads",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "const gaze = Object.freeze({ x: eyes.x, y: eyes.y })",
+        "const gaze = { x: eyes.x, y: eyes.y }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: finite parts of a shift add up to an endless one",
+    edits: [
+      [
+        "packages/core/src/gaze.ts",
+        '"shiftMs + 3 * shiftPerUnitMs": shiftMs + 3 * shiftPerUnitMs,',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "breathing is not a reflex",
+    edits: [["packages/behaviors/src/breathing.ts", "base: true,", ""]],
+    projects: ["unit"],
   },
 ]
 

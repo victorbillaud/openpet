@@ -16,13 +16,8 @@ const tickMs = 1000 / tickHz
 /** How far the playhead trails the present at steady state, in ticks. */
 const delayTicks = presentationDelayMs / tickMs
 const creature = {
-  behaviors: [
-    breathing(),
-    blink({ gazeShiftThreshold: 0.73 }),
-    gaze(),
-    sigh(),
-    yawn(),
-  ],
+  behaviors: [breathing(), blink(), gaze(), sigh(), yawn()],
+  blink: { gazeShiftThreshold: 0.73 },
 }
 const faceChannels = [
   "face.breath",

@@ -291,11 +291,19 @@ describe("holds", () => {
 })
 
 describe("events that do nothing", () => {
-  /** Attention and the open work follow turns whatever the appraisal, so they are left out. */
+  /**
+   * Attention and the open work follow turns whatever the appraisal, and the
+   * blink and the gaze follow attention, so they are left out.
+   */
   const seen = (ticks: Tick[]) =>
     ticks.map(({ frame, state }) => ({
       frame,
-      state: { ...state, attention: undefined, work: undefined },
+      state: {
+        ...state,
+        rhythms: state.rhythms.breathing,
+        attention: undefined,
+        work: undefined,
+      },
     }))
   const quiet = seen(run(waiting, at(20)))
 
@@ -745,6 +753,78 @@ describe("holds, by agent and id", () => {
     })
     expect(after[at(3)]).toHaveLength(2)
     expect(after[at(3)]!.some(held)).toBe(false)
+  })
+
+  describe("a hold ends when its own work closes, whichever end closes it", () => {
+    const endOf = (type: LifecycleEvent["type"], id = "x") =>
+      ({ type, id }) as LifecycleEvent
+    const onGrant = { energy: 0.2, holdsUntil: ["approval.granted"] } as const
+    const onSuccess = { energy: 0.2, holdsUntil: ["tool.succeeded"] } as const
+    const onEnd = { energy: 0.2, holdsUntil: ["turn.ended"] } as const
+    const holding = creatureWith({
+      "approval.requested": onGrant,
+      "tool.started": onSuccess,
+      "turn.started": onEnd,
+    })
+
+    test.each([
+      ["approval.requested", "approval.denied"],
+      ["tool.started", "tool.ended"],
+      ["tool.started", "tool.failed"],
+      ["tool.started", "tool.cancelled"],
+      ["turn.started", "turn.failed"],
+      ["turn.started", "turn.cancelled"],
+    ] as const)("a %s's hold falls on a %s it doesn't list", (start, end) => {
+      const after = impulsesOf(holding, at(2), {
+        0: [endOf(start)],
+        [at(1)]: [endOf(end)],
+      })
+      expect(held(after[at(1) - 1]![0]!)).toBe(true)
+      expect(held(after[at(1)]![0]!)).toBe(false)
+      expect(after[at(1)]![0]!.fallsFrom).toBe(at(1))
+    })
+
+    test("another id's end, another agent's or another kind's leaves it", () => {
+      const after = impulsesOf(holding, at(2), {
+        0: [
+          endOf("tool.started"),
+          endOf("tool.started", "y"),
+          of("a1", endOf("tool.started")),
+          endOf("approval.requested"),
+        ],
+        [at(1)]: [
+          endOf("tool.ended", "y"),
+          of("a1", endOf("tool.ended")),
+          endOf("approval.denied"),
+        ],
+      })
+      const last = after[at(1)]!.filter(held)
+      expect(last.map(({ cause }) => cause)).toEqual([
+        { type: "tool.started", id: "x" },
+      ])
+    })
+
+    test("an end that closes nothing ends only the holds that list it", () => {
+      const waitsForFix = creatureWith({ "tool.failed": onSuccess })
+      const ending = (end: LifecycleEvent["type"]) =>
+        impulsesOf(waitsForFix, at(2), {
+          0: [endOf("tool.failed")],
+          [at(1)]: [endOf(end)],
+        })[at(1)]!.filter(held)
+      expect(ending("tool.ended")).toHaveLength(1)
+      expect(ending("tool.succeeded")).toHaveLength(0)
+    })
+
+    test("a hold on another kind of work outlasts the end of the event that started it", () => {
+      const untilTheTool = creatureWith({ "approval.requested": onSuccess })
+      const after = impulsesOf(untilTheTool, at(3), {
+        0: [endOf("tool.started"), endOf("approval.requested")],
+        [at(1)]: [endOf("approval.granted")],
+        [at(2)]: [endOf("tool.ended")],
+      })
+      expect(after[at(1)]!.filter(held)).toHaveLength(1)
+      expect(after[at(2)]!.filter(held)).toHaveLength(0)
+    })
   })
 
   test("a silent close lets fall only the holds on its own kind's ends", () => {

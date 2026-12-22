@@ -1,5 +1,5 @@
-import { breathing, breathingDefaults } from "@openpet/behaviors"
-import { msToTicks } from "@openpet/core"
+import { breathing } from "@openpet/behaviors"
+import { breathingDefaults, msToTicks } from "@openpet/core"
 import { record } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
 

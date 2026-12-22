@@ -1,17 +1,21 @@
 import { presentationDelayMs, type Frame } from "@openpet/contract"
 import {
   blink,
-  blinkDefaults,
   breathing,
-  breathingDefaults,
   gaze,
-  gazeDefaults,
   lipsync,
   lipsyncDefaults,
   sigh,
   yawn,
 } from "@openpet/behaviors"
-import { attentionDefaults, createRuntime, msToTicks } from "@openpet/core"
+import {
+  attentionDefaults,
+  blinkDefaults,
+  breathingDefaults,
+  createRuntime,
+  gazeDefaults,
+  msToTicks,
+} from "@openpet/core"
 import { createTextFaceRenderer, textFace } from "@openpet/renderer-text-face"
 import { record } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
@@ -22,13 +26,8 @@ const tickHz = 60
 const tickMs = 1000 / tickHz
 const shortestReadable = msToTicks(100, tickHz)
 const creature = {
-  behaviors: [
-    breathing(),
-    blink({ gazeShiftThreshold: 0.73 }),
-    gaze(),
-    sigh(),
-    yawn(),
-  ],
+  behaviors: [breathing(), blink(), gaze(), sigh(), yawn()],
+  blink: { gazeShiftThreshold: 0.73 },
 }
 
 const faceAt = (breath: number) =>
@@ -162,7 +161,7 @@ describe.each([1, 2, 3])(
   "sighs on the text face over an hour, seed %i",
   (seed) => {
     const hour = (behaviors: typeof creature.behaviors) =>
-      record({ behaviors }, { seed, seconds: 3600, tickHz }).frames
+      record({ ...creature, behaviors }, { seed, seconds: 3600, tickHz }).frames
     let frames: readonly Frame[]
     let breathAlone: number[]
     let breath: number[]
@@ -347,6 +346,9 @@ test("opens the mouth on every syllable lipsync plays, even at the lowest energy
           speaking: true,
           syllables: [{ startsIn: -k, ticks: 20, role }],
         },
+        breath: 0,
+        eyeOpenness: 1,
+        gaze: { x: 0, y: 0 },
       })
       peak = Math.max(peak, values["face.mouthOpenness"]!)
     }

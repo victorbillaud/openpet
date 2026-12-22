@@ -1,6 +1,11 @@
-import { msToTicks } from "@openpet/core"
 import { describe, expect, test } from "vitest"
-import { breathing, breathingDefaults } from "../src/index.ts"
+import { initialBreathing, stepBreathing } from "../src/breathing.ts"
+import {
+  breathingDefaults,
+  createState,
+  msToTicks,
+  type BreathingOptions,
+} from "../src/index.ts"
 
 const tickHz = 60
 const shortest = msToTicks(breathingDefaults.shortestPeriodMs, tickHz)
@@ -14,18 +19,11 @@ function breaths(
   energyAt: (tick: number) => number,
   { seed = 1, ticks = 60 * tickHz } = {}
 ) {
-  const behavior = breathing()
-  let state = behavior.init(seed, tickHz)
+  let state = initialBreathing(seed, breathingDefaults, tickHz)
   const starts: number[] = []
   for (let tick = 0; tick < ticks; tick++) {
-    const next = behavior.step(state, {
-      tickHz,
-      holding: false,
-      babble: { speaking: false, syllables: [] },
-      attention: { target: "user", x: 0, y: 0 },
-      affect: { pleasantness: 0.5, energy: energyAt(tick) },
-    })
-    if (next.values["face.breath"] === 0) starts.push(tick)
+    const next = stepBreathing(state, breathingDefaults, energyAt(tick), tickHz)
+    if (next.breath === 0) starts.push(tick)
     state = next.state
   }
   return starts.slice(1).map((start, i) => start - starts[i]!)
@@ -117,6 +115,9 @@ describe("breathing follows energy", () => {
 })
 
 describe("breathing's bounds can be tuned, not switched off", () => {
+  const load = (breathing: Partial<BreathingOptions>) =>
+    createState({ behaviors: [], breathing }, { seed: 1, tickHz })
+
   test.each([
     ["a zero period", { minPeriodMs: 0 }],
     ["a minimum above the maximum", { minPeriodMs: 5000, maxPeriodMs: 4000 }],
@@ -128,13 +129,19 @@ describe("breathing's bounds can be tuned, not switched off", () => {
     ["an infinite energy gain", { energyGain: Infinity }],
     ["a shortest period above the draw's minimum", { shortestPeriodMs: 3600 }],
     ["a longest period below the draw's maximum", { longestPeriodMs: 4400 }],
+    ["a longest period with no end", { longestPeriodMs: Infinity }],
+    ["a shortest period with no start", { shortestPeriodMs: -Infinity }],
+    [
+      "a drawn period with no end",
+      { maxPeriodMs: Infinity, longestPeriodMs: Infinity },
+    ],
   ])("rejects %s", (_, options) => {
-    expect(() => breathing(options)).toThrow()
+    expect(() => load(options)).toThrow(RangeError)
   })
 
   test("accepts a tuned period", () => {
     expect(() =>
-      breathing({
+      load({
         minPeriodMs: 2000,
         maxPeriodMs: 2500,
         shortestPeriodMs: 1500,

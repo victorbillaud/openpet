@@ -16,8 +16,16 @@ A run error fails every open turn at once, including children that never reporte
 
 A [subagent](https://docs.ag-ui.com/concepts/subagents) run has its own turn. Suspension ends that turn. A later start can reuse the subagent id. If no child turn remains open when an interrupt arrives, the root owns the approval and its reply.
 
-An untagged tool call inherits the owner of the assistant message named by `parentMessageId` when the stream or history identifies that owner. The bridge ignores conflicting starts. A result keeps its own attribution.
+An untagged tool call inherits the owner of the assistant message named by `parentMessageId` when the stream or history identifies that owner. The bridge ignores conflicting starts.
 
-Use fresh tool call ids on continuation. A child can report calls after it finishes. Its next start retires those calls. The bridge checks [tool messages](https://docs.ag-ui.com/concepts/messages#tool-messages) in snapshots and run input against calls observed in this turn. Only a string error signals failure. A tool result alone reports no outcome. Without a child lifecycle, an attributed tool still belongs to that child. The root turn cannot clear it. It can remain open until a typed failure arrives, a matching child turn closes, the session resets or the engine drops it at the flood limit.
+A result, or a tool message, [names who ran the tool](https://docs.ag-ui.com/concepts/subagents#tool-results-carry-their-own-attribution), which may not be who called it. So the bridge finds who called it by the call's id, and remembers every agent that ever had the id, earlier turns included:
+
+1. If the agent the result names ever had that id, the call is that agent's. A result that names no agent looks at the root's calls.
+2. Otherwise, if exactly one other agent had it, the call is that agent's.
+3. Otherwise the bridge ignores the result.
+
+The event carries the agent that called the tool. An untagged error on a subagent's call is therefore that subagent's failure.
+
+Use fresh tool call ids on continuation. A child's end retires its calls, so a later result or error on them says nothing. A child can still report new calls after it finishes. Its next start retires those too. The bridge checks [tool messages](https://docs.ag-ui.com/concepts/messages#tool-messages) in snapshots and run input against calls observed in this turn. A tool result sends `tool.ended`: the tool returned, and AG-UI doesn't say how it went. So does a tool message without a string error, if its call is still open. Only a string error signals failure, once per call, also after the result. Without a child lifecycle, an attributed tool still belongs to that child. The root turn cannot clear it. It can remain open until its result or a typed failure arrives, a matching child turn closes, the session resets or the engine drops it at the flood limit.
 
 The [tests](test/bridge.test.ts) replay two reduced [AG-UI Dojo recordings](https://github.com/ag-ui-protocol/ag-ui/blob/a22e1f3e0e8518701f8c40fe9c6e2494433ef021/apps/dojo/e2e/tests/awsStrandsTypescriptTests/interruptPage.event-trace.ts). [Chosen](test/fixtures/chosen.json) and [cancelled](test/fixtures/cancelled.json) retain the run and tool boundaries and the recorded replies. This producer records cancellation inside a resolved payload, so the test supplies its denial rule.

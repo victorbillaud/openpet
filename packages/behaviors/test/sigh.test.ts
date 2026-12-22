@@ -22,6 +22,9 @@ function run(seed: number, ticks: number) {
       babble: { speaking: false, syllables: [] },
       attention: { target: "user", x: 0, y: 0 },
       affect: neutral,
+      breath: 0,
+      eyeOpenness: 1,
+      gaze: { x: 0, y: 0 },
     })
     frames.push({
       breath: next.values["face.breath"]!,

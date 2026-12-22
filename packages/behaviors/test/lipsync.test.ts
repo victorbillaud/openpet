@@ -20,6 +20,9 @@ function mouthAt(
     babble,
     attention: { target: "user", x: 0, y: 0 },
     affect: { pleasantness: 0, energy },
+    breath: 0,
+    eyeOpenness: 1,
+    gaze: { x: 0, y: 0 },
   })
   expect(next.state).toBeNull()
   return next.values["face.mouthOpenness"]!

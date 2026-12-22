@@ -1,7 +1,7 @@
 import { expectTypeOf, test } from "vitest"
 import type { LifecycleEvent } from "../src/index.ts"
 
-test("the lifecycle port has exactly twelve event types", () => {
+test("the lifecycle port has exactly thirteen event types", () => {
   expectTypeOf<LifecycleEvent["type"]>().toEqualTypeOf<
     | "session.start"
     | "turn.started"
@@ -9,6 +9,7 @@ test("the lifecycle port has exactly twelve event types", () => {
     | "turn.failed"
     | "turn.cancelled"
     | "tool.started"
+    | "tool.ended"
     | "tool.succeeded"
     | "tool.failed"
     | "tool.cancelled"

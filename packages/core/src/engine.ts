@@ -29,6 +29,8 @@ import {
   type Attention,
   type AttentionState,
 } from "./attention.ts"
+import type { BlinkOptions } from "./blink.ts"
+import type { BreathingOptions } from "./breathing.ts"
 import {
   checkClip,
   cue,
@@ -42,9 +44,11 @@ import {
 } from "./clips.ts"
 import type { LifecycleEvent } from "./events.ts"
 import { emotions } from "./feel.ts"
+import type { GazeOptions } from "./gaze.ts"
 import type { Intent, Intents } from "./intents.ts"
 import { stepMemory, type Fact, type Moments } from "./moments.ts"
 import { streamSeed } from "./random.ts"
+import { initialRhythms, stepRhythms, type RhythmsState } from "./rhythms.ts"
 import {
   selectionDefaults,
   stepSelection,
@@ -93,6 +97,12 @@ export interface Behavior<State = unknown> {
       readonly attention: Attention
       /** What babble had planned by the previous tick, the same for every behavior. */
       readonly babble: Babble
+      /** This tick's breath, in the units of `face.breath`. */
+      readonly breath: number
+      /** This tick's blink, in the units of `face.eyeOpenness`. No yawn or sigh is in it. */
+      readonly eyeOpenness: number
+      /** Where the eyes point this tick, in the units of `face.gazeX` and `face.gazeY`. */
+      readonly gaze: { readonly x: number; readonly y: number }
     }
   ): {
     readonly state: State
@@ -118,6 +128,12 @@ export interface Behavior<State = unknown> {
  */
 export interface Creature {
   readonly behaviors: readonly Behavior[]
+  /** Tunes the breath, which runs whatever the behaviors. */
+  readonly breathing?: Partial<BreathingOptions>
+  /** Tunes the blink, which runs whatever the behaviors. */
+  readonly blink?: Partial<BlinkOptions>
+  /** Tunes the gaze, which runs whatever the behaviors. */
+  readonly gaze?: Partial<GazeOptions>
   readonly character?: Character
   readonly appraisal?: Appraisal
   readonly intents?: Intents
@@ -140,6 +156,7 @@ export interface EngineState {
    */
   readonly lived: number
   readonly tickHz: number
+  readonly rhythms: RhythmsState
   /** Each behavior's state, keyed by its name like its random stream. */
   readonly behaviors: Readonly<Record<string, unknown>>
   /** Ticks left on each claim, keyed by the name of the behavior holding it. */
@@ -480,6 +497,7 @@ export function createState(
     lived: 0,
     presence: "unsure",
     tickHz: options.tickHz,
+    rhythms: initialRhythms(creature, options.seed, options.tickHz),
     behaviors: Object.fromEntries(
       behaviors.map((behavior) => [
         behavior.name,
@@ -510,7 +528,8 @@ export function createState(
 }
 
 /**
- * @experimental One pure, synchronous tick. The playing clip writes under its
+ * @experimental One pure, synchronous tick. The rhythms step before any
+ * behavior, whatever holds their channels. The playing clip writes under its
  * own name, like a behavior. A writer of a channel another behavior holds
  * isn't stepped and keeps its state, unless it is a reflex. A held channel
  * combines its holder's value with every reflex's. Claim requests are granted
@@ -568,6 +587,13 @@ export function step(
   const looking: Attention = Object.freeze(
     skippedTicks > 0 ? state.attention.given : { target, x, y }
   )
+  const {
+    state: rhythms,
+    breath,
+    eyeOpenness,
+    eyes,
+  } = stepRhythms(state.rhythms, creature, shown, looking, state.tickHz)
+  const gaze = Object.freeze({ x: eyes.x, y: eyes.y })
   const opened = stepWork(state.work, input.events, now, work)
   const restarted = input.events.some(({ type }) => {
     work.count++
@@ -606,6 +632,9 @@ export function step(
       affect: shown,
       attention: looking,
       babble: planned,
+      breath,
+      eyeOpenness,
+      gaze,
     })
     for (const channel of Object.keys(next.values)) {
       work.count++
@@ -855,6 +884,7 @@ export function step(
       tick: state.tick + 1,
       lived: now + 1,
       presence,
+      rhythms,
       behaviors: Object.fromEntries(
         states.filter(([name]) => name !== play?.clip)
       ),

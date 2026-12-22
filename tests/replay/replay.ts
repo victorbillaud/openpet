@@ -21,6 +21,7 @@ import {
   serializeTimeline,
   type Timeline,
 } from "@openpet/testing"
+import { serializeFace, serializeSpeech } from "../filtered.ts"
 import { serializeWithoutTime } from "../without-time.ts"
 import {
   defaultChunk,
@@ -366,8 +367,8 @@ const sha256Of = (text: string) =>
 
 /**
  * The stored form of a replay: the sha256 of the full timeline, of the
- * timeline without frame time and of its events, then the affect channels
- * once a second.
+ * timeline without frame time, of its events, of the face alone and of the
+ * speech alone, then the affect channels once a second.
  */
 export function summarize(timeline: Timeline): string {
   const header = JSON.stringify({
@@ -377,6 +378,8 @@ export function summarize(timeline: Timeline): string {
     sha256: sha256Of(serializeTimeline(timeline)),
     sha256WithoutTime: sha256Of(serializeWithoutTime(timeline)),
     sha256Events: sha256Of(serializeEvents(timeline)),
+    sha256Face: sha256Of(serializeFace(timeline)),
+    sha256Speech: sha256Of(serializeSpeech(timeline)),
   })
   const samples = timeline.frames
     .filter((frame) => frame.tick % timeline.tickHz === 0)

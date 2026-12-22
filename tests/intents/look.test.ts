@@ -1,6 +1,5 @@
 import { createIntentParser } from "@openpet/agent-kit"
-import { gazeDefaults } from "@openpet/behaviors"
-import { attentionDefaults, msToTicks } from "@openpet/core"
+import { attentionDefaults, gazeDefaults, msToTicks } from "@openpet/core"
 import { serializeTimeline } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"

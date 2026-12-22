@@ -17,8 +17,8 @@ import type { Creature } from "@openpet/core"
  * between any two agent events.
  */
 export const creature: Creature = {
-  behaviors: [
-    breathing(),
+  behaviors: [breathing(), blink(), gaze(), lipsync(), sigh(), smile(), yawn()],
+  blink: {
     /**
      * Provisional: Evinger et al. (verified, motion-and-feel knowledge) found
      * lid activity with 97% of gaze shifts larger than 33°. The gaze channels
@@ -27,13 +27,8 @@ export const creature: Creature = {
      * back never blinks. Crossing from one side to the other always blinks,
      * at 1.0 or more.
      */
-    blink({ gazeShiftThreshold: 0.73 }),
-    gaze(),
-    lipsync(),
-    sigh(),
-    smile(),
-    yawn(),
-  ],
+    gazeShiftThreshold: 0.73,
+  },
   character: {
     /** Provisional: content at rest, since being left alone is normal. */
     baseline: { pleasantness: 0.1, energy: 0 },
