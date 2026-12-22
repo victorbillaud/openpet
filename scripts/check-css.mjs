@@ -6,10 +6,21 @@ import { build } from "esbuild"
 import { findChrome, openChrome } from "./check-css/chrome.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
-const starter = readFileSync(
-  join(here, "..", "examples", "starter", "starter.css"),
+const repo = join(here, "..")
+const skill = readFileSync(
+  join(repo, "packages", "core", "skills", "openpet", "SKILL.md"),
   "utf8"
 )
+const sheets = {
+  starter: readFileSync(
+    join(repo, "examples", "starter", "starter.css"),
+    "utf8"
+  ),
+  /** Every CSS example of the builder skill. */
+  skill: [...skill.matchAll(/^```css\n(.*?)^```$/gms)]
+    .map(([, css]) => css)
+    .join("\n"),
+}
 
 /** @type {Record<string, string>} */
 const clauses = {
@@ -19,6 +30,16 @@ const clauses = {
   builder: "The builder's own rules win",
   reducedMotion: "Reduced motion leaves only the waiting pose",
   stop: "Nothing moves after stop()",
+  skill: "The builder skill's examples work",
+}
+
+/**
+ * The motion settings a clause runs under, when it isn't only the usual one.
+ * @type {Record<string, string[]>}
+ */
+const motions = {
+  reducedMotion: ["reduce"],
+  skill: ["no-preference", "reduce"],
 }
 
 /**
@@ -31,8 +52,9 @@ const lineIn = (property, line) =>
   new RegExp(`(?<=\\b${property}:[^;]*)var\\(--openpet-${line}\\)`, "g")
 
 /**
- * Ways to break the starter, each with the problem its clause must report.
- * The last one breaks the page instead: it never calls `stop`.
+ * Ways to break the stylesheets, each with the problem its clause must report.
+ * One of the clause `skill` edits the skill's examples, any other the starter.
+ * The one with no edit breaks the page instead: it never calls `stop`.
  * @type {{ name: string, clause: string, edit?: [from: string | RegExp, to: string], reports: string }[]}
  */
 const breaks = [
@@ -158,13 +180,64 @@ const breaks = [
     clause: "stop",
     reports: "it still moves after stop()",
   },
+  {
+    name: "A part ignores its line",
+    clause: "skill",
+    edit: [/(?<=animation-delay:)[^;]*/g, " 0s"],
+    reports: ".leaf at breath 1 is at",
+  },
+  {
+    name: "A part loses its pose at the end of its line",
+    clause: "skill",
+    edit: ["paused both lean", "paused lean"],
+    reports: ".leaf at breath 1 is at",
+  },
+  {
+    name: "A part turns around a point of the whole drawing",
+    clause: "skill",
+    edit: ["transform-box: border-box;", ""],
+    reports: ".leaf doesn't turn around its own foot",
+  },
+  {
+    name: "A loop's size ignores its line",
+    clause: "skill",
+    edit: ["var(--openpet-agent-working, 0)", "1"],
+    reports: ".petal at working 0 is at",
+  },
+  {
+    name: "The test loop names no keyframes",
+    clause: "skill",
+    edit: ["infinite openpet-wince", "infinite wince"],
+    reports: ".try doesn't loop the reaction",
+  },
+  {
+    name: "A pause keeps the breath",
+    clause: "skill",
+    edit: ["scale: none;", ""],
+    reports: "none moves .pet under .paused",
+  },
+  {
+    name: "A pause leaves out the parts",
+    clause: "skill",
+    edit: [".paused,\n.paused * {", ".paused {"],
+    reports: "none moves .leaf under .paused",
+  },
+  {
+    name: "A pause loses to a longer selector",
+    clause: "skill",
+    edit: ["none !important", "none"],
+    reports: "none moves .bud under .paused",
+  },
 ]
 
-/** @param {[from: string | RegExp, to: string]} edit */
-function edited([from, to]) {
-  const css = starter.replaceAll(from, to)
-  if (css === starter) throw new Error(`starter.css has no ${from}.`)
-  return css
+/**
+ * @param {string} css
+ * @param {[from: string | RegExp, to: string]} edit
+ */
+function edited(css, [from, to]) {
+  const broken = css.replaceAll(from, to)
+  if (broken === css) throw new Error(`The stylesheet has no ${from}.`)
+  return broken
 }
 
 async function main() {
@@ -189,37 +262,39 @@ async function main() {
   }
 
   /**
-   * What the clause finds wrong with the stylesheet.
+   * What the clause finds wrong with the stylesheets.
    * @param {string} clause
-   * @param {string} css
+   * @param {typeof sheets} css
    * @param {boolean} [neverStop]
    * @returns {Promise<string[]>}
    */
   async function check(clause, css, neverStop = false) {
-    await chrome.send("Emulation.setEmulatedMedia", {
-      features: [
-        {
-          name: "prefers-reduced-motion",
-          value: clause === "reducedMotion" ? "reduce" : "no-preference",
-        },
-      ],
-    })
     const args = [clause, css, neverStop].map((arg) => JSON.stringify(arg))
-    return chrome.evaluate(`page.check(${args})`)
+    const problems = []
+    for (const value of motions[clause] ?? ["no-preference"]) {
+      await chrome.send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-reduced-motion", value }],
+      })
+      problems.push(...(await chrome.evaluate(`page.check(${args})`)))
+    }
+    return problems
   }
 
   let failed = false
   try {
     await chrome.evaluate(outputFiles[0]?.text ?? "")
     for (const [clause, title] of Object.entries(clauses)) {
-      const problems = await check(clause, starter)
+      const problems = await check(clause, sheets)
       console.log(`${problems.length ? "FAIL" : "ok  "} ${title}`)
       for (const problem of problems) console.log(`       ${problem}`)
       failed ||= problems.length > 0
     }
     if (options.breaks) {
       for (const { name, clause, edit, reports } of breaks) {
-        const css = edit ? edited(edit) : starter
+        const sheet = clause === "skill" ? "skill" : "starter"
+        const css = edit
+          ? { ...sheets, [sheet]: edited(sheets[sheet], edit) }
+          : sheets
         const problems = await check(clause, css, !edit)
         const found = problems.find((problem) => problem.includes(reports))
         console.log(
@@ -233,7 +308,7 @@ async function main() {
     if (options.frames !== undefined) {
       mkdirSync(options.frames, { recursive: true })
       for (const picture of await chrome.evaluate("page.pictures")) {
-        const args = [picture, starter].map((arg) => JSON.stringify(arg))
+        const args = [picture, sheets.starter].map((arg) => JSON.stringify(arg))
         const area = await chrome.evaluate(`page.show(${args})`)
         const { data } = await chrome.send("Page.captureScreenshot", {
           clip: { ...area, scale: 2 },

@@ -38,6 +38,23 @@ const builder = `
   @layer utilities { .layered { ${declarations} } }
 `
 
+/**
+ * Parts that carry the class names of the builder skill's examples. The leaf is
+ * thin, so its box ends at its foot however far it leans.
+ */
+const flower = `
+  <path class="leaf" d="M40 90V60H40.1V90Z"/>
+  <path class="petal" d="M60 90L50 60H70Z"/>
+  <path class="bud" d="M80 90L70 60H90Z"/>
+`
+/** A part whose own rule outweighs the skill's `.paused *`. */
+const bud = `
+  .flower .bud {
+    animation: 1s linear paused both lean;
+    animation-delay: calc((1 + var(--openpet-reflex-breath)) * -0.5s);
+  }
+`
+
 /** The smallest move a person could see, and the most that rounding explains, in px. */
 const visible = 0.5
 const noise = 0.05
@@ -393,6 +410,82 @@ const clauses: Readonly<
       }
     }
   },
+
+  skill(report) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const grow = (element: Element) => {
+      element.classList.add("flower")
+      element.innerHTML = flower
+    }
+    const partOf = (element: Element, name: string) =>
+      element.querySelector(`.${name}`)!
+    const expectAngle = (what: string, element: Element, degrees: number) => {
+      const angle = angleOf(element)
+      const expected = reduced ? 0 : degrees
+      if (Math.abs(angle - expected) > 0.01) {
+        report(`${what} is at ${angle} deg, not ${expected}`)
+      }
+    }
+
+    const { element, pose, stop } = mount("parts", (element) => {
+      grow(element)
+      element.style.scale = "1"
+    })
+    const leaf = partOf(element, "leaf")
+    const petal = partOf(element, "petal")
+    expectAngle(".leaf before the first draw", leaf, 0)
+    const feet = breaths.map((breath) => {
+      pose({ "reflex.breath": breath })
+      expectAngle(`.leaf at breath ${breath}`, leaf, 10 * breath)
+      return boxOf(leaf).bottom
+    })
+    if (Math.max(...feet) - Math.min(...feet) > noise) {
+      report(".leaf doesn't turn around its own foot")
+    }
+    for (const working of [0, 0.5, 1]) {
+      pose({ "agent.working": working })
+      for (const share of [0, 1]) {
+        holdLoop(petal, share)
+        const side = share * 2 - 1
+        expectAngle(`.petal at working ${working}`, petal, 6 * working * side)
+      }
+    }
+    stop()
+    expectAngle(".leaf after stop()", leaf, 0)
+    if (reduced) return
+
+    const winced = new DOMMatrix().rotate(-12)
+    const looped = mount("path", ({ classList }) => classList.add("try"))
+    holdLoop(looped.element, 0.38)
+    if (!sameMatrix(matrixOf(looped.element), winced)) {
+      report(".try doesn't loop the reaction")
+    }
+    const own = mount("path")
+    own.pose({}, { name: "wince", progress: 0.38 })
+    if (!sameMatrix(matrixOf(own.element), winced)) {
+      report("the builder's wince doesn't replace the starter's")
+    }
+
+    const paused = mount("parts", (element) => {
+      grow(element)
+      element.classList.add("paused")
+    })
+    const held = [paused.element, ...paused.element.children]
+    const bare = held.map(boxOf)
+    for (const [state, lines] of Object.entries(states)) {
+      paused.pose(
+        { ...lines, "reflex.breath": 1 },
+        { name: "wince", progress: 0.38 }
+      )
+      held.forEach((element, i) => {
+        holdLoop(element, 1)
+        if (between(boxOf(element), bare[i]!) > 0) {
+          const name = element.classList[0]!
+          report(`${state} moves .${name} under .paused`)
+        }
+      })
+    }
+  },
 }
 
 /** Five instants of the breath, of each state and of each reaction. */
@@ -476,10 +569,11 @@ export function show(picture: string, starter: string) {
 /** What is wrong with a stylesheet, by one clause. */
 export async function check(
   clause: string,
-  starter: string,
+  { starter, skill }: { readonly starter: string; readonly skill: string },
   neverStop: boolean
 ) {
-  styled(layout, starter, builder)
+  const own = clause === "skill" ? [skill, bud] : [builder]
+  styled(layout, starter, ...own)
   const problems = new Set<string>()
   await clauses[clause]!((problem) => problems.add(problem), neverStop)
   return [...problems]

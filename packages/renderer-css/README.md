@@ -24,7 +24,7 @@ Importing the package touches no page, and `element` needs only the few methods 
 
 ## Start from the starter
 
-Copy [examples/starter/](../../examples/starter/): a creature, and a stylesheet that draws its breath, the agent's state and three reactions on any element.
+Copy [examples/starter/](../../examples/starter/): a creature, and a stylesheet that draws its breath, the agent's state and three reactions on any element. The [builder skill](../core/skills/openpet/SKILL.md#show-the-creature-with-css) shows how to move a part of a drawing, write a reaction and test it.
 
 - **Load `starter.css` before every other stylesheet,** Tailwind included. It sits in a cascade layer named `openpet`, so any rule you write then wins over it, in a layer or not.
 - **A reaction is the one exception.** It adds to your own `transform`. `transform: none` doesn't stop it, and `animation: none` does.
