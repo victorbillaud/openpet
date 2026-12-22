@@ -1,6 +1,6 @@
 ---
 name: write-code
-description: Writes and changes openpet code (contract, core, behaviors, agent kit, bridges, host adapters, renderers, testing kit, examples and scripts) so it keeps the layer rules, purity and determinism, then checks it. Use whenever you write or change code in this repo, before you call the change done.
+description: Writes and changes openpet code (contract, core, behaviors, agent kit, bridges, host adapters, playhead, renderers, testing kit, examples and scripts) so it keeps the layer rules, purity and determinism, then checks it. Use whenever you write or change code in this repo, before you call the change done.
 metadata:
   internal: true
 ---
@@ -18,7 +18,7 @@ The bar: the creature behaves the same on every host, every part stays swappable
 ## 2. Load what the area needs
 
 - Read [code.md](../../../contributing/code.md), [api-guide.md](../../../contributing/api-guide.md) and [pitfalls.md](../../../contributing/pitfalls.md).
-- Read the `knowledge.md` of each expert whose area you touch: `.agents/experts/engine-determinism/` for contract, core, the testing kit and host adapters; `motion-and-feel/` for behaviors, channels, renderers and creatures; `agent-integration/` for the agent kit, bridges and the builder skill.
+- Read the `knowledge.md` of each expert whose area you touch: `.agents/experts/engine-determinism/` for contract, core, the testing kit and host adapters; `motion-and-feel/` for behaviors, channels, the playhead, renderers and creatures; `agent-integration/` for the agent kit, bridges and the builder skill.
 - Find the twin: the file in the same layer that already does the same kind of job. Match its shape.
 
 ## 3. Name the data first
@@ -58,5 +58,5 @@ Fix every failure at its cause. Never loosen a lint rule, a dependency rule or a
 - Reread the whole diff as someone who has never seen it.
 - Run [unslop](../unslop/SKILL.md) on it.
 - Add a changeset if users of a package will notice.
-- For changes in contract, core, behaviors, the agent kit, a bridge, a host adapter or a renderer, run [expert-review](../expert-review/SKILL.md).
+- For changes in contract, core, behaviors, the agent kit, a bridge, a host adapter, the playhead or a renderer, run [expert-review](../expert-review/SKILL.md).
 - Report each command you ran with its exit code, and anything you couldn't check.

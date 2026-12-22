@@ -1,6 +1,6 @@
 # Web demo
 
-The creature from the terminal demo on a web page: it breathes, blinks, looks around, sighs and yawns as a toon fox or as the canvas renderer's face, and can play a [replay fixture](../../tests/replay/sessions/) in real time so you can see what it reacts to. It wires the same behaviors into the runtime, the web host and the canvas renderer's playhead, one per view.
+The creature from the terminal demo on a web page: it breathes, blinks, looks around, sighs and yawns as a toon fox or as the canvas renderer's face, and can play a [replay fixture](../../tests/replay/sessions/) in real time so you can see what it reacts to. It wires the same behaviors into the runtime, the web host and the shared playhead, one per view.
 
 **Temporary,** like the terminal demo. Both use [`../creature.ts`](../creature.ts), so the same seed gives the same timeline in both.
 
@@ -38,7 +38,7 @@ The slider ranges are a starting point by ear.
 
 ### The sync page
 
-`/sync.html` is for filming. Once a second its canvas flashes white and the speaker clicks, at the same presentation time. It runs no runtime and no creature: it makes each tick's frame and click itself on the host clock and hands them to a real canvas playhead and a real audio renderer, so both go through the real presentation logic ([`sync/beat.ts`](sync/beat.ts)). After you turn sound on, it shows the output's reported latencies and whether it gives timestamp pairs, and says how to film it. The filmed offset becomes the canvas renderer's latency.
+`/sync.html` is for filming. Once a second its canvas flashes white and the speaker clicks, at the same presentation time. It runs no runtime and no creature: it makes each tick's frame and click itself on the host clock and hands them to a real playhead and a real audio renderer, so both go through the real presentation logic ([`sync/beat.ts`](sync/beat.ts)). After you turn sound on, it shows the output's reported latencies and whether it gives timestamp pairs, and says how to film it. The filmed offset becomes the playhead's latency.
 
 **Measure** suspends a quiet tone for 1 s and resumes it, 5 times, and reports how many timestamp pairs after each resume still carry the time from before the suspend ([`sync/stale-pairs.ts`](sync/stale-pairs.ts)).
 
