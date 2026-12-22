@@ -508,8 +508,52 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "    if (written.get(name) === text) return\n",
+        "    if (current === text) return\n",
         "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer never writes back what a page erased",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "    written.set(name, text)\n    if (current === text) return",
+        "    const known = written.get(name)\n    written.set(name, text)\n    if (known === text) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer gives back what the page had first, not last",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (current !== written.get(name)) restores.set(",
+        "if (!restores.has(name)) restores.set(",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop writes over the page's last change",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (read(name) === written.get(name)) restore()",
+        "restore()",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer respells a style the page replaced",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "      noteStyle()\n      for (const id of ids)",
+        "      if (written.size === 0) noteStyle()\n      for (const id of ids)",
       ],
     ],
     projects: ["unit"],
@@ -519,8 +563,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        'if (value === "") style.removeProperty(name)',
-        'if (value === "") continue',
+        "      else style.removeProperty(name)\n",
+        "",
       ],
     ],
     projects: ["unit"],
@@ -530,7 +574,7 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        ' || (isSet(name) ? " " : "")',
+        " || `; ${style.cssText}`.includes(`; ${name}:`)",
         "",
       ],
     ],
@@ -552,8 +596,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "else style.setProperty(name, value, priority)",
-        "else style.removeProperty(name)",
+        'if (isSet) style.setProperty(name, value || " ", priority)',
+        "if (isSet) style.removeProperty(name)",
       ],
     ],
     projects: ["unit"],
@@ -563,8 +607,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "style.setProperty(name, value, priority)",
-        "style.setProperty(name, value)",
+        'value || " ", priority)',
+        'value || " ")',
       ],
     ],
     projects: ["unit"],

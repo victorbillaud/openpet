@@ -32,8 +32,9 @@ const variableOf = (id: string) =>
  * `--openpet-reflex-breath`, the clip that shows on `--openpet-clip`, `-progress`
  * and `-size`, and the agent's state on `data-openpet-agent`. It moves nothing
  * itself. It plays them with {@link createPlayhead}, and writes nothing before
- * its first draw. `stop` gives the element back as it was: call it when you
- * remove the element. Throws if two channels would share a variable.
+ * its first draw. Each draw writes back what the page erased. `stop` gives the
+ * element back as the page had it: call it when you remove the element. Throws
+ * if two channels would share a variable.
  */
 export function createCssRenderer(options: {
   readonly element: {
@@ -70,9 +71,19 @@ export function createCssRenderer(options: {
   }
 
   const { style } = element
+  /** What the renderer wrote last under each name. */
   const written = new Map<string, string>()
-  let restore: (() => void) | undefined
+  /** Puts back what the page had under each name. */
+  const restores = new Map<string, () => void>()
+  /** The page's own style, as it spelled it and as the browser writes it. */
+  let spelled: string | null = null
+  let declared = ""
   let stopped = false
+
+  const read = (name: string) =>
+    name === attribute
+      ? element.getAttribute(name)
+      : style.getPropertyValue(name)
 
   function put(name: string, value: string | null) {
     // Chrome updates the `style` attribute only when it is read: removing it
@@ -82,28 +93,25 @@ export function createCssRenderer(options: {
     else element.setAttribute(name, value)
   }
 
-  /** Notes what the page had, and gives the function that puts it back. */
-  function remember() {
-    const styles = element.getAttribute("style")
-    const declared = style.cssText
-    const state = element.getAttribute(attribute)
+  /** Notes the page's style while it holds nothing the renderer wrote. */
+  function noteStyle() {
+    for (const name of writers.keys()) {
+      if (read(name) === written.get(name)) return
+    }
+    spelled = element.getAttribute("style")
+    declared = style.cssText
+  }
+
+  /** Notes what the page has under a name, and gives what puts it back. */
+  function remember(name: string) {
+    const value = read(name)
+    if (name === attribute) return () => put(name, value)
+    const priority = style.getPropertyPriority(name)
     // An empty variable reads as "", like a missing one. A space sets it back.
-    const isSet = (name: string) => `; ${declared}`.includes(`; ${name}:`)
-    const before = [...writers.keys()].map(
-      (name) =>
-        [
-          name,
-          style.getPropertyValue(name) || (isSet(name) ? " " : ""),
-          style.getPropertyPriority(name),
-        ] as const
-    )
+    const isSet = value || `; ${style.cssText}`.includes(`; ${name}:`)
     return () => {
-      for (const [name, value, priority] of before) {
-        if (value === "") style.removeProperty(name)
-        else style.setProperty(name, value, priority)
-      }
-      if (style.cssText === declared) put("style", styles)
-      put(attribute, state)
+      if (isSet) style.setProperty(name, value || " ", priority)
+      else style.removeProperty(name)
     }
   }
 
@@ -112,8 +120,11 @@ export function createCssRenderer(options: {
     if (stopped) return
     const text =
       typeof value === "number" ? String(Number(value.toFixed(4))) : value
-    if (written.get(name) === text) return
+    const current = read(name)
+    // The renderer didn't write this, so the page did.
+    if (current !== written.get(name)) restores.set(name, remember(name))
     written.set(name, text)
+    if (current === text) return
     if (name === attribute) element.setAttribute(name, text)
     else style.setProperty(name, text)
   }
@@ -122,7 +133,7 @@ export function createCssRenderer(options: {
     ...clock,
     channels,
     draw(values, clip) {
-      restore ??= remember()
+      noteStyle()
       for (const id of ids) write(variableOf(id), values[id]!)
       write(clipVariable, clip ? `openpet-${clip.name}` : "none")
       write(progressVariable, clip?.progress ?? 0)
@@ -138,7 +149,11 @@ export function createCssRenderer(options: {
       if (stopped) return
       stopped = true
       playhead.stop()
-      restore?.()
+      noteStyle()
+      for (const [name, restore] of restores) {
+        if (read(name) === written.get(name)) restore()
+      }
+      if (style.cssText === declared) put("style", spelled)
     },
   }
 }

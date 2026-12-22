@@ -228,6 +228,41 @@ describe("the clip", () => {
   })
 })
 
+type Page = ReturnType<typeof setup>["element"]
+
+describe("a page that changes what the renderer wrote", () => {
+  const channels = { "reflex.breath": 0.5, "agent.working": 1 }
+
+  test.each<[string, (page: Page) => void]>([
+    ["its style", (page) => page.setAttribute("style", "color: blue")],
+    ["its style attribute", (page) => page.removeAttribute("style")],
+    [
+      "one variable",
+      (page) => page.style.removeProperty("--openpet-agent-working"),
+    ],
+    ["the state", (page) => page.removeAttribute("data-openpet-agent")],
+    ["the state's name", (page) => page.setAttribute("data-openpet-agent", "")],
+  ])("gets it all back at the next draw after replacing %s", (_, change) => {
+    const { element, show, state, read } = setup()
+    show(channels)
+    const variables = Object.values(shared).concat("--openpet-clip")
+    const before = variables.map(read)
+    change(element)
+    show(channels)
+    expect(variables.map(read)).toEqual(before)
+    expect(state()).toBe("working")
+  })
+
+  test("gets back only what is missing", () => {
+    const { element, show, writes } = setup()
+    show(channels)
+    element.style.removeProperty("--openpet-agent-working")
+    const first = writes.length
+    show(channels)
+    expect(writes.slice(first)).toEqual(["--openpet-agent-working"])
+  })
+})
+
 describe("stop", () => {
   const channels = { "reflex.breath": 0.5, "agent.working": 1 }
   const wince = clip("wince", 0, 800, 1.2)
@@ -282,13 +317,71 @@ describe("stop", () => {
     expect(writes).toEqual([])
   })
 
-  test("keeps the styles the page changed meanwhile", () => {
-    const { renderer, element, show, attributes } = setup({
-      style: "color:red",
-    })
-    show(channels, [wince])
-    element.style.setProperty("color", "blue")
-    renderer.stop()
-    expect(attributes()).toEqual({ style: "color: blue;" })
-  })
+  const given = {
+    "data-openpet-agent": "mine",
+    style: "color:red;--openpet-clip:fish",
+  }
+  describe.each<
+    [string, (page: Page) => void, Readonly<Record<string, string>>]
+  >([
+    [
+      "set another style",
+      (page) => page.style.setProperty("color", "blue"),
+      { ...given, style: "color: blue; --openpet-clip: fish;" },
+    ],
+    [
+      "replaced its whole style, spelled its own way",
+      (page) => page.setAttribute("style", "color:blue"),
+      { ...given, style: "color:blue" },
+    ],
+    [
+      "removed its style",
+      (page) => page.removeAttribute("style"),
+      { "data-openpet-agent": "mine" },
+    ],
+    [
+      "set a variable of the same name",
+      (page) => page.style.setProperty("--openpet-clip", "cat", "important"),
+      { ...given, style: "color: red; --openpet-clip: cat !important;" },
+    ],
+    [
+      "set a variable it didn't have",
+      (page) => page.style.setProperty("--openpet-reflex-breath", "0.25"),
+      {
+        ...given,
+        style:
+          "color: red; --openpet-clip: fish; --openpet-reflex-breath: 0.25;",
+      },
+    ],
+    [
+      "removed its own variable",
+      (page) => page.style.removeProperty("--openpet-clip"),
+      { ...given, style: "color: red;" },
+    ],
+    [
+      "set the state",
+      (page) => page.setAttribute("data-openpet-agent", "yours"),
+      { ...given, "data-openpet-agent": "yours" },
+    ],
+    [
+      "removed the state",
+      (page) => page.removeAttribute("data-openpet-agent"),
+      { style: given.style },
+    ],
+  ])(
+    "gives back an element whose page %s meanwhile,",
+    (_, change, expected) => {
+      test.each([
+        ["with no draw since", 0],
+        ["written over by later draws", 2],
+      ])("%s", (_, draws) => {
+        const { renderer, element, show, attributes } = setup(given)
+        show(channels, [wince])
+        change(element)
+        for (let i = 0; i < draws; i++) show(channels)
+        renderer.stop()
+        expect(attributes()).toEqual(expected)
+      })
+    }
+  )
 })

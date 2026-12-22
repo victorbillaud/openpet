@@ -403,6 +403,25 @@ const clauses: Readonly<
     }
   },
 
+  rewrite(report) {
+    const lines = { "agent.waiting": 1, "reflex.breath": 1 }
+    for (const shape of shapeNames) {
+      const { element, pose, stop } = mount(shape)
+      const raised = pose(lines)
+      element.setAttribute("style", "color:blue")
+      element.removeAttribute("data-openpet-agent")
+      const page = element.outerHTML
+      const off = between(pose(lines), raised)
+      if (off > 0) {
+        report(`${shape}: it stays ${px(off)} off after the page's new style`)
+      }
+      stop()
+      if (element.outerHTML !== page) {
+        report(`${shape}: stop() left ${element.outerHTML}, not ${page}`)
+      }
+    }
+  },
+
   stop(report, { neverStop }) {
     const given: readonly Readonly<Record<string, string>>[] = [
       {},

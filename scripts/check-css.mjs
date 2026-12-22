@@ -28,6 +28,7 @@ const clauses = {
   reactions: "Each reaction moves it",
   builder: "The builder's own rules win",
   reducedMotion: "Reduced motion leaves only the waiting pose",
+  rewrite: "A page that rewrites the style loses nothing",
   stop: "Nothing moves after stop()",
   skill: "The builder skill's examples work",
   run: "The builder skill's creature runs",
