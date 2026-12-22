@@ -153,12 +153,16 @@ If nothing moves, read `--openpet-clip` on the element while the reaction should
 
 **Say it in words too.** While the agent waits for the user, show the word "waiting" and announce it, for example in an element with `role="status"`. Take the word away when the approval is answered or its turn ends, whichever comes first: a turn the user stops leaves its approval with no answer. Your app's logic listens to the agent's events, never to `data-openpet-agent`, which only follows what the creature shows.
 
-**Let the user pause or hide the creature.** Hide it with `display: none`, or hold it still with a class on the element the renderer writes on. Its `!important` stops the parts too, however your own rules select them:
+**Let the user pause or hide the creature.** Hide it with `display: none`, or hold it still with a class on the element the renderer writes on. As under reduced motion, only the raised waiting pose stays, so the user still sees that the agent waits. The `!important` stops the parts too, however your own rules select them:
 
 ```css
 .paused {
   scale: none;
   translate: none;
+}
+
+.paused[data-openpet-agent="waiting"] {
+  translate: 0 -14%;
 }
 
 .paused,

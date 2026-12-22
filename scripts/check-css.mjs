@@ -249,6 +249,24 @@ const breaks = [
     reports: "none moves .pet under .paused",
   },
   {
+    name: "A pause slides the waiting pose in",
+    clause: "skill",
+    edit: ["translate: none;", ""],
+    reports: "a rising waiting moves .pet under .paused",
+  },
+  {
+    name: "A pause drops the waiting pose",
+    clause: "skill",
+    edit: ['[data-openpet-agent="waiting"]', '[data-openpet-agent="nobody"]'],
+    reports: "waiting doesn't raise it under .paused",
+  },
+  {
+    name: "A paused waiting pose moves with the breath",
+    clause: "skill",
+    edit: ["0 -14%", "0 calc(-14% - 2% * var(--openpet-reflex-breath))"],
+    reports: "waiting moves under .paused",
+  },
+  {
     name: "A pause leaves out the parts",
     clause: "skill",
     edit: [".paused,\n.paused * {", ".paused {"],

@@ -560,18 +560,36 @@ const clauses: Readonly<
     })
     const held = [paused.element, ...paused.element.children]
     const bare = held.map(boxOf)
-    for (const [state, lines] of Object.entries(states)) {
-      paused.pose(
-        { ...lines, "reflex.breath": 1 },
-        { name: "wince", progress: 0.38 }
-      )
-      held.forEach((element, i) => {
-        holdLoop(element, 1)
-        if (between(boxOf(element), bare[i]!) > 0) {
-          const name = element.classList[0]!
-          report(`${state} moves .${name} under .paused`)
+    const raised: Box[][] = []
+    const rising = { "a rising waiting": { "agent.waiting": 0.5 } }
+    for (const [state, lines] of Object.entries({ ...states, ...rising })) {
+      for (const breath of [-1, 1]) {
+        paused.pose(
+          { ...lines, "reflex.breath": breath },
+          { name: "wince", progress: 0.38 }
+        )
+        for (const element of held) holdLoop(element, 1)
+        const boxes = held.map(boxOf)
+        if (lines["agent.waiting"] === 1) {
+          raised.push(boxes)
+          continue
         }
-      })
+        boxes.forEach((box, i) => {
+          if (between(box, bare[i]!) > 0) {
+            const name = held[i]!.classList[0]!
+            report(`${state} moves .${name} under .paused`)
+          }
+        })
+      }
+    }
+    const [first] = raised
+    if (bare[0]!.top - first![0]!.top < 3 * visible) {
+      report("waiting doesn't raise it under .paused")
+    }
+    if (
+      raised.flat().some((box, i) => between(box, first![i % held.length]!) > 0)
+    ) {
+      report("waiting moves under .paused")
     }
   },
 
