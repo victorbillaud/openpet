@@ -7973,8 +7973,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        'calls.set(key, type === "tool.ended" ? "returned" : "retired")',
-        'calls.set(key, "returned")',
+        'calls?.set(key, type === "tool.ended" ? "returned" : "retired")',
+        'calls?.set(key, "returned")',
       ],
     ],
     projects: ["unit"],
@@ -10553,8 +10553,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        'state === "retired" || (state === "returned" && type === "tool.ended")',
-        'state === "retired"',
+        'if (state !== "open" && !(state === "returned" && type === "tool.failed"))\n      return',
+        'if (state !== "open" && state !== "returned") return',
       ],
     ],
     projects: ["unit"],
@@ -10564,8 +10564,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        'state === "returned" && type === "tool.ended"',
-        'state === "returned"',
+        'if (state !== "open" && !(state === "returned" && type === "tool.failed"))\n      return',
+        'if (state !== "open") return',
       ],
     ],
     projects: ["unit"],
@@ -10575,8 +10575,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        'state === "retired" || (state === "returned" && type === "tool.ended")',
-        'state === "returned" && type === "tool.ended"',
+        'if (state !== "open" && !(state === "returned" && type === "tool.failed"))\n      return',
+        'if (state === undefined || (state === "returned" && type === "tool.ended"))\n      return',
       ],
     ],
     projects: ["unit"],
@@ -10586,8 +10586,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        "(having.length === 1 ? having[0] : undefined)",
-        "undefined",
+        "if (!had || (had.size > 1 && !had.has(agent))) return",
+        "if (!had?.has(agent)) return",
       ],
     ],
     projects: ["unit"],
@@ -10597,8 +10597,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        "(having.length === 1 ? having[0] : undefined)",
-        "having[0]",
+        "if (!had || (had.size > 1 && !had.has(agent))) return",
+        "if (!had) return",
       ],
     ],
     projects: ["unit"],
@@ -10608,8 +10608,8 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        "having.find(([each]) => each === agent) ??",
-        "having.find(([each]) => each === undefined) ??",
+        "had.has(agent) ? agent : [...had][0]",
+        "had.has(undefined) ? undefined : [...had][0]",
       ],
     ],
     projects: ["unit"],
@@ -10619,8 +10619,52 @@ const mutations = [
     edits: [
       [
         "packages/bridge-ag-ui/src/index.ts",
-        "([, calls]) => calls.has(key)",
-        '([, calls]) => calls.has(key) && calls.get(key) !== "retired"',
+        "const had = callers.get(key)",
+        'const had = new Set(\n      [...(callers.get(key) ?? [])].filter(\n        (each) => tools.get(each)?.get(key) !== "retired"\n      )\n    )',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI forgets who had a call in an earlier turn",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "tools.clear()",
+        "tools.clear()\n            callers.clear()",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI drops an error that names an agent without the call",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'if (state !== "open" && !(state === "returned" && type === "tool.failed"))\n      return',
+        'if (state !== "open" && !(state === "returned" && type === "tool.failed"))\n      return\n    if (type === "tool.failed" && agent && agent !== owner) return',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI reopens a returned call on a repeated start",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        "if (calls.has(toolCallId)) break",
+        'if (calls.has(toolCallId) && calls.get(toolCallId) !== "returned") break',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "AG-UI leaves a finished child's returned calls open to an error",
+    edits: [
+      [
+        "packages/bridge-ag-ui/src/index.ts",
+        'calls?.forEach((_, key) => calls.set(key, "retired"))',
+        'calls?.forEach((state, key) => {\n      if (state === "open") calls.set(key, "retired")\n    })',
       ],
     ],
     projects: ["unit"],

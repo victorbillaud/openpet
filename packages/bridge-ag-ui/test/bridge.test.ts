@@ -388,6 +388,11 @@ describe("a tool's return", () => {
       [toolEnded],
     ],
     [
+      "a repeated start after the result opens nothing",
+      [toolResult, tool, toolResult, snapshot],
+      [toolEnded, toolFailed],
+    ],
+    [
       "the end of the arguments is no return",
       [{ type: "TOOL_CALL_END", toolCallId: "tool" }],
       [],
@@ -459,6 +464,74 @@ describe("a tool's return", () => {
         of("s", toolFailed),
         childEnd,
         ended,
+      ])
+    }
+  )
+
+  test("an error tagged with an agent that never had the call fails the only one that did", async () => {
+    const { events } = await observe([
+      start,
+      { ...tool, ...sub },
+      withMessages({ ...failure, ...other }),
+      end,
+    ])
+    expect(events).toEqual([
+      opened,
+      of("s", started),
+      of("s", toolFailed),
+      ended,
+    ])
+  })
+
+  test("a late error on a returned call says nothing once its subagent has ended", async () => {
+    const { events } = await observe([
+      start,
+      child,
+      { ...tool, ...sub },
+      toolResult,
+      finishChild,
+      snapshot,
+      end,
+    ])
+    expect(events).toEqual([
+      opened,
+      childStart,
+      of("s", started),
+      of("s", toolEnded),
+      childEnd,
+      ended,
+    ])
+  })
+
+  test.each<[string, object, object, object]>([
+    ["the root", sub, {}, {}],
+    ["another subagent", sub, other, { agent: "other" }],
+    ["another subagent, untagged,", {}, other, { agent: "other" }],
+  ])(
+    "an earlier turn's error never moves to %s when it reuses the id",
+    async (_, tag, caller, agent) => {
+      const old = withMessages({ ...failure, ...tag })
+      const { events } = await observe([
+        start,
+        { ...tool, ...sub },
+        old,
+        end,
+        { ...start, runId: "two" },
+        { ...tool, ...caller },
+        old,
+        { ...toolResult, ...caller },
+        old,
+        { ...end, runId: "two" },
+      ])
+      expect(events).toEqual([
+        opened,
+        of("s", started),
+        of("s", toolFailed),
+        ended,
+        { type: "turn.started", id: "two" },
+        { ...started, ...agent },
+        { ...toolEnded, ...agent },
+        { type: "turn.ended", id: "two" },
       ])
     }
   )
