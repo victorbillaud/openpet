@@ -38,7 +38,16 @@
   "AG-UI drops a text end": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
+  "AG-UI drops an error after its result": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI drops an error that names an agent without the call": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
   "AG-UI forgets older runs during a second wait": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI forgets that a retired call had an owner": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
   "AG-UI forgets the assistant owner supplied by history": {
@@ -47,13 +56,22 @@
   "AG-UI forgets the streamed assistant's ownership": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
+  "AG-UI forgets who had a call in an earlier turn": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
   "AG-UI grants a cancelled reply": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
   "AG-UI grants without a matching interrupt": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
+  "AG-UI guesses between two agents with the same call id": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
   "AG-UI ignores a denial in the payload": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI ignores a tool result": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
   "AG-UI keeps a stale approval across root turns": {
@@ -62,10 +80,16 @@
   "AG-UI leaks a child delta into a root message": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
+  "AG-UI leaves a finished child's returned calls open to an error": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
   "AG-UI leaves children open until transport exit on a run error": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
   "AG-UI leaves text open across an approval": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI looks past the named agent's own call": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
   "AG-UI loses approval ownership on resume": {
@@ -101,7 +125,16 @@
   "AG-UI reassigns a child message to the root": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
+  "AG-UI reopens a returned call on a repeated start": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
   "AG-UI repeats an old child failure on resume": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI reports a retired call": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI reports a returned call again": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
   "AG-UI resolves an approval twice": {
@@ -125,6 +158,12 @@
   "AG-UI swallows a standalone close error": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
+  "AG-UI takes a result's agent for its call's owner": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
+  "AG-UI takes the end of the arguments for a return": {
+    "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
+  },
   "AG-UI treats every tool result as an error": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
@@ -136,10 +175,6 @@
   },
   "a bag never empties: each play refills it but for the pick": {
     "unit": "packages/core/test/selection.test.ts"
-  },
-  "a bare blink() cues on a gaze shift": {
-    "determinism": "tests/determinism/heartbeat.test.ts",
-    "unit": "packages/behaviors/test/blink.test.ts"
   },
   "a behavior may declare an affect.* channel": {
     "unit": "packages/core/test/engine.test.ts"
@@ -233,25 +268,25 @@
     "scripts": "scripts/test/reduce-session.test.ts"
   },
   "a cue in a double's gap drops the debt the gap carries": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "a cued blink adds a blink: its debt is dropped": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "a cued blink's debt is never cleared": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "a cued blink's debt stretches a double's gap": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "a cued blink's debt stretches past the longest interval": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "a dart adds to the last dart": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "a dart lands twice as far": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "a do draws its factor from the player's stream": {
     "selection": "tests/selection/replays.test.ts",
@@ -284,7 +319,7 @@
     "unit": "packages/core/test/clips.test.ts"
   },
   "a dropped gaze cue waits for the next tick": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "a dropped tag leaks into the stripped text": {
     "intents": "tests/intents/look.test.ts"
@@ -337,37 +372,37 @@
     "unit": "packages/core/test/clips.test.ts"
   },
   "a gaze cue draws an extra value": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "a gaze cue under focus needs only a double's rest": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "a gaze shift cues a blink right after one": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "a gaze shift cues a blink when it is under the threshold": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "a gaze shift is linear": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "a gaze shift lasts twice its length": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "a gaze shift mid-shift restarts from the spot it was heading to": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "a gaze shift restarts a blink under way": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "a gaze shift starts a tick after the new spot": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "a gaze shift takes the same time whatever its distance": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "a gaze shift's distance runs from the last spot, not from the eyes": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "a held channel drops the reflex's proposal": {
     "aliveness": "tests/aliveness/creature.test.ts",
@@ -431,7 +466,7 @@
     "attention": "tests/attention/replays.test.ts"
   },
   "a look never ends on its own": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/attention.test.ts"
   },
   "a look overrides a pending approval": {
     "unit": "packages/core/test/attention.test.ts"
@@ -625,13 +660,13 @@
     "unit": "packages/core/test/moments.test.ts"
   },
   "a too-close away spot may leave the away region": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/rhythms.test.ts"
   },
   "a too-close away spot mirrors to the other side": {
     "attention": "tests/attention/long-runs.test.ts"
   },
   "a too-close away spot moves the way that doesn't fit": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "a tool event opens a turn": {
     "unit": "packages/core/test/attention.test.ts"
@@ -664,7 +699,7 @@
     "unit": "packages/core/test/attention.test.ts"
   },
   "a wake tick hands behaviors the look no frame showed": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/attention.test.ts"
   },
   "a wake tick keeps a waiting look": {
     "unit": "packages/core/test/attention.test.ts"
@@ -785,7 +820,7 @@
     "scripts": "scripts/test/reduce-session.test.ts"
   },
   "any gaze shift cues a blink": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "attention takes no breaks": {
     "unit": "packages/core/test/attention.test.ts"
@@ -1043,27 +1078,27 @@
     "unit": "packages/core/test/engine.test.ts"
   },
   "blink accepts any gaze shift threshold": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "blink is focused whenever attention leaves the user": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "blink is not a reflex": {
     "aliveness": "tests/aliveness/creature.test.ts"
   },
   "breathing changes speed mid-breath": {
     "determinism": "tests/determinism/replay.test.ts",
-    "unit": "packages/behaviors/test/breathing.test.ts"
+    "unit": "packages/core/test/breathing.test.ts"
   },
   "breathing doubles its energy gain": {
-    "unit": "packages/behaviors/test/breathing.test.ts"
+    "unit": "packages/core/test/breathing.test.ts"
   },
   "breathing ignores energy": {
     "determinism": "tests/determinism/replay.test.ts",
-    "unit": "packages/behaviors/test/breathing.test.ts"
+    "unit": "packages/core/test/breathing.test.ts"
   },
   "breathing's rate has no floor, so low energy breathes fastest": {
-    "unit": "packages/behaviors/test/breathing.test.ts"
+    "unit": "packages/core/test/breathing.test.ts"
   },
   "bridge conformance accepts a stranded turn": {
     "unit": "packages/testing/test/bridge.test.ts"
@@ -1150,13 +1185,13 @@
     "unit": "packages/core/test/selection.test.ts"
   },
   "darts come at half the shortest interval": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "darts keep the old radius": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "darts may wait twice the longest interval": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "do is kept in the text": {
     "unit": "packages/agent-kit/test/parser.test.ts"
@@ -1297,7 +1332,7 @@
     "unit": "packages/contract/test/profile.test.ts"
   },
   "focus never lengthens a blink's interval": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "frame time counts frame ticks instead of lived time": {
     "determinism": "tests/determinism/replay.test.ts",
@@ -1312,21 +1347,48 @@
     "unit": "packages/core/test/engine.test.ts"
   },
   "gaze accepts a shift that shortens with distance": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "gaze accepts an instant shift": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "gaze accepts any dart radius": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "gaze mirrors attention's spot": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "gaze shifts take no longer with distance by default": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/rhythms.test.ts"
+  },
+  "hashes: a new channel joins the face": {
+    "determinism": "tests/determinism/filtered.test.ts"
+  },
+  "hashes: a new kind of event joins the speech": {
+    "determinism": "tests/determinism/filtered.test.ts"
+  },
+  "hashes: the face leaves out frame time": {
+    "determinism": "tests/determinism/filtered.test.ts"
+  },
+  "hashes: the face leaves out the vertical gaze": {
+    "determinism": "tests/determinism/filtered.test.ts"
+  },
+  "hashes: the speech leaves out cancels": {
+    "determinism": "tests/determinism/filtered.test.ts"
   },
   "held impulses feed the mood": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "hold: a listed end needs an open start": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "hold: an end it doesn't list leaves it": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "hold: an end that closes nothing ends one of its kind": {
+    "unit": "packages/core/test/affect.test.ts"
+  },
+  "hold: another kind's end with its id ends it": {
     "unit": "packages/core/test/affect.test.ts"
   },
   "honesty: a duplicate turn start closes the open turn": {
@@ -1387,7 +1449,7 @@
     "honesty": "tests/honesty/words.test.ts"
   },
   "idle looks at the user": {
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/core/test/attention.test.ts"
   },
   "idle looks at the user, over the replays": {
     "attention": "tests/attention/replays.test.ts"
@@ -2038,6 +2100,76 @@
   "reveal waits for the host even on arrival": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
+  "rhythms: a claim on the gaze stops it": {
+    "unit": "packages/core/test/rhythms.test.ts"
+  },
+  "rhythms: a creature's blink options are ignored": {
+    "unit": "packages/behaviors/test/rhythms.test.ts"
+  },
+  "rhythms: a creature's breathing options are ignored": {
+    "unit": "packages/core/test/rhythms.test.ts"
+  },
+  "rhythms: a creature's gaze options are ignored": {
+    "unit": "packages/core/test/gaze.test.ts"
+  },
+  "rhythms: a duration may have no end": {
+    "unit": "packages/core/test/blink.test.ts"
+  },
+  "rhythms: a duration may have no end in ticks": {
+    "unit": "packages/core/test/blink.test.ts"
+  },
+  "rhythms: a gaze shift may never land": {
+    "unit": "packages/core/test/gaze.test.ts"
+  },
+  "rhythms: behaviors read the previous tick's gaze": {
+    "determinism": "tests/determinism/replay.test.ts",
+    "unit": "packages/core/test/rhythms.test.ts"
+  },
+  "rhythms: blink draws the breath": {
+    "unit": "packages/behaviors/test/rhythms.test.ts"
+  },
+  "rhythms: blink options are never checked": {
+    "unit": "packages/core/test/blink.test.ts"
+  },
+  "rhythms: breathing draws a full breath always": {
+    "unit": "packages/behaviors/test/rhythms.test.ts"
+  },
+  "rhythms: breathing options are never checked": {
+    "unit": "packages/core/test/breathing.test.ts"
+  },
+  "rhythms: breathing's longest period may have no end": {
+    "unit": "packages/core/test/breathing.test.ts"
+  },
+  "rhythms: gaze draws attention's spot": {
+    "unit": "packages/behaviors/test/rhythms.test.ts"
+  },
+  "rhythms: gaze options are never checked": {
+    "unit": "packages/core/test/gaze.test.ts"
+  },
+  "rhythms: gaze's longest wait for a dart may have no end": {
+    "unit": "packages/core/test/gaze.test.ts"
+  },
+  "rhythms: the breath reads the pleasantness": {
+    "determinism": "tests/determinism/replay.test.ts"
+  },
+  "rhythms: the breath's stream is the blink's": {
+    "determinism": "tests/determinism/heartbeat.test.ts"
+  },
+  "rhythms: the gaze shift threshold must be finite": {
+    "unit": "packages/core/test/babble.test.ts"
+  },
+  "rhythms: the gaze's stream is the blink's": {
+    "determinism": "tests/determinism/replay.test.ts"
+  },
+  "rhythms: the longest interval cuts a blink short": {
+    "unit": "packages/core/test/blink.test.ts"
+  },
+  "rhythms: the shortest interval leaves no open tick": {
+    "unit": "packages/core/test/blink.test.ts"
+  },
+  "rhythms: the state keeps none of them": {
+    "unit": "packages/core/test/blink.test.ts"
+  },
   "runtime.endText drops the end": {
     "determinism": "tests/determinism/replay.test.ts",
     "unit": "packages/core/test/runtime.test.ts"
@@ -2366,6 +2498,10 @@
   "the audio voice's pitch ignores pleasantness": {
     "unit": "packages/renderer-web-audio/test/voice.test.ts"
   },
+  "the blink cues on a gaze shift by default": {
+    "determinism": "tests/determinism/heartbeat.test.ts",
+    "unit": "packages/core/test/blink.test.ts"
+  },
   "the bound ignores the net of the observed affect": {
     "intents": "tests/intents/observed.test.ts"
   },
@@ -2459,15 +2595,6 @@
   "the demo creature leaves the gaze cue off": {
     "determinism": "tests/determinism/replay.test.ts"
   },
-  "the demo creature's cancelled turn leaves the turn held": {
-    "aliveness": "tests/aliveness/outcomes.test.ts"
-  },
-  "the demo creature's denial leaves the approval held": {
-    "aliveness": "tests/aliveness/outcomes.test.ts"
-  },
-  "the demo creature's failed turn leaves the turn held": {
-    "aliveness": "tests/aliveness/outcomes.test.ts"
-  },
   "the demo creature's failed turn weighs less than a failed tool": {
     "aliveness": "tests/aliveness/outcomes.test.ts"
   },
@@ -2511,7 +2638,7 @@
     "unit": "packages/core/test/clips.test.ts"
   },
   "the eyes dart during a shift": {
-    "unit": "packages/behaviors/test/gaze.test.ts"
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "the first passing do of a tick wins": {
     "unit": "packages/core/test/clips.test.ts"
@@ -2630,7 +2757,7 @@
   },
   "the mixer ignores blend modes: the last proposal wins": {
     "aliveness": "tests/aliveness/creature.test.ts",
-    "unit": "packages/behaviors/test/blink.test.ts"
+    "unit": "packages/behaviors/test/rhythms.test.ts"
   },
   "the mixer is quadratic per channel": {
     "budget": "tests/budget/tick.test.ts"
@@ -3037,6 +3164,21 @@
   },
   "times count from the first line's timestamp": {
     "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "tool.ended: it answers a failure": {
+    "unit": "packages/core/test/work.test.ts"
+  },
+  "tool.ended: the honesty check keeps the tool started": {
+    "honesty": "tests/honesty/claimed-success.test.ts"
+  },
+  "tool.ended: the port refuses it": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "tool.ended: the replay has no lane for it": {
+    "demo": "tests/demo/web-marks.test.ts"
+  },
+  "tool.ended: the tool stays open": {
+    "unit": "packages/core/test/work.test.ts"
   },
   "two looks at the same target come with no break": {
     "attention": "tests/attention/replays.test.ts"
