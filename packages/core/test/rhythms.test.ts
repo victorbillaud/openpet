@@ -9,6 +9,7 @@ import {
   type Behavior,
   type Creature,
   type EngineState,
+  type Intent,
   type LifecycleEvent,
 } from "../src/index.ts"
 import { drawing } from "./drawing.ts"
@@ -60,13 +61,41 @@ describe("a creature with no behaviors", () => {
     expect(spots.size).toBeGreaterThan(5)
   })
 
-  test("gains no channel in its frames", () => {
-    for (const channels of bare.frames) {
-      expect(Object.keys(channels)).toEqual([
-        "affect.energy",
-        "affect.pleasantness",
-      ])
-    }
+  test("breathes on reflex.breath: every breath starts fully exhaled and rises to its own depth", () => {
+    const breath = bare.frames.map((at) => at["reflex.breath"]!)
+    const starts = breath.flatMap((value, tick) => (value === -1 ? [tick] : []))
+    expect(starts.length).toBeGreaterThan(10)
+    const peaks = starts
+      .slice(1)
+      .map((start, i) => Math.max(...breath.slice(starts[i], start)))
+    const depths = peaks.map((_, i) => {
+      const { depth } = bare.states[starts[i]!]!.rhythms.breathing
+      return 2 * depth - 1
+    })
+    peaks.forEach((peak, i) => expect(peak).toBeCloseTo(depths[i]!, 12))
+    expect(new Set(peaks).size).toBe(peaks.length)
+    expect(Math.max(...breath)).toBeLessThanOrEqual(1)
+  })
+
+  test("blinks on reflex.blink: 0 while open, 1 once closed", () => {
+    const blink = bare.frames.map((at) => at["reflex.blink"]!)
+    const closings = blink.filter(
+      (value, tick) => value === 1 && blink[tick - 1] !== 1
+    )
+    expect(closings.length).toBeGreaterThan(9)
+    expect(blink.filter((value) => value === 0).length).toBeGreaterThan(
+      0.8 * minute
+    )
+    expect(Math.min(...blink)).toBe(0)
+  })
+
+  test("looks around on attention.x and attention.y, darts included", () => {
+    bare.frames.forEach((at, tick) => {
+      const { eyes } = bare.states[tick]!.rhythms.gaze
+      expect([at["attention.x"], at["attention.y"]]).toEqual([eyes.x, eyes.y])
+    })
+    const spots = new Set(bare.frames.map((at) => at["attention.x"]))
+    expect(spots.size).toBeGreaterThan(5)
   })
 
   test("runs the same rhythms as one that draws them", () => {
@@ -74,6 +103,60 @@ describe("a creature with no behaviors", () => {
       rhythmsOf(bare)
     )
   })
+})
+
+test("the shared lines show the rhythms alone, whatever a behavior or a clip does to the face", () => {
+  const still: Behavior<null> = {
+    name: "still",
+    channels: {
+      "face.breath": face["face.breath"],
+      "face.gazeX": face["face.gazeX"],
+    },
+    init: () => null,
+    step: (state) => ({
+      state,
+      values: { "face.breath": 2, "face.gazeX": 1 },
+    }),
+  }
+  const creature: Creature = {
+    behaviors: [still],
+    clips: {
+      squint: {
+        toward: { pleasantness: 1, energy: 0 },
+        keys: {
+          "face.eyeOpenness": [
+            [400, -0.5],
+            [2000, 0],
+          ],
+        },
+      },
+    },
+    intents: { do: ["squint"] },
+  }
+  const lines = (creature: Creature, intents: readonly Intent[]) => {
+    let state = createState(creature, { seed: 1, tickHz })
+    return Array.from({ length: 5 * tickHz }, (_, tick) => {
+      const next = step(creature, state, {
+        events: [],
+        intents: tick === 30 ? intents : [],
+        shown: [],
+        skippedTicks: 0,
+      })
+      state = next.state
+      return next.frame.channels
+    })
+  }
+  const played = lines(creature, [{ verb: "do", clip: "squint" }])
+  const alone = lines({ behaviors: [] }, [])
+  expect(played.some((at) => at["face.eyeOpenness"]! < 1)).toBe(true)
+  for (const line of [
+    "attention.x",
+    "attention.y",
+    "reflex.blink",
+    "reflex.breath",
+  ]) {
+    expect(played.map((at) => at[line])).toEqual(alone.map((at) => at[line]))
+  }
 })
 
 test("a creature's options tune its rhythms", () => {

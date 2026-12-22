@@ -1545,8 +1545,74 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        'if (channel.startsWith("affect.")) {',
-        'if (channel.startsWith("affect.") && channel.length < 0) {',
+        'const sharedPrefixes = ["affect.", "attention.", "reflex."]',
+        'const sharedPrefixes = ["attention.", "reflex."]',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a behavior may declare an attention.* or a reflex.* channel",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'const sharedPrefixes = ["affect.", "attention.", "reflex."]',
+        'const sharedPrefixes = ["affect."]',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reflex.breath carries the sigh",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '["reflex.breath", 2 * breath - 1],',
+        '["reflex.breath", Math.min(1, 2 * (proposals.get("face.breath") ?? [breath]).reduce((a, b) => a + b) - 1)],',
+      ],
+    ],
+    projects: ["unit", "aliveness"],
+  },
+  {
+    name: "reflex.breath rests at 0, half full",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '["reflex.breath", 2 * breath - 1],',
+        '["reflex.breath", breath],',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reflex.blink is 1 while the eyes are open",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '["reflex.blink", 1 - eyeOpenness],',
+        '["reflex.blink", eyeOpenness],',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reflex.blink carries a clip on the eyes",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '["reflex.blink", 1 - eyeOpenness],',
+        '["reflex.blink", 1 - Math.min(eyeOpenness, ...(proposals.get("face.eyeOpenness") ?? []))],',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "attention.x and attention.y leave out the darts",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '["attention.x", gaze.x],\n    ["attention.y", gaze.y],',
+        '["attention.x", rhythms.gaze.to.x],\n    ["attention.y", rhythms.gaze.to.y],',
       ],
     ],
     projects: ["unit"],

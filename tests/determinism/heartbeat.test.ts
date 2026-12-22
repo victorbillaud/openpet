@@ -3,6 +3,7 @@ import { blink, breathing, sigh, yawn } from "@openpet/behaviors"
 import { createRuntime } from "@openpet/core"
 import { record, serializeTimeline } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
+import { faceOf } from "../filtered.ts"
 import { firstDifference } from "../first-difference.ts"
 import { serializeWithoutTime } from "../without-time.ts"
 
@@ -49,7 +50,7 @@ describe("the heartbeat creature", () => {
     }
   })
 
-  test("matches the stored timeline", async () => {
+  test("matches the stored timeline on the face's channels", async () => {
     const recorded = record(creature, { seed: 7, seconds })
     const alone = record({ behaviors: [breathing()] }, { seed: 7, seconds })
     const sighing = recorded.frames.map(
@@ -64,7 +65,7 @@ describe("the heartbeat creature", () => {
     )
     expect(yawning.includes(true), "it holds a yawn").toBe(true)
     expect(yawning.at(-1), "the yawn ends before the timeline").toBe(false)
-    await expect(serializeWithoutTime(recorded)).toMatchFileSnapshot(
+    await expect(serializeWithoutTime(faceOf(recorded))).toMatchFileSnapshot(
       "__snapshots__/heartbeat-seed-7.jsonl"
     )
   })

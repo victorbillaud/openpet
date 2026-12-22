@@ -1,4 +1,4 @@
-{"seed":7,"tickHz":60,"frames":1201,"sha256":"e958ed4430e8e4e0a2bdac6a26a4dc5dc6ea6235503a9fcf46ea6492e5153c80","sha256WithoutTime":"0869325cc5dad51f0c4f9ff0833c9e9c17d88e3aa4cd5dc71349b85a8e368133","sha256Events":"1f3c7827b9a46aa21821a7ed7e63fd808c720360b17249455a2bea7e409b9ed3","sha256Face":"e958ed4430e8e4e0a2bdac6a26a4dc5dc6ea6235503a9fcf46ea6492e5153c80","sha256Speech":"1f3c7827b9a46aa21821a7ed7e63fd808c720360b17249455a2bea7e409b9ed3"}
+{"seed":7,"tickHz":60,"frames":1201,"sha256":"564454a62986f4ba11f03f9f49f5f6aab96df2ba0f62e6bef3d654960b57c8d6","sha256WithoutTime":"9ad159f1b2b89a877a23397adbab3cff04a371d037876c2f79d5dc439d93cf0c","sha256Events":"1f3c7827b9a46aa21821a7ed7e63fd808c720360b17249455a2bea7e409b9ed3","sha256Face":"e958ed4430e8e4e0a2bdac6a26a4dc5dc6ea6235503a9fcf46ea6492e5153c80","sha256Speech":"1f3c7827b9a46aa21821a7ed7e63fd808c720360b17249455a2bea7e409b9ed3"}
 {"tick":0,"affect.energy":0,"affect.pleasantness":0.1}
 {"tick":60,"affect.energy":0.15242962962962964,"affect.pleasantness":0.1}
 {"tick":120,"affect.energy":0.1999991510096102,"affect.pleasantness":0.1}

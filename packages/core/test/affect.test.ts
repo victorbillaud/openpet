@@ -297,7 +297,12 @@ describe("events that do nothing", () => {
    */
   const seen = (ticks: Tick[]) =>
     ticks.map(({ frame, state }) => ({
-      frame,
+      channels: Object.fromEntries(
+        Object.entries(frame.channels).filter(
+          ([channel]) =>
+            !channel.startsWith("attention.") && channel !== "reflex.blink"
+        )
+      ),
       state: {
         ...state,
         rhythms: state.rhythms.breathing,
@@ -395,7 +400,7 @@ describe("the shown affect", () => {
       { baseline: { pleasantness: 0.1, energy: -0.2 }, expressiveness: 1 }
     )
     const [first] = run(calm, 1)
-    expect(first!.frame.channels).toEqual({
+    expect(first!.frame.channels).toMatchObject({
       "affect.energy": -0.2,
       "affect.pleasantness": 0.1,
     })

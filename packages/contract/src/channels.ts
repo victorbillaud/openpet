@@ -1,0 +1,49 @@
+import type { ChannelMeta } from "./index.ts"
+
+const signed = Object.freeze({
+  range: Object.freeze([-1, 1] as const),
+  blend: "add",
+  interpolation: "linear",
+} as const) satisfies ChannelMeta
+
+const share = Object.freeze({
+  range: Object.freeze([0, 1] as const),
+  blend: "add",
+  interpolation: "linear",
+} as const) satisfies ChannelMeta
+
+/**
+ * @experimental The shared affect, in every frame. 0 is neutral. Only the
+ * engine writes it. A renderer may read it to shape how the creature looks
+ * and sounds, never to display it as a meter.
+ */
+export const affectChannels = Object.freeze({
+  "affect.pleasantness": signed,
+  "affect.energy": signed,
+} as const) satisfies Readonly<Record<string, ChannelMeta>>
+
+/**
+ * @experimental The breath and the blinks, in every frame, whatever the
+ * creature's body. Only the engine writes them. No sigh, yawn or clip shows
+ * on them.
+ */
+export const reflexChannels = Object.freeze({
+  /**
+   * −1 is fully exhaled. Every breath starts there and rises to its own depth,
+   * at most 1. Zero has no meaning, and no average or lowest peak is promised.
+   */
+  "reflex.breath": signed,
+  /** 0 is open, 1 closed. */
+  "reflex.blink": share,
+} as const) satisfies Readonly<Record<string, ChannelMeta>>
+
+/**
+ * @experimental Where the eyes point, darts included, in every frame, whatever
+ * the creature's body. 0, 0 is straight ahead. Only the engine writes it.
+ */
+export const attentionChannels = Object.freeze({
+  /** −1 is the viewer's left, 1 the viewer's right. */
+  "attention.x": signed,
+  /** −1 is down, 1 is up. */
+  "attention.y": signed,
+} as const) satisfies Readonly<Record<string, ChannelMeta>>

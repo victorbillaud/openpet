@@ -70,10 +70,10 @@ What the creature shows comes from four layers.
 - **Exists:** a channel either belongs to a body profile and carries that profile's metadata exactly, or is the creature's own and sits under `body.*`, declared by each behavior that writes it. The engine rejects any other channel. Behaviors that share a channel must agree on its metadata.
 - **Planned:** more body profiles.
 - **Shared affect. Exists.** A minimal part of the affect, pleasantness and energy, is in every frame under `affect.*`, next to the body profiles and `body.*`. The contract defines these channels. Only the engine writes them: a behavior that declares an `affect.*` channel is rejected. Any renderer can read them to shape how the creature looks and sounds, never to display them as a meter. See honesty under [principles](../AGENTS.md#principles).
-- **Shared lines. Planned.** Every frame also carries eight channels outside any profile, so a creature with no face has something to show. The contract defines them. Only the engine writes them, and a behavior that declares one is rejected.
-  - _The agent's state:_ `agent.waiting`, `agent.speaking`, `agent.working` and `agent.thinking`, from 0 to 1, as [the engine step](#the-engine-step) reads them. A renderer may name the state in words or icons, but never shows one of these channels as a number, a bar or a gauge. A one-word badge shows the first channel above 0.5, in rank order.
-  - _The reflexes:_ `reflex.breath`, from −1 to 1, and `reflex.blink`, 0 open and 1 closed. They show breathing and blinks only: no sigh, yawn or clip. −1 on `reflex.breath` is fully exhaled. Every breath starts there and rises to its own depth, at most 1. Zero has no meaning, and the contract promises no average and no lowest peak.
-  - _The gaze:_ `attention.x` and `attention.y`, from −1 to 1, where the eyes point, darts included.
+- **Shared lines.** Every frame also carries eight channels outside any profile, so a creature with no face has something to show. The contract defines them. Only the engine writes them, and a behavior that declares one is rejected.
+  - _The agent's state. Planned:_ `agent.waiting`, `agent.speaking`, `agent.working` and `agent.thinking`, from 0 to 1, as [the engine step](#the-engine-step) reads them. A renderer may name the state in words or icons, but never shows one of these channels as a number, a bar or a gauge. A one-word badge shows the first channel above 0.5, in rank order.
+  - _The reflexes. Exists:_ `reflex.breath`, from −1 to 1, and `reflex.blink`, 0 open and 1 closed. They show breathing and blinks only: no sigh, yawn or clip. −1 on `reflex.breath` is fully exhaled. Every breath starts there and rises to its own depth, at most 1. Zero has no meaning, and the contract promises no average and no lowest peak.
+  - _The gaze. Exists:_ `attention.x` and `attention.y`, from −1 to 1, where the eyes point, darts included.
 
 ## The engine step
 
@@ -243,7 +243,7 @@ Shipped packages have zero runtime dependencies. Purity for contract, core and b
 | Body profile       | A standard set of channels in the contract, such as a face, that any renderer supporting it can draw                                                      |
 | Builder            | Coding agent that writes creatures and their parts                                                                                                        |
 | Capability         | A channel or event a renderer declares it can show                                                                                                        |
-| Channel            | One normalized output with metadata: in the shared `affect.*`, in a body profile or under a creature's `body.*`                                           |
+| Channel            | One normalized output with metadata: shared by every creature, in a body profile or under a creature's `body.*`                                           |
 | Character          | The creature's fixed parameters, such as its baseline and how strongly it expresses                                                                       |
 | Claim              | A behavior taking over some of its channels for a while, freezing their other writers except reflexes                                                     |
 | Clip               | An authored motion, data only, that a manifest declares: keys per channel and a direction on the affect. Selection or `do` plays it, one at a time        |

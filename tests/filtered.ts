@@ -5,7 +5,7 @@ import {
 } from "@openpet/testing"
 
 /** Listed by name, so a channel added later never joins them. */
-const face: ReadonlySet<string> = new Set([
+export const faceChannels: ReadonlySet<string> = new Set([
   "affect.energy",
   "affect.pleasantness",
   "face.breath",
@@ -18,18 +18,20 @@ const face: ReadonlySet<string> = new Set([
 
 const speech: ReadonlySet<string> = new Set(["syllable", "cancel"])
 
-/** `serializeTimeline` with each frame cut to its tick, its time and the face's channels. */
+/** The timeline with each frame cut to its tick, its time and the face's channels. */
+export const faceOf = <T extends Timeline>(timeline: T): T => ({
+  ...timeline,
+  frames: timeline.frames.map(({ tick, timeMs, channels }) => ({
+    tick,
+    timeMs,
+    channels: Object.fromEntries(
+      Object.entries(channels).filter(([channel]) => faceChannels.has(channel))
+    ),
+  })),
+})
+
 export const serializeFace = (timeline: Timeline): string =>
-  serializeTimeline({
-    ...timeline,
-    frames: timeline.frames.map(({ tick, timeMs, channels }) => ({
-      tick,
-      timeMs,
-      channels: Object.fromEntries(
-        Object.entries(channels).filter(([channel]) => face.has(channel))
-      ),
-    })),
-  })
+  serializeTimeline(faceOf(timeline))
 
 /** `serializeEvents` with the syllables and the cancels alone. */
 export const serializeSpeech = (timeline: Timeline): string =>

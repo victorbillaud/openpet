@@ -260,6 +260,9 @@ const sameMeta = (a: ChannelMeta, b: ChannelMeta) =>
   a.range[0] === b.range[0] &&
   a.range[1] === b.range[1]
 
+/** Only the engine writes the channels under these. */
+const sharedPrefixes = ["affect.", "attention.", "reflex."]
+
 /** Every channel a behavior or a clip writes, with its metadata. */
 function channelsOf(
   behaviors: readonly Behavior[],
@@ -272,9 +275,10 @@ function channelsOf(
     work.count++
     for (const [channel, meta] of Object.entries(channels)) {
       work.count++
-      if (channel.startsWith("affect.")) {
+      const shared = sharedPrefixes.find((prefix) => channel.startsWith(prefix))
+      if (shared) {
         throw new Error(
-          `${name} declares ${channel}, but only the engine writes affect.`
+          `${name} declares ${channel}, but only the engine writes ${shared}*.`
         )
       }
       const standard = profileOf.get(channel)
@@ -723,6 +727,10 @@ export function step(
   const mixed = new Map([
     ["affect.energy", affect.shown.energy],
     ["affect.pleasantness", affect.shown.pleasantness],
+    ["attention.x", gaze.x],
+    ["attention.y", gaze.y],
+    ["reflex.blink", 1 - eyeOpenness],
+    ["reflex.breath", 2 * breath - 1],
   ])
   for (const [channel, meta] of metas) {
     work.count++

@@ -1,4 +1,8 @@
-import { affectChannels } from "@openpet/contract"
+import {
+  affectChannels,
+  attentionChannels,
+  reflexChannels,
+} from "@openpet/contract"
 import { describe, expect, test } from "vitest"
 import {
   createState,
@@ -132,8 +136,12 @@ describe("the engine step", () => {
     expect(Object.keys(frame!.channels)).toEqual([
       "affect.energy",
       "affect.pleasantness",
+      "attention.x",
+      "attention.y",
       "body.a",
       "body.b",
+      "reflex.blink",
+      "reflex.breath",
     ])
   })
 
@@ -372,14 +380,18 @@ describe("channels and body profiles", () => {
   )
 
   test.each([
-    ["affect.pleasantness", affectChannels["affect.pleasantness"]],
-    ["affect.energy", affectChannels["affect.energy"]],
-    ["affect.mood", lid],
+    ...Object.entries({
+      ...affectChannels,
+      ...attentionChannels,
+      ...reflexChannels,
+    }),
+    ["affect.mood", lid] as const,
   ])(
-    "a behavior declaring %s is rejected: only the engine writes affect",
+    "a behavior declaring %s is rejected: only the engine writes it",
     (channel, meta) => {
+      const shared = channel.slice(0, channel.indexOf("."))
       expect(() => create(writing(channel, meta))).toThrow(
-        `writer declares ${channel}, but only the engine writes affect.`
+        `writer declares ${channel}, but only the engine writes ${shared}.*.`
       )
     }
   )
@@ -394,11 +406,15 @@ describe("channels and body profiles", () => {
     }
   })
 
-  test("a creature with no behaviors still has an affect", () => {
+  test("a creature with no behaviors still has every shared channel, its eyes open and its first breath starting", () => {
     const [frame] = run({ behaviors: [] }, 1, 1)
     expect(frame!.channels).toEqual({
       "affect.energy": 0,
       "affect.pleasantness": 0,
+      "attention.x": expect.any(Number),
+      "attention.y": expect.any(Number),
+      "reflex.blink": 0,
+      "reflex.breath": -1,
     })
   })
 })

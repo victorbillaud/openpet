@@ -1,3 +1,9 @@
+export {
+  affectChannels,
+  attentionChannels,
+  reflexChannels,
+} from "./channels.ts"
+
 /**
  * @experimental The version of this contract, a whole number. Only a breaking
  * change bumps it.
@@ -87,22 +93,6 @@ export const faceProfile = Object.freeze({
     } as const),
   }),
 } as const) satisfies BodyProfile
-
-const affectMeta = Object.freeze({
-  range: Object.freeze([-1, 1] as const),
-  blend: "add",
-  interpolation: "linear",
-} as const) satisfies ChannelMeta
-
-/**
- * @experimental The shared affect, in every frame. 0 is neutral. Only the
- * engine writes it. A renderer may read it to shape how the creature looks
- * and sounds, never to display it as a meter.
- */
-export const affectChannels = Object.freeze({
-  "affect.pleasantness": affectMeta,
-  "affect.energy": affectMeta,
-} as const) satisfies Readonly<Record<string, ChannelMeta>>
 
 /** @experimental Every channel's value at one engine tick. */
 export interface Frame {
