@@ -1,3 +1,4 @@
+import { clipSizeRange, type TimedEvent } from "@openpet/contract"
 import { describe, expect, test } from "vitest"
 import {
   clipDefaults,
@@ -15,6 +16,7 @@ import {
   type Creature,
   type EngineState,
   type Fact,
+  type FeelLevel,
   type Intent,
   type LifecycleEvent,
   type StepInput,
@@ -30,7 +32,11 @@ const oops = {
   oops: { on: "tool.failed", counts: "tool.failed", atLeast: 1, cooldownMs: 0 },
 } as const
 
-const clipOf = (keys: Clip["keys"]): Clip => ({ toward: pleasant, keys })
+const clipOf = (keys: NonNullable<Clip["keys"]>): Clip => ({
+  toward: pleasant,
+  keys,
+})
+const lasting = (lengthMs: number): Clip => ({ toward: pleasant, lengthMs })
 
 /** Writes `value` to `channel` on every tick. */
 const constant = (
@@ -60,7 +66,14 @@ const fail: Partial<StepInput> = {
   events: [{ type: "tool.failed", id: "t1" }],
 }
 
-/** Steps `creature` for `ticks` ticks, with `inputs` by tick, and returns every frame and state. */
+/** An event, with the tick and the time of the frame it came with. */
+interface Published {
+  readonly tick: number
+  readonly timeMs: number
+  readonly event: TimedEvent
+}
+
+/** Steps `creature` for `ticks` ticks, with `inputs` by tick, and returns every frame, state and event. */
 function run(
   creature: Creature,
   ticks: number,
@@ -70,6 +83,7 @@ function run(
   let state = from
   const frames = []
   const states = []
+  const published: Published[] = []
   for (let i = 0; i < ticks; i++) {
     const next = step(creature, state, {
       events: [],
@@ -81,8 +95,10 @@ function run(
     state = next.state
     frames.push(next.frame.channels)
     states.push(state)
+    const { tick, timeMs } = next.frame
+    published.push(...next.events.map((event) => ({ tick, timeMs, event })))
   }
-  return { frames, states }
+  return { frames, states, published }
 }
 
 /** The factors the player draws at `seed` from the stream `key`, in order. */
@@ -399,7 +415,7 @@ describe("createState rejects", () => {
       [200, 0],
     ],
   })
-  const keyed = (keys: Clip["keys"]) => ({ clip: clipOf(keys) })
+  const keyed = (keys: NonNullable<Clip["keys"]>) => ({ clip: clipOf(keys) })
 
   test("a clip named like a behavior", () => {
     reject(/both named a/, { a: valid }, [constant("a", mouth, 0)])
@@ -546,6 +562,39 @@ describe("createState rejects", () => {
     reject(/no channel/, keyed({}))
   })
 
+  test("a clip with both keys and a length, or with neither", () => {
+    const both = { ...valid, lengthMs: 200 } as unknown as Clip
+    const neither = { toward: pleasant } as unknown as Clip
+    reject(/either keys or a length/, { clip: both })
+    reject(/either keys or a length/, { clip: neither })
+  })
+
+  test.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY, null])(
+    "a clip that lasts %s ms",
+    (lengthMs) => {
+      reject(/must last/, { clip: lasting(lengthMs as number) })
+    }
+  )
+
+  test("a clip longer than the limit, whether its keys or its length say so", () => {
+    const { maxLengthMs } = clipDefaults
+    const until = (atMs: number) =>
+      keyed({
+        [eyes]: [[100, 0]],
+        [mouth]: [
+          [100, 0.5],
+          [atMs, 0],
+        ],
+      })
+    reject(/must last/, { clip: lasting(maxLengthMs + 1) })
+    reject(/must last/, until(maxLengthMs + 1))
+    for (const clips of [{ clip: lasting(maxLengthMs) }, until(maxLengthMs)]) {
+      expect(() =>
+        createState({ behaviors: [], clips }, { seed: 1, tickHz })
+      ).not.toThrow()
+    }
+  })
+
   test.each([
     { pleasantness: 0, energy: 0 },
     { pleasantness: Number.NaN, energy: 1 },
@@ -573,6 +622,220 @@ describe("createState rejects", () => {
         { seed: 1, tickHz }
       )
     ).not.toThrow()
+  })
+})
+
+describe("a clip with a length", () => {
+  const nod = lasting(500)
+  const length = msToTicks(500, tickHz)
+  const creature: Creature = {
+    ...playing("nod", nod),
+    clips: { nod, wave: lasting(200) },
+    intents: { do: ["nod", "wave"] },
+  }
+  const doing = (clip: string): Partial<StepInput> => ({
+    intents: [{ verb: "do", clip }],
+  })
+
+  test.each([
+    ["a pool", fail],
+    ["a do", doing("nod")],
+  ])(
+    "plays from %s on a creature with no body, and lasts its length",
+    (_, input) => {
+      const { frames, states } = run(creature, length + 3, { 1: input })
+      const busy = states.map(({ player }) => player.play !== undefined)
+      expect(busy.indexOf(true)).toBe(1)
+      expect(busy.lastIndexOf(true)).toBe(length)
+      const bare = run({ behaviors: [] }, 1).frames[0]!
+      for (const channels of frames) {
+        expect(Object.keys(channels)).toEqual(Object.keys(bare))
+      }
+    }
+  )
+
+  test("keeps every other clip out while it plays", () => {
+    const restart: LifecycleEvent = { type: "session.start" }
+    const during = (tick: number) =>
+      run(creature, tick + 1, {
+        0: doing("nod"),
+        [tick]: { events: [restart], ...doing("wave") },
+      }).states.at(-1)!.player.play?.clip
+    expect(during(length - 1)).toBe("nod")
+    expect(during(length)).toBe("wave")
+  })
+
+  test("plays while a claim holds the whole face", () => {
+    const holder: Behavior<null> = {
+      ...constant("holder", mouth, 0),
+      claims: [mouth],
+      step: (state, { holding }) => ({
+        state,
+        values: { [mouth]: 0 },
+        ...(!holding && { claim: 300 }),
+      }),
+    }
+    const { states } = run({ ...creature, behaviors: [holder] }, 20, {
+      10: doing("nod"),
+    })
+    expect(states[10]!.claims).toHaveProperty("holder")
+    expect(states[19]!.player.play?.clip).toBe("nod")
+  })
+
+  test("leaves the mouth to babble", () => {
+    const talking = { shown: [{ units: 50, ended: false }] }
+    const syllables = (clip: string) =>
+      run({ ...creature, babble: true }, 60, {
+        10: { ...doing(clip), ...talking },
+      }).published.filter(({ event }) => event.kind === "syllable")
+    expect(syllables("nod").length).toBeGreaterThan(0)
+    expect(syllables("nod")).toEqual(syllables("none"))
+  })
+})
+
+describe("the event of a clip", () => {
+  const swing = clipOf({
+    [eyes]: [
+      [50, -0.2],
+      [100, 0],
+    ],
+    [mouth]: [
+      [100, 0.5],
+      [200, 0],
+    ],
+  })
+  const creature: Creature = {
+    ...playing("swing", swing),
+    clips: { swing, nod: lasting(300) },
+    intents: { do: ["nod", "swing"], feel: ["pleased"] },
+  }
+  const doing = (clip: string): Partial<StepInput> => ({
+    intents: [{ verb: "do", clip }],
+  })
+  const again: Partial<StepInput> = {
+    events: [{ type: "session.start" }, { type: "tool.failed", id: "t2" }],
+  }
+
+  test.each([
+    ["a reaction", fail, "swing", 200],
+    ["a do with keys", doing("swing"), "swing", 200],
+    ["a do with a length", doing("nod"), "nod", 300],
+  ])(
+    "comes once, on the first tick %s shows, at its frame's time",
+    (_, input, name, lengthMs) => {
+      const { published, states } = run(creature, 120, { 5: input })
+      const { size, factor } = states[5]!.player.play!
+      expect(published).toEqual([
+        {
+          tick: 6,
+          timeMs: 100,
+          event: {
+            kind: "clip",
+            id: "player:0",
+            timeMs: 100,
+            payload: { name, size: size * factor, lengthMs },
+          },
+        },
+      ])
+      const { event } = published[0]!
+      expect(Object.isFrozen(event) && Object.isFrozen(event.payload)).toBe(
+        true
+      )
+    }
+  )
+
+  test("carries the size it shows: the live feel's, times the play's factor", () => {
+    const pleased = (level: FeelLevel): Intent => ({
+      verb: "feel",
+      emotion: "pleased",
+      level,
+    })
+    const sizes = [[], [pleased("slightly")], [pleased("strongly")]].map(
+      (intents) => {
+        const { published } = run(creature, 60, {
+          0: { intents },
+          30: doing("nod"),
+        })
+        const { event } = published[0]!
+        return event.kind === "clip" ? event.payload.size : 0
+      }
+    )
+    expect(sizes[0]).toBe(factorsAt(1, 1, "do")[0])
+    expect(sizes[1]).toBeGreaterThan(sizes[0]!)
+    expect(sizes[2]).toBeGreaterThan(sizes[1]!)
+  })
+
+  test("has a size within the contract's range, which is the clip bounds'", () => {
+    const { sizeBounds, factorBounds } = clipDefaults
+    expect(clipSizeRange).toEqual([
+      sizeBounds[0] * factorBounds[0],
+      sizeBounds[1] * factorBounds[1],
+    ])
+  })
+
+  test.each<[string, Partial<StepInput>]>([
+    ["a skipped gap", { skippedTicks: 10 * tickHz }],
+    ["an interrupt", { interrupted: true }],
+  ])("never comes for a pick %s drops", (_, cut) => {
+    for (const input of [fail, doing("nod")]) {
+      const { published, states } = run(creature, 60, { 5: input, 6: cut })
+      expect(states[5]!.player.play).toBeDefined()
+      expect(published).toEqual([])
+    }
+  })
+
+  test("never repeats an id, across session.start and a skipped gap", () => {
+    const { published } = run(creature, 200, {
+      0: fail,
+      40: again,
+      41: { skippedTicks: 10 * tickHz },
+      50: again,
+      100: { skippedTicks: 100 * tickHz },
+      101: { events: [{ type: "session.start" }], ...doing("nod") },
+      150: again,
+    })
+    expect(published.map(({ tick, event }) => [tick, event.id])).toEqual([
+      [1, "player:0"],
+      [51, "player:1"],
+      [102, "player:2"],
+      [151, "player:3"],
+    ])
+  })
+
+  test("is never cancelled, and comes again for no tick of the play", () => {
+    const { published } = run(creature, 60, {
+      0: doing("nod"),
+      3: { interrupted: true },
+      5: { events: [{ type: "session.start" }] },
+      8: { skippedTicks: 1000 },
+    })
+    expect(published.map(({ event }) => event.kind)).toEqual(["clip"])
+  })
+
+  test("follows babble's events of the same tick, whatever order the creature is declared in", () => {
+    const { moments, pools } = creature
+    const behaviors = [constant("a", eyes, 1), constant("z", mouth, 0)]
+    const declared: Creature[] = [
+      { ...creature, behaviors, babble: true },
+      {
+        babble: true,
+        intents: { do: ["swing", "nod"] },
+        clips: { nod: lasting(300), swing },
+        ...(pools && { pools }),
+        ...(moments && { moments }),
+        behaviors: [...behaviors].reverse(),
+      },
+    ]
+    for (const each of declared) {
+      const { published } = run(each, 12, {
+        9: doing("nod"),
+        10: { shown: [{ units: 50, ended: false }] },
+      })
+      expect(published.map(({ tick, event }) => [tick, event.id])).toEqual([
+        [10, "babble:0"],
+        [10, "player:0"],
+      ])
+    }
   })
 })
 
@@ -610,6 +873,7 @@ describe("a do", () => {
     expect(states[0]!.player).toEqual({
       seed: streamSeed(1, "player"),
       doSeed: nextRandom(doSeed).seed,
+      ids: 0,
       play: {
         clip: "flick",
         size: 1,
@@ -655,6 +919,7 @@ describe("a do", () => {
       expect(states[tick]!.player).toEqual({
         seed: states[0]!.player.seed,
         doSeed,
+        ids: 1,
       })
       expect(states[tick]!.memory.filter(isPause)).toEqual(
         states[0]!.memory.filter(isPause)
@@ -684,6 +949,7 @@ describe("a do", () => {
       expect(states[tick]!.player).toEqual({
         seed: streamSeed(1, "player"),
         doSeed,
+        ids: 0,
       })
     })
 
@@ -770,6 +1036,7 @@ describe("a do", () => {
     expect(states[0]!.player).toEqual({
       seed: streamSeed(1, "player"),
       doSeed: nextRandom(doSeed).seed,
+      ids: 0,
       play: {
         clip: "wink",
         size: 1,

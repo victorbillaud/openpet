@@ -297,7 +297,7 @@ test("a wince at the largest size and factor never pushes the mouth into its cla
 })
 
 const writesBreath = ([, clip]: readonly [string, Clip]) =>
-  Object.hasOwn(clip.keys, "face.breath")
+  Object.hasOwn(clip.keys ?? {}, "face.breath")
 
 /** Test only: a breath that swells to `peak` times the size and back. */
 const swell = (peak: number): Clip => ({
@@ -317,7 +317,7 @@ function stillestOverSigh(clip: Clip): number {
   const sighStart = ticks(intervalMs - sighMs)
   const length = ticks(intervalMs) + ticks(sighMs)
   const playLength = Math.max(
-    ...Object.values(clip.keys).map((keys) => ticks(keys.at(-1)![0]))
+    ...Object.values(clip.keys ?? {}).map((keys) => ticks(keys.at(-1)![0]))
   )
   const creature: Creature = {
     behaviors: [

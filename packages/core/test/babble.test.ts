@@ -845,7 +845,7 @@ describe("the mouth", () => {
       20: { shown: [end()] },
     })
     expect(states[11]!.player.play?.clip).toBe("gape")
-    expect(published).toEqual([])
+    expect(published.map(({ event }) => event.kind)).toEqual(["clip"])
   })
 
   test("taken between an opening and its closing figure blocks the closing figure only", () => {

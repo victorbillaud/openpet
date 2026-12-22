@@ -1147,7 +1147,11 @@ const mutations = [
   {
     name: "an end hands memory no start",
     edits: [
-      ["packages/core/src/work.ts", "      ...(start ? { start } : {}),\n", ""],
+      [
+        "packages/core/src/work.ts",
+        "      ...(start ? { start: { kind, ...start } } : {}),\n",
+        "",
+      ],
     ],
     projects: ["unit"],
   },
@@ -2051,8 +2055,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "timeMs: (now * 1000) / state.tickHz,",
-        "timeMs: (state.tick * 1000) / state.tickHz,",
+        "const timeMs = (now * 1000) / state.tickHz\n",
+        "const timeMs = (state.tick * 1000) / state.tickHz\n",
       ],
     ],
     projects: ["unit", "determinism"],
@@ -2062,8 +2066,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "timeMs: (now * 1000) / state.tickHz,",
-        "timeMs: (state.lived * 1000) / state.tickHz,",
+        "const timeMs = (now * 1000) / state.tickHz\n",
+        "const timeMs = (state.lived * 1000) / state.tickHz\n",
       ],
     ],
     projects: ["unit", "determinism"],
@@ -2073,8 +2077,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "timeMs: (now * 1000) / state.tickHz,",
-        "timeMs: now * Math.round(1000 / state.tickHz),",
+        "const timeMs = (now * 1000) / state.tickHz\n",
+        "const timeMs = now * Math.round(1000 / state.tickHz)\n",
       ],
     ],
     projects: ["unit", "determinism"],
@@ -3401,8 +3405,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "    Object.keys(clips[clip]!.keys).every((channel) => {\n      work.count++\n      return !taken.has(channel)",
-        "    Object.keys(clips[clip]!.keys).every((channel) => {\n      work.count++\n      return !holders.has(channel)",
+        "    keysOf(clips[clip]!).every(([channel]) => {\n      work.count++\n      return !taken.has(channel)",
+        "    keysOf(clips[clip]!).every(([channel]) => {\n      work.count++\n      return !holders.has(channel)",
       ],
     ],
     projects: ["unit"],
@@ -3675,8 +3679,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/clips.ts",
-        "const length = Math.max(\n    ...channels.map",
-        "const length = Math.min(\n    ...channels.map",
+        "clip.lengthMs ?? Math.max(",
+        "clip.lengthMs ?? Math.min(",
       ],
     ],
     projects: ["unit"],
@@ -3788,6 +3792,154 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "a clip may have both keys and a length",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if ((clip.keys === undefined) === (clip.lengthMs === undefined)) {",
+        "if (clip.keys === undefined && clip.lengthMs === undefined) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip may have neither keys nor a length",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if ((clip.keys === undefined) === (clip.lengthMs === undefined)) {",
+        "if (clip.keys !== undefined && clip.lengthMs !== undefined) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip may last forever or no time",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if (!(lengthMs > 0 && lengthMs <= clipDefaults.maxLengthMs)) {",
+        "if (lengthMs > clipDefaults.maxLengthMs && lengthMs !== Infinity) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "only a declared length has a limit",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if (!(lengthMs > 0 && lengthMs <= clipDefaults.maxLengthMs)) {",
+        "if (!(lengthMs > 0 && (clip.keys || lengthMs <= clipDefaults.maxLengthMs))) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "only keys have a limit",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if (!(lengthMs > 0 && lengthMs <= clipDefaults.maxLengthMs)) {",
+        "if (!(lengthMs > 0 && (clip.lengthMs || lengthMs <= clipDefaults.maxLengthMs))) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip with a length ends on its first tick",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "const length = msToTicks(lengthOf(clip), tickHz)",
+        "const length = clip.keys ? msToTicks(lengthOf(clip), tickHz) : 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a pick dropped before it shows still gives its event",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "const starting = play?.tick === 0 ? play : undefined",
+        "const starting = state.player.play?.tick === 0 ? state.player.play : undefined",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip's event comes again on every tick it plays",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "const starting = play?.tick === 0 ? play : undefined",
+        "const starting = play",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip's event leaves out the play's factor",
+    edits: [["packages/core/src/clips.ts", "size: size * factor,", "size,"]],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip's event scales its length with its size",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "lengthMs: lengthOf(clip),\n    }),",
+        "lengthMs: lengthOf(clip) * size * factor,\n    }),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a session.start gives clip events their ids again",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "ids: starting ? ids + 1 : ids,",
+        "ids: restarted ? 0 : starting ? ids + 1 : ids,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a skipped gap gives clip events their ids again",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "ids: starting ? ids + 1 : ids,",
+        "ids: skippedTicks > 0 ? 0 : starting ? ids + 1 : ids,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip's event comes before babble's",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "          ...babbled.events,\n          clipEvent(starting, clips[starting.clip]!, ids, timeMs),",
+        "          clipEvent(starting, clips[starting.clip]!, ids, timeMs),\n          ...babbled.events,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the contract promises a narrower range of clip sizes",
+    edits: [
+      [
+        "packages/contract/src/index.ts",
+        "clipSizeRange = [0.675, 1.375]",
+        "clipSizeRange = [0.75, 1.25]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "a clip key may be infinite or NaN",
     edits: [
       [
@@ -3843,7 +3995,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/clips.ts",
-        "if (channels.length === 0) {",
+        "if (clip.keys && channels.length === 0) {",
         "if (false) {",
       ],
     ],
@@ -3981,8 +4133,8 @@ const mutations = [
       ],
       [
         "packages/core/src/clips.ts",
-        "player: { seed: player.seed, doSeed: drawn.seed, play: drawn.play },",
-        "player: { seed: drawn.seed, doSeed: player.doSeed, play: drawn.play },",
+        "player: { ...player, doSeed: drawn.seed, play: drawn.play },",
+        "player: { ...player, seed: drawn.seed, play: drawn.play },",
       ],
     ],
     projects: ["unit", "selection"],
@@ -6027,7 +6179,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "!(held && Object.hasOwn(clips[held.clip]!.keys, mouth)),",
+        "!(held && Object.hasOwn(clips[held.clip]!.keys ?? {}, mouth)),",
         "true,",
       ],
     ],
@@ -10648,7 +10800,11 @@ const mutations = [
   {
     name: "hashes: a new channel joins the face",
     edits: [
-      ["tests/filtered.ts", ".filter(([channel]) => face.has(channel))", ""],
+      [
+        "tests/filtered.ts",
+        ".filter(([channel]) => faceChannels.has(channel))",
+        "",
+      ],
     ],
     projects: ["determinism"],
   },
@@ -10662,8 +10818,8 @@ const mutations = [
     edits: [
       [
         "tests/filtered.ts",
-        "      timeMs,\n      channels: Object",
-        "      timeMs: 0,\n      channels: Object",
+        "    timeMs,\n    channels: Object",
+        "    timeMs: 0,\n    channels: Object",
       ],
     ],
     projects: ["determinism"],

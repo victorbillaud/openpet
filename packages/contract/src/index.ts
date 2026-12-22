@@ -175,11 +175,41 @@ export interface CancelEvent {
 }
 
 /**
+ * @experimental The smallest and the largest size a clip may play at.
+ * Provisional, no source: it follows the engine's own bounds.
+ */
+export const clipSizeRange = [0.675, 1.375] as const
+
+/**
+ * @experimental One play of a clip. Who asked for it, the engine or the mind,
+ * isn't said.
+ */
+export interface ClipPlay {
+  /** The clip's name in the creature's manifest. */
+  readonly name: string
+  /** 1 is as authored. Within `clipSizeRange`. */
+  readonly size: number
+  /** As authored, in ms. The size never changes it. */
+  readonly lengthMs: number
+}
+
+/** @experimental A clip that starts to show at `timeMs`. It is never cancelled. */
+export interface ClipEvent {
+  readonly kind: "clip"
+  /** Unique for the creature's life. Compare for equality only. */
+  readonly id: string
+  /** The time of the first frame that shows it, by the same rule as a frame's. */
+  readonly timeMs: number
+  readonly payload: ClipPlay
+}
+
+/**
  * @experimental Something that happens at a precise moment. A renderer
  * handles a tick's events in the order it receives them and ignores a kind
- * it doesn't present.
+ * it doesn't present. Only the SDK adds a kind: a creature's own moments are
+ * the names of its clips.
  */
-export type TimedEvent = SyllableEvent | CancelEvent
+export type TimedEvent = SyllableEvent | CancelEvent | ClipEvent
 
 /** @experimental Receives every frame and every event. It may draw only some frames. */
 export interface Renderer {

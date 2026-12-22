@@ -55,7 +55,7 @@ describe.each(Object.entries(clips))("the demo's %s", (name, clip) => {
         shown: [],
         skippedTicks: 0,
       })
-      const atRest = Object.keys(clip.keys).every(
+      const atRest = Object.keys(clip.keys ?? {}).every(
         (channel) => next.frame.channels[channel] === rest(channel)
       )
       if (!atRest) away.push(tick)
@@ -79,7 +79,7 @@ describe.each(Object.entries(clips))("the demo's %s", (name, clip) => {
     }
   })
 
-  test.runIf("face.eyeOpenness" in clip.keys)(
+  test.runIf("face.eyeOpenness" in (clip.keys ?? {}))(
     "keeps its eyes moving until they are back open, at any size and factor",
     () => {
       for (const size of [smallestSize, 1, largestSize]) {

@@ -34,7 +34,9 @@ import type { BlinkOptions } from "./blink.ts"
 import type { BreathingOptions } from "./breathing.ts"
 import {
   checkClip,
+  clipEvent,
   cue,
+  keysOf,
   sizeOf,
   stepDo,
   stepPlay,
@@ -306,7 +308,7 @@ function channelsOf(
   }
   for (const [name, clip] of Object.entries(clips)) {
     work.count++
-    for (const channel of Object.keys(clip.keys)) {
+    for (const [channel] of keysOf(clip)) {
       work.count++
       const standard = profileOf.get(channel)
       if (!standard) {
@@ -327,10 +329,7 @@ function clipWriter(
   work: Work
 ): Behavior<Play | undefined> {
   const channels = Object.fromEntries(
-    Object.keys(clip.keys).map((channel) => [
-      channel,
-      profileOf.get(channel)!.meta,
-    ])
+    keysOf(clip).map(([channel]) => [channel, profileOf.get(channel)!.meta])
   )
   return {
     name: play.clip,
@@ -518,6 +517,7 @@ export function createState(
     player: {
       seed: streamSeed(options.seed, "player"),
       doSeed: streamSeed(options.seed, "do"),
+      ids: 0,
     },
     attention: initialAttention(
       streamSeed(options.seed, "attention"),
@@ -842,7 +842,7 @@ export function step(
   }
 
   const free = (clip: string) =>
-    Object.keys(clips[clip]!.keys).every((channel) => {
+    keysOf(clips[clip]!).every(([channel]) => {
       work.count++
       return !taken.has(channel)
     })
@@ -858,6 +858,8 @@ export function step(
     state.tickHz,
     work
   )
+  const starting = play?.tick === 0 ? play : undefined
+  const { ids } = state.player
   const { pick } = selected
   const reacting =
     pick === undefined
@@ -867,7 +869,11 @@ export function step(
         }
       : cue(state.player.seed, pick, sizeOf(felt, clips[pick]!.toward))
   const done = stepDo(
-    { ...reacting, doSeed: state.player.doSeed },
+    {
+      ...reacting,
+      doSeed: state.player.doSeed,
+      ids: starting ? ids + 1 : ids,
+    },
     selected.memory,
     intents.do,
     creature.intents?.do ?? [],
@@ -896,7 +902,7 @@ export function step(
           shown: input.shown,
           mouthFree:
             !taken.has(mouth) &&
-            !(held && Object.hasOwn(clips[held.clip]!.keys, mouth)),
+            !(held && Object.hasOwn(clips[held.clip]!.keys ?? {}, mouth)),
           lift: affect.shown.energy - characterOf(creature).baseline.energy,
         },
         state.tickHz,
@@ -904,6 +910,7 @@ export function step(
       )
     : { babble: state.babble, memory: done.memory, events: noEvents }
 
+  const timeMs = (now * 1000) / state.tickHz
   return {
     state: {
       ...state,
@@ -927,10 +934,16 @@ export function step(
     },
     frame: Object.freeze({
       tick: state.tick,
-      timeMs: (now * 1000) / state.tickHz,
+      timeMs,
       channels: Object.freeze(channels),
     }),
-    events: babbled.events,
+    // In the order of their producers' names: babble, then player.
+    events: starting
+      ? Object.freeze([
+          ...babbled.events,
+          clipEvent(starting, clips[starting.clip]!, ids, timeMs),
+        ])
+      : babbled.events,
     work: work.count,
   }
 }
