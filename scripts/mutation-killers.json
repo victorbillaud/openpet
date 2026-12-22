@@ -1748,10 +1748,10 @@
   "mind: control gets the prompt": {
     "mind": "tests/mind/recording.test.ts"
   },
-  "mind: createState accepts 33 letters in a do name": {
+  "mind: createState accepts 33 letters in a clip name": {
     "unit": "packages/core/test/clips.test.ts"
   },
-  "mind: createState allows uppercase do names": {
+  "mind: createState allows uppercase clip names": {
     "unit": "packages/core/test/clips.test.ts"
   },
   "mind: createState coerces a non-string do name": {

@@ -118,6 +118,11 @@ export const clipEvent = (
 
 /** Throws unless `clip` can play. */
 export function checkClip(name: string, clip: Clip, tickHz: number): void {
+  if (!/^[a-z][a-z0-9-]{0,31}$/.test(name)) {
+    throw new RangeError(
+      `Invalid clip name "${name}". Use 1 to 32 lowercase letters, digits or hyphens, starting with a letter.`
+    )
+  }
   if ((clip.keys === undefined) === (clip.lengthMs === undefined)) {
     throw new Error(
       `The clip ${name} must have either keys or a length, not both or neither.`

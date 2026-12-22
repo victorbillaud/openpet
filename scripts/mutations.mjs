@@ -9888,23 +9888,39 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "mind: createState allows uppercase do names",
+    name: "mind: createState allows uppercase clip names",
     edits: [
       [
-        "packages/core/src/engine.ts",
-        "{0,31}$/.test(clip)",
-        "{0,31}$/i.test(clip)",
+        "packages/core/src/clips.ts",
+        "{0,31}$/.test(name)",
+        "{0,31}$/i.test(name)",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "mind: createState accepts 33 letters in a do name",
+    name: "mind: createState accepts 33 letters in a clip name",
     edits: [
       [
+        "packages/core/src/clips.ts",
+        "{0,31}$/.test(name)",
+        "{0,32}$/.test(name)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: createState checks the name of only the clips `do` declares",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if (!/^[a-z][a-z0-9-]{0,31}$/.test(name)) {",
+        "if (false) {",
+      ],
+      [
         "packages/core/src/engine.ts",
-        "{0,31}$/.test(clip)",
-        "{0,32}$/.test(clip)",
+        "if (!Object.hasOwn(clips, clip)) {",
+        "if (!/^[a-z][a-z0-9-]{0,31}$/.test(clip) || !Object.hasOwn(clips, clip)) {",
       ],
     ],
     projects: ["unit"],
