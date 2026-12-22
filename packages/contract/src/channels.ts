@@ -24,13 +24,15 @@ export const affectChannels = Object.freeze({
 
 /**
  * @experimental What the agent is doing, in every frame, whatever the
- * creature's body. A channel is 1 while an agent is in its state and 0 while
- * none is. Each agent is in one state, the first here that fits: waiting for
- * an answer to an approval, speaking, working with a tool, or thinking in an
- * open turn. Two channels may be up at once, with several agents or while one
- * takes over from another. Only the engine writes them. A renderer may name
- * the state in words or icons, never show a channel as a number, a bar or a
- * gauge. A one-word badge shows the first channel here above 0.5.
+ * creature's body. A channel rises to 1 while an agent is in its state and
+ * falls to 0 once none is. Each agent is in one state, the first here that
+ * fits: waiting for an answer to an approval, speaking, working with a tool,
+ * or thinking in an open turn. A tool counts only while a turn has been open
+ * since it started, of any agent. After the user's stop nothing rises until
+ * something new starts. Two channels may be up at once, with several agents or
+ * while one takes over from another. Only the engine writes them. A renderer
+ * may name the state in words or icons, never show a channel as a number, a
+ * bar or a gauge. A one-word badge shows the first channel here above 0.5.
  */
 export const agentChannels = Object.freeze({
   "agent.waiting": share,
