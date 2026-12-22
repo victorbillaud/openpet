@@ -48,7 +48,7 @@ See [tests/README.md](../../../tests/README.md) for where each lives.
 Run these and read each exit code:
 
 ```bash
-pnpm lint && pnpm format && pnpm typecheck && pnpm test && pnpm check:deps && pnpm size
+pnpm lint && pnpm format && pnpm typecheck && pnpm test && pnpm check:deps && pnpm size && pnpm check:css
 ```
 
 Fix every failure at its cause. Never loosen a lint rule, a dependency rule or a budget to get green. That is a design change and needs a maintainer.
