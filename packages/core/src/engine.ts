@@ -727,31 +727,12 @@ export function step(
     state.tickHz,
     work
   )
-  const attention = stepAttention(
-    state.attention,
-    opened.work,
-    opened.tracked,
-    intents.look,
-    creature.intents?.look ?? [],
-    {
-      wake: skippedTicks > 0,
-      interrupted,
-      away,
-      wasAway: state.presence === "away",
-      entered: presence === "here" && state.presence !== "here",
-      shown: input.shown,
-    },
-    now,
-    state.tickHz,
-    work
-  )
   const agent = stepAgent(
     state.agent,
     opened.work,
     opened.tracked,
     {
       speaking: state.attention.speaking,
-      speaks: attention.speaking,
       shown: input.shown,
       wake: skippedTicks > 0,
       interrupted,
@@ -909,6 +890,25 @@ export function step(
         work
       )
     : { babble: state.babble, memory: done.memory, events: noEvents }
+
+  const attention = stepAttention(
+    state.attention,
+    opened.work,
+    opened.tracked,
+    intents.look,
+    creature.intents?.look ?? [],
+    {
+      wake: skippedTicks > 0,
+      interrupted,
+      away,
+      wasAway: state.presence === "away",
+      entered: presence === "here" && state.presence !== "here",
+      shown: input.shown,
+    },
+    now,
+    state.tickHz,
+    work
+  )
 
   const timeMs = (now * 1000) / state.tickHz
   return {

@@ -90,8 +90,6 @@ export function stepAgent(
   tick: {
     /** Whether a text was open before the tick. */
     readonly speaking: boolean
-    /** Whether a text is open after it. */
-    readonly speaks: boolean
     readonly shown: readonly ShownText[]
     readonly wake: boolean
     readonly interrupted: boolean
@@ -114,7 +112,7 @@ export function stepAgent(
   const pending = new Set(open.approvals)
   let standings = new Set<Standing>(
     (Object.keys(rankOf) as Standing[]).filter(
-      (each) => state.eases[each].to === 1 && !state.eases[each].over
+      (each) => state.eases[each].to === 1
     )
   )
   /** The standings whose last end on this tick was a cancel or an interrupt. */
@@ -160,7 +158,7 @@ export function stepAgent(
     tick.speaking && !tick.interrupted
       ? { standing: "speaking", fresh: false }
       : undefined
-  if (tick.interrupted && state.eases.speaking.to === 1) {
+  if (tick.interrupted) {
     standings.delete("speaking")
     cut.add("speaking")
   }
@@ -170,16 +168,15 @@ export function stepAgent(
     if (event.type === "session.start") text = undefined
     read(left, text, cuts.has(event.type))
   }
-  work.count += tick.shown.length
-  if (tick.shown.some(({ units }) => units > 0)) {
-    started = true
-    read(open, { standing: "speaking", fresh: true }, false)
+  for (const { units, ended } of tick.shown) {
+    if (units > 0) {
+      started = true
+      text ??= { standing: "speaking", fresh: true }
+      read(open, text, false)
+    }
+    if (ended) text = undefined
   }
-  read(
-    open,
-    tick.speaks ? { standing: "speaking", fresh: false } : undefined,
-    false
-  )
+  read(open, text, false)
   const stopped = !started && (tick.interrupted || state.stopped === true)
   const brief = new Set<Standing>()
   if (!tick.wake) {
@@ -205,18 +202,15 @@ export function stepAgent(
         ? { from: ease.from, to: 1, since: ease.since }
         : { from, to: 1, since: now }
     }
-    if (ease.to === 1) {
-      if (standing === "speaking" && tick.interrupted && cut.has(standing)) {
-        return { from, to: 0, since: now + 1 }
-      }
-      if (ease.over) return ease
-      return rising && !cut.has(standing)
-        ? { ...ease, over: true }
-        : { from, to: 0, since: now }
+    const wasCut = cut.has(standing)
+    const holds = standing === "speaking" && tick.interrupted && wasCut
+    if (rising && !holds && (ease.over || !wasCut)) {
+      return { ...ease, over: true }
     }
-    return brief.has(standing) && !cut.has(standing)
-      ? { from, to: 1, since: now, over: true }
-      : ease
+    if (brief.has(standing) && !wasCut) {
+      return { from, to: 1, since: now, over: true }
+    }
+    return ease.to === 1 ? { from, to: 0, since: holds ? now + 1 : now } : ease
   }
   const eases = {
     waiting: next("waiting"),

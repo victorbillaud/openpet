@@ -1681,8 +1681,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "return rising && !cut.has(standing)",
-        "return rising && now < 0",
+        "rising && !holds && (ease.over || !wasCut)",
+        "rising && !holds && ease.over",
       ],
     ],
     projects: ["unit"],
@@ -1692,8 +1692,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "return rising && !cut.has(standing)",
-        "return rising",
+        "rising && !holds && (ease.over || !wasCut)",
+        "rising && !holds",
       ],
     ],
     projects: ["unit"],
@@ -1791,8 +1791,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "return { from, to: 0, since: now + 1 }",
-        "return { from, to: 0, since: now }",
+        "since: holds ? now + 1 : now",
+        "since: now",
       ],
     ],
     projects: ["unit"],
@@ -1858,8 +1858,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "    started = true\n    read(open,",
-        "    read(open,",
+        "      started = true\n      text ??=",
+        "      text ??=",
       ],
     ],
     projects: ["unit"],
@@ -1869,8 +1869,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "tick.shown.some(({ units }) => units > 0)",
-        "tick.shown.length > 0",
+        "    if (units > 0) {\n      started = true",
+        "    started = true\n    if (units > 0) {",
       ],
     ],
     projects: ["unit"],
@@ -1951,8 +1951,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/agent.ts",
-        "return brief.has(standing) && !cut.has(standing)",
-        "return brief.has(standing)",
+        "if (brief.has(standing) && !wasCut) {",
+        "if (brief.has(standing)) {",
       ],
     ],
     projects: ["unit"],
@@ -2060,6 +2060,40 @@ const mutations = [
         "packages/core/src/agent.ts",
         '    if (event.type === "session.start") text = undefined\n',
         "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the last part of a hidden text gives a rise",
+    edits: [["packages/core/src/agent.ts", "text ??= {", "text = {"]],
+    projects: ["unit"],
+  },
+  {
+    name: "a text that ends hides the one after it on the same tick",
+    edits: [
+      ["packages/core/src/agent.ts", "    if (ended) text = undefined\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "work that ran whole gives no rise while its channel is up",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "if (brief.has(standing) && !wasCut) {",
+        "if (brief.has(standing) && !wasCut && ease.to === 0) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a later cancel cuts a rise its state had already left",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "rising && !holds && (ease.over || !wasCut)",
+        "rising && !holds && !wasCut",
       ],
     ],
     projects: ["unit"],

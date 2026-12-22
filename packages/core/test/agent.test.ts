@@ -513,6 +513,34 @@ describe("within one tick", () => {
     expectLine(after("working", before, late), pulse)
   })
 
+  test.each<[Line, Partial<StepInput>, Partial<StepInput>]>([
+    [
+      "working",
+      { events: [turn(), tool()] },
+      { events: [event("tool.succeeded", "x"), ...flash] },
+    ],
+    [
+      "speaking",
+      { shown: says },
+      { shown: [...stopsTalking, ...saysAndStops] },
+    ],
+    ["speaking", { shown: says }, { interrupted: true, shown: saysAndStops }],
+  ])("%s holds at 1 for a rise if more ran whole", (name, before, input) => {
+    expectLine(after(name, before, input), [
+      ...rising(rise, 1),
+      ...falling(fall),
+    ])
+  })
+
+  test("a text that waiting hid lights nothing as it shows its last part", () => {
+    const before = { events: [ask()], shown: says }
+    const input = {
+      events: [event("approval.granted", "p")],
+      shown: saysAndStops,
+    }
+    expect(after("speaking", before, input)).toEqual(quiet)
+  })
+
   test("a new tool lights beside an older one that waiting hid", () => {
     const before = { events: [turn(), tool(), ask()] }
     const events = [
