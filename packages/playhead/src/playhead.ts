@@ -16,25 +16,25 @@ const latencyMs = 0
 
 /** The value a channel starts from when the frame lacks it. */
 const rests: Readonly<Record<BlendMode, (meta: ChannelMeta) => number>> = {
-  add: () => 0,
+  add: ({ range: [min, max] }) => Math.min(max, Math.max(min, 0)),
   min: (meta) => meta.range[1],
 }
 
 /**
  * @experimental Plays the channels it is given on frame time and gives `draw`
  * their values at the playhead, by the same ids. A channel the frame lacks
- * starts from its rest, 0 for `add` and the top of its range for `min`, and
- * moves to the next frame's value if that frame has it. When only the next
- * frame lacks it, it holds its value until that frame's time. The playhead
- * presents engine time T at T plus the clock offset plus
- * `presentationDelayMs`, never earlier, where the offset is the smallest
- * difference it has seen between a frame's arrival on `now` and its time. It
- * draws nothing until its first frame is due. It interpolates between the two
- * frames around it by each channel's interpolation, and holds the newest frame
- * once it has passed it. After a stall it jumps to the present. Across a
- * skipped gap it holds the last frame, then cuts to the wake frame at that
- * frame's time. A draw that throws stops the drawing and is thrown again from
- * the next `render`, so the runtime detaches the renderer.
+ * starts from its rest and moves to the next frame's value if that frame has
+ * it. Its rest is the value of its range closest to 0 for `add`, and the top
+ * of its range for `min`. When only the next frame lacks it, it holds its
+ * value until that frame's time. The playhead presents engine time T at T plus
+ * the clock offset plus `presentationDelayMs`, never earlier, where the offset
+ * is the smallest difference it has seen between a frame's arrival on `now`
+ * and its time. It draws nothing until its first frame is due. It interpolates
+ * between the two frames around it by each channel's interpolation, and holds
+ * the newest frame once it has passed it. After a stall it jumps to the
+ * present. Across a skipped gap it holds the last frame, then cuts to the wake
+ * frame at that frame's time. A draw that throws stops the drawing and is
+ * thrown again from the next `render`, so the runtime detaches the renderer.
  */
 export function createPlayhead<Id extends string>(options: {
   readonly channels: Readonly<Record<Id, ChannelMeta>>

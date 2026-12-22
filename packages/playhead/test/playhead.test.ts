@@ -377,14 +377,22 @@ describe("the channels a playhead is given", () => {
     expect(values!["reflex.blink"]).toBe(0)
   })
 
-  test("draws a channel the frame lacks at rest: 0 for `add`, the top of the range for `min`", () => {
+  test("draws a channel the frame lacks at rest: the value of its range closest to 0 for `add`, the top of its range for `min`", () => {
     const { send, display, drawn } = playing({
       "body.tail": { range: [-1, 2], blend: "add", interpolation: "linear" },
+      "body.scale": {
+        range: [0.5, 1.5],
+        blend: "add",
+        interpolation: "linear",
+      },
+      "body.sink": { range: [-2, -1], blend: "add", interpolation: "linear" },
       "body.lid": { range: [-1, 3], blend: "min", interpolation: "linear" },
     })
     send({ tick: 0, timeMs: 0, channels: {} })
     display(delay)
-    expect(drawn()).toEqual([{ "body.tail": 0, "body.lid": 3 }])
+    expect(drawn()).toEqual([
+      { "body.tail": 0, "body.scale": 0.5, "body.sink": -1, "body.lid": 3 },
+    ])
   })
 
   test("draws a face with no channel in its frame at rest, eyes open", () => {

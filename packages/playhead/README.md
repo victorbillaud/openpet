@@ -10,7 +10,7 @@ It imports `@openpet/contract` and nothing else. Any renderer may draw through i
 
 - `createPlayhead({ channels, draw })` is a renderer that plays the channels it is given on frame time and hands `draw` their values at the playhead, by the same ids. `channels` maps each channel's id to its metadata: `faceProfile.channels`, `reflexChannels`, or a channel under `body.*` with the metadata its creature declares. The playhead declares those channels as its capabilities, and no event. A renderer around it may declare its own.
   - **Timing.** It presents each frame's time at that time plus the presentation delay plus the offset it learns between engine time and its clock, never earlier. It interpolates between the two frames around it by each channel's interpolation and never draws past the newest. After a stall it jumps to the present, so a blink inside the stall is not drawn. Across a skipped gap it holds the last frame, then cuts to the wake frame at that frame's time.
-  - **A channel the frame lacks** starts from its rest, which follows from its blend mode, and moves to the next frame's value if that frame has it. When only the next frame lacks it, it holds its value until that frame's time.
+  - **A channel the frame lacks** starts from its rest, which follows from its blend mode and its range, and moves to the next frame's value if that frame has it. When only the next frame lacks it, it holds its value until that frame's time.
   - **Stopping.** A draw that throws is thrown again from the next `render`, so the runtime detaches the renderer. `stop()` ends its drawing.
 - `interpolate(kind, from, to, t)` gives a channel's value between two frames.
 

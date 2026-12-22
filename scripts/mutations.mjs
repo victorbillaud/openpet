@@ -365,8 +365,19 @@ const mutations = [
     edits: [
       [
         "packages/playhead/src/playhead.ts",
-        "add: () => 0,",
-        "add: (meta) => meta.range[0],",
+        "Math.min(max, Math.max(min, 0))",
+        "min",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead rests an `add` channel at 0, outside its range",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "Math.min(max, Math.max(min, 0))",
+        "0",
       ],
     ],
     projects: ["unit"],
