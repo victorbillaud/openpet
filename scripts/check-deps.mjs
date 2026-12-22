@@ -159,12 +159,13 @@ function checkDeps(root) {
     const rule = /** @type {import("./layers.mjs").Layer} */ (layers[layer])
 
     /**
-     * @param {string} target
+     * @param {string} name
+     * @param {string} target The layer of `name`.
      * @param {boolean} typeOnly
      */
-    function allows(target, typeOnly) {
+    function allows(name, target, typeOnly) {
       return (
-        target === layer ||
+        name === unit.name ||
         rule.imports.includes(target) ||
         (typeOnly && (rule.typeImports ?? []).includes(target))
       )
@@ -185,9 +186,10 @@ function checkDeps(root) {
             )
             continue
           }
-          const target = layerOf(name.slice(scope.length))
+          const unscoped = name.slice(scope.length)
+          const target = layerOf(unscoped)
           const typeLayer = (rule.typeImports ?? []).includes(target ?? "")
-          if (!target || !(allows(target, false) || typeLayer)) {
+          if (!target || !(allows(unscoped, target, false) || typeLayer)) {
             problems.push(
               `${where}/package.json: ${layer} may not depend on ${name}. It may import ${allowedText(layer)}.`
             )
@@ -213,7 +215,7 @@ function checkDeps(root) {
           const target = layerOf(name)
           if (!target) {
             problems.push(`${at}: imports ${specifier}, which has no layer.`)
-          } else if (!allows(target, typeOnly)) {
+          } else if (!allows(name, target, typeOnly)) {
             const typesOnly =
               !typeOnly && (rule.typeImports ?? []).includes(target)
             problems.push(

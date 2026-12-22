@@ -1,6 +1,7 @@
-// The dependency rules. Each layer lists the layers its source may import;
-// `typeImports` may be imported with `import type` only, and `platform` allows
-// the host platform's built-in modules. Changing a rule is a design change.
+// The dependency rules. Each layer lists the layers its source may import, its
+// own included if its packages may import each other; `typeImports` may be
+// imported with `import type` only, and `platform` allows the host platform's
+// built-in modules. Changing a rule is a design change.
 
 /** @typedef {{ imports: string[], typeImports?: string[], platform?: boolean }} Layer */
 
@@ -10,14 +11,22 @@ const layers = {
   core: { imports: ["contract"] },
   behaviors: { imports: ["core"] },
   "agent-kit": { imports: ["contract"], typeImports: ["core"] },
-  bridge: { imports: ["agent-kit"] },
-  host: { imports: ["core", "contract"], platform: true },
-  renderer: { imports: ["contract"] },
+  bridge: { imports: ["agent-kit", "bridge"] },
+  host: { imports: ["core", "contract", "host"], platform: true },
+  playhead: { imports: ["contract"] },
+  renderer: { imports: ["contract", "playhead"] },
   manifest: { imports: ["core"] },
   testing: { imports: ["core", "contract"] },
 }
 
-const singles = ["contract", "core", "behaviors", "agent-kit", "testing"]
+const singles = [
+  "contract",
+  "core",
+  "behaviors",
+  "agent-kit",
+  "playhead",
+  "testing",
+]
 const families = {
   "bridge-": "bridge",
   "host-": "host",

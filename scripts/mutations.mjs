@@ -2613,6 +2613,39 @@ const mutations = [
     projects: ["scripts"],
   },
   {
+    name: "a renderer may import another renderer",
+    edits: [
+      [
+        "scripts/check-deps.mjs",
+        "name === unit.name ||",
+        "target === layer ||",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "a renderer may not import the playhead",
+    edits: [
+      [
+        "scripts/layers.mjs",
+        'renderer: { imports: ["contract", "playhead"] },',
+        'renderer: { imports: ["contract"] },',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "the playhead may import core",
+    edits: [
+      [
+        "scripts/layers.mjs",
+        'playhead: { imports: ["contract"] },',
+        'playhead: { imports: ["contract", "core"] },',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
     name: "the mood moves the whole gap after the tick's events",
     edits: [
       [

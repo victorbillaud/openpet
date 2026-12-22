@@ -224,8 +224,8 @@ Breaking one of these is a design change, not an implementation detail.
 
 The table lives in [scripts/layers.mjs](../scripts/layers.mjs), and `pnpm check:deps` checks every import and runtime dependency against it. Why the rules are shaped this way:
 
-- **Renderers import only the contract.** Anyone can write one for any platform without touching the engine.
-- **Planned:** a renderer may import the contract and the playhead, and nothing else of openpet. The playhead imports only the contract. The check refuses a renderer that imports another renderer.
+- **Renderers import only the contract and the playhead.** Anyone can write one for any platform without touching the engine. A renderer never imports another renderer.
+- **The playhead imports only the contract.** So a renderer that draws through it still depends on nothing of the engine.
 - **The contract imports nothing.** It is the one thing every part agrees on.
 - **The agent kit imports only types from core.** It reads the creature's shape but can't reach into the engine.
 - **Only host adapters use the platform.** Everything above them runs on any host. A renderer never reaches for a platform object it wasn't handed: the canvas renderer draws on the context it is given, and `createAudioContextOutput` plays on the AudioContext it is given.
