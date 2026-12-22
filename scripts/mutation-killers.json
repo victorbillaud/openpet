@@ -2471,10 +2471,19 @@
   "the CSS renderer declares no clip event": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer drops the page's empty variables on stop": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer drops the page's own variables on stop": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer drops the priority of the page's own variables on stop": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer finishes a draw that stops it": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer gives back what the page had first, not last": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer keeps the capitals of a channel's id": {
@@ -2494,12 +2503,18 @@
     "fidelity": "tests/fidelity/css.test.ts",
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer never writes back what a page erased": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer ranks waiting last": {
     "fidelity": "tests/fidelity/css.test.ts",
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer reads the page when it loads": {
     "unit": "packages/renderer-css/test/import.test.ts"
+  },
+  "the CSS renderer respells a style the page replaced": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer rounds to 3 decimals": {
     "fidelity": "tests/fidelity/css.test.ts",
@@ -2509,6 +2524,9 @@
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer writes unchanged values again": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer's stop writes over the page's last change": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the affect drifts with a counter shared across runs": {
