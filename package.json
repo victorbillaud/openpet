@@ -33,6 +33,7 @@
     "@openpet/host-web": "workspace:*",
     "@openpet/playhead": "workspace:*",
     "@openpet/renderer-canvas": "workspace:*",
+    "@openpet/renderer-css": "workspace:*",
     "@openpet/renderer-text-face": "workspace:*",
     "@openpet/renderer-web-audio": "workspace:*",
     "@openpet/testing": "workspace:*",

@@ -460,6 +460,149 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "the CSS renderer rounds to 3 decimals",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "value.toFixed(4)",
+        "value.toFixed(3)",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the CSS renderer keeps the capitals of a channel's id",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        ".replace(/[A-Z]/g, (capital) => `-${capital.toLowerCase()}`)",
+        "",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the CSS renderer ranks waiting last",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "const states = Object.keys(agentChannels)",
+        'const states = Object.keys(agentChannels).sort((a, b) => +(a === "agent.waiting") - +(b === "agent.waiting"))',
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the CSS renderer names a state from 0.4 on",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "values[id]! > 0.5",
+        "values[id]! > 0.4",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the CSS renderer writes unchanged values again",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "    if (written.get(name) === text) return\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer leaves its variables behind after stop",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        'if (value === "") style.removeProperty(name)',
+        'if (value === "") continue',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer drops the page's own variables on stop",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "else style.setProperty(name, value, priority)",
+        "else style.removeProperty(name)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer drops the priority of the page's own variables on stop",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "style.setProperty(name, value, priority)",
+        "style.setProperty(name, value)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer lets two channels share a variable",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (other !== undefined) {",
+        'if (other?.startsWith("the clip")) {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer lets a channel write the clip's variables",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (other !== undefined) {",
+        'if (other !== undefined && !other.startsWith("the clip")) {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer declares no clip event",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        'events: ["clip"]',
+        "events: []",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer takes a builder's metadata for a shared channel",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "{ ...own, ...shared }",
+        "{ ...shared, ...own }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer reads the page when it loads",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "const states = Object.keys(agentChannels)",
+        "void globalThis.document\nconst states = Object.keys(agentChannels)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "the web host waits for a display frame before tick zero",
     edits: [
       [

@@ -33,6 +33,7 @@ When you're about to write by hand something a declaration could generate, chang
 
 - Use the [glossary](architecture.md#glossary) terms exactly: affect, intent, channel, frame, event, presentation time, planning horizon, lifecycle port, capability, babble. Don't invent synonyms like "emotion state", "command" or "tick data".
 - The contract defines the shared channels, which only the engine writes, and the channels of the standard body profiles. A creature's own channels live under `body.*`.
+- A CSS variable is `--openpet-` plus its channel's id in kebab-case: a dot becomes a hyphen, and a capital a hyphen and its lowercase.
 
 ## Stability
 
