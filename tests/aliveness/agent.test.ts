@@ -62,3 +62,20 @@ test("the fixtures bring every channel of the agent's state to 1 and back to 0",
     expect(full.length, line).toBeGreaterThan(0)
   }
 })
+
+test("a subagent's tool nobody closed lights the turn it ran in, never the next one", () => {
+  const { events } = loadFixture("unclosed-tool")
+  const at = (type: string, id: string) =>
+    events.find(([, each, of]) => each === type && of === id)![0]
+  const highest = (line: string, fromMs: number, toMs: number) =>
+    Math.max(
+      ...framesOf("unclosed-tool")
+        .filter(({ timeMs }) => timeMs > fromMs && timeMs < toMs)
+        .map(({ channels }) => channels[line]!)
+    )
+  const ended = at("turn.ended", "turn1")
+  const next = at("turn.started", "turn2")
+  expect(highest("agent.working", at("tool.started", "t2"), ended)).toBe(1)
+  expect(highest("agent.working", ended + 1500, Infinity)).toBe(0)
+  expect(highest("agent.thinking", next, Infinity)).toBe(1)
+})
