@@ -1097,6 +1097,9 @@
     "determinism": "tests/determinism/replay.test.ts",
     "unit": "packages/core/test/breathing.test.ts"
   },
+  "breathing is not a reflex": {
+    "unit": "packages/behaviors/test/rhythms.test.ts"
+  },
   "breathing's rate has no floor, so low energy breathes fastest": {
     "unit": "packages/core/test/breathing.test.ts"
   },
@@ -2100,6 +2103,9 @@
   "reveal waits for the host even on arrival": {
     "unit": "packages/bridge-ag-ui/test/bridge.test.ts"
   },
+  "rhythms: a behavior can move the gaze another one reads": {
+    "unit": "packages/core/test/rhythms.test.ts"
+  },
   "rhythms: a claim on the gaze stops it": {
     "unit": "packages/core/test/rhythms.test.ts"
   },
@@ -2139,6 +2145,9 @@
   },
   "rhythms: breathing's longest period may have no end": {
     "unit": "packages/core/test/breathing.test.ts"
+  },
+  "rhythms: finite parts of a shift add up to an endless one": {
+    "unit": "packages/core/test/gaze.test.ts"
   },
   "rhythms: gaze draws attention's spot": {
     "unit": "packages/behaviors/test/rhythms.test.ts"
