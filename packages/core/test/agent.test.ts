@@ -422,6 +422,30 @@ describe("within one tick", () => {
     ).toEqual(quiet)
   })
 
+  test("a longer tool that waiting hid lights nothing as both close", () => {
+    const before = { events: [turn(), tool(), ask()] }
+    const close = [event("approval.granted", "p"), event("tool.succeeded", "x")]
+    expect(after("working", before, { events: close })).toEqual(quiet)
+  })
+
+  test("a rise finishes though a session.start or another tool's cancel follows", () => {
+    for (const events of [[restart], [tool("z"), event("tool.cancelled", "z")]])
+      expectLine(
+        lineOf(
+          "working",
+          run(
+            {
+              0: { events: [turn()] },
+              60: { events: flash },
+              61: { events },
+            },
+            60 + rise + fall
+          )
+        ).slice(60),
+        pulse
+      )
+  })
+
   test("a tool still lights while another agent waits", () => {
     const before = { events: [turn(), ask("p", "a1")] }
     expectLine(after("working", before, { events: flash }), pulse)
@@ -484,6 +508,14 @@ describe("within one tick", () => {
 
 describe("an interrupt", () => {
   const stop: Partial<StepInput> = { interrupted: true }
+
+  test("holds nothing that fell during a skipped gap", () => {
+    const frames = run(
+      { 0: { shown: saysAndStops }, 5: { ...stop, skippedTicks: 1000 } },
+      10
+    )
+    expect(lineOf("speaking", frames).slice(5)).toEqual(zeros(5))
+  })
 
   test.each([5, 60])(
     "holds speaking on its tick, then lets it fall, after %i ticks",
