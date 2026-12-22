@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url"
 import { parseArgs } from "node:util"
 import { build } from "esbuild"
 import { findChrome, openChrome } from "./check-css/chrome.mjs"
+import { blocksOf } from "./check-css/examples.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, "..")
@@ -17,9 +18,7 @@ const sheets = {
     "utf8"
   ),
   /** Every CSS example of the builder skill. */
-  skill: [...skill.matchAll(/^```css\n(.*?)^```$/gms)]
-    .map(([, css]) => css)
-    .join("\n"),
+  skill: blocksOf(skill, "css").join("\n"),
 }
 
 /** @type {Record<string, string>} */
@@ -257,8 +256,18 @@ async function main() {
     logLevel: "silent",
   })
   const chrome = await openChrome(path)
-  for (const signal of ["SIGINT", "SIGTERM"]) {
-    process.once(signal, () => void chrome.close().then(() => process.exit(1)))
+
+  /**
+   * Evaluates in the page under a motion setting, so none is left over from the
+   * last one.
+   * @param {string} motion
+   * @param {string} expression
+   */
+  async function evaluate(motion, expression) {
+    await chrome.send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: motion }],
+    })
+    return chrome.evaluate(expression)
   }
 
   /**
@@ -271,11 +280,8 @@ async function main() {
   async function check(clause, css, neverStop = false) {
     const args = [clause, css, neverStop].map((arg) => JSON.stringify(arg))
     const problems = []
-    for (const value of motions[clause] ?? ["no-preference"]) {
-      await chrome.send("Emulation.setEmulatedMedia", {
-        features: [{ name: "prefers-reduced-motion", value }],
-      })
-      problems.push(...(await chrome.evaluate(`page.check(${args})`)))
+    for (const motion of motions[clause] ?? ["no-preference"]) {
+      problems.push(...(await evaluate(motion, `page.check(${args})`)))
     }
     return problems
   }
@@ -309,7 +315,7 @@ async function main() {
       mkdirSync(options.frames, { recursive: true })
       for (const picture of await chrome.evaluate("page.pictures")) {
         const args = [picture, sheets.starter].map((arg) => JSON.stringify(arg))
-        const area = await chrome.evaluate(`page.show(${args})`)
+        const area = await evaluate("no-preference", `page.show(${args})`)
         const { data } = await chrome.send("Page.captureScreenshot", {
           clip: { ...area, scale: 2 },
         })

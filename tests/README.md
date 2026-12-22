@@ -151,7 +151,7 @@ Babble's rules are unit tests in `packages/core/test/babble.test.ts`, on small t
 
 ## Repo checks
 
-`scripts/test/`. Tests for the repo's own tooling: that a forbidden import fails the dependency check, that clocks, randomness, timers, I/O and asynchrony fail the purity lint, and that `pnpm check:css` fails with a clear message when it finds no Chrome.
+`scripts/test/`. Tests for the repo's own tooling: that a forbidden import fails the dependency check, that clocks, randomness, timers, I/O and asynchrony fail the purity lint, and that `pnpm check:css` fails with a clear message when it finds no Chrome or one that hangs, leaves no profile behind when you stop it, and reads every example of the language it is asked for.
 
 ## Starter stylesheet
 
@@ -159,7 +159,7 @@ Babble's rules are unit tests in `packages/core/test/babble.test.ts`, on small t
 
 The page runs the real renderer on a clock of its own, on a single path, a drawing with parts and a button, and reads boxes and computed styles. It checks that breath, each agent state and each reaction move the element, that a builder's own rules win over the starter's, in a cascade layer or not, that reduced motion leaves only the waiting pose, and that nothing moves after `stop()`, which gives back the element as it was. It then loads every `css` block of the skill after the starter, on a drawing whose parts carry their class names, and checks that each example does what the skill says. It prints one line for each check and exits 1 if one fails.
 
-`pnpm check:css --breaks` also breaks the starter and the examples on purpose, one edit at a time, and fails unless the check reports each one. An edit names a declaration, never a size, so tuning the starter breaks none. `pnpm check:css --frames <folder>` saves a picture of the breath, of each state and of each reaction, at five instants on the three shapes.
+`pnpm check:css --breaks` also breaks the starter and the examples on purpose, one edit at a time, and fails unless the check reports each one. An edit names a declaration, never a size, so tuning the starter breaks none. `pnpm check:css --frames <folder>` saves a picture of the breath, of each state and of each reaction, at five instants on the three shapes, and fails if one looks the same at all five.
 
 ## Dependency rules
 

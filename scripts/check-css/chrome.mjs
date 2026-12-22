@@ -3,9 +3,6 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { delimiter, join } from "node:path"
 
-/** A Chrome that hangs is killed after this long, so the command ends. */
-const longestRunMs = 180_000
-
 function usualPlaces() {
   const app = "Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
   const folders = (process.env.PATH ?? "").split(delimiter)
@@ -45,10 +42,20 @@ function findChrome(asked, places = usualPlaces()) {
 /**
  * Opens a page in a headless Chrome with a profile of its own, and speaks the
  * DevTools protocol to it over two pipes: JSON messages, each ended by a zero
- * byte.
+ * byte. A signal that stops the command takes Chrome and its profile with it.
  * @param {string} path
+ * @param {number} [longestRunMs] A Chrome still busy after this long is killed.
  */
-async function openChrome(path) {
+async function openChrome(path, longestRunMs = 180_000) {
+  // Before the profile exists, so no signal can leave it behind.
+  for (const signal of ["SIGINT", "SIGTERM"]) {
+    process.once(signal, () => {
+      kill()
+      void ended.then(() => process.exit(1))
+    })
+  }
+  // A Chrome that hangs doesn't answer SIGTERM.
+  const kill = () => chrome.kill("SIGKILL")
   const profile = mkdtempSync(join(tmpdir(), "openpet-chrome-"))
   const chrome = spawn(
     path,
@@ -86,7 +93,7 @@ async function openChrome(path) {
   })
   setTimeout(() => {
     gone = new Error(`Chrome was still busy after ${longestRunMs / 1000} s.`)
-    chrome.kill()
+    kill()
   }, longestRunMs).unref()
   // Writing to a Chrome that stopped fails here first. `ended` tells why.
   toChrome.on("error", () => {})

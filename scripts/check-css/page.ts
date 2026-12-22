@@ -540,7 +540,10 @@ const pictureLayout = `
   .bare .pet { opacity: 0.25; filter: grayscale(1); }
 `
 
-/** Shows each shape at five instants, in front of itself at rest. */
+/**
+ * Shows each shape at five instants, in front of itself at rest. Throws if one
+ * looks the same at all five.
+ */
 export function show(picture: string, starter: string) {
   styled(layout, starter, pictureLayout)
   const title = document.createElement("h1")
@@ -555,12 +558,23 @@ export function show(picture: string, starter: string) {
     add("p", "").textContent = label
   }
   for (const shape of shapeNames) {
-    for (const { lines, share, clip } of instants[picture]!) {
+    const boxes = instants[picture]!.map(({ lines, share, clip }) => {
       const cell = add("div", "cell")
       add("div", "bare", cell).innerHTML = shapes[shape]
       const { element, pose } = mount(shape, undefined, add("div", "", cell))
       pose(lines, clip)
       if (share !== undefined) holdLoop(element, share)
+      const { left, right, top, bottom } = boxOf(element)
+      const { x, y } = cell.getBoundingClientRect()
+      return {
+        left: left - x,
+        right: right - x,
+        top: top - y,
+        bottom: bottom - y,
+      }
+    })
+    if (Math.max(...boxes.map((box) => between(box, boxes[0]!))) < visible) {
+      throw new Error(`${picture}: ${shape} looks the same at every instant.`)
     }
   }
   const { width, height } = document.body.getBoundingClientRect()
