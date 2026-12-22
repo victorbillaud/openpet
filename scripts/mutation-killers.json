@@ -179,6 +179,9 @@
   "a behavior may declare an affect.* channel": {
     "unit": "packages/core/test/engine.test.ts"
   },
+  "a behavior may declare an agent.*, attention.* or reflex.* channel": {
+    "unit": "packages/core/test/engine.test.ts"
+  },
   "a calmed turn holds again while a long approval of its agent waits": {
     "aliveness": "tests/aliveness/affect.test.ts"
   },
@@ -194,8 +197,23 @@
   "a calmed turn waits for its agent's approvals short of their caps": {
     "aliveness": "tests/aliveness/affect.test.ts"
   },
+  "a cancel drops a state another agent is still in": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "a cancel on the tick turns a rise around whatever ended the state": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "a cancelled state still finishes its rise": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "a cancelled tool as short as a tick gives a rise": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "a cancelled tool gates do": {
     "unit": "packages/core/test/clips.test.ts"
+  },
+  "a cancelled turn still lets a rise finish": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "a canvas that failed to draw is never detached": {
     "fidelity": "tests/fidelity/canvas.test.ts",
@@ -239,6 +257,15 @@
   "a clip may end a channel away from rest": {
     "unit": "packages/core/test/clips.test.ts"
   },
+  "a clip may have both keys and a length": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip may have neither keys nor a length": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip may last forever or no time": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "a clip may move a channel outside every body profile": {
     "unit": "packages/core/test/clips.test.ts"
   },
@@ -259,6 +286,24 @@
   },
   "a clip takes the eyes below the floor": {
     "aliveness": "tests/aliveness/reactions.test.ts",
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip with a length ends on its first tick": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip's event comes again on every tick it plays": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip's event comes before babble's": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip's event leaves out the play's factor": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip's event rounds its length to ticks": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip's event scales its length with its size": {
     "unit": "packages/core/test/clips.test.ts"
   },
   "a closing turn takes every agent's work with it": {
@@ -324,6 +369,9 @@
   "a dropped tag leaks into the stripped text": {
     "intents": "tests/intents/look.test.ts"
   },
+  "a duplicate start ends the stop": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "a duplicate start gives an impulse": {
     "unit": "packages/core/test/affect.test.ts"
   },
@@ -364,6 +412,9 @@
   },
   "a feel sizes a play from half to one and a half": {
     "aliveness": "tests/aliveness/reactions.test.ts"
+  },
+  "a finished rise never falls once its state is over": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "a frame leaves out affect.energy": {
     "unit": "packages/core/test/engine.test.ts"
@@ -428,6 +479,9 @@
   },
   "a hold with no cap of its own lasts 1 s": {
     "unit": "packages/core/test/affect.test.ts"
+  },
+  "a later cancel cuts a rise its state had already left": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "a long approval calms a turn whose own cap passed first": {
     "aliveness": "tests/aliveness/affect.test.ts"
@@ -504,6 +558,9 @@
   "a new bag may start with the last reaction played": {
     "unit": "packages/core/test/selection.test.ts"
   },
+  "a new tool beside an older one gives no rise": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "a new turn keeps the do gate": {
     "unit": "packages/core/test/clips.test.ts"
   },
@@ -512,6 +569,9 @@
   },
   "a pending approval looks at the work": {
     "attention": "tests/attention/replays.test.ts"
+  },
+  "a pick dropped before it shows still gives its event": {
+    "unit": "packages/core/test/clips.test.ts"
   },
   "a play ends at its shortest channel's last key": {
     "unit": "packages/core/test/clips.test.ts"
@@ -614,6 +674,15 @@
   "a request on the claim's last held tick is granted": {
     "unit": "packages/core/test/mixer.test.ts"
   },
+  "a rise from a tool as short as a tick never falls": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "a rise that starts during a fall starts from 0": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "a session.start gives clip events their ids again": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "a session.start keeps the fields it doesn't know": {
     "unit": "packages/core/test/runtime.test.ts"
   },
@@ -622,6 +691,9 @@
   },
   "a session.start keeps the text shown before it": {
     "unit": "packages/core/test/runtime.test.ts"
+  },
+  "a session.start still lets a rise finish": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "a silent close keeps the holds": {
     "unit": "packages/core/test/affect.test.ts"
@@ -638,8 +710,17 @@
   "a skipped gap doesn't age facts": {
     "unit": "packages/core/test/moments.test.ts"
   },
+  "a skipped gap gives clip events their ids again": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "a skipped gap is simulated tick by tick": {
     "unit": "packages/core/test/affect.test.ts"
+  },
+  "a state that ends early turns its rise around": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "a state that returns restarts its unfinished rise": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "a step accepts any number of skipped ticks": {
     "unit": "packages/core/test/affect.test.ts"
@@ -650,14 +731,32 @@
   "a success with no open start lifts the do gate": {
     "unit": "packages/core/test/clips.test.ts"
   },
+  "a text a session.start closed still hides a tool": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "a text as short as a tick gives no rise": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "a text face that failed to write is never detached": {
     "unit": "packages/renderer-text-face/test/text-face.test.ts"
+  },
+  "a text open before the tick hides no tool on it": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "a text that ends ends the stop": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "a text that ends hides the one after it on the same tick": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "a threshold fires only past its count": {
     "unit": "packages/core/test/moments.test.ts"
   },
   "a threshold's comparison is flipped": {
     "unit": "packages/core/test/moments.test.ts"
+  },
+  "a tick with a clip hands out a list that isn't frozen": {
+    "unit": "packages/core/test/clips.test.ts"
   },
   "a too-close away spot may leave the away region": {
     "unit": "packages/core/test/rhythms.test.ts"
@@ -668,11 +767,26 @@
   "a too-close away spot moves the way that doesn't fit": {
     "unit": "packages/core/test/gaze.test.ts"
   },
+  "a tool as short as a tick gives no rise": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "a tool counts as work with no turn open": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "a tool event opens a turn": {
     "unit": "packages/core/test/attention.test.ts"
   },
+  "a tool nobody closed counts again in the next turn": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "a tool stops counting while another agent's turn is still open": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "a transcript with no turn_duration is accepted": {
     "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "a turn as short as a tick gives no rise": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "a turn can end twice": {
     "scripts": "scripts/test/reduce-session.test.ts"
@@ -721,8 +835,20 @@
     "budget": "tests/budget/tick.test.ts",
     "unit": "packages/core/test/affect.test.ts"
   },
+  "an agent's last state of the tick counts, not its highest": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "an agent's lower state replaces its higher one": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "an agent's newer failure keeps its older mark": {
     "unit": "packages/core/test/clips.test.ts"
+  },
+  "an agent.* channel falls as fast as it rises": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "an agent.* channel moves linearly": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "an appraisal may move the affect by any amount": {
     "unit": "packages/core/test/affect.test.ts"
@@ -739,8 +865,17 @@
   "an approval arriving keeps a waiting look": {
     "unit": "packages/core/test/attention.test.ts"
   },
+  "an approval as short as a tick hides a tool": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "an approval as short as a tick lights waiting": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "an approval doesn't draw attention": {
     "unit": "packages/core/test/attention.test.ts"
+  },
+  "an approval still pending counts only from the next tick": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "an approval stops pending after 2 lived minutes": {
     "attention": "tests/attention/replays.test.ts",
@@ -791,8 +926,17 @@
   "an intent with an unknown verb stops the step": {
     "unit": "packages/core/test/clips.test.ts"
   },
+  "an interrupt drops a tool still open": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "an interrupt drops speaking on its own tick": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "an interrupt drops the look asked on its own tick": {
     "unit": "packages/core/test/attention.test.ts"
+  },
+  "an interrupt holds speaking though it was falling": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "an interrupt keeps a clip picked but not started": {
     "unit": "packages/core/test/clips.test.ts"
@@ -800,8 +944,17 @@
   "an interrupt keeps a waiting look": {
     "unit": "packages/core/test/attention.test.ts"
   },
+  "an interrupt lets speaking finish its rise": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "an interrupt notice doesn't end the turn": {
     "scripts": "scripts/test/reduce-session.test.ts"
+  },
+  "an interrupt stops new rises on its own tick only": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "an interrupted text still hides a tool on its tick": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "an observed affect under the creature's slightly still binds": {
     "intents": "tests/intents/observed.test.ts"
@@ -816,14 +969,23 @@
   "an open turn is never needed to look at the work": {
     "attention": "tests/attention/replays.test.ts"
   },
+  "any event that ends a state turns its rise around": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "any failure before an interrupt counts as a rejection": {
     "scripts": "scripts/test/reduce-session.test.ts"
   },
   "any gaze shift cues a blink": {
     "unit": "packages/core/test/blink.test.ts"
   },
+  "any tool that closes gives a rise, however old": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "attention takes no breaks": {
     "unit": "packages/core/test/attention.test.ts"
+  },
+  "attention.x and attention.y leave out the darts": {
+    "unit": "packages/core/test/rhythms.test.ts"
   },
   "babble counts frame ticks instead of lived time": {
     "babble": "tests/babble/cuts.test.ts",
@@ -1133,6 +1295,15 @@
   "channel metadata may differ in where its range starts": {
     "unit": "packages/core/test/engine.test.ts"
   },
+  "createRuntime accepts a renderer that states no version": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "createRuntime accepts a renderer written for a later contract": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "createRuntime checks the first renderer's version only": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
   "createState accepts a behavior named attention": {
     "unit": "packages/core/test/attention.test.ts"
   },
@@ -1374,7 +1545,7 @@
     "determinism": "tests/determinism/filtered.test.ts"
   },
   "hashes: the face leaves out the vertical gaze": {
-    "determinism": "tests/determinism/filtered.test.ts"
+    "determinism": "tests/determinism/replay.test.ts"
   },
   "hashes: the speech leaves out cancels": {
     "determinism": "tests/determinism/filtered.test.ts"
@@ -1788,6 +1959,9 @@
     "budget": "tests/budget/tick.test.ts",
     "unit": "packages/core/test/moments.test.ts"
   },
+  "new text doesn't end the stop": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "no gap after a release": {
     "unit": "packages/core/test/mixer.test.ts"
   },
@@ -1837,6 +2011,12 @@
     "attention": "tests/attention/anti-patterns.test.ts"
   },
   "one agent's success answers every agent's failure": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "only a declared length has a limit": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "only keys have a limit": {
     "unit": "packages/core/test/clips.test.ts"
   },
   "only the right canvas eye follows gaze": {
@@ -2073,6 +2253,19 @@
   "reducer: subagents' times count from the main transcript alone": {
     "scripts": "scripts/test/reduce-session.test.ts"
   },
+  "reflex.blink carries a clip on the eyes": {
+    "unit": "packages/core/test/rhythms.test.ts"
+  },
+  "reflex.blink is 1 while the eyes are open": {
+    "unit": "packages/core/test/engine.test.ts"
+  },
+  "reflex.breath carries the sigh": {
+    "aliveness": "tests/aliveness/breathing.test.ts",
+    "unit": "packages/core/test/rhythms.test.ts"
+  },
+  "reflex.breath rests at 0, half full": {
+    "unit": "packages/core/test/engine.test.ts"
+  },
   "replay: stepInputsOf drops an interrupt": {
     "determinism": "tests/determinism/step-inputs.test.ts"
   },
@@ -2282,6 +2475,12 @@
   "the affect reads no memory": {
     "intents": "tests/intents/observed.test.ts"
   },
+  "the agent's state ages on frame ticks instead of lived time": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "the agent's state reads only what the tick ends on": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "the audio context output counts a note as started only from the clock it reads": {
     "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
   },
@@ -2414,6 +2613,9 @@
     "unit": "packages/renderer-web-audio/test/renderer.test.ts"
   },
   "the audio renderer leaves a sound not yet started playing when the output stops running": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
+  "the audio renderer leaves its syllables out of its capabilities": {
     "unit": "packages/renderer-web-audio/test/renderer.test.ts"
   },
   "the audio renderer leaves out the base latency": {
@@ -2594,6 +2796,9 @@
   "the character's expressiveness isn't checked": {
     "unit": "packages/core/test/affect.test.ts"
   },
+  "the contract promises a narrower range of clip sizes": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
   "the demo creature appraises a grant": {
     "aliveness": "tests/aliveness/outcomes.test.ts"
   },
@@ -2712,6 +2917,9 @@
   },
   "the impulses reach zero at 20 s": {
     "unit": "packages/core/test/affect.test.ts"
+  },
+  "the last part of a hidden text gives a rise": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "the lint bans Math.random in place of every approximated function": {
     "scripts": "scripts/test/purity.test.ts"
@@ -2874,6 +3082,9 @@
   "the replay shows a text past an interrupt": {
     "demo": "tests/demo/web-marks.test.ts",
     "determinism": "tests/determinism/replay.test.ts"
+  },
+  "the root's text outranks its approval": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "the runtime doesn't sum the text shown between two ticks": {
     "unit": "packages/core/test/runtime.test.ts"
@@ -3171,6 +3382,9 @@
   "the web host's stop cancels nothing": {
     "unit": "packages/host-web/test/host.test.ts"
   },
+  "thinking pulses after an interrupt": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "times count from the first line's timestamp": {
     "scripts": "scripts/test/reduce-session.test.ts"
   },
@@ -3194,6 +3408,12 @@
   },
   "two reactions play in one tick: the pause reads only the memory before selection": {
     "unit": "packages/core/test/selection.test.ts"
+  },
+  "work or text as short as a tick gives a rise after a skipped gap": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "work that ran whole gives no rise while its channel is up": {
+    "unit": "packages/core/test/agent.test.ts"
   },
   "work: a closing turn takes every agent's tools and approvals": {
     "unit": "packages/core/test/affect.test.ts"

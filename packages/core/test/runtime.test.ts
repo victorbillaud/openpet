@@ -54,7 +54,7 @@ function runOn(clock: number[]) {
   const runtime = createRuntime({
     creature: { behaviors: [noise] },
     seed: 1,
-    renderers: [{ render: (frame) => frames.push(frame) }],
+    renderers: [{ contract: 1, render: (frame) => frames.push(frame) }],
   })
   for (const now of clock) runtime.advance(now)
   return frames
@@ -113,7 +113,9 @@ describe("the runtime", () => {
     const runtime = createRuntime({
       creature: { behaviors: [noise] },
       seed: 1,
-      renderers: [{ render: (frame) => arrivals.push(now - frame.timeMs) }],
+      renderers: [
+        { contract: 1, render: (frame) => arrivals.push(now - frame.timeMs) },
+      ],
     })
     let now = 0
     for (const at of [
@@ -147,7 +149,7 @@ describe("the runtime", () => {
       const runtime = createRuntime({
         creature,
         seed: 1,
-        renderers: [{ render: (frame) => frames.push(frame) }],
+        renderers: [{ contract: 1, render: (frame) => frames.push(frame) }],
       })
       runtime.advance(clock[0]!)
       send(runtime)
@@ -220,7 +222,7 @@ describe("the runtime", () => {
       const runtime = createRuntime({
         creature,
         seed: 1,
-        renderers: [{ render: (frame) => frames.push(frame) }],
+        renderers: [{ contract: 1, render: (frame) => frames.push(frame) }],
       })
       const [first, ...rest] = every(100, 0, 3000)
       runtime.advance(first!)
@@ -262,7 +264,7 @@ describe("the runtime", () => {
         const runtime = createRuntime({
           creature,
           seed: 1,
-          renderers: [{ render: (frame) => frames.push(frame) }],
+          renderers: [{ contract: 1, render: (frame) => frames.push(frame) }],
         })
         runtime.advance(0)
         express(runtime)
@@ -443,6 +445,7 @@ describe("the runtime", () => {
           seed,
           renderers: [
             {
+              contract: 1,
               render: (_, events) => {
                 for (const event of events) {
                   if (event.kind !== "syllable") continue
@@ -507,6 +510,23 @@ describe("the runtime", () => {
     )
   })
 
+  test.each<[string, object]>([
+    ["a version ahead", { contract: 2 }],
+    ["no version", {}],
+    ["the version as text", { contract: "1" }],
+  ])("a renderer that states %s throws, before any frame", (_, stated) => {
+    const render = vi.fn()
+    const last = { ...stated, render } as unknown as Renderer
+    const attach = () =>
+      createRuntime({
+        creature: { behaviors: [noise] },
+        seed: 1,
+        renderers: [{ contract: 1, render }, last],
+      }).advance(0)
+    expect(attach).toThrow(/contract version/)
+    expect(render).not.toHaveBeenCalled()
+  })
+
   test("every renderer gets every frame", () => {
     const a: Frame[] = []
     const b: Frame[] = []
@@ -514,8 +534,8 @@ describe("the runtime", () => {
       creature: { behaviors: [noise] },
       seed: 1,
       renderers: [
-        { render: (frame) => a.push(frame) },
-        { render: (frame) => b.push(frame) },
+        { contract: 1, render: (frame) => a.push(frame) },
+        { contract: 1, render: (frame) => b.push(frame) },
       ],
     })
     for (const now of every(250, 0, 500)) runtime.advance(now)
@@ -549,6 +569,7 @@ describe("the runtime", () => {
         creature: { behaviors: [noise] },
         seed: 1,
         renderers: calls.map((into) => ({
+          contract: 1,
           render: (...call) => into.push(call),
         })),
       })
@@ -568,6 +589,7 @@ describe("the runtime", () => {
         creature: { behaviors: [noise], babble: true },
         seed: 1,
         renderers: calls.map((into) => ({
+          contract: 1,
           render: (...call) => into.push(call),
         })),
       })
@@ -599,6 +621,7 @@ describe("the runtime", () => {
     test("a renderer that reads only the frame still attaches, and the others get the step's events", () => {
       const drawn: number[] = []
       const frameOnly: Renderer = {
+        contract: 1,
         render(frame: Frame) {
           drawn.push(frame.tick)
         },
@@ -607,7 +630,10 @@ describe("the runtime", () => {
       const runtime = createRuntime({
         creature: { behaviors: [noise] },
         seed: 1,
-        renderers: [frameOnly, { render: (_, events) => given.push(events) }],
+        renderers: [
+          frameOnly,
+          { contract: 1, render: (_, events) => given.push(events) },
+        ],
       })
       for (const now of every(250, 0, 500)) runtime.advance(now)
       expect(drawn).toHaveLength(31)
@@ -620,6 +646,7 @@ describe("the runtime", () => {
     const recorded: Frame[] = []
     const errors: [unknown, Renderer][] = []
     const broken: Renderer = {
+      contract: 1,
       render(frame) {
         shown.push(frame.tick)
         if (frame.tick === 3) throw new Error("no terminal")
@@ -628,7 +655,10 @@ describe("the runtime", () => {
     const runtime = createRuntime({
       creature: { behaviors: [noise] },
       seed: 1,
-      renderers: [broken, { render: (frame) => recorded.push(frame) }],
+      renderers: [
+        broken,
+        { contract: 1, render: (frame) => recorded.push(frame) },
+      ],
       onRendererError: (error, renderer) => errors.push([error, renderer]),
     })
     for (const now of every(250, 0, 500)) runtime.advance(now)
@@ -646,11 +676,12 @@ describe("the runtime", () => {
       seed: 1,
       renderers: [
         {
+          contract: 1,
           render() {
             throw new Error("no terminal")
           },
         },
-        { render: (frame) => recorded.push(frame) },
+        { contract: 1, render: (frame) => recorded.push(frame) },
       ],
     })
     expect(() => {
@@ -661,6 +692,7 @@ describe("the runtime", () => {
 
   function throwsAtTick3(): Renderer {
     return {
+      contract: 1,
       render(frame) {
         if (frame.tick === 3) throw new Error("no terminal")
       },
@@ -672,7 +704,7 @@ describe("the runtime", () => {
     (position) => {
       const recorded: Frame[] = []
       const renderers: Renderer[] = [
-        { render: (frame) => recorded.push(frame) },
+        { contract: 1, render: (frame) => recorded.push(frame) },
       ]
       renderers.splice(position, 0, throwsAtTick3())
       const runtime = createRuntime({
@@ -691,7 +723,10 @@ describe("the runtime", () => {
     const runtime = createRuntime({
       creature: { behaviors: [noise] },
       seed: 1,
-      renderers: [throwsAtTick3(), { render: (frame) => recorded.push(frame) }],
+      renderers: [
+        throwsAtTick3(),
+        { contract: 1, render: (frame) => recorded.push(frame) },
+      ],
       onRendererError: () => {
         throw new Error("no log")
       },

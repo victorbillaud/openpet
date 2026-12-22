@@ -13,13 +13,23 @@ export interface Open {
   readonly order: number
 }
 
+/** @experimental */
+export interface OpenTool extends Open {
+  /**
+   * A turn, of any agent, was open when it started and at least one has been
+   * open without a break since. A tool nobody closed loses it with that last
+   * turn, so it never counts as work in a later one.
+   */
+  readonly inTurn?: true
+}
+
 /**
  * @experimental What the agent stack has open, from events alone and with no
  * timer. An agent has at most one open turn.
  */
 export interface WorkState {
   readonly turns: readonly Open[]
-  readonly tools: readonly Open[]
+  readonly tools: readonly OpenTool[]
   readonly approvals: readonly Open[]
   /** How many events the run has seen. */
   readonly seen: number
@@ -38,6 +48,9 @@ export interface Unanswered {
   readonly order: number
 }
 
+/** What is open at one moment. */
+export type OpenWork = Pick<WorkState, "turns" | "tools" | "approvals">
+
 /** An open entry that closed with no end event of its own. */
 export interface Closed extends Open {
   readonly kind: Kind
@@ -54,8 +67,8 @@ export interface Tracked {
   readonly duplicate: boolean
   /** What closed silently with it. */
   readonly closed: readonly Closed[]
-  /** How many turns are open once it applied. */
-  readonly turns: number
+  /** What is open once it applied. */
+  readonly open: OpenWork
 }
 
 export const workDefaults = Object.freeze({
@@ -98,8 +111,9 @@ const roles: Readonly<
  * with no open start closes nothing. A turn's start closes its agent's open
  * turn silently. A start past `workDefaults.maxOpen` closes the oldest of its
  * list silently. When a turn closes, by its end or silently, its agent's open
- * tools and approvals close silently with it. `session.start` closes
- * everything, silently too.
+ * tools and approvals close silently with it, and when it was the last open
+ * one, the tools left open lose `inTurn`. `session.start` closes everything,
+ * silently too.
  */
 export function stepWork(
   state: WorkState,
@@ -107,11 +121,16 @@ export function stepWork(
   now: number,
   work: { count: number }
 ): { work: WorkState; tracked: readonly Tracked[] } {
-  const lists: Record<Kind, readonly Open[]> = {
+  const lists: Record<Kind, readonly OpenTool[]> = {
     turn: state.turns,
     tool: state.tools,
     approval: state.approvals,
   }
+  const current = (): OpenWork => ({
+    turns: lists.turn,
+    tools: lists.tool,
+    approvals: lists.approval,
+  })
   let { seen, unanswered } = state
   const tracked: Tracked[] = []
   const answer = (agent: string | undefined) => {
@@ -128,7 +147,13 @@ export function stepWork(
       lists.tool = []
       lists.approval = []
       unanswered = []
-      tracked.push({ event, order, duplicate: false, closed: [], turns: 0 })
+      tracked.push({
+        event,
+        order,
+        duplicate: false,
+        closed: [],
+        open: current(),
+      })
       continue
     }
     // send rejects unknown types, but step takes its input straight.
@@ -145,7 +170,7 @@ export function stepWork(
     }
     const closed: Closed[] = []
     const drop = (from: Kind, which: (open: Open) => boolean) => {
-      const kept: Open[] = []
+      const kept: OpenTool[] = []
       for (const open of lists[from]) {
         if (!which(open)) kept.push(open)
         else closed.push({ kind: from, ...open })
@@ -159,12 +184,17 @@ export function stepWork(
       }
       drop("tool", owned)
       drop("approval", owned)
+      if (lists.turn.length > 0) return
+      lists.tool = lists.tool.map((tool) => {
+        work.count++
+        const { inTurn, ...stray } = tool
+        return inTurn ? stray : tool
+      })
     }
     const start = lists[kind].find(matches)
-    const turns = () => lists.turn.length
     if (starts) {
       if (start) {
-        tracked.push({ event, order, duplicate: true, closed, turns: turns() })
+        tracked.push({ event, order, duplicate: true, closed, open: current() })
         continue
       }
       if (kind === "turn" && lists.turn.some(ofAgent)) {
@@ -172,8 +202,16 @@ export function stepWork(
         dropWorkOf(agent)
       }
       if (kind === "turn") answer(agent)
-      const opened = agent === undefined ? { id } : { agent, id }
-      lists[kind] = [...lists[kind], { ...opened, at: now, order }]
+      lists[kind] = [
+        ...lists[kind],
+        {
+          ...(agent === undefined ? {} : { agent }),
+          id,
+          at: now,
+          order,
+          ...(kind === "tool" && lists.turn.length > 0 ? { inTurn: true } : {}),
+        },
+      ]
       if (lists[kind].length > workDefaults.maxOpen) {
         const oldest = lists[kind][0]!
         drop(kind, (open) => open === oldest)
@@ -182,7 +220,7 @@ export function stepWork(
           answer(oldest.agent)
         }
       }
-      tracked.push({ event, order, duplicate: false, closed, turns: turns() })
+      tracked.push({ event, order, duplicate: false, closed, open: current() })
       continue
     }
     if (start) {
@@ -207,17 +245,8 @@ export function stepWork(
       ...(start ? { start } : {}),
       duplicate: false,
       closed,
-      turns: turns(),
+      open: current(),
     })
   }
-  return {
-    work: {
-      turns: lists.turn,
-      tools: lists.tool,
-      approvals: lists.approval,
-      seen,
-      unanswered,
-    },
-    tracked,
-  }
+  return { work: { ...current(), seen, unanswered }, tracked }
 }

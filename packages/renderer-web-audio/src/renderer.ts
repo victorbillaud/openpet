@@ -140,7 +140,11 @@ export function createWebAudioRenderer(options: {
   }
 
   return {
-    capabilities: { channels: ["affect.pleasantness", "affect.energy"] },
+    contract: 1,
+    capabilities: {
+      channels: ["affect.pleasantness", "affect.energy"],
+      events: ["syllable"],
+    },
     render(frame, events) {
       offset = Math.min(offset, now() - frame.timeMs)
       const running = output.state === "running"

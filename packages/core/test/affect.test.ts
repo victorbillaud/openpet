@@ -292,17 +292,24 @@ describe("holds", () => {
 
 describe("events that do nothing", () => {
   /**
-   * Attention and the open work follow turns whatever the appraisal, and the
-   * blink and the gaze follow attention, so they are left out.
+   * Attention, the open work and the agent's state follow turns whatever the
+   * appraisal, and the blink and the gaze follow attention, so they are left
+   * out.
    */
   const seen = (ticks: Tick[]) =>
     ticks.map(({ frame, state }) => ({
-      frame,
+      channels: Object.fromEntries(
+        Object.entries(frame.channels).filter(
+          ([channel]) =>
+            !/^(agent|attention)\./.test(channel) && channel !== "reflex.blink"
+        )
+      ),
       state: {
         ...state,
         rhythms: state.rhythms.breathing,
         attention: undefined,
         work: undefined,
+        agent: undefined,
       },
     }))
   const quiet = seen(run(waiting, at(20)))
@@ -395,7 +402,7 @@ describe("the shown affect", () => {
       { baseline: { pleasantness: 0.1, energy: -0.2 }, expressiveness: 1 }
     )
     const [first] = run(calm, 1)
-    expect(first!.frame.channels).toEqual({
+    expect(first!.frame.channels).toMatchObject({
       "affect.energy": -0.2,
       "affect.pleasantness": 0.1,
     })

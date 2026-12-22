@@ -1545,8 +1545,555 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        'if (channel.startsWith("affect.")) {',
-        'if (channel.startsWith("affect.") && channel.length < 0) {',
+        'const sharedPrefixes = ["affect.", "agent.", "attention.", "reflex."]',
+        'const sharedPrefixes = ["agent.", "attention.", "reflex."]',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a behavior may declare an agent.*, attention.* or reflex.* channel",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        'const sharedPrefixes = ["affect.", "agent.", "attention.", "reflex."]',
+        'const sharedPrefixes = ["affect."]',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reflex.breath carries the sigh",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '["reflex.breath", 2 * breath - 1],',
+        '["reflex.breath", Math.min(1, 2 * (proposals.get("face.breath") ?? [breath]).reduce((a, b) => a + b) - 1)],',
+      ],
+    ],
+    projects: ["unit", "aliveness"],
+  },
+  {
+    name: "reflex.breath rests at 0, half full",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '["reflex.breath", 2 * breath - 1],',
+        '["reflex.breath", breath],',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reflex.blink is 1 while the eyes are open",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '["reflex.blink", 1 - eyeOpenness],',
+        '["reflex.blink", eyeOpenness],',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "reflex.blink carries a clip on the eyes",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '["reflex.blink", 1 - eyeOpenness],',
+        '["reflex.blink", 1 - Math.min(eyeOpenness, ...(proposals.get("face.eyeOpenness") ?? []))],',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "attention.x and attention.y leave out the darts",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        '["attention.x", gaze.x],\n    ["attention.y", gaze.y],',
+        '["attention.x", rhythms.gaze.to.x],\n    ["attention.y", rhythms.gaze.to.y],',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an agent's lower state replaces its higher one",
+    edits: [["packages/core/src/agent.ts", "above > 0 ||", "above !== 0 ||"]],
+    projects: ["unit"],
+  },
+  {
+    name: "the root's text outranks its approval",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "  waiting: 0,\n  speaking: 1,",
+        "  waiting: 1,\n  speaking: 0,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a tool counts as work with no turn open",
+    edits: [["packages/core/src/agent.ts", "if (inTurn)", "if (at >= 0)"]],
+    projects: ["unit"],
+  },
+  {
+    name: "a tool nobody closed counts again in the next turn",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "      if (lists.turn.length > 0) return\n",
+        "      if (lists.turn.length >= 0) return\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a tool stops counting while another agent's turn is still open",
+    edits: [
+      [
+        "packages/core/src/work.ts",
+        "      if (lists.turn.length > 0) return\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cancel drops a state another agent is still in",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "if (standings.has(each)) continue",
+        "if (standings.has(each) && !cutting) continue",
+      ],
+      [
+        "packages/core/src/agent.ts",
+        "if (standings.has(standing)) {",
+        "if (standings.has(standing) && !cut.has(standing)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a state that ends early turns its rise around",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "rising && !holds && (ease.over || !wasCut)",
+        "rising && !holds && ease.over",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cancelled state still finishes its rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "rising && !holds && (ease.over || !wasCut)",
+        "rising && !holds",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a session.start still lets a rise finish",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        '  "session.start",\n  "turn.cancelled",',
+        '  "turn.cancelled",',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cancelled turn still lets a rise finish",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        '  "session.start",\n  "turn.cancelled",',
+        '  "session.start",',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a finished rise never falls once its state is over",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "before.over && !rising\n",
+        "before.over && !rising && before.from > 1\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a rise that starts during a fall starts from 0",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        ": { from, to: 1, since: now }",
+        ": { from: 0, to: 1, since: now }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a state that returns restarts its unfinished rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "? { from: ease.from, to: 1, since: ease.since }",
+        "? { from, to: 1, since: now }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an agent.* channel falls as fast as it rises",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "const length = to === 1 ? rise : fall",
+        "const length = to === 1 ? rise : rise",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an agent.* channel moves linearly",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "from + (to - from) * smoothstep(taken / length)",
+        "from + (to - from) * (taken / length)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the agent's state ages on frame ticks instead of lived time",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "      interrupted,\n    },\n    now,\n    state.tickHz,\n    work\n  )\n  const mixed",
+        "      interrupted,\n    },\n    state.tick,\n    state.tickHz,\n    work\n  )\n  const mixed",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt drops speaking on its own tick",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "since: holds ? now + 1 : now",
+        "since: now",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt lets speaking finish its rise",
+    edits: [["packages/core/src/agent.ts", '    cut.add("speaking")\n', ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt holds speaking though it was falling",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "before.over && !rising\n",
+        "before.over && !rising && !tick.interrupted\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt drops a tool still open",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "if (standings.has(standing)) {",
+        "if (standings.has(standing) && !tick.interrupted) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "thinking pulses after an interrupt",
+    edits: [
+      ["packages/core/src/agent.ts", "      if (stopped) return ease\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupt stops new rises on its own tick only",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "(tick.interrupted || state.stopped === true)",
+        "tick.interrupted",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a duplicate start ends the stop",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "starts.has(event.type) && !duplicate",
+        "starts.has(event.type)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "new text doesn't end the stop",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "      started = true\n      text ??=",
+        "      text ??=",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a text that ends ends the stop",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "    if (units > 0) {\n      started = true",
+        "    started = true\n    if (units > 0) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a tool as short as a tick gives no rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        '{ standing: "working", fresh: at === now }',
+        '{ standing: "working", fresh: false }',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a turn as short as a tick gives no rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        '{ standing: "thinking", fresh: at === now }',
+        '{ standing: "thinking", fresh: false }',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "any tool that closes gives a rise, however old",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        '{ standing: "working", fresh: at === now }',
+        '{ standing: "working", fresh: true }',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an approval as short as a tick lights waiting",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "if (approval.at < now || pending.has(approval)) {",
+        "if (approval.at >= 0) {",
+      ],
+      [
+        "packages/core/src/agent.ts",
+        '{ standing: "waiting", fresh: false }',
+        '{ standing: "waiting", fresh: true }',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an approval as short as a tick hides a tool",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "if (approval.at < now || pending.has(approval)) {",
+        "if (approval.at >= 0) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an approval still pending counts only from the next tick",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "if (approval.at < now || pending.has(approval)) {",
+        "if (approval.at < now) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cancelled tool as short as a tick gives a rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "if (brief.has(standing) && !wasCut) {",
+        "if (brief.has(standing)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "work or text as short as a tick gives a rise after a skipped gap",
+    edits: [
+      ["packages/core/src/agent.ts", "if (!tick.wake) {", "if (now >= 0) {"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a text as short as a tick gives no rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        '{ standing: "speaking", fresh: true }',
+        '{ standing: "speaking", fresh: false }',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a rise from a tool as short as a tick never falls",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "{ from, to: 1, since: now, over: true }",
+        "{ from, to: 1, since: now }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the agent's state reads only what the tick ends on",
+    edits: [
+      ["packages/core/src/agent.ts", "read(left, text,", "read(open, text,"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an agent's last state of the tick counts, not its highest",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "hold(highest, agent, held)",
+        "highest.set(agent, held)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a new tool beside an older one gives no rise",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "above > 0 || (above === 0 && held.fresh)",
+        "above > 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a cancel on the tick turns a rise around whatever ended the state",
+    edits: [["packages/core/src/agent.ts", "else cut.delete(each)", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "any event that ends a state turns its rise around",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "read(left, text, cuts.has(event.type))",
+        "read(left, text, true)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a text open before the tick hides no tool on it",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "tick.speaking && !tick.interrupted",
+        "tick.speaking && now < 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "an interrupted text still hides a tool on its tick",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "tick.speaking && !tick.interrupted",
+        "tick.speaking",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a text a session.start closed still hides a tool",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        '    if (event.type === "session.start") text = undefined\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the last part of a hidden text gives a rise",
+    edits: [["packages/core/src/agent.ts", "text ??= {", "text = {"]],
+    projects: ["unit"],
+  },
+  {
+    name: "a text that ends hides the one after it on the same tick",
+    edits: [
+      ["packages/core/src/agent.ts", "    if (ended) text = undefined\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "work that ran whole gives no rise while its channel is up",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "if (brief.has(standing) && !wasCut) {",
+        "if (brief.has(standing) && !wasCut && ease.to === 0) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a later cancel cuts a rise its state had already left",
+    edits: [
+      [
+        "packages/core/src/agent.ts",
+        "rising && !holds && (ease.over || !wasCut)",
+        "rising && !holds && !wasCut",
       ],
     ],
     projects: ["unit"],
@@ -1632,8 +2179,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "timeMs: (now * 1000) / state.tickHz,",
-        "timeMs: (state.tick * 1000) / state.tickHz,",
+        "const timeMs = (now * 1000) / state.tickHz\n",
+        "const timeMs = (state.tick * 1000) / state.tickHz\n",
       ],
     ],
     projects: ["unit", "determinism"],
@@ -1643,8 +2190,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "timeMs: (now * 1000) / state.tickHz,",
-        "timeMs: (state.lived * 1000) / state.tickHz,",
+        "const timeMs = (now * 1000) / state.tickHz\n",
+        "const timeMs = (state.lived * 1000) / state.tickHz\n",
       ],
     ],
     projects: ["unit", "determinism"],
@@ -1654,8 +2201,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "timeMs: (now * 1000) / state.tickHz,",
-        "timeMs: now * Math.round(1000 / state.tickHz),",
+        "const timeMs = (now * 1000) / state.tickHz\n",
+        "const timeMs = now * Math.round(1000 / state.tickHz)\n",
       ],
     ],
     projects: ["unit", "determinism"],
@@ -2982,8 +3529,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "    Object.keys(clips[clip]!.keys).every((channel) => {\n      work.count++\n      return !taken.has(channel)",
-        "    Object.keys(clips[clip]!.keys).every((channel) => {\n      work.count++\n      return !holders.has(channel)",
+        "    keysOf(clips[clip]!).every(([channel]) => {\n      work.count++\n      return !taken.has(channel)",
+        "    keysOf(clips[clip]!).every(([channel]) => {\n      work.count++\n      return !holders.has(channel)",
       ],
     ],
     projects: ["unit"],
@@ -3256,8 +3803,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/clips.ts",
-        "const length = Math.max(\n    ...channels.map",
-        "const length = Math.min(\n    ...channels.map",
+        "clip.lengthMs ?? Math.max(",
+        "clip.lengthMs ?? Math.min(",
       ],
     ],
     projects: ["unit"],
@@ -3369,6 +3916,176 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "a clip may have both keys and a length",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if ((clip.keys === undefined) === (clip.lengthMs === undefined)) {",
+        "if (clip.keys === undefined && clip.lengthMs === undefined) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip may have neither keys nor a length",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if ((clip.keys === undefined) === (clip.lengthMs === undefined)) {",
+        "if (clip.keys !== undefined && clip.lengthMs !== undefined) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip may last forever or no time",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if (!(lengthMs > 0 && lengthMs <= clipDefaults.maxLengthMs)) {",
+        "if (lengthMs > clipDefaults.maxLengthMs && lengthMs !== Infinity) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "only a declared length has a limit",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if (!(lengthMs > 0 && lengthMs <= clipDefaults.maxLengthMs)) {",
+        "if (!(lengthMs > 0 && (clip.keys || lengthMs <= clipDefaults.maxLengthMs))) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "only keys have a limit",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if (!(lengthMs > 0 && lengthMs <= clipDefaults.maxLengthMs)) {",
+        "if (!(lengthMs > 0 && (clip.lengthMs || lengthMs <= clipDefaults.maxLengthMs))) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip with a length ends on its first tick",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "const length = msToTicks(lengthOf(clip), tickHz)",
+        "const length = clip.keys ? msToTicks(lengthOf(clip), tickHz) : 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a pick dropped before it shows still gives its event",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "const starting = play?.tick === 0 ? play : undefined",
+        "const starting = state.player.play?.tick === 0 ? state.player.play : undefined",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip's event rounds its length to ticks",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "      lengthMs: lengthOf(clip),",
+        "      lengthMs: (Math.round(lengthOf(clip) * 0.06) * 1000) / 60,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a tick with a clip hands out a list that isn't frozen",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "    events: starting\n      ? Object.freeze([",
+        "    events: starting\n      ? Array.from([",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip's event comes again on every tick it plays",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "const starting = play?.tick === 0 ? play : undefined",
+        "const starting = play",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip's event leaves out the play's factor",
+    edits: [["packages/core/src/clips.ts", "size: size * factor,", "size,"]],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip's event scales its length with its size",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "lengthMs: lengthOf(clip),\n    }),",
+        "lengthMs: lengthOf(clip) * size * factor,\n    }),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a session.start gives clip events their ids again",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "ids: starting ? ids + 1 : ids,",
+        "ids: restarted ? 0 : starting ? ids + 1 : ids,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a skipped gap gives clip events their ids again",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "ids: starting ? ids + 1 : ids,",
+        "ids: skippedTicks > 0 ? 0 : starting ? ids + 1 : ids,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip's event comes before babble's",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "          ...babbled.events,\n          clipEvent(starting, clips[starting.clip]!, ids, timeMs),",
+        "          clipEvent(starting, clips[starting.clip]!, ids, timeMs),\n          ...babbled.events,",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the contract promises a narrower range of clip sizes",
+    edits: [
+      [
+        "packages/contract/src/index.ts",
+        "clipSizeRange = [0.675, 1.375]",
+        "clipSizeRange = [0.75, 1.25]",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "a clip key may be infinite or NaN",
     edits: [
       [
@@ -3424,7 +4141,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/clips.ts",
-        "if (channels.length === 0) {",
+        "if (clip.keys && channels.length === 0) {",
         "if (false) {",
       ],
     ],
@@ -3562,8 +4279,8 @@ const mutations = [
       ],
       [
         "packages/core/src/clips.ts",
-        "player: { seed: player.seed, doSeed: drawn.seed, play: drawn.play },",
-        "player: { seed: drawn.seed, doSeed: player.doSeed, play: drawn.play },",
+        "player: { ...player, doSeed: drawn.seed, play: drawn.play },",
+        "player: { ...player, seed: drawn.seed, play: drawn.play },",
       ],
     ],
     projects: ["unit", "selection"],
@@ -3832,8 +4549,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "if (start && left === 0 && !wake) owed = true",
-        "if (start && left === 0) owed = true",
+        "if (start && open.turns.length === 0 && !wake) owed = true",
+        "if (start && open.turns.length === 0) owed = true",
       ],
     ],
     projects: ["unit"],
@@ -4560,8 +5277,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "if (start && left === 0 && !wake) owed = true",
-        "if (start && left === 0) owed = true",
+        "if (start && open.turns.length === 0 && !wake) owed = true",
+        "if (start && open.turns.length === 0) owed = true",
       ],
     ],
     projects: ["attention"],
@@ -5608,7 +6325,7 @@ const mutations = [
     edits: [
       [
         "packages/core/src/engine.ts",
-        "!(held && Object.hasOwn(clips[held.clip]!.keys, mouth)),",
+        "!(held && Object.hasOwn(clips[held.clip]!.keys ?? {}, mouth)),",
         "true,",
       ],
     ],
@@ -6127,12 +6844,56 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "createRuntime accepts a renderer that states no version",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "if (contract !== contractVersion) {",
+        "if (contract !== undefined && contract !== contractVersion) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createRuntime accepts a renderer written for a later contract",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "if (contract !== contractVersion) {",
+        "if (!(contract >= contractVersion)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createRuntime checks the first renderer's version only",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "for (const { contract } of options.renderers) {",
+        "for (const { contract } of options.renderers.slice(0, 1)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer leaves its syllables out of its capabilities",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        'events: ["syllable"],',
+        "events: [],",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "the audio renderer declares no channel",
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        'capabilities: { channels: ["affect.pleasantness", "affect.energy"] },',
-        "capabilities: { channels: [] },",
+        'channels: ["affect.pleasantness", "affect.energy"],',
+        "channels: [],",
       ],
     ],
     projects: ["unit"],
@@ -7423,8 +8184,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/attention.ts",
-        "if (start && left === 0 && !wake) owed = true",
-        "if (left === 0 && !wake) owed = true",
+        "if (start && open.turns.length === 0 && !wake) owed = true",
+        "if (open.turns.length === 0 && !wake) owed = true",
       ],
     ],
     projects: ["unit"],
@@ -10185,7 +10946,11 @@ const mutations = [
   {
     name: "hashes: a new channel joins the face",
     edits: [
-      ["tests/filtered.ts", ".filter(([channel]) => face.has(channel))", ""],
+      [
+        "tests/filtered.ts",
+        ".filter(([channel]) => faceChannels.has(channel))",
+        "",
+      ],
     ],
     projects: ["determinism"],
   },
@@ -10199,8 +10964,8 @@ const mutations = [
     edits: [
       [
         "tests/filtered.ts",
-        "      timeMs,\n      channels: Object",
-        "      timeMs: 0,\n      channels: Object",
+        "    timeMs,\n    channels: Object",
+        "    timeMs: 0,\n    channels: Object",
       ],
     ],
     projects: ["determinism"],

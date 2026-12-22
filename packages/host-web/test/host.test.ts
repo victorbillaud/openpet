@@ -45,7 +45,10 @@ function setup(display = fakeDisplay(), renderers: Renderer[] = []) {
   const runtime = createRuntime({
     creature: { behaviors: [still] },
     seed: 1,
-    renderers: [{ render: (frame) => frames.push(frame) }, ...renderers],
+    renderers: [
+      { contract: 1, render: (frame) => frames.push(frame) },
+      ...renderers,
+    ],
   })
   return { display, host, runtime, frames }
 }
@@ -89,6 +92,7 @@ describe("the web host", () => {
     }
     const { host, runtime, frames } = setup(display, [
       {
+        contract: 1,
         render(frame) {
           latest = frame.tick
           if (looping) return

@@ -1,0 +1,17 @@
+{
+  "seconds": 24,
+  "events": [
+    [0, "session.start"],
+    [1000, "turn.started", "turn1"],
+    [2000, "tool.started", "t1"],
+    [3500, "tool.ended", "t1"],
+    [5000, "tool.started", "t2", "a1"],
+    [9000, "turn.ended", "turn1"],
+    [13000, "turn.started", "turn2"],
+    [20000, "turn.ended", "turn2"]
+  ],
+  "text": [
+    [7000, "The search is still running, so here is what I have."],
+    [15000, "Second question. The answer is in the parser."]
+  ]
+}

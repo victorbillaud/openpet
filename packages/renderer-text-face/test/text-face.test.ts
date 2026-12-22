@@ -193,7 +193,7 @@ const frameAt = (tick: number): Frame => ({
 })
 
 describe("the text-face renderer", () => {
-  test("declares the face channels it draws: gaze x, not gaze y", () => {
+  test("declares the face channels it draws, gaze x and not gaze y, and no event", () => {
     expect(createTextFaceRenderer(() => {}).capabilities).toEqual({
       channels: [
         "face.breath",
@@ -202,6 +202,7 @@ describe("the text-face renderer", () => {
         "face.mouthOpenness",
         "face.gazeX",
       ],
+      events: [],
     })
   })
 

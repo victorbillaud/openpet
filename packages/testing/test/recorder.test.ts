@@ -18,6 +18,7 @@ vi.mock(import("@openpet/core"), async (original) => {
       core.createRuntime({
         ...options,
         renderers: options.renderers.map((renderer) => ({
+          contract: 1,
           render: (frame, events) =>
             renderer.render(
               frame,
@@ -64,14 +65,12 @@ describe("the recorder", () => {
     const lines = text.trimEnd().split("\n")
     expect(lines).toHaveLength(11)
     expect(JSON.parse(lines[0]!)).toEqual({ seed: 3, tickHz: 10 })
-    expect(JSON.parse(lines[1]!)).toEqual({
-      tick: 0,
-      timeMs: 0,
-      channels: {
-        "affect.energy": 0,
-        "affect.pleasantness": 0,
-        "body.a": expect.any(Number),
-      },
+    const { channels, ...first } = JSON.parse(lines[1]!)
+    expect(first).toEqual({ tick: 0, timeMs: 0 })
+    expect(channels).toMatchObject({
+      "affect.energy": 0,
+      "affect.pleasantness": 0,
+      "body.a": expect.any(Number),
     })
     expect(JSON.parse(lines[2]!)).toMatchObject({ tick: 1, timeMs: 100 })
   })

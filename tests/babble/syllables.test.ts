@@ -83,7 +83,7 @@ test("a session.start one tick into a syllable longer than the planning horizon,
       })
       for (const event of next.events) {
         if (event.kind === "syllable") syllables.push(event)
-        else cancelled.add(event.payload.target)
+        else if (event.kind === "cancel") cancelled.add(event.payload.target)
       }
       state = next.state
     }

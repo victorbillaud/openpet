@@ -15,6 +15,7 @@ import {
   type Appraisal,
   type Character,
 } from "./affect.ts"
+import { initialAgent, stepAgent, type AgentState } from "./agent.ts"
 import {
   plannedBy,
   stepBabble,
@@ -33,7 +34,9 @@ import type { BlinkOptions } from "./blink.ts"
 import type { BreathingOptions } from "./breathing.ts"
 import {
   checkClip,
+  clipEvent,
   cue,
+  keysOf,
   sizeOf,
   stepDo,
   stepPlay,
@@ -174,6 +177,7 @@ export interface EngineState {
   readonly babble: BabbleState
   readonly presence: Presence
   readonly work: WorkState
+  readonly agent: AgentState
 }
 
 /** @experimental What reaches the engine at one tick boundary. */
@@ -260,6 +264,9 @@ const sameMeta = (a: ChannelMeta, b: ChannelMeta) =>
   a.range[0] === b.range[0] &&
   a.range[1] === b.range[1]
 
+/** Only the engine writes the channels under these. */
+const sharedPrefixes = ["affect.", "agent.", "attention.", "reflex."]
+
 /** Every channel a behavior or a clip writes, with its metadata. */
 function channelsOf(
   behaviors: readonly Behavior[],
@@ -272,9 +279,10 @@ function channelsOf(
     work.count++
     for (const [channel, meta] of Object.entries(channels)) {
       work.count++
-      if (channel.startsWith("affect.")) {
+      const shared = sharedPrefixes.find((prefix) => channel.startsWith(prefix))
+      if (shared) {
         throw new Error(
-          `${name} declares ${channel}, but only the engine writes affect.`
+          `${name} declares ${channel}, but only the engine writes ${shared}*.`
         )
       }
       const standard = profileOf.get(channel)
@@ -300,7 +308,7 @@ function channelsOf(
   }
   for (const [name, clip] of Object.entries(clips)) {
     work.count++
-    for (const channel of Object.keys(clip.keys)) {
+    for (const [channel] of keysOf(clip)) {
       work.count++
       const standard = profileOf.get(channel)
       if (!standard) {
@@ -321,10 +329,7 @@ function clipWriter(
   work: Work
 ): Behavior<Play | undefined> {
   const channels = Object.fromEntries(
-    Object.keys(clip.keys).map((channel) => [
-      channel,
-      profileOf.get(channel)!.meta,
-    ])
+    keysOf(clip).map(([channel]) => [channel, profileOf.get(channel)!.meta])
   )
   return {
     name: play.clip,
@@ -512,6 +517,7 @@ export function createState(
     player: {
       seed: streamSeed(options.seed, "player"),
       doSeed: streamSeed(options.seed, "do"),
+      ids: 0,
     },
     attention: initialAttention(
       streamSeed(options.seed, "attention"),
@@ -524,6 +530,7 @@ export function createState(
       syllables: [],
     },
     work: noWork,
+    agent: initialAgent,
   }
 }
 
@@ -720,9 +727,28 @@ export function step(
     state.tickHz,
     work
   )
+  const agent = stepAgent(
+    state.agent,
+    opened.work,
+    opened.tracked,
+    {
+      speaking: state.attention.speaking,
+      shown: input.shown,
+      wake: skippedTicks > 0,
+      interrupted,
+    },
+    now,
+    state.tickHz,
+    work
+  )
   const mixed = new Map([
     ["affect.energy", affect.shown.energy],
     ["affect.pleasantness", affect.shown.pleasantness],
+    ...Object.entries(agent.values),
+    ["attention.x", gaze.x],
+    ["attention.y", gaze.y],
+    ["reflex.blink", 1 - eyeOpenness],
+    ["reflex.breath", 2 * breath - 1],
   ])
   for (const [channel, meta] of metas) {
     work.count++
@@ -797,7 +823,7 @@ export function step(
   }
 
   const free = (clip: string) =>
-    Object.keys(clips[clip]!.keys).every((channel) => {
+    keysOf(clips[clip]!).every(([channel]) => {
       work.count++
       return !taken.has(channel)
     })
@@ -813,6 +839,8 @@ export function step(
     state.tickHz,
     work
   )
+  const starting = play?.tick === 0 ? play : undefined
+  const { ids } = state.player
   const { pick } = selected
   const reacting =
     pick === undefined
@@ -822,7 +850,11 @@ export function step(
         }
       : cue(state.player.seed, pick, sizeOf(felt, clips[pick]!.toward))
   const done = stepDo(
-    { ...reacting, doSeed: state.player.doSeed },
+    {
+      ...reacting,
+      doSeed: state.player.doSeed,
+      ids: starting ? ids + 1 : ids,
+    },
     selected.memory,
     intents.do,
     creature.intents?.do ?? [],
@@ -851,7 +883,7 @@ export function step(
           shown: input.shown,
           mouthFree:
             !taken.has(mouth) &&
-            !(held && Object.hasOwn(clips[held.clip]!.keys, mouth)),
+            !(held && Object.hasOwn(clips[held.clip]!.keys ?? {}, mouth)),
           lift: affect.shown.energy - characterOf(creature).baseline.energy,
         },
         state.tickHz,
@@ -878,6 +910,7 @@ export function step(
     work
   )
 
+  const timeMs = (now * 1000) / state.tickHz
   return {
     state: {
       ...state,
@@ -897,13 +930,20 @@ export function step(
       attention: { ...attention, given: looking },
       babble: babbled.babble,
       work: opened.work,
+      agent: agent.state,
     },
     frame: Object.freeze({
       tick: state.tick,
-      timeMs: (now * 1000) / state.tickHz,
+      timeMs,
       channels: Object.freeze(channels),
     }),
-    events: babbled.events,
+    // In the order of their producers' names: babble, then player.
+    events: starting
+      ? Object.freeze([
+          ...babbled.events,
+          clipEvent(starting, clips[starting.clip]!, ids, timeMs),
+        ])
+      : babbled.events,
     work: work.count,
   }
 }

@@ -56,6 +56,7 @@ function show(
     renderers: [
       canvas,
       {
+        contract: 1,
         render: (frame, events) =>
           playhead.render(
             { ...frame, channels: { "face.breath": frame.tick / 1e5 } },
@@ -268,7 +269,10 @@ test("a failing canvas renderer is detached and everything else keeps running", 
   const runtime = createRuntime({
     creature,
     seed: 1,
-    renderers: [renderer, { render: (frame) => recorded.push(frame) }],
+    renderers: [
+      renderer,
+      { contract: 1, render: (frame) => recorded.push(frame) },
+    ],
     onRendererError: (error) => errors.push(error),
   })
   const broken = new Error("lost context")

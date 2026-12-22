@@ -1,4 +1,4 @@
-import type { Renderer } from "@openpet/contract"
+import { contractVersion, type Renderer } from "@openpet/contract"
 import type { ShownText } from "./babble.ts"
 import { createState, step, type Creature, type Presence } from "./engine.ts"
 import { lifecycleEventTypes, type LifecycleEvent } from "./events.ts"
@@ -81,7 +81,8 @@ export interface Runtime {
  * interrupt drops both, ends included, since the engine ends the text itself.
  * A renderer that throws is detached and reported once to `onRendererError`,
  * after the frame has reached every other renderer. The other renderers and
- * the engine keep running.
+ * the engine keep running. It throws if a renderer states another contract
+ * version than its own, or none.
  */
 export function createRuntime(options: {
   readonly creature: Creature
@@ -93,6 +94,13 @@ export function createRuntime(options: {
   const { creature, onRendererError, tickHz = defaultTickHz } = options
   if (new Set(options.renderers).size !== options.renderers.length) {
     throw new Error("A renderer is attached twice.")
+  }
+  for (const { contract } of options.renderers) {
+    if (contract !== contractVersion) {
+      throw new Error(
+        `A renderer states contract version ${contract}, but this runtime gives ${contractVersion}.`
+      )
+    }
   }
   let renderers = options.renderers
   const longGap = msToTicks(longGapMs, tickHz)

@@ -28,6 +28,7 @@ export function createTunedVoice(options: {
   let renderer = rendererIn(options.voice)
   let pins = options.pins
   return {
+    contract: 1,
     capabilities: renderer.capabilities,
     render(frame, events) {
       renderer.render(

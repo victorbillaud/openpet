@@ -120,7 +120,8 @@ export function createPlayhead(options: {
   }
 
   return {
-    capabilities: { channels: faceChannels },
+    contract: 1,
+    capabilities: { channels: faceChannels, events: [] },
     render(frame) {
       if (failure) throw failure.error
       const arrival = now()

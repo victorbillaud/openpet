@@ -68,6 +68,7 @@ function play(displayHz: number, reports: Reports, latencyMs: number) {
     tickHz,
     renderers: [
       {
+        contract: 1,
         render: (frame) =>
           ruler.render(
             { ...frame, channels: { "face.breath": frame.timeMs / 1e6 } },
@@ -75,6 +76,7 @@ function play(displayHz: number, reports: Reports, latencyMs: number) {
           ),
       },
       {
+        contract: 1,
         render: (frame) => {
           const events = eventsOf(frame)
           for (const event of events) published.push({ event, at: fake.now() })
@@ -185,6 +187,7 @@ const heard = perFixture((name) => {
   replay(demo, loadFixture(name), 7, defaultTickHz, defaultChunk, {
     renderers: [
       {
+        contract: 1,
         render(frame, events) {
           offset = Math.min(offset, fake.now() - frame.timeMs)
           const affect = {

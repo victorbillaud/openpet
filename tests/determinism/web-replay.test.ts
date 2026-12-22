@@ -27,6 +27,7 @@ describe.each(unhidden)("the web demo playing %s", (name) => {
       seed: 7,
       renderers: [
         {
+          contract: 1,
           render(frame, published) {
             frames.push(frame)
             for (const event of published) {

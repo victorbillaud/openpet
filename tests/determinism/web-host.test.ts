@@ -25,7 +25,7 @@ describe("the web host", () => {
       createRuntime({
         creature,
         seed: 7,
-        renderers: [{ render: (frame) => frames.push(frame) }],
+        renderers: [{ contract: 1, render: (frame) => frames.push(frame) }],
       })
     )
     let jitter = nextRandom(7)

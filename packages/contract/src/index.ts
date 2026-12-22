@@ -1,3 +1,16 @@
+export {
+  affectChannels,
+  agentChannels,
+  attentionChannels,
+  reflexChannels,
+} from "./channels.ts"
+
+/**
+ * @experimental The version of this contract, a whole number. Only a breaking
+ * change bumps it.
+ */
+export const contractVersion = 1
+
 /**
  * @experimental Provisional: the full list of blend modes isn't settled. `add`
  * sums the proposals and rests at 0. `min` keeps the smallest and rests at the
@@ -82,22 +95,6 @@ export const faceProfile = Object.freeze({
   }),
 } as const) satisfies BodyProfile
 
-const affectMeta = Object.freeze({
-  range: Object.freeze([-1, 1] as const),
-  blend: "add",
-  interpolation: "linear",
-} as const) satisfies ChannelMeta
-
-/**
- * @experimental The shared affect, in every frame. 0 is neutral. Only the
- * engine writes it. A renderer may read it to shape how the creature looks
- * and sounds, never to display it as a meter.
- */
-export const affectChannels = Object.freeze({
-  "affect.pleasantness": affectMeta,
-  "affect.energy": affectMeta,
-} as const) satisfies Readonly<Record<string, ChannelMeta>>
-
 /** @experimental Every channel's value at one engine tick. */
 export interface Frame {
   /** Orders frames. It doesn't count the ticks the runtime skipped. */
@@ -122,11 +119,14 @@ export interface Frame {
 export const presentationDelayMs = 50
 
 /**
- * @experimental What a renderer can show: the channels it draws. It ignores
- * every other channel. Nothing reads capabilities yet.
+ * @experimental What a renderer can show: the channels it draws and the kinds
+ * of event it presents. It ignores every other one. `cancel` is never listed:
+ * a renderer that presents a kind that can be cancelled must handle it.
+ * Nothing reads capabilities yet.
  */
 export interface Capabilities {
   readonly channels: readonly string[]
+  readonly events: readonly Exclude<TimedEvent["kind"], "cancel">[]
 }
 
 /** @experimental What a syllable does in its utterance. */
@@ -175,14 +175,56 @@ export interface CancelEvent {
 }
 
 /**
+ * @experimental The smallest and the largest size a clip may play at.
+ * Provisional, no source: it follows the engine's own bounds.
+ */
+export const clipSizeRange = [0.675, 1.375] as const
+
+/**
+ * @experimental One play of a clip. Who asked for it, the engine or the mind,
+ * isn't said.
+ */
+export interface ClipPlay {
+  /** The clip's name in the creature's manifest. */
+  readonly name: string
+  /**
+   * 1 is as authored. Within `clipSizeRange`. A face may show less of it on the
+   * eyes, which a clip never closes far enough to read as a blink.
+   */
+  readonly size: number
+  /**
+   * As authored, in ms. The size never changes it. A face may take longer: a
+   * yawn or a skipped gap can pause the clip partway.
+   */
+  readonly lengthMs: number
+}
+
+/** @experimental A clip that starts to show at `timeMs`. It is never cancelled. */
+export interface ClipEvent {
+  readonly kind: "clip"
+  /** Unique for the creature's life. Compare for equality only. */
+  readonly id: string
+  /** The time of the first frame that shows it, by the same rule as a frame's. */
+  readonly timeMs: number
+  readonly payload: ClipPlay
+}
+
+/**
  * @experimental Something that happens at a precise moment. A renderer
  * handles a tick's events in the order it receives them and ignores a kind
- * it doesn't present.
+ * it doesn't present. Only the SDK adds a kind: a creature's own moments are
+ * the names of its clips.
  */
-export type TimedEvent = SyllableEvent | CancelEvent
+export type TimedEvent = SyllableEvent | CancelEvent | ClipEvent
 
 /** @experimental Receives every frame and every event. It may draw only some frames. */
 export interface Renderer {
+  /**
+   * The contract version it was written against. Write the number, never
+   * `contractVersion`, which would match a contract it has never seen. The
+   * runtime refuses a renderer whose version is missing or isn't its own.
+   */
+  readonly contract: typeof contractVersion
   /**
    * Missing means the renderer declares nothing about what it shows, like the
    * recorder, which keeps every channel.

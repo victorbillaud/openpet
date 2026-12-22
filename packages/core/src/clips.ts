@@ -1,3 +1,4 @@
+import type { ClipEvent } from "@openpet/contract"
 import type { Affect } from "./affect.ts"
 import { smoothstep } from "./ease.ts"
 import { feelLevels } from "./feel.ts"
@@ -16,12 +17,17 @@ export type ClipKey = readonly [atMs: number, offset: number]
  * @experimental An authored motion, data only. `keys` holds each channel's
  * keys, by the channel's id, in time order. Every channel is at rest at time
  * 0, moves to each key with smoothstep, and its last key returns it to rest.
- * `toward` is the direction on the affect it expresses.
+ * With `lengthMs` in place of `keys`, the clip writes no channel: a renderer
+ * draws it its own way, from its event. `toward` is the direction on the
+ * affect it expresses. No clip lasts longer than `clipDefaults.maxLengthMs`.
  */
-export interface Clip {
-  readonly toward: Affect
-  readonly keys: Readonly<Record<string, readonly ClipKey[]>>
-}
+export type Clip = { readonly toward: Affect } & (
+  | {
+      readonly keys: Readonly<Record<string, readonly ClipKey[]>>
+      readonly lengthMs?: never
+    }
+  | { readonly lengthMs: number; readonly keys?: never }
+)
 
 /** @experimental A creature's clips, by name. */
 export type Clips = Readonly<Record<string, Clip>>
@@ -34,6 +40,8 @@ export const clipDefaults = Object.freeze({
   sizeBounds: Object.freeze([0.75, 1.25] as const),
   /** Provisional, no source: each play scales its size by a factor drawn within these bounds, so no two plays look the same. */
   factorBounds: Object.freeze([0.9, 1.1] as const),
+  /** Provisional, no source: half of `selectionDefaults.pauseMs`, since no other clip plays while one does. */
+  maxLengthMs: 10_000,
 })
 
 /** A clip the engine plays. `tick` counts the ticks of it shown: 0 means cued this tick. */
@@ -53,6 +61,8 @@ export interface Play {
 export interface Player {
   readonly seed: number
   readonly doSeed: number
+  /** How many plays have shown, and so the next one's id. Never reset. */
+  readonly ids: number
   readonly play?: Play
 }
 
@@ -82,10 +92,39 @@ export function cue(
 const eyes = "face.eyeOpenness"
 const gaze = ["face.gazeX", "face.gazeY"]
 
+/** Each channel a clip writes, with its keys. */
+export const keysOf = (clip: Clip) => Object.entries(clip.keys ?? {})
+
+const lengthOf = (clip: Clip) =>
+  clip.lengthMs ?? Math.max(...keysOf(clip).map(([, keys]) => keys.at(-1)![0]))
+
+/** The event of `play`, on the first tick it shows. */
+export const clipEvent = (
+  { clip: name, size, factor }: Play,
+  clip: Clip,
+  id: number,
+  timeMs: number
+): ClipEvent =>
+  Object.freeze({
+    kind: "clip",
+    id: `player:${id}`,
+    timeMs,
+    payload: Object.freeze({
+      name,
+      size: size * factor,
+      lengthMs: lengthOf(clip),
+    }),
+  })
+
 /** Throws unless `clip` can play. */
 export function checkClip(name: string, clip: Clip, tickHz: number): void {
-  const channels = Object.entries(clip.keys)
-  if (channels.length === 0) {
+  if ((clip.keys === undefined) === (clip.lengthMs === undefined)) {
+    throw new Error(
+      `The clip ${name} must have either keys or a length, not both or neither.`
+    )
+  }
+  const channels = keysOf(clip)
+  if (clip.keys && channels.length === 0) {
     throw new Error(`The clip ${name} moves no channel.`)
   }
   for (const [channel, keys] of channels) {
@@ -122,6 +161,12 @@ export function checkClip(name: string, clip: Clip, tickHz: number): void {
         `The clip ${name} must end ${channel} at rest, with an offset of 0.`
       )
     }
+  }
+  const lengthMs = lengthOf(clip)
+  if (!(lengthMs > 0 && lengthMs <= clipDefaults.maxLengthMs)) {
+    throw new RangeError(
+      `The clip ${name} must last more than 0 and at most ${clipDefaults.maxLengthMs} ms, not ${lengthMs}.`
+    )
   }
   const { pleasantness, energy } = clip.toward
   const length = Math.sqrt(pleasantness * pleasantness + energy * energy)
@@ -204,7 +249,7 @@ export function stepDo(
     sizeOf(affect.felt, clips[clip]!.toward)
   )
   return {
-    player: { seed: player.seed, doSeed: drawn.seed, play: drawn.play },
+    player: { ...player, doSeed: drawn.seed, play: drawn.play },
     memory: [
       ...memory,
       {
@@ -243,11 +288,9 @@ export function stepPlay(
   tickHz: number,
   work: { count: number }
 ): { readonly next?: Play; readonly offsets: Record<string, number> } {
-  const channels = Object.entries(clip.keys)
+  const channels = keysOf(clip)
   for (const [, keys] of channels) work.count += 1 + keys.length
-  const length = Math.max(
-    ...channels.map(([, keys]) => msToTicks(keys.at(-1)![0], tickHz))
-  )
+  const length = msToTicks(lengthOf(clip), tickHz)
   const sized = play.size * play.factor
   const offsets = Object.fromEntries(
     channels.map(([channel, keys]) => {

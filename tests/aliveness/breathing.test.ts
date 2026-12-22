@@ -1,4 +1,4 @@
-import { breathing } from "@openpet/behaviors"
+import { breathing, sigh, yawn } from "@openpet/behaviors"
 import { breathingDefaults, msToTicks } from "@openpet/core"
 import { record } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
@@ -94,6 +94,25 @@ describe.each([1, 2, 3])("breathing over an hour, seed %i", (seed) => {
     const periods = new Set(peaks.slice(1).map((p, i) => p - peaks[i]!))
     expect(periods.size).toBeGreaterThan(10)
   })
+})
+
+test("a sigh and a yawn move the face, never reflex.breath or reflex.blink", () => {
+  const options = { seed: 7, seconds: 140, tickHz }
+  const { frames } = record(
+    { behaviors: [breathing(), sigh(), yawn()] },
+    options
+  )
+  const bare = record({ behaviors: [] }, options).frames
+  const face = frames.map(({ channels }) => channels["face.breath"]!)
+  expect(highest(face)).toBeGreaterThan(1)
+  expect(
+    highest(frames.map(({ channels }) => channels["face.mouthOpenness"]!))
+  ).toBeGreaterThan(0)
+  for (const line of ["reflex.breath", "reflex.blink"]) {
+    const values = bare.map(({ channels }) => channels[line]!)
+    expect(highest(values)).toBeGreaterThan(0)
+    expect(frames.map(({ channels }) => channels[line])).toEqual(values)
+  }
 })
 
 describe.each([-1, 1])("breathing at energy %d, seed 1", (energy) => {

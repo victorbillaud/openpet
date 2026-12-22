@@ -88,6 +88,7 @@ export function replay(
     tickHz,
     renderers: [
       {
+        contract: 1,
         render(frame, published) {
           frames.push(frame)
           for (const event of published) {
@@ -341,7 +342,7 @@ export function playsOf(
         )
       )
       const eligible = pools[moment]!.reactions.filter((reaction) =>
-        Object.keys(creature.clips![reaction]!.keys).every(
+        Object.keys(creature.clips![reaction]!.keys ?? {}).every(
           (channel) => !held.has(channel)
         )
       )
