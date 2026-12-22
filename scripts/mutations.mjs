@@ -6127,12 +6127,56 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "createRuntime accepts a renderer that states no version",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "if (contract !== contractVersion) {",
+        "if (contract !== undefined && contract !== contractVersion) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createRuntime accepts a renderer written for a later contract",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "if (contract !== contractVersion) {",
+        "if (!(contract >= contractVersion)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "createRuntime checks the first renderer's version only",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "for (const { contract } of options.renderers) {",
+        "for (const { contract } of options.renderers.slice(0, 1)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer leaves its syllables out of its capabilities",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        'events: ["syllable"],',
+        "events: [],",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "the audio renderer declares no channel",
     edits: [
       [
         "packages/renderer-web-audio/src/renderer.ts",
-        'capabilities: { channels: ["affect.pleasantness", "affect.energy"] },',
-        "capabilities: { channels: [] },",
+        'channels: ["affect.pleasantness", "affect.energy"],',
+        "channels: [],",
       ],
     ],
     projects: ["unit"],

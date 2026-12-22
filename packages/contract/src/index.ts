@@ -1,4 +1,10 @@
 /**
+ * @experimental The version of this contract, a whole number. Only a breaking
+ * change bumps it.
+ */
+export const contractVersion = 1
+
+/**
  * @experimental Provisional: the full list of blend modes isn't settled. `add`
  * sums the proposals and rests at 0. `min` keeps the smallest and rests at the
  * range's maximum.
@@ -122,11 +128,14 @@ export interface Frame {
 export const presentationDelayMs = 50
 
 /**
- * @experimental What a renderer can show: the channels it draws. It ignores
- * every other channel. Nothing reads capabilities yet.
+ * @experimental What a renderer can show: the channels it draws and the kinds
+ * of event it presents. It ignores every other one. `cancel` is never listed:
+ * a renderer that presents a kind that can be cancelled must handle it.
+ * Nothing reads capabilities yet.
  */
 export interface Capabilities {
   readonly channels: readonly string[]
+  readonly events: readonly Exclude<TimedEvent["kind"], "cancel">[]
 }
 
 /** @experimental What a syllable does in its utterance. */
@@ -183,6 +192,12 @@ export type TimedEvent = SyllableEvent | CancelEvent
 
 /** @experimental Receives every frame and every event. It may draw only some frames. */
 export interface Renderer {
+  /**
+   * The contract version it was written against. Write the number, never
+   * `contractVersion`, which would match a contract it has never seen. The
+   * runtime refuses a renderer whose version is missing or isn't its own.
+   */
+  readonly contract: typeof contractVersion
   /**
    * Missing means the renderer declares nothing about what it shows, like the
    * recorder, which keeps every channel.

@@ -25,6 +25,7 @@ test("plain text alone voices the stream and expresses its declared intent", () 
     seed: 7,
     renderers: [
       {
+        contract: 1,
         render(frame, events) {
           energy.push(frame.channels["affect.energy"]!)
           for (const event of events) sounds.push(event.kind)

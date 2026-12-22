@@ -27,7 +27,7 @@ When you're about to write by hand something a declaration could generate, chang
 
 - **State goes in frames, moments go in events.** A value a renderer can skip or interpolate is a channel. Something that must happen once, in order, is an event.
 - **Synced events carry a presentation time and an id**, so they can be cancelled until presented.
-- **Renderers declare capabilities.** A renderer shows the channels it supports and ignores the rest. The engine computes every channel regardless.
+- **Renderers declare capabilities.** A renderer shows the channels and the kinds of event it supports and ignores the rest. The engine computes every channel regardless.
 
 ## Names
 
@@ -42,4 +42,4 @@ Every export carries a stability label in its doc comment: `@experimental`, `@be
 
 - Every shipped package has zero runtime dependencies.
 - A model should write correct code against an API in few tokens. Prefer one way to do a thing over options.
-- Changing the contract's structure changes its version. Discuss it first.
+- A breaking change to the contract bumps its version, and so breaks every renderer. Discuss it first.

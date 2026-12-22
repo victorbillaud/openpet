@@ -2,12 +2,12 @@
   "@openpet/agent-kit": 6541,
   "@openpet/behaviors": 2022,
   "@openpet/bridge-ag-ui": 1787,
-  "@openpet/contract": 263,
-  "@openpet/core": 14492,
+  "@openpet/contract": 279,
+  "@openpet/core": 14546,
   "@openpet/host-terminal": 271,
   "@openpet/host-web": 201,
-  "@openpet/renderer-canvas": 1357,
-  "@openpet/renderer-text-face": 906,
-  "@openpet/renderer-web-audio": 1866,
-  "@openpet/testing": 15046
+  "@openpet/renderer-canvas": 1368,
+  "@openpet/renderer-text-face": 920,
+  "@openpet/renderer-web-audio": 1883,
+  "@openpet/testing": 15105
 }

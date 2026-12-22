@@ -18,6 +18,7 @@ vi.mock(import("@openpet/core"), async (original) => {
       core.createRuntime({
         ...options,
         renderers: options.renderers.map((renderer) => ({
+          contract: 1,
           render: (frame, events) =>
             renderer.render(
               frame,

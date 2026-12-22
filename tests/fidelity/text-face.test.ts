@@ -232,6 +232,7 @@ function runInTerminal(
     seed,
     renderers: [
       {
+        contract: 1,
         render(frame) {
           logged.push({ at: time, frame })
           renderer.render(frame, [])

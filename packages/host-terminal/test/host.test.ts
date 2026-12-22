@@ -19,7 +19,7 @@ function setup() {
   const runtime = createRuntime({
     creature: { behaviors: [still] },
     seed: 1,
-    renderers: [{ render: (frame) => frames.push(frame) }],
+    renderers: [{ contract: 1, render: (frame) => frames.push(frame) }],
   })
   return { host, runtime, written, frames }
 }

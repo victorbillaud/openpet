@@ -67,9 +67,10 @@ function setup(
 }
 
 describe("the web audio renderer", () => {
-  test("declares the affect channels it voices", () => {
+  test("declares the affect channels it voices, and syllables", () => {
     expect(setup().renderer.capabilities).toEqual({
       channels: ["affect.pleasantness", "affect.energy"],
+      events: ["syllable"],
     })
   })
 

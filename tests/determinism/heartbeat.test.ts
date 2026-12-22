@@ -37,7 +37,7 @@ describe("the heartbeat creature", () => {
       createRuntime({
         creature,
         seed,
-        renderers: [{ render: (frame) => frames[i]!.push(frame) }],
+        renderers: [{ contract: 1, render: (frame) => frames[i]!.push(frame) }],
       })
     )
     for (let now = 0; now <= seconds * 1000; now += 50) {

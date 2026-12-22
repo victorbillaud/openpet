@@ -55,7 +55,7 @@ const ramp = (tick: number, timeMs = tick * tickMs): Frame => ({
 const timeOf = (values: FaceValues) => values["face.breath"] * 1e6
 
 describe("the canvas renderer", () => {
-  test("declares the face channels it draws, gaze included", () => {
+  test("declares the face channels it draws, gaze included, and no event", () => {
     expect(setup().renderer.capabilities).toEqual({
       channels: [
         "face.breath",
@@ -65,6 +65,7 @@ describe("the canvas renderer", () => {
         "face.gazeX",
         "face.gazeY",
       ],
+      events: [],
     })
   })
 

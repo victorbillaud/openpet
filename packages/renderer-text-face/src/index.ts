@@ -156,7 +156,8 @@ export function createTextFaceRenderer(
   }
 
   return {
-    capabilities: { channels: drawn },
+    contract: 1,
+    capabilities: { channels: drawn, events: [] },
     render(frame) {
       if (failure) throw failure.error
       const arrival = now()

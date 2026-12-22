@@ -45,6 +45,7 @@ export function record(
     tickHz,
     renderers: [
       {
+        contract: 1,
         render(frame, published) {
           frames.push(frame)
           for (const event of published) {
