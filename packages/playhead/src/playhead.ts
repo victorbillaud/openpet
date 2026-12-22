@@ -14,7 +14,7 @@ import { interpolate } from "./interpolate.ts"
  */
 const latencyMs = 0
 
-/** What a channel shows when the frame lacks it. */
+/** The value a channel starts from when the frame lacks it. */
 const rests: Readonly<Record<BlendMode, (meta: ChannelMeta) => number>> = {
   add: () => 0,
   min: (meta) => meta.range[1],
@@ -23,9 +23,10 @@ const rests: Readonly<Record<BlendMode, (meta: ChannelMeta) => number>> = {
 /**
  * @experimental Plays the channels it is given on frame time and gives `draw`
  * their values at the playhead, by the same ids. A channel the frame lacks
- * shows its rest: 0 for `add`, the top of its range for `min`. When only the
- * next frame lacks it, it holds its value until that frame's time. The
- * playhead presents engine time T at T plus the clock offset plus
+ * starts from its rest, 0 for `add` and the top of its range for `min`, and
+ * moves to the next frame's value if that frame has it. When only the next
+ * frame lacks it, it holds its value until that frame's time. The playhead
+ * presents engine time T at T plus the clock offset plus
  * `presentationDelayMs`, never earlier, where the offset is the smallest
  * difference it has seen between a frame's arrival on `now` and its time. It
  * draws nothing until its first frame is due. It interpolates between the two
