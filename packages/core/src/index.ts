@@ -14,6 +14,8 @@ export {
   type BabbleState,
   type ShownText,
 } from "./babble.ts"
+export { blinkDefaults, type BlinkOptions } from "./blink.ts"
+export { breathingDefaults, type BreathingOptions } from "./breathing.ts"
 export {
   clipDefaults,
   type Clip,
@@ -40,9 +42,11 @@ export {
   type FeelIntent,
   type FeelLevel,
 } from "./feel.ts"
+export { gazeDefaults, type GazeOptions } from "./gaze.ts"
 export type { EmojiFeel, Intent, Intents } from "./intents.ts"
 export type { Fact, FactKey, Moment, Moments } from "./moments.ts"
 export { nextRandom, randomInt } from "./random.ts"
+export type { RhythmsState } from "./rhythms.ts"
 export {
   selectionDefaults,
   type Pool,

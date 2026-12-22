@@ -291,11 +291,19 @@ describe("holds", () => {
 })
 
 describe("events that do nothing", () => {
-  /** Attention and the open work follow turns whatever the appraisal, so they are left out. */
+  /**
+   * Attention and the open work follow turns whatever the appraisal, and the
+   * blink and the gaze follow attention, so they are left out.
+   */
   const seen = (ticks: Tick[]) =>
     ticks.map(({ frame, state }) => ({
       frame,
-      state: { ...state, attention: undefined, work: undefined },
+      state: {
+        ...state,
+        rhythms: state.rhythms.breathing,
+        attention: undefined,
+        work: undefined,
+      },
     }))
   const quiet = seen(run(waiting, at(20)))
 

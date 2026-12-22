@@ -1,6 +1,14 @@
-import { createState, msToTicks, step, type Attention } from "@openpet/core"
 import { describe, expect, test } from "vitest"
-import { blink, blinkDefaults, yawn, type BlinkOptions } from "../src/index.ts"
+import { initialBlink, stepBlink } from "../src/blink.ts"
+import {
+  blinkDefaults,
+  createState,
+  msToTicks,
+  step,
+  type Attention,
+  type BlinkOptions,
+} from "../src/index.ts"
+import { drawing } from "./drawing.ts"
 
 const tickHz = 60
 const ticks = (ms: number) => msToTicks(ms, tickHz)
@@ -9,7 +17,6 @@ const { closeMs, openMs, doubleGapMinMs } = blinkDefaults
 const gazeShiftThreshold = 0.73
 const blinkLength = ticks(closeMs) + ticks(openMs)
 const rested = ticks(doubleGapMinMs - closeMs - openMs)
-const neutral = { pleasantness: 0, energy: 0 }
 const spot = (x: number, y: number): Attention => ({ target: "away", x, y })
 const ahead = spot(0, 0)
 
@@ -20,18 +27,12 @@ function drive(
   options: Partial<BlinkOptions> = {},
   seed = 1
 ) {
-  const behavior = blink(options)
-  let state = behavior.init(seed, tickHz)
+  const tuned = { ...blinkDefaults, ...options }
+  let state = initialBlink(seed, tuned, tickHz)
   const eyes: number[] = []
   for (let tick = 0; tick < total; tick++) {
-    const next = behavior.step(state, {
-      tickHz,
-      holding: false,
-      babble: { speaking: false, syllables: [] },
-      affect: neutral,
-      attention: spotAt(tick),
-    })
-    eyes.push(next.values["face.eyeOpenness"]!)
+    const next = stepBlink(state, tuned, spotAt(tick), tickHz)
+    eyes.push(next.eyeOpenness)
     state = next.state
   }
   return { eyes }
@@ -52,6 +53,9 @@ const shifted = (from: Attention, to: Attention, tick: number) =>
   drive((at) => (at < tick ? from : to), 3600, { gazeShiftThreshold })
 
 describe("blink's bounds can be tuned, not switched off", () => {
+  const load = (blink: Partial<BlinkOptions>) =>
+    createState({ behaviors: [], blink }, { seed: 1, tickHz })
+
   test.each([
     ["a zero interval", { minIntervalMs: 0 }],
     ["a minimum above the maximum", { minIntervalMs: 7000 }],
@@ -68,12 +72,12 @@ describe("blink's bounds can be tuned, not switched off", () => {
       { doubleGapMinMs: 400, doubleGapMaxMs: 300 },
     ],
   ])("rejects %s", (_, options) => {
-    expect(() => blink(options)).toThrow()
+    expect(() => load(options)).toThrow(RangeError)
   })
 
   test("accepts tuned bounds", () => {
     expect(() =>
-      blink({ minIntervalMs: 1000, maxIntervalMs: 9000 })
+      load({ minIntervalMs: 1000, maxIntervalMs: 9000 })
     ).not.toThrow()
   })
 })
@@ -120,37 +124,12 @@ describe("a large gaze shift", () => {
     ).toEqual(still.eyes)
   })
 
-  test("cues nothing from a bare blink(), whose cue is off", () => {
+  test("cues nothing by default", () => {
     const crossing = drive(
       (at) => (Math.floor(at / 300) % 2 === 0 ? spot(-0.9, 0) : spot(0.9, 0)),
       3600
     )
     expect(crossing.eyes).toEqual(still.eyes)
-  })
-
-  test("cues a blink under a yawn's claim too", () => {
-    const run = (threshold: number) => {
-      const creature = {
-        behaviors: [blink({ gazeShiftThreshold: threshold }), yawn()],
-      }
-      let state = createState(creature, { seed: 1, tickHz })
-      const frames: { eyes: number; claimed: boolean }[] = []
-      for (let tick = 0; tick < 3600 * tickHz; tick++) {
-        const claimed = Object.hasOwn(state.claims, "yawn")
-        const next = step(creature, state)
-        frames.push({ eyes: next.frame.channels["face.eyeOpenness"]!, claimed })
-        state = next.state
-      }
-      return frames
-    }
-    const cued = run(gazeShiftThreshold)
-    const uncued = run(Infinity)
-    expect(
-      cued.some(
-        ({ eyes, claimed }, tick) =>
-          claimed && eyes === 0 && uncued[tick]!.eyes > 0
-      )
-    ).toBe(true)
   })
 })
 
@@ -267,20 +246,18 @@ describe("a cued blink replaces the pending blink", () => {
   })
 
   test("over half an hour of attention through the engine, blinks only come earlier, and no gap passes the longest interval", () => {
-    type Seen = {
-      readonly tick: number
-      readonly interval: number
-      readonly debt?: number
-    }
     const run = (threshold: number) => {
-      const creature = { behaviors: [blink({ gazeShiftThreshold: threshold })] }
+      const creature = {
+        behaviors: [drawing],
+        blink: { gazeShiftThreshold: threshold },
+      }
       let state = createState(creature, { seed: 1, tickHz })
       const eyes: number[] = []
       let capped = 0
       for (let tick = 0; tick < 30 * 60 * tickHz; tick++) {
-        const before = state.behaviors["blink"] as Seen
+        const before = state.rhythms.blink
         const next = step(creature, state)
-        const after = next.state.behaviors["blink"] as Seen
+        const after = next.state.rhythms.blink
         if (
           before.debt !== undefined &&
           after.tick === 0 &&
@@ -289,7 +266,7 @@ describe("a cued blink replaces the pending blink", () => {
         ) {
           capped++
         }
-        eyes.push(next.frame.channels["face.eyeOpenness"]!)
+        eyes.push(next.frame.channels["body.eyeOpenness"]!)
         state = next.state
       }
       return { starts: blinkStarts(eyes), capped }

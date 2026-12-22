@@ -1,17 +1,17 @@
 import {
   blink,
-  blinkDefaults,
   breathing,
   gaze,
-  gazeDefaults,
   sigh,
   sighDefaults,
   yawn,
 } from "@openpet/behaviors"
 import type { ChannelMeta, Frame } from "@openpet/contract"
 import {
+  blinkDefaults,
   clipDefaults,
   createState,
+  gazeDefaults,
   msToTicks,
   step,
   type Behavior,
@@ -136,13 +136,8 @@ function expectBlinking(eyes: readonly number[]) {
 }
 
 const creature = {
-  behaviors: [
-    breathing(),
-    blink({ gazeShiftThreshold: 0.73 }),
-    gaze(),
-    sigh(),
-    yawn(),
-  ].map(traced),
+  behaviors: [breathing(), blink(), gaze(), sigh(), yawn()].map(traced),
+  blink: { gazeShiftThreshold: 0.73 },
 }
 
 describe.each([
@@ -164,7 +159,7 @@ describe.each([
   let added: number[]
   beforeAll(() => {
     frames = record(
-      { behaviors: creature.behaviors, character },
+      { ...creature, character },
       { seed, seconds, tickHz }
     ).frames
     breath = channel("face.breath")

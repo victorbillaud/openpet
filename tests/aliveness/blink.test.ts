@@ -1,5 +1,5 @@
-import { blink, blinkDefaults, breathing } from "@openpet/behaviors"
-import { msToTicks } from "@openpet/core"
+import { blink, breathing } from "@openpet/behaviors"
+import { blinkDefaults, msToTicks } from "@openpet/core"
 import { record } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
 

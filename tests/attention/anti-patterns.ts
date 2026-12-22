@@ -1,7 +1,7 @@
 import type { Frame } from "@openpet/contract"
-import { gazeDefaults } from "@openpet/behaviors"
 import {
   attentionDefaults,
+  gazeDefaults,
   msToTicks,
   type StepInput,
   type Presence,

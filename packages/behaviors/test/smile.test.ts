@@ -11,6 +11,9 @@ function curveAt(pleasantness: number, options: Partial<SmileOptions> = {}) {
     babble: { speaking: false, syllables: [] },
     attention: { target: "user", x: 0, y: 0 },
     affect: { pleasantness, energy: 0.8 },
+    breath: 0,
+    eyeOpenness: 1,
+    gaze: { x: 0, y: 0 },
   })
   return values["face.mouthCurve"]!
 }
@@ -95,6 +98,9 @@ describe("smile", () => {
         babble: { speaking: false, syllables: [] },
         attention: { target: "user", x: 0, y: 0 },
         affect: { pleasantness: 0.12, energy: tick / 100 },
+        breath: 0,
+        eyeOpenness: 1,
+        gaze: { x: 0, y: 0 },
       })
       curves.add(next.values["face.mouthCurve"]!)
       state = next.state

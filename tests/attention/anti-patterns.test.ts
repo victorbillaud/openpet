@@ -1,10 +1,10 @@
 import type { Frame } from "@openpet/contract"
-import { gazeDefaults } from "@openpet/behaviors"
 import {
   attentionDefaults,
   createState,
   step,
   defaultTickHz,
+  gazeDefaults,
   msToTicks,
   type StepInput,
 } from "@openpet/core"
