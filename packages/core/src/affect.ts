@@ -32,7 +32,8 @@ interface HeldAppraise extends Appraise {
    * The end events that end the hold. Each also names a kind of work, a turn,
    * a tool or an approval: when such work with the hold's agent and id closes,
    * the hold ends, whichever end closed it. So a hold that lists only
-   * `approval.granted` also ends on a denial.
+   * `approval.granted` also ends on a denial. An end that closes no open work
+   * ends only a hold that lists it.
    */
   readonly holdsUntil?: readonly IdEventType[]
   /** How long a hold lasts at most when no end event arrives. */

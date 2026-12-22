@@ -99,7 +99,7 @@ export interface Behavior<State = unknown> {
       readonly babble: Babble
       /** This tick's breath, in the units of `face.breath`. */
       readonly breath: number
-      /** This tick's openness, blinks included, in the units of `face.eyeOpenness`. */
+      /** This tick's blink, in the units of `face.eyeOpenness`. No yawn or sigh is in it. */
       readonly eyeOpenness: number
       /** Where the eyes point this tick, in the units of `face.gazeX` and `face.gazeY`. */
       readonly gaze: { readonly x: number; readonly y: number }
