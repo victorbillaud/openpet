@@ -171,9 +171,9 @@ describe.each<[number, Reports, number]>([
  * Replays a fixture with the demo creature at seed 7 through the audio
  * renderer on the fake output, on the replay's host clock. Keeps each event
  * with the host time and the audio time it arrived at and the affect of its
- * frame, and when the canvas
- * playhead presents an engine time, by its rule: the time plus the smallest
- * lead of a frame's arrival over its time, plus the presentation delay.
+ * frame, and when the playhead presents an engine time, by its rule: the time
+ * plus the smallest lead of a frame's arrival over its time, plus the
+ * presentation delay.
  */
 const heard = perFixture((name) => {
   const fake = fakeOutput()

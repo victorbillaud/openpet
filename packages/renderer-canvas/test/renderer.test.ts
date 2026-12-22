@@ -74,4 +74,14 @@ describe("the canvas renderer", () => {
     expect(crowded.drawn()).toEqual(plain.drawn())
     expect(plain.drawn()[0]!["face.eyeOpenness"]).toBe(1)
   })
+
+  test("stops drawing when stopped", () => {
+    const { renderer, send, display, drawn } = setup()
+    send({ tick: 0, timeMs: 0, channels: {} })
+    display(delay)
+    renderer.stop()
+    send({ tick: 1, timeMs: tickMs, channels: {} })
+    display(delay + tickMs)
+    expect(drawn()).toHaveLength(1)
+  })
 })

@@ -284,6 +284,19 @@ describe("the playhead", () => {
     expect(times[3]).toBeCloseTo(wake, 6)
   })
 
+  test("takes one lost tick for a gap: holds the last frame, then cuts to the next at its time", () => {
+    const { send, display, drawn } = setup()
+    for (const tick of [0, 1, 2]) send(ramp(tick))
+    send(ramp(3, 4 * tickMs))
+    for (const t of [2.5, 3, 3.9, 4.1]) display(delay + t * tickMs)
+    const times = drawn().map(timeOf)
+    expect(times).toHaveLength(4)
+    for (const held of times.slice(0, 3)) {
+      expect(held).toBeCloseTo(2 * tickMs, 6)
+    }
+    expect(times[3]).toBeCloseTo(4 * tickMs, 6)
+  })
+
   test("stops drawing when stopped", () => {
     const { renderer, send, display, drawn } = setup()
     send(ramp(0))
@@ -401,6 +414,27 @@ describe("the channels a playhead is given", () => {
     expect(positions).toHaveLength(4)
     for (const held of positions.slice(0, 3)) expect(held).toBeCloseTo(0.6, 9)
     expect(positions[3]).toBe(0)
+  })
+
+  test("moves a channel from its rest to the next frame's value when only the next frame has it", () => {
+    const { send, display, drawn } = setup()
+    send({ tick: 0, timeMs: 0, channels: {} })
+    send({ tick: 1, timeMs: tickMs, channels: {} })
+    send({
+      tick: 2,
+      timeMs: 2 * tickMs,
+      channels: { "face.mouthCurve": 0.8, "face.eyeOpenness": 0.2 },
+    })
+    for (const t of [0.5, 1.25, 1.5, 2.1]) display(delay + t * tickMs)
+    const curves = drawn().map((values) => values["face.mouthCurve"])
+    const eyes = drawn().map((values) => values["face.eyeOpenness"])
+    expect(curves).toHaveLength(4)
+    for (const [i, expected] of [0, 0.2, 0.4, 0.8].entries()) {
+      expect(curves[i]).toBeCloseTo(expected, 9)
+    }
+    for (const [i, expected] of [1, 0.8, 0.6, 0.2].entries()) {
+      expect(eyes[i]).toBeCloseTo(expected, 9)
+    }
   })
 
   test("types the values by the ids of the record, never by what `draw` reads", () => {
