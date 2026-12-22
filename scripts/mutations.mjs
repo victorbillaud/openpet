@@ -9351,8 +9351,8 @@ const mutations = [
     edits: [
       [
         "tests/mind/checks.ts",
-        "if (cues.length) counts.tagged++",
-        "counts.tagged += cues.length",
+        "if (cues.length) counts.either++",
+        "counts.either += cues.length",
       ],
     ],
     projects: ["mind"],
@@ -9425,8 +9425,8 @@ const mutations = [
     edits: [
       [
         "tests/mind/checks.ts",
-        "return text.length",
-        'return condition === "baseline" ? raw.length : text.length',
+        "stripped: reply.stripped.length",
+        'stripped: condition === "baseline" ? raw.length : reply.stripped.length',
       ],
     ],
     projects: ["mind"],
@@ -9436,8 +9436,8 @@ const mutations = [
     edits: [
       [
         "tests/mind/checks.ts",
-        "return text.length",
-        "return text.trim().length",
+        "stripped: reply.stripped.length",
+        "stripped: reply.stripped.trim().length",
       ],
     ],
     projects: ["mind"],
@@ -9445,7 +9445,11 @@ const mutations = [
   {
     name: "mind: length counts code points",
     edits: [
-      ["tests/mind/checks.ts", "return text.length", "return [...text].length"],
+      [
+        "tests/mind/checks.ts",
+        "stripped: reply.stripped.length",
+        "stripped: [...reply.stripped].length",
+      ],
     ],
     projects: ["mind"],
   },
@@ -9454,15 +9458,21 @@ const mutations = [
     edits: [
       [
         "tests/mind/checks.ts",
-        "(row[0]! + row[1]!) / (b[i]![0]! + b[i]![1]!)",
-        "row[0]! / b[i]![0]!",
+        "(row[0]![shown] + row[1]![shown]) /\n              (b[i]![0]![shown] + b[i]![1]![shown])",
+        "row[0]![shown] / b[i]![0]![shown]",
       ],
     ],
     projects: ["mind"],
   },
   {
     name: "mind: baseline repetitions reversed",
-    edits: [["tests/mind/checks.ts", "row[1]! / row[0]!", "row[0]! / row[1]!"]],
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        "row[1]!.stripped / row[0]!.stripped",
+        "row[0]!.stripped / row[1]!.stripped",
+      ],
+    ],
     projects: ["mind"],
   },
   {
@@ -9775,6 +9785,444 @@ const mutations = [
   {
     name: "mind: recorder ignores API error status",
     edits: [["tests/mind/recording.ts", "if (!response.ok)", "if (false)"]],
+    projects: ["mind"],
+  },
+  {
+    name: "emoji: every copy in a run feels",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "if (run !== grapheme) intents",
+        "if (true) intents",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a tag leaves a run open",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "tags = tags.slice(passed.length)\n      run = undefined",
+        "tags = tags.slice(passed.length)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: text leaves a run open",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "markdown.add(characters)\n      run = undefined",
+        "markdown.add(characters)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: strip leaves two spaces",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "skipsSpace = afterSpace",
+        "skipsSpace = false",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: strip takes a space after a word",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "skipsSpace = afterSpace",
+        "skipsSpace = true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: strip takes any whitespace",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        'skipsSpace && characters === " "',
+        "skipsSpace && !characters.trim()",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a skipped space still counts",
+    edits: [
+      ["packages/agent-kit/src/emoji-reader.ts", "stripped++", "stripped += 0"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a stripped emoji still counts",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "stripped += grapheme.length",
+        "stripped += 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a feel fires before its emoji",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "offset: at - stripped, intent",
+        "offset: at - grapheme.length - stripped, intent",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: tags keep their place before stripping",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "Math.min(tag.offset, shownAt) - stripped",
+        "Math.min(tag.offset, shownAt)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a tag inside a stripped emoji drifts",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "passTags(at - 1, start)",
+        "passTags(at - 1)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a tag waits for no held emoji",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "if (!held) passTags(at)",
+        "passTags(at)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: half a character shows early",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        'halfCharacter = final ? ""',
+        'halfCharacter = true ? ""',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a component matches",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "if (startsGrapheme(character.codePointAt(0)!))",
+        "if (true)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: code feels",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "!intent || markdown.inCode()",
+        "!intent",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: an open span ends with its line",
+    edits: [
+      [
+        "packages/agent-kit/src/markdown.ts",
+        "span: continues ? open.span : 0",
+        "span: 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: an open span outlives its paragraph",
+    edits: [
+      [
+        "packages/agent-kit/src/markdown.ts",
+        "span: continues ? open.span : 0",
+        "span: open.span",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a shorter fence closes a longer one",
+    edits: [
+      [
+        "packages/agent-kit/src/markdown.ts",
+        "end?.startsWith(fence.marker)",
+        "end",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: an open fence outlives its list",
+    edits: [
+      [
+        "packages/agent-kit/src/markdown.ts",
+        "fence && kept >= fence.depth",
+        "fence",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: indented code feels",
+    edits: [
+      [
+        "packages/agent-kit/src/markdown.ts",
+        "continues ? text : { ...block, code: true, content }",
+        "text",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: an indented line that goes on a paragraph is code",
+    edits: [
+      [
+        "packages/agent-kit/src/markdown.ts",
+        "continues ? text : { ...block, code: true, content }",
+        "{ ...block, code: true, content }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: an undeclared emotion is active",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji.ts",
+        "if (intents.feel?.includes(emotion))",
+        "if (true)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: any text is a key",
+    edits: [
+      ["packages/agent-kit/src/emoji.ts", "if (!isEmoji(emoji))", "if (false)"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: an unknown emotion passes",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji.ts",
+        "!isEmotion(emotion) || !isLevel(level)",
+        "!isLevel(level)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: an unknown level passes",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji.ts",
+        "!isEmotion(emotion) || !isLevel(level)",
+        "!isEmotion(emotion)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a joiner binds after any character",
+    edits: [
+      [
+        "packages/agent-kit/src/graphemes.ts",
+        'before === "Z" && pictograph && isPictograph(kind)',
+        'before === "Z" && isPictograph(kind)',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: three half flags make one",
+    edits: [
+      [
+        "packages/agent-kit/src/graphemes.ts",
+        'before === "R" && oddFlag)\n    oddFlag',
+        'before === "R")\n    oddFlag',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: the reveal ignores emojiDisplay",
+    edits: [
+      [
+        "packages/agent-kit/src/reveal.ts",
+        "createIntentParser(intents, { emojiDisplay })",
+        "createIntentParser(intents)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: the port ignores emojiDisplay",
+    edits: [
+      [
+        "packages/agent-kit/src/port.ts",
+        "createReveal(runtime, intents, { emojiDisplay })",
+        "createReveal(runtime, intents)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: the port takes a malformed map",
+    edits: [["packages/agent-kit/src/port.ts", "  activeEmoji(intents)\n", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: the prompt lists no emoji to a creature with none",
+    edits: [["packages/agent-kit/src/prompt.ts", "if (emoji)", "if (true)"]],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: the prompt lets an emoji join a feel tag",
+    edits: [
+      [
+        "packages/agent-kit/src/prompt.ts",
+        ", and don't pair one with a feel tag",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a drop overtakes an intent",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        ".sort((a, b) => a.offset - b.offset)",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a matched emoji is no text to Markdown",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji-reader.ts",
+        "      markdown.add(grapheme)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a line keeps its first answer past a backtick",
+    edits: [
+      [
+        "packages/agent-kit/src/markdown.ts",
+        "/[`\\n]/.test(text)",
+        "/\\n/.test(text)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a wide space indents a list",
+    edits: [
+      [
+        "packages/agent-kit/src/markdown.ts",
+        "/[^ ]/.test(rest.slice(0, inside))",
+        "rest.slice(0, inside).trim()",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a Map passes for a map",
+    edits: [
+      [
+        "packages/agent-kit/src/emoji.ts",
+        'Object.prototype.toString.call(map) !== "[object Object]"',
+        'typeof map !== "object" || map === null',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "emoji: a keycap joins",
+    edits: [
+      [
+        "packages/agent-kit/src/graphemes.ts",
+        "^(?:DFK|${element}(?:Z${element})*)$",
+        "^(?:DFK|${element})(?:Z(?:DFK|${element}))*$",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: emoji are not attempts",
+    edits: [["tests/mind/cues.ts", "[...cues, ...emoji]", "[...cues]"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: a run is one copy",
+    edits: [["tests/mind/cues.ts", "    run++", "    run += 0"]],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: frequency ignores emoji",
+    edits: [
+      ["tests/mind/checks.ts", "prompted.either * 3", "prompted.tagged * 3"],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: a kept emoji fills an empty reply",
+    edits: [
+      ["tests/mind/checks.ts", "!reply.stripped.trim()", "!reply.kept.trim()"],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: lengths count the emoji",
+    edits: [
+      [
+        "tests/mind/checks.ts",
+        'length: paired("stripped")',
+        'length: paired("kept")',
+      ],
+    ],
+    projects: ["mind"],
+  },
+  {
+    name: "mind: more mapped emoji than the baseline passes",
+    edits: [["tests/mind/checks.ts", "added <= 0", "true"]],
     projects: ["mind"],
   },
 ]

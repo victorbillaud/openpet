@@ -131,3 +131,41 @@ test("the port closes all turns, even beyond the engine's flood cap", () => {
     events.filter((event) => event.type === "turn.cancelled")
   ).toHaveLength(70)
 })
+
+test.each([
+  [undefined, "Done 😄 now", 11],
+  ["strip", "Done now", 8],
+] as const)(
+  "emojiDisplay %s reaches every message",
+  (emojiDisplay, shown, units) => {
+    const calls: unknown[] = []
+    let text = ""
+    const port = createLifecyclePort(
+      {
+        send: () => {},
+        showText: (count) => calls.push(count),
+        express: (intent) => calls.push(intent),
+        endText: () => {},
+        interrupt: () => {},
+      },
+      {
+        feel: ["pleased"],
+        emoji: { "😄": { emotion: "pleased", level: "clearly" } },
+      },
+      (_, part) => (text += part.text),
+      { emojiDisplay }
+    )
+    for (const id of ["a", "b"]) {
+      text = ""
+      calls.length = 0
+      port.startText(id)
+      port.pushText(id, "Done 😄 now")
+      port.endText(id)
+      expect(text).toBe(shown)
+      expect(calls).toEqual([
+        units,
+        { verb: "feel", emotion: "pleased", level: "clearly" },
+      ])
+    }
+  }
+)

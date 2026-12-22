@@ -1,11 +1,12 @@
 import type { Intents, Runtime } from "@openpet/core"
+import type { EmojiDisplay } from "./emoji-reader.ts"
 import {
   createIntentParser,
   type AnchoredIntent,
   type ParsedText,
 } from "./parser.ts"
 
-/** @experimental One message, measured in UTF-16 code units after stripping tags. */
+/** @experimental One message, measured in UTF-16 code units of the text finally shown. */
 export interface Reveal {
   readonly shown: number
   push(chunk: string): ParsedText
@@ -19,9 +20,15 @@ export interface Reveal {
 export function createReveal(
   runtime: Pick<Runtime, "express" | "showText" | "endText" | "interrupt">,
   intents?: Intents,
-  { manual = false }: { readonly manual?: boolean } = {}
+  {
+    manual = false,
+    emojiDisplay,
+  }: {
+    readonly manual?: boolean
+    readonly emojiDisplay?: EmojiDisplay
+  } = {}
 ): Reveal {
-  const parser = createIntentParser(intents)
+  const parser = createIntentParser(intents, { emojiDisplay })
   let pending: AnchoredIntent[] = []
   let arrived = 0
   let shown: number | undefined

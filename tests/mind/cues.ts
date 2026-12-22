@@ -1,17 +1,26 @@
 import { createIntentParser, type DroppedIntent } from "@openpet/agent-kit"
-import type { Intent } from "@openpet/core"
-import { creature } from "../../demos/creature.ts"
+import type { Intent, Intents } from "@openpet/core"
 
 const tag = /<\/?(feel|look|do)(?=[\s/>]|$)/gi
+const anyEmoji = new RegExp("\\p{RGI_Emoji}", "gv")
 const words = new Intl.Segmenter("en", { granularity: "word" })
 const graphemes = new Intl.Segmenter("en", { granularity: "grapheme" })
 
 interface Cue {
+  /** In the shown text, tags removed and emoji kept. */
   offset: number
   rawOffset: number
-  tag: string
   verb: Intent["verb"]
+}
+interface TagCue extends Cue {
+  tag: string
   status: "accepted" | "leaked" | DroppedIntent["reason"]
+}
+interface EmojiCue extends Cue {
+  emoji: string
+  /** How many copies in a row the one feel stands for. */
+  run: number
+  status: "accepted"
 }
 
 function codeRanges(raw: string) {
@@ -57,10 +66,18 @@ function codeRanges(raw: string) {
   return ranges
 }
 
-export function inspectReply(raw: string) {
-  const parser = createIntentParser(creature.intents)
-  const cues: Cue[] = []
-  const accepted: Intent[] = []
+function read(raw: string, intents: Intents, emojiDisplay: "keep" | "strip") {
+  const parser = createIntentParser(intents, { emojiDisplay })
+  const parts = [parser.push(raw), parser.end()]
+  return {
+    text: parts.map((part) => part.text).join(""),
+    intents: parts.flatMap((part) => part.intents),
+  }
+}
+
+export function inspectReply(raw: string, intents: Intents) {
+  const parser = createIntentParser({ ...intents, emoji: undefined })
+  const cues: TagCue[] = []
   let text = ""
   let removed = 0
   // With one code unit per push, a closing bracket gives the exact end of an accepted tag.
@@ -75,7 +92,6 @@ export function inspectReply(raw: string) {
         verb: intent.verb,
         status: "accepted",
       })
-      accepted.push(intent)
       removed = i + 1 - offset
     }
     for (const drop of part.dropped) {
@@ -91,19 +107,60 @@ export function inspectReply(raw: string) {
     }
   }
 
+  const tags = [...cues]
+  const tagsAt = (offset: number) => tags.filter((cue) => cue.offset === offset)
+  /** Where the raw reply holds the shown character at an offset. */
+  const rawAt = (offset: number) =>
+    tags
+      .filter((cue) => cue.offset <= offset)
+      .reduce((at, cue) => at + cue.tag.length, offset)
+
   const ranges = codeRanges(raw)
   const leaks = [...text.matchAll(tag)]
   for (const match of leaks) {
     const offset = match.index
     const verb = match[1]!.toLowerCase() as Intent["verb"]
-    const next = cues.find(
-      (cue) => cue.offset > offset && cue.status !== "leaked"
-    )
-    const rawOffset = offset + (next ? next.rawOffset - next.offset : removed)
     const written = text.slice(offset).match(/^[^>\n]*>?/)![0]
-    cues.push({ offset, rawOffset, verb, tag: written, status: "leaked" })
+    cues.push({
+      offset,
+      rawOffset: rawAt(offset),
+      verb,
+      tag: written,
+      status: "leaked",
+    })
   }
-  const details = cues
+
+  const kept = read(raw, intents, "keep")
+  const emoji: EmojiCue[] = []
+  for (const [i, { offset }] of kept.intents.entries()) {
+    // Only one emoji ends at an offset, and the tags there come after it.
+    const here = kept.intents.filter((other) => other.offset === offset)
+    const written = tagsAt(offset).filter((cue) => cue.status === "accepted")
+    if (
+      kept.intents[i - 1]?.offset === offset ||
+      here.length === written.length
+    )
+      continue
+    const { segment, index } = graphemes.segment(text).containing(offset - 1)!
+    let run = 1
+    for (
+      let next = offset;
+      !tagsAt(next).length &&
+      graphemes.segment(text).containing(next)?.segment === segment;
+      next += segment.length
+    )
+      run++
+    emoji.push({
+      offset,
+      rawOffset: rawAt(index),
+      verb: "feel",
+      emoji: segment,
+      run,
+      status: "accepted",
+    })
+  }
+
+  const details = [...cues, ...emoji]
     .sort((a, b) => a.rawOffset - b.rawOffset)
     .map((cue) => {
       const { offset, rawOffset } = cue
@@ -128,10 +185,12 @@ export function inspectReply(raw: string) {
       }
     })
   return {
-    text,
-    accepted,
+    kept: text,
+    stripped: read(raw, intents, "strip").text,
+    accepted: kept.intents.map(({ intent }) => intent),
     cues: details,
     leaks: leaks.length,
+    anyEmoji: raw.match(anyEmoji)?.length ?? 0,
     openings: [...raw.matchAll(tag)],
   }
 }

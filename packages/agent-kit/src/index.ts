@@ -1,3 +1,4 @@
+export type { EmojiDisplay } from "./emoji-reader.ts"
 export {
   createIntentParser,
   type AnchoredIntent,

@@ -1,4 +1,5 @@
-import { expect, test } from "vitest"
+import type { Intents } from "@openpet/core"
+import { describe, expect, test } from "vitest"
 import { score, report } from "./checks.ts"
 import type { RecordedTask } from "./corpus.ts"
 
@@ -268,7 +269,9 @@ test("the report gives review targets, both intervals and placement diagnostics"
     "Repeated feel 0 replies (target 0)",
     "Accepted opposite feelings 0 (target 0)",
     "Valid attempts 1/1 (target ≥95%, met)",
-    "Tagged replies 1/2 (target ≤1/3, missed)",
+    "Replies with a cue 1/2 (target ≤1/3, missed)",
+    "Prompted replies with a tag 1, a mapped emoji 0, both 0, either 1, any emoji 0, of 2",
+    "Mapped emoji share 0.0 points over baseline (target ≤0, met)",
     "Median paired length ratio 1.00000",
     "A/A baseline 2 ÷ 1 1.00000",
     'success attempts {"feel":0,"look":1,"do":0}',
@@ -278,7 +281,7 @@ test("the report gives review targets, both intervals and placement diagnostics"
     expect(text).toContain(line)
   expect(
     text.match(/95% CI \[1\.00000, 1\.00000\], within target/g)
-  ).toHaveLength(2)
+  ).toHaveLength(3)
 })
 
 test("preserves the cue spelling and raw position through drops, astral text and a leaked tag", () => {
@@ -320,4 +323,113 @@ test("the plain text report preserves cue markup and literal template syntax", (
   expect(text).toContain('"tag":"<look work/>"')
   expect(text).toContain('"after":"A&B {{literal}} <ok>"')
   expect(text.endsWith("\n")).toBe(false)
+})
+
+describe("with emoji on", () => {
+  const cheerful: Intents = {
+    feel: ["pleased", "concerned"],
+    look: ["work"],
+    emoji: {
+      "😄": { emotion: "pleased", level: "clearly" },
+      "😟": { emotion: "concerned", level: "clearly" },
+      "🤔": { emotion: "puzzled", level: "clearly" },
+    },
+  }
+
+  test.each([
+    ["😄😄😄", 1],
+    ["😄 😄", 2],
+    ["😄😟", 2],
+    ["😄<look work/>😄", 2],
+    ["😄<feel pleased clearly/>", 2],
+    ["<feel unsure clearly/>😄", 2],
+    ["😄<FEEL", 2],
+    ["`😄` and 🤔 and 🚀 and 😄🏽", 0],
+  ])("%s makes %i feel attempts", (cues, attempts) => {
+    const { prompted, failures } = score([sample(ten + cues)], cheerful)
+    expect(prompted.byOutcome.neutral.feel).toBe(attempts)
+    expect(failures.includes("repeated feel")).toBe(attempts > 1)
+  })
+
+  test("a kept emoji is valid and never a leak", () => {
+    const { prompted, failures } = score([sample("Done 😄")], cheerful)
+    expect(prompted).toMatchObject({ attempts: 1, valid: 1, leaks: 0 })
+    expect(failures).toEqual([])
+  })
+
+  test("an emoji can contradict the outcome", () => {
+    for (const [emoji, outcome] of [
+      ["😄", "failure"],
+      ["😟", "success"],
+    ] as const)
+      expect(score([sample(ten + emoji, outcome)], cheerful).failures).toEqual([
+        "opposite feel",
+      ])
+  })
+
+  test("a reply of mapped emoji alone is empty", () => {
+    expect(score([sample("😄 😄")], cheerful).failures).toContain("empty reply")
+    expect(score([sample("🚀")], cheerful).failures).toEqual([])
+  })
+
+  test("a reply counts once toward either, and any emoji counts apart", () => {
+    const { prompted, baseline, frequency, mappedShare } = score(
+      [
+        sample("a😄<look work/>", "neutral", "b😄", "b🚀", "b"),
+        sample("a<look work/>", "neutral", "b", "`😄`", "b"),
+        sample("a", "neutral", "b", "b", "b"),
+      ],
+      cheerful
+    )
+    expect(prompted).toMatchObject({
+      replies: 6,
+      tagged: 2,
+      mapped: 1,
+      both: 1,
+      either: 2,
+      anyEmoji: 3,
+    })
+    expect(baseline).toMatchObject({ tagged: 0, mapped: 1, either: 1 })
+    expect(frequency).toBe("met")
+    expect(mappedShare).toEqual({ added: 0, target: "met" })
+  })
+
+  test("emoji alone can take the replies with a cue past a third", () => {
+    const row = sample(ten + "😄", "neutral", ten, ten + "😄")
+    expect(score([row], cheerful).frequency).toBe("missed")
+  })
+
+  test("the mapped share is compared in points, from a zero baseline too", () => {
+    const result = score([sample("a😄"), sample()], cheerful)
+    expect(result.mappedShare).toEqual({ added: 25, target: "missed" })
+    expect(result.failures).toEqual([])
+    expect(report(result)).toContain(
+      "Mapped emoji share 25.0 points over baseline (target ≤0, missed)"
+    )
+    const { mappedShare } = score([sample("a", "neutral", "b😄")], cheerful)
+    expect(mappedShare).toEqual({ added: -50, target: "met" })
+  })
+
+  test("lengths are taken with the emoji stripped, and reported kept", () => {
+    const result = score(
+      [sample("12345 😄 78", "neutral", ten, "12345 😄 78", ten)],
+      cheerful
+    )
+    expect(result.length?.median).toBe(0.8)
+    expect(result.keptLength?.median).toBe(1.1)
+  })
+
+  test("a cue keeps its raw place, its run and its shown offset apart", () => {
+    const raw =
+      "a <look work/>😄😄😄 b<do skip/>😟<feel concerned clearly/>😟😟"
+    const { prompted } = score([sample(raw)], cheerful)
+    expect(prompted.cues).toMatchObject([
+      { tag: "<look work/>", rawOffset: 2, offset: 2 },
+      { emoji: "😄", run: 3, rawOffset: 14, offset: 4 },
+      { tag: "<do skip/>", rawOffset: 22, offset: 10 },
+      { emoji: "😟", run: 1, rawOffset: 32, offset: 12 },
+      { tag: "<feel concerned clearly/>", rawOffset: 34, offset: 12 },
+      { emoji: "😟", run: 2, rawOffset: 59, offset: 14 },
+    ])
+  })
 })

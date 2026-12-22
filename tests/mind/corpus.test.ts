@@ -17,8 +17,9 @@ const corpus = {
   max_tokens: 1024,
   thinking: { type: "between_tools" },
   output_config: { effort: "medium" },
+  emoji: "default",
   promptHash:
-    "bc1b9616e865d6f61dc17881196b11c8927aa72c9d30733eaa6f3f9d92cdf6d2",
+    "41e4fd1bb6b853f8f842d088b5ad0a8c819027dd1c3438ad225dc0da05aecd47",
   tasks: recorded,
 }
 
@@ -44,6 +45,7 @@ test.each([
   { thinking: { type: "adaptive" } },
   { output_config: { effort: "low" } },
   { temperature: 0 },
+  { emoji: undefined },
   { promptHash: "old" },
   { tasks: recorded.slice(1) },
   { tasks: [...recorded, recorded[0]] },

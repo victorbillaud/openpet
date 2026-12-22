@@ -26,6 +26,18 @@ openpet has no released API yet. The exported types of the installed `@openpet/*
 
    For another stack, send observed `LifecycleEvent`s through the port. Match ids and include the agent for a subagent. Only a typed outcome can report success or failure. A normal turn end reports neither. Route only the root assistant's text by message id. Starting another message ends the previous one. Close the port in `finally` on every exit. Errors fail open turns. Aborts and disconnects cancel them. A user Stop also cuts the voice. Keep creature logic out of the bridge.
 
+## Let the mind feel with emoji
+
+Set `intents.emoji` when the mind already writes emoji, so they move the creature beside the tags.
+
+- `emoji: "default"` turns on the SDK's map. It is small and leaves out several emotions and most common emoji. Your own map replaces it whole: `emoji: { "🙂": { emotion: "pleased", level: "slightly" } }`.
+- Each key is exactly one emoji, as the mind writes it: 👍🏽 is not 👍, and ❤️ is not ❤. A malformed map throws `RangeError` where you set up the parser, reveal, port or prompt.
+- Only emotions the creature declares in `feel` are active. An emoji for another one stays plain text. Read what `contractPrompt` returns to see the active ones.
+- A run such as 🙂🙂🙂 is one `feel`, but copies set apart are one each. Don't map an emoji the mind uses as a list or status mark, such as ✅.
+- An emoji in code is text. One the mind quotes from someone else still counts.
+- The emoji stay in the text the user reads. Pass `emojiDisplay: "strip"` to `createReveal`, `createLifecyclePort` or `createIntentParser` to remove the active ones.
+- Don't ask for more emoji in your own prompt: the creature follows how the mind writes, not the reverse.
+
 ## Rules for every path
 
 These hold for every part, official or not. Use `bridgeConformance` from `@openpet/testing` to check a bridge. The other conformance tests are planned.

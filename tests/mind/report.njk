@@ -11,8 +11,13 @@ Repeated feel {{ prompted.repeatedFeel }} replies (target 0)
 Accepted opposite feelings {{ prompted.opposite }} (target 0)
 Empty stripped replies {{ prompted.empty }} prompted, {{ baseline.empty }} baseline (target 0 in both)
 Valid attempts {{ prompted.valid }}/{{ prompted.attempts }} (target ≥95%, {{ validity }})
-Tagged replies {{ prompted.tagged }}/{{ prompted.replies }} (target ≤1/3, {{ frequency }})
+Replies with a cue {{ prompted.either }}/{{ prompted.replies }} (target ≤1/3, {{ frequency }})
+{% for group in diagnostics %}
+{{ group.condition | capitalize }} replies with a tag {{ group.totals.tagged }}, a mapped emoji {{ group.totals.mapped }}, both {{ group.totals.both }}, either {{ group.totals.either }}, any emoji {{ group.totals.anyEmoji }}, of {{ group.totals.replies }}
+{% endfor %}
+Mapped emoji share {{ mappedShare.added.toFixed(1) }} points over baseline (target ≤0, {{ mappedShare.target }})
 Median paired length ratio {{ ratio(length) }}
+With the emoji kept {{ ratio(keptLength) }}
 A/A baseline 2 ÷ 1 {{ ratio(aa) }}
 {% for group in diagnostics %}
 

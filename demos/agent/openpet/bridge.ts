@@ -41,13 +41,18 @@ export function startTurn(
         const { event } = message
         if (event.type === "message_start") {
           messageId = event.message.id
-          port.startText(messageId)
         } else if (
           event.type === "content_block_delta" &&
           event.delta.type === "text_delta" &&
           messageId !== undefined
         ) {
+          port.startText(messageId)
           port.pushText(messageId, event.delta.text)
+        } else if (
+          event.type === "content_block_stop" &&
+          messageId !== undefined
+        ) {
+          port.endText(messageId)
         } else if (event.type === "message_stop") {
           endText()
         }

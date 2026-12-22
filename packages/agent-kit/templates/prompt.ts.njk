@@ -1,7 +1,8 @@
 {% import "contract.njk" as prompt -%}
 // Generated from templates/contract.njk by pnpm generate:prompt.
 import type { AttentionTarget, Emotion, Intents } from "@openpet/core"
-import { levels } from "./parser.ts"
+import { activeEmoji } from "./emoji.ts"
+import { levels } from "./vocabulary.ts"
 
 const replies = {{ prompt.replies | dump }} satisfies Record<Emotion, string>
 
@@ -14,6 +15,9 @@ function choices(names: readonly string[] | undefined) {
 /** @experimental System prompt for the loaded creature. Empty when it declares no intents. */
 export function contractPrompt(intents?: Intents): string {
   const lines: string[] = []
+  const emoji = [...activeEmoji(intents)]
+    .map(([written, feel]) => `${written} ${feel.emotion} ${feel.level}`)
+    .join(", ")
   const emotion = intents?.feel?.[0]
   const target = intents?.look?.[0]
   const clip = intents?.do?.[0]
@@ -25,6 +29,7 @@ export function contractPrompt(intents?: Intents): string {
       'replies[emotion]'
     ) }})
   }
+  if (emoji) lines.push({{ literal(prompt.emoji, 'emoji') }})
   if (target) {
     lines.push({{ literal(prompt.look,
       'choices(intents.look)',

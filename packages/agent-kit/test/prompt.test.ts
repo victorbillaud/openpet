@@ -1,3 +1,4 @@
+import type { Intents } from "@openpet/core"
 import { expect, test } from "vitest"
 import { contractPrompt } from "../src/index.ts"
 
@@ -33,4 +34,38 @@ This reply has no tags because a routine fact needs no cue.`)
     /feel|look|brighten/
   )
   expect(contractPrompt(intents)).toBe(prompt)
+})
+
+const tagsOnly = { feel: ["calm", "pleased"], look: ["user"] } as const
+
+test("a creature with no active emoji keeps its prompt to the byte", () => {
+  const prompt = contractPrompt(tagsOnly)
+  const maps: Intents["emoji"][] = [
+    undefined,
+    {},
+    { "🤔": { emotion: "curious", level: "clearly" } },
+  ]
+  for (const emoji of maps)
+    expect(contractPrompt({ ...tagsOnly, emoji })).toBe(prompt)
+  expect(contractPrompt({ look: ["user"], emoji: "default" })).toBe(
+    contractPrompt({ look: ["user"] })
+  )
+})
+
+test("the prompt lists the active emoji once, after the tag example, and adds no emoji example", () => {
+  const prompt = contractPrompt({
+    ...tagsOnly,
+    emoji: {
+      "🙂": { emotion: "pleased", level: "slightly" },
+      "🤔": { emotion: "curious", level: "clearly" },
+      "😌": { emotion: "calm", level: "strongly" },
+    },
+  })
+  const [before = "", after = ""] = prompt.split(
+    `Each of these emoji in your text is a feel too: 🙂 pleased slightly, 😌 calm strongly. One you would already use counts as your one feel. Don't add an emoji for the creature, and don't pair one with a feel tag.\n`
+  )
+  expect(before).toMatch(
+    /<feel calm clearly\/>The build is running as expected\.\n$/
+  )
+  expect(before + after).toBe(contractPrompt(tagsOnly))
 })

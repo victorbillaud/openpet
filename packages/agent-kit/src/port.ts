@@ -1,4 +1,6 @@
 import type { Intents, LifecycleEvent, Runtime } from "@openpet/core"
+import type { EmojiDisplay } from "./emoji-reader.ts"
+import { activeEmoji } from "./emoji.ts"
 import type { ParsedText } from "./parser.ts"
 import { createReveal, type Reveal } from "./reveal.ts"
 
@@ -21,8 +23,11 @@ export function createLifecyclePort(
     "send" | "showText" | "endText" | "express" | "interrupt"
   >,
   intents?: Intents,
-  onText?: (messageId: string, part: ParsedText) => void
+  onText?: (messageId: string, part: ParsedText) => void,
+  { emojiDisplay }: { readonly emojiDisplay?: EmojiDisplay } = {}
 ): LifecyclePort {
+  // Each message builds its own parser, so a malformed map would throw there.
+  activeEmoji(intents)
   const turns = new Map<string | undefined, string>()
   let text: { id: string; reveal: Reveal } | undefined
 
@@ -54,7 +59,7 @@ export function createLifecyclePort(
     startText(id) {
       if (text?.id === id) return
       finish()
-      text = { id, reveal: createReveal(runtime, intents) }
+      text = { id, reveal: createReveal(runtime, intents, { emojiDisplay }) }
     },
     pushText(id, delta) {
       if (text?.id !== id) return

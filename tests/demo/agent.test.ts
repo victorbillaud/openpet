@@ -129,6 +129,44 @@ test("strips every cue and sends only the creature's declared intents", () => {
   ])
 })
 
+test("feels from the emoji in an answer and keeps them in the chat", () => {
+  const { receive, calls, shown } = send()
+  receive(start("answer"))
+  receive(delta("Done 😃😃"))
+  receive(delta(" 😌"))
+  receive(end)
+  expect(shown.map(([, text]) => text).join("")).toBe("Done 😃😃 😌")
+  expect(calls.filter((call) => Object.hasOwn(Object(call), "verb"))).toEqual([
+    { verb: "feel", emotion: "pleased", level: "clearly" },
+  ])
+})
+
+test("shows a last emoji before the tool call, and keeps text after it", () => {
+  const { receive, calls, shown } = send()
+  const blockEnd = {
+    type: "stream_event",
+    event: { type: "content_block_stop" },
+  } satisfies AgentMessage
+  receive(start("plan"))
+  receive(delta("On it 😃"))
+  receive(blockEnd)
+  receive(tools)
+  receive(blockEnd)
+  receive(delta("Searching"))
+  receive(end)
+  expect(shown.map(([, text]) => text).join("|")).toBe("On it |😃|Searching")
+  expect(calls.slice(1)).toEqual([
+    { showText: 6 },
+    { showText: 2 },
+    "endText",
+    { verb: "feel", emotion: "pleased", level: "clearly" },
+    { type: "tool.started", id: "a" },
+    { type: "tool.started", id: "b" },
+    { showText: 9 },
+    "endText",
+  ])
+})
+
 test("maps each tool block by its own id, even when results arrive out of order", () => {
   expect(eventsOf(tools, "turn")).toEqual([
     { type: "tool.started", id: "a" },
@@ -257,6 +295,7 @@ test("shows only root text deltas, once, and ignores thinking, child messages an
   expect(calls).toEqual([
     { type: "turn.started", id: "turn" },
     { showText: 2 },
+    "endText",
     { showText: 1 },
     "endText",
   ])
