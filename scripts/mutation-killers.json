@@ -480,6 +480,9 @@
   "a hold with no cap of its own lasts 1 s": {
     "unit": "packages/core/test/affect.test.ts"
   },
+  "a later cancel cuts a rise its state had already left": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "a long approval calms a turn whose own cap passed first": {
     "aliveness": "tests/aliveness/affect.test.ts"
   },
@@ -741,6 +744,9 @@
     "unit": "packages/core/test/agent.test.ts"
   },
   "a text that ends ends the stop": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "a text that ends hides the one after it on the same tick": {
     "unit": "packages/core/test/agent.test.ts"
   },
   "a threshold fires only past its count": {
@@ -2912,6 +2918,9 @@
   "the impulses reach zero at 20 s": {
     "unit": "packages/core/test/affect.test.ts"
   },
+  "the last part of a hidden text gives a rise": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
   "the lint bans Math.random in place of every approximated function": {
     "scripts": "scripts/test/purity.test.ts"
   },
@@ -3401,6 +3410,9 @@
     "unit": "packages/core/test/selection.test.ts"
   },
   "work or text as short as a tick gives a rise after a skipped gap": {
+    "unit": "packages/core/test/agent.test.ts"
+  },
+  "work that ran whole gives no rise while its channel is up": {
     "unit": "packages/core/test/agent.test.ts"
   },
   "work: a closing turn takes every agent's tools and approvals": {
