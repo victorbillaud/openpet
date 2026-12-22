@@ -38,12 +38,9 @@ const builder = `
   @layer utilities { .layered { ${declarations} } }
 `
 
-/**
- * Parts that carry the class names of the builder skill's examples. The leaf is
- * thin, so its box ends at its foot however far it leans.
- */
+/** Parts that carry the class names of the builder skill's examples. */
 const flower = `
-  <path class="leaf" d="M40 90V60H40.1V90Z"/>
+  <path class="leaf" d="M40 90L30 60H50Z"/>
   <path class="petal" d="M60 90L50 60H70Z"/>
   <path class="bud" d="M80 90L70 60H90Z"/>
 `
@@ -152,6 +149,17 @@ function holdLoop(element: Element, share: number) {
 const angleOf = (element: Element) =>
   Number.parseFloat(getComputedStyle(element).rotate) || 0
 
+/** How far a part's middle is from where a turn around its foot puts it. */
+function offFoot(element: Element, rest: Box, degrees: number) {
+  const turn = (degrees * Math.PI) / 180
+  const half = (rest.bottom - rest.top) / 2
+  const { left, right, top, bottom } = boxOf(element)
+  return Math.hypot(
+    (left + right - rest.left - rest.right) / 2 - half * Math.sin(turn),
+    (top + bottom) / 2 - rest.bottom + half * Math.cos(turn)
+  )
+}
+
 const matrixOf = (element: Element) => {
   const { transform } = getComputedStyle(element)
   return new DOMMatrix(transform === "none" ? "" : transform)
@@ -172,10 +180,37 @@ const states: Readonly<Record<string, Lines>> = {
   "waiting and working": { "agent.waiting": 1, "agent.working": 1 },
 }
 
+/** Waits until it is so, for 2 s at most. */
+async function until(isSo: () => boolean) {
+  const last = performance.now() + 2000
+  while (!isSo() && performance.now() < last) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  return isSo()
+}
+
+/** The clips that may answer each sequence of events the builder skill sends. */
+const answers = [["wince"], ["relief", "brighten"]]
+/** What the builder skill's first script leaves on the page. */
+declare const example: {
+  readonly renderer: { stop(): void }
+  readonly run: { stop(): void }
+}
+
+function runScript(code: string) {
+  const script = document.createElement("script")
+  script.textContent = code
+  document.head.append(script)
+}
+
 type Report = (problem: string) => void
+interface Given {
+  readonly neverStop: boolean
+  readonly scripts: readonly string[]
+}
 
 const clauses: Readonly<
-  Record<string, (report: Report, neverStop: boolean) => void | Promise<void>>
+  Record<string, (report: Report, given: Given) => void | Promise<void>>
 > = {
   breath(report) {
     for (const shape of shapeNames) {
@@ -248,11 +283,9 @@ const clauses: Readonly<
     const { element, pose } = mount("path")
     pose(states["working"])
     const from = angleOf(element)
-    const until = performance.now() + 2000
-    while (angleOf(element) === from && performance.now() < until) {
-      await new Promise((resolve) => setTimeout(resolve, 10))
+    if (!(await until(() => angleOf(element) !== from))) {
+      report("the sway doesn't run by itself")
     }
-    if (angleOf(element) === from) report("the sway doesn't run by itself")
   },
 
   reactions(report) {
@@ -370,7 +403,7 @@ const clauses: Readonly<
     }
   },
 
-  stop(report, neverStop) {
+  stop(report, { neverStop }) {
     const given: readonly Readonly<Record<string, string>>[] = [
       {},
       { style: "" },
@@ -420,51 +453,86 @@ const clauses: Readonly<
     }
     const partOf = (element: Element, name: string) =>
       element.querySelector(`.${name}`)!
-    const expectAngle = (what: string, element: Element, degrees: number) => {
-      const angle = angleOf(element)
-      const expected = reduced ? 0 : degrees
-      if (Math.abs(angle - expected) > 0.01) {
-        report(`${what} is at ${angle} deg, not ${expected}`)
+    const turning = (element: Element, name: string) => {
+      const part = partOf(element, name)
+      const rest = boxOf(part)
+      return (when: string, degrees: number) => {
+        const angle = angleOf(part)
+        const expected = reduced ? 0 : degrees
+        if (Math.abs(angle - expected) > 0.01) {
+          report(`.${name} ${when} is at ${angle} deg, not ${expected}`)
+        }
+        if (offFoot(part, rest, angle) > noise) {
+          report(`.${name} doesn't turn around its own foot`)
+        }
       }
     }
 
     const { element, pose, stop } = mount("parts", (element) => {
       grow(element)
-      element.style.scale = "1"
+      Object.assign(element.style, { scale: "1", rotate: "none" })
     })
-    const leaf = partOf(element, "leaf")
-    const petal = partOf(element, "petal")
-    expectAngle(".leaf before the first draw", leaf, 0)
-    const feet = breaths.map((breath) => {
+    const expectLeaf = turning(element, "leaf")
+    const expectPetal = turning(element, "petal")
+    expectLeaf("before the first draw", 0)
+    for (const breath of breaths) {
       pose({ "reflex.breath": breath })
-      expectAngle(`.leaf at breath ${breath}`, leaf, 10 * breath)
-      return boxOf(leaf).bottom
-    })
-    if (Math.max(...feet) - Math.min(...feet) > noise) {
-      report(".leaf doesn't turn around its own foot")
+      expectLeaf(`at breath ${breath}`, 10 * breath)
     }
     for (const working of [0, 0.5, 1]) {
       pose({ "agent.working": working })
       for (const share of [0, 1]) {
-        holdLoop(petal, share)
+        holdLoop(partOf(element, "petal"), share)
         const side = share * 2 - 1
-        expectAngle(`.petal at working ${working}`, petal, 6 * working * side)
+        expectPetal(`at working ${working}`, 6 * working * side)
       }
     }
     stop()
-    expectAngle(".leaf after stop()", leaf, 0)
+    expectLeaf("after stop()", 0)
     if (reduced) return
 
-    const winced = new DOMMatrix().rotate(-12)
-    const looped = mount("path", ({ classList }) => classList.add("try"))
-    holdLoop(looped.element, 0.38)
-    if (!sameMatrix(matrixOf(looped.element), winced)) {
-      report(".try doesn't loop the reaction")
-    }
     const own = mount("path")
     own.pose({}, { name: "wince", progress: 0.38 })
-    if (!sameMatrix(matrixOf(own.element), winced)) {
+    if (!sameMatrix(matrixOf(own.element), new DOMMatrix().rotate(-12))) {
       report("the builder's wince doesn't replace the starter's")
+    }
+    const { opacity } = getComputedStyle(own.element)
+    if (opacity !== "0.6") {
+      report(`the builder's wince fades it to ${opacity}, not 0.6`)
+    }
+
+    for (const shape of shapeNames) {
+      for (const transform of ["", "skewX(10deg)"]) {
+        const at = [0.2, 0.38, 0.7]
+        const look = (element: Element) => ({
+          box: boxOf(element),
+          opacity: Number(getComputedStyle(element).opacity),
+        })
+        const looped = mount(shape, ({ classList, style }) => {
+          classList.add("try")
+          style.transform = transform
+        })
+        const inTheLoop = at.map((progress) => {
+          holdLoop(looped.element, progress)
+          return look(looped.element)
+        })
+        const creature = mount(shape, ({ style }) => {
+          style.transform = transform
+        })
+        at.forEach((progress, i) => {
+          creature.pose({}, { name: "wince", progress })
+          const shown = look(creature.element)
+          const { box, opacity } = inTheLoop[i]!
+          const where = `${shape}${transform && ` with its own ${transform}`}`
+          const off = between(box, shown.box)
+          if (off > noise) {
+            report(`${where}: .try is ${px(off)} away from the creature`)
+          }
+          if (Math.abs(opacity - shown.opacity) > 0.001) {
+            report(`${where}: .try fades unlike the creature`)
+          }
+        })
+      }
     }
 
     const paused = mount("parts", (element) => {
@@ -485,6 +553,36 @@ const clauses: Readonly<
           report(`${state} moves .${name} under .paused`)
         }
       })
+    }
+  },
+
+  async run(report, { scripts: [creature = "", ...sequences] }) {
+    if (sequences.length !== answers.length) {
+      throw new Error(
+        `The skill sends ${sequences.length} sequences of events.`
+      )
+    }
+    const element = mount("path", (element) => (element.id = "logo")).element
+    const original = element.outerHTML
+    runScript(creature)
+    if (!(await until(() => element.hasAttribute("data-openpet-agent")))) {
+      report("the creature never draws")
+    }
+    const shown = () => element.style.getPropertyValue("--openpet-clip")
+    for (const [i, sequence] of sequences.entries()) {
+      const names = answers[i]!
+      runScript(sequence)
+      if (
+        !(await until(() => names.includes(shown().replace("openpet-", ""))))
+      ) {
+        report(`no ${names.join(" or ")} answers its events`)
+      }
+      await until(() => shown() === "none")
+    }
+    example.run.stop()
+    example.renderer.stop()
+    if (element.outerHTML !== original) {
+      report(`the two stops left ${element.outerHTML}`)
     }
   },
 }
@@ -585,11 +683,11 @@ export function show(picture: string, starter: string) {
 export async function check(
   clause: string,
   { starter, skill }: { readonly starter: string; readonly skill: string },
-  neverStop: boolean
+  given: Given
 ) {
   const own = clause === "skill" ? [skill, bud] : [builder]
   styled(layout, starter, ...own)
   const problems = new Set<string>()
-  await clauses[clause]!((problem) => problems.add(problem), neverStop)
+  await clauses[clause]!((problem) => problems.add(problem), given)
   return [...problems]
 }
