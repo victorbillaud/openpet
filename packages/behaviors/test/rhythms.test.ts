@@ -30,6 +30,37 @@ test.each([
   }
 )
 
+test("a claim on the breath never stops the breathing", () => {
+  const holder: Behavior<null> = {
+    name: "holder",
+    channels: breathing().channels,
+    claims: ["face.breath"],
+    init: () => null,
+    step: (state, { holding }) => ({
+      state,
+      values: { "face.breath": 0 },
+      ...(!holding && { claim: 10 * tickHz }),
+    }),
+  }
+  const minuteOf = (creature: Creature) => {
+    let state = createState(creature, { seed: 1, tickHz })
+    let held = 0
+    const breaths = []
+    for (let tick = 0; tick < 60 * tickHz; tick++) {
+      if (Object.hasOwn(state.claims, "holder")) held++
+      const next = step(creature, state)
+      breaths.push(next.frame.channels["face.breath"])
+      state = next.state
+    }
+    return { held, breaths }
+  }
+  const claimed = minuteOf({ behaviors: [breathing(), holder] })
+  expect(claimed.held).toBeGreaterThan(30 * tickHz)
+  expect(claimed.breaths).toEqual(
+    minuteOf({ behaviors: [breathing()] }).breaths
+  )
+})
+
 describe("under a yawn's claim", () => {
   const hour = (creature: Creature) => {
     let state = createState(creature, { seed: 1, tickHz })

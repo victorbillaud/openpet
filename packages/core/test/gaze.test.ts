@@ -71,6 +71,10 @@ describe("gaze's bounds can be tuned, not switched off", () => {
     ["a negative radius", { dartRadius: -0.01 }],
     ["a shift that never lands", { shiftMs: Infinity }],
     ["a shift that never lands far away", { shiftPerUnitMs: Infinity }],
+    [
+      "a shift whose finite parts add up to one that never lands",
+      { shiftMs: 2.9e306, shiftPerUnitMs: 2.9e306 },
+    ],
     ["darts that never come", { maxDartIntervalMs: Infinity }],
     [
       "a radius that takes the farthest spot out of range",

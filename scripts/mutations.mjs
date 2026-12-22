@@ -10432,8 +10432,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/gaze.ts",
-        "{ shiftMs, shiftPerUnitMs, minDartIntervalMs, maxDartIntervalMs },\n    tickHz",
-        "{ shiftMs, shiftPerUnitMs, minDartIntervalMs },\n    tickHz",
+        "      minDartIntervalMs,\n      maxDartIntervalMs,\n    },\n    tickHz",
+        "      minDartIntervalMs,\n    },\n    tickHz",
       ],
     ],
     projects: ["unit"],
@@ -10443,8 +10443,8 @@ const mutations = [
     edits: [
       [
         "packages/core/src/gaze.ts",
-        "{ shiftMs, shiftPerUnitMs, minDartIntervalMs, maxDartIntervalMs },\n    tickHz",
-        "{ minDartIntervalMs, maxDartIntervalMs },\n    tickHz",
+        '      shiftMs,\n      shiftPerUnitMs,\n      // No two points in range are 3 gaze units apart.\n      "shiftMs + 3 * shiftPerUnitMs": shiftMs + 3 * shiftPerUnitMs,\n',
+        "",
       ],
     ],
     projects: ["unit"],
@@ -10678,6 +10678,33 @@ const mutations = [
         '  TOOL_CALL_RESULT: duringRun("result"),\n  TOOL_CALL_END: duringRun("result"),\n',
       ],
     ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: a behavior can move the gaze another one reads",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "const gaze = Object.freeze({ x: eyes.x, y: eyes.y })",
+        "const gaze = { x: eyes.x, y: eyes.y }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "rhythms: finite parts of a shift add up to an endless one",
+    edits: [
+      [
+        "packages/core/src/gaze.ts",
+        '"shiftMs + 3 * shiftPerUnitMs": shiftMs + 3 * shiftPerUnitMs,',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "breathing is not a reflex",
+    edits: [["packages/behaviors/src/breathing.ts", "base: true,", ""]],
     projects: ["unit"],
   },
 ]

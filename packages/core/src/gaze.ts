@@ -78,7 +78,14 @@ export function checkGaze(
 ): void {
   checkFinite(
     "Gaze",
-    { shiftMs, shiftPerUnitMs, minDartIntervalMs, maxDartIntervalMs },
+    {
+      shiftMs,
+      shiftPerUnitMs,
+      // No two points in range are 3 gaze units apart.
+      "shiftMs + 3 * shiftPerUnitMs": shiftMs + 3 * shiftPerUnitMs,
+      minDartIntervalMs,
+      maxDartIntervalMs,
+    },
     tickHz
   )
   if (!(shiftMs > 0 && shiftPerUnitMs >= 0)) {

@@ -126,6 +126,23 @@ test("every behavior reads the same tick's rhythms, whatever its name", () => {
   for (const at of frames) expect(at["body.z"]).toBe(at["body.gazeX"])
 })
 
+test("every behavior reads the same frozen gaze, so none can move it for another", () => {
+  const gazes: object[] = []
+  const reader = (name: string): Behavior<null> => ({
+    name,
+    channels: {},
+    init: () => null,
+    step(state, { gaze }) {
+      gazes.push(gaze)
+      return { state, values: {} }
+    },
+  })
+  run({ behaviors: [reader("a"), reader("z")] }, 1)
+  expect(gazes).toHaveLength(2)
+  expect(gazes[0]).toBe(gazes[1])
+  expect(Object.isFrozen(gazes[0])).toBe(true)
+})
+
 /** Runs on a clock of its own: every `period` ticks, from its own seed. */
 function replacement(
   name: "breathing" | "blink" | "gaze",
