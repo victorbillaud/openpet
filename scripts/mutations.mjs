@@ -778,6 +778,13 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "the CSS renderer asks for frames after stop",
+    edits: [
+      ["packages/renderer-css/src/renderer.ts", "      playhead.stop()\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "the CSS renderer's stop runs twice",
     edits: [
       [

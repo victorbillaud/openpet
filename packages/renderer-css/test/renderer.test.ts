@@ -857,6 +857,17 @@ describe("stop", () => {
     expect(next.shown()).toEqual(before)
   })
 
+  test("asks for no more frames", () => {
+    const requestFrame = vi.fn<(draw: () => void) => void>()
+    const { element } = fakeElement()
+    const renderer = createCssRenderer({ element, now: () => 0, requestFrame })
+    renderer.render({ tick: 0, timeMs: 0, channels }, [])
+    renderer.stop()
+    requestFrame.mock.calls[0]![0]()
+    renderer.render({ tick: 1, timeMs: tickMs, channels }, [])
+    expect(requestFrame).toHaveBeenCalledOnce()
+  })
+
   test("a second time leaves the next renderer's creature alone", () => {
     const first = setup()
     first.show(channels)
