@@ -23,6 +23,13 @@ const here = process.execPath
 const folder = mkdtempSync(join(tmpdir(), "openpet-check-css-"))
 afterAll(() => rmSync(folder, { recursive: true }))
 
+/** What a Chrome leaves outside its profile when it is killed. */
+const singleton = `
+for arg in "$@"; do case $arg in --user-data-dir=*) profile=\${arg#*=} ;; esac; done
+mkdir "$TMPDIR/singleton"
+touch "$TMPDIR/singleton/SingletonSocket" "$TMPDIR/singleton/SingletonCookie"
+ln -s "$TMPDIR/singleton/SingletonSocket" "$profile/SingletonSocket"`
+
 /** Programs that stand for a Chrome. Each notes the program to end with it. */
 const fakes = Object.fromEntries(
   Object.entries({
@@ -31,7 +38,7 @@ const fakes = Object.fromEntries(
     leaver: 'sleep 60 &\necho $! > "$pidFile"\necho no sandbox >&2\nexit 3',
   }).map(([name, lines]) => {
     const path = join(folder, name)
-    writeFileSync(path, `#!/bin/sh\n${lines}\n`)
+    writeFileSync(path, `#!/bin/sh${singleton}\n${lines}\n`)
     chmodSync(path, 0o755)
     return [name, path]
   })

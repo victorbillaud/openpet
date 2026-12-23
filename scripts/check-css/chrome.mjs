@@ -4,10 +4,12 @@ import {
   mkdtempSync,
   openSync,
   readFileSync,
+  readlinkSync,
+  rmdirSync,
   rmSync,
 } from "node:fs"
 import { homedir, tmpdir } from "node:os"
-import { delimiter, join } from "node:path"
+import { delimiter, dirname, join } from "node:path"
 
 function usualPlaces() {
   const app = "Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -68,6 +70,15 @@ async function openChrome(path, longestRunMs = 180_000) {
     } catch {
       chrome?.kill("SIGKILL")
     }
+    try {
+      // A killed Chrome leaves the folder of its socket, outside the profile.
+      const folder = dirname(readlinkSync(join(profile, "SingletonSocket")))
+      rmSync(join(folder, "SingletonSocket"))
+      rmSync(join(folder, "SingletonCookie"))
+      rmdirSync(folder)
+    } catch {
+      // This Chrome made none, or removed it.
+    }
     rmSync(profile, { recursive: true, force: true, maxRetries: 10 })
   })
   const errors = join(profile, "stderr.txt")
@@ -78,6 +89,9 @@ async function openChrome(path, longestRunMs = 180_000) {
       "--remote-debugging-pipe",
       `--user-data-dir=${profile}`,
       "--no-first-run",
+      // A download that a kill cuts would stay in the temporary folder.
+      "--disable-background-networking",
+      "--disable-component-update",
       "about:blank",
     ],
     {
