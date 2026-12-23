@@ -71,9 +71,9 @@ export function createCssRenderer(options: {
   }
 
   const { style } = element
-  /** Puts back what the page had under each name before the renderer wrote it. */
+  /** Puts back what the page has under each name, noted at the first draw. */
   const restores = new Map<string, () => void>()
-  /** The page's own style, as it spelled it and as the browser writes it. */
+  /** The page's own style: its text and what it declares. */
   let spelled: string | null = null
   let declared = ""
   let stopped = false
@@ -93,29 +93,41 @@ export function createCssRenderer(options: {
     else element.setAttribute(name, value)
   }
 
-  /** Notes the page's style, unless it holds a variable the renderer wrote. */
+  /**
+   * What the style declares. WebKit can move a variable, and their order means
+   * nothing. That of `margin-left` and `margin-inline-start` does.
+   */
+  function declarations() {
+    const all = style.cssText.split(/; ?/)
+    const variables = all.filter((one) => one.startsWith("--")).sort()
+    const others = all.filter((one) => !variables.includes(one))
+    return [...variables, ...others].join(";")
+  }
+
+  /** Notes the page's style, unless it holds a variable of the renderer's. */
   function noteStyle() {
     for (const name of restores.keys()) {
       if (name !== attribute && read(name) !== null) return
     }
     spelled = element.getAttribute("style")
-    declared = style.cssText
+    declared = declarations()
   }
 
-  /** What puts back the page's value under a name. */
-  function restorer(name: string, value: string | null) {
-    if (name === attribute) return () => put(name, value)
+  /** Notes what the page has under a name, or that it has nothing. */
+  function note(name: string) {
+    const value = read(name)
     const priority = style.getPropertyPriority(name)
     // An empty text would remove the variable. A space empties it.
     const set = () => style.setProperty(name, value || " ", priority)
-    return () => {
+    restores.set(name, () => {
+      if (name === attribute) return put(name, value)
       if (value === null) return style.removeProperty(name)
       set()
       if (style.getPropertyPriority(name) === priority) return
       // WebKit keeps an `!important` variable until it is removed.
       style.removeProperty(name)
       set()
-    }
+    })
   }
 
   function write(name: string, value: string | number) {
@@ -124,11 +136,12 @@ export function createCssRenderer(options: {
     const text =
       typeof value === "number" ? String(Number(value.toFixed(4))) : value
     const current = read(name)
-    if (current === null || !restores.has(name)) {
-      noteStyle()
-      restores.set(name, restorer(name, current))
-    }
     if (current === text) return
+    // What the page erased, `stop` won't give back.
+    if (current === null) {
+      noteStyle()
+      note(name)
+    }
     if (name === attribute) return element.setAttribute(name, text)
     // WebKit writes over an `!important` variable only with another one.
     style.setProperty(name, text, style.getPropertyPriority(name))
@@ -142,6 +155,10 @@ export function createCssRenderer(options: {
     ...clock,
     channels,
     draw(values, clip) {
+      if (restores.size === 0) {
+        noteStyle()
+        for (const name of [...writers.keys(), attribute]) note(name)
+      }
       for (const id of ids) write(variableOf(id), values[id]!)
       write(clipVariable, clip ? `openpet-${clip.name}` : "none")
       write(progressVariable, clip?.progress ?? 0)
@@ -162,7 +179,7 @@ export function createCssRenderer(options: {
         // What the page erased since the last draw stays erased.
         if (read(name) !== null) restore()
       }
-      if (style.cssText === declared) put("style", spelled)
+      if (declarations() === declared) put("style", spelled)
     },
   }
 }

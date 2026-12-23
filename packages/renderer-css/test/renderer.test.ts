@@ -277,6 +277,10 @@ describe("a page that changes what the renderer wrote", () => {
 describe("stop", () => {
   const channels = { "reflex.breath": 0.5, "agent.working": 1 }
   const wince = clip("wince", 0, 800, 1.2)
+  const given = {
+    "data-openpet-agent": "mine",
+    style: "--openpet-clip:fish;color:red",
+  }
 
   test.each([
     ["nothing", {}],
@@ -296,6 +300,10 @@ describe("stop", () => {
     [
       "an empty variable of the same name",
       { style: "--openpet-clip: ; color:red" },
+    ],
+    [
+      "a variable of the first name that a draw writes",
+      { style: "color:red;--openpet-affect-pleasantness:3" },
     ],
   ])("gives back an element that had %s", (_, attributes) => {
     const { renderer, show, attributes: now } = setup(attributes)
@@ -353,6 +361,24 @@ describe("stop", () => {
     }
   )
 
+  test.each([1, 5])(
+    "gives back what it found, not what the page writes at set %i of the first draw",
+    (last) => {
+      const { renderer, element, show, attributes } = setup(given)
+      const { setProperty } = element.style
+      let sets = 0
+      element.style.setProperty = (...declaration) => {
+        setProperty(...declaration)
+        if (++sets !== last) return
+        setProperty("--openpet-clip", "cat")
+        element.setAttribute("data-openpet-agent", "waiting")
+      }
+      show(channels, [wince])
+      renderer.stop()
+      expect(attributes()).toEqual(given)
+    }
+  )
+
   test.each(["color:red", ""])(
     "before the first draw leaves an element with the style %j alone",
     (style) => {
@@ -375,10 +401,6 @@ describe("stop", () => {
     expect(next.attributes()).toEqual(shown)
   })
 
-  const given = {
-    "data-openpet-agent": "mine",
-    style: "color:red;--openpet-clip:fish",
-  }
   type Attributes = Readonly<Record<string, string>>
   describe.each<
     [string, (page: Page) => void, after: Attributes, before?: Attributes]
@@ -386,7 +408,16 @@ describe("stop", () => {
     [
       "set another style",
       (page) => page.style.setProperty("color", "blue"),
-      { ...given, style: "color: blue; --openpet-clip: fish;" },
+      { ...given, style: "--openpet-clip: fish; color: blue;" },
+    ],
+    [
+      "moved a declaration of its own, which can change what shows",
+      (page) => {
+        page.style.removeProperty("margin-left")
+        page.style.setProperty("margin-left", "1px")
+      },
+      { style: "margin-inline-start: 2px; margin-left: 1px;" },
+      { style: "margin-left:1px;margin-inline-start:2px" },
     ],
     [
       "replaced its whole style, spelled its own way",
@@ -422,6 +453,12 @@ describe("stop", () => {
       given,
     ],
     [
+      "set a variable of the same name, ahead of one of its own,",
+      (page) => page.style.setProperty("--openpet-clip", "cat", "important"),
+      { style: "--openpet-clip:fish;--mine:1" },
+      { style: "--openpet-clip:fish;--mine:1" },
+    ],
+    [
       "emptied a variable of the same name",
       (page) => page.style.setProperty("--openpet-clip", " "),
       given,
@@ -441,7 +478,7 @@ describe("stop", () => {
       (page) =>
         page.setAttribute(
           "style",
-          "color: red; --openpet-clip: none; --openpet-reflex-breath: 0.1;"
+          "--openpet-clip: none; color: red; --openpet-reflex-breath: 0.1;"
         ),
       given,
     ],

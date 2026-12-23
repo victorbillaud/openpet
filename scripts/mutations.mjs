@@ -519,8 +519,13 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "    if (current === text) return",
-        "    if (current === text || (current === null && restores.size > writers.size)) return",
+        "    if (current === text) return\n",
+        "    if (current === text || (current === null && seen.has(name))) return\n    seen.add(name)\n",
+      ],
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "  let stopped = false\n",
+        "  let stopped = false\n  const seen = new Set<string>()\n",
       ],
     ],
     projects: ["unit"],
@@ -530,8 +535,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "if (current === null || !restores.has(name)) {",
-        "if (current !== text) {",
+        "    if (current === null) {\n      noteStyle()\n      note(name)\n    }\n",
+        "    noteStyle()\n    note(name)\n",
       ],
     ],
     projects: ["unit"],
@@ -541,8 +546,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "if (current === null || !restores.has(name)) {",
-        "if (!restores.has(name)) {",
+        "      noteStyle()\n      note(name)\n",
+        "      noteStyle()\n",
       ],
     ],
     projects: ["unit"],
@@ -565,6 +570,55 @@ const mutations = [
         "packages/renderer-css/src/renderer.ts",
         "if (name !== attribute && read(name) !== null) return",
         "if (name !== attribute) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer notes a page's name only when it first writes it",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "        for (const name of [...writers.keys(), attribute]) note(name)\n",
+        "",
+      ],
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "    if (current === text) return\n",
+        "    if (!restores.has(name)) note(name)\n    if (current === text) return\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer notes the page's style after its names",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "        noteStyle()\n        for (const name of [...writers.keys(), attribute]) note(name)\n",
+        "        for (const name of [...writers.keys(), attribute]) note(name)\n        noteStyle()\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer respells a style whose variable WebKit moved",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        '.startsWith("--")).sort()',
+        '.startsWith("--"))',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer undoes the order a page gave its declarations",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "const all = style.cssText.split(/; ?/)",
+        "const all = style.cssText.split(/; ?/).sort()",
       ],
     ],
     projects: ["unit"],
