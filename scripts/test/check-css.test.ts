@@ -2,16 +2,16 @@ import { spawn, spawnSync } from "node:child_process"
 import { once } from "node:events"
 import {
   chmodSync,
+  createReadStream,
   mkdtempSync,
   readdirSync,
-  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { afterAll, describe, expect, test, vi } from "vitest"
+import { afterAll, describe, expect, test } from "vitest"
 import { findChrome } from "../check-css/chrome.mjs"
 import { blocksOf } from "../check-css/examples.mjs"
 
@@ -30,15 +30,18 @@ mkdir "$TMPDIR/singleton"
 touch "$TMPDIR/singleton/SingletonSocket" "$TMPDIR/singleton/SingletonCookie"
 ln -s "$TMPDIR/singleton/SingletonSocket" "$profile/SingletonSocket"`
 
-/** Programs that stand for a Chrome. Each notes the program to end with it. */
+/** Programs that stand for a Chrome. A pipe stays open while one of them runs. */
 const fakes = Object.fromEntries(
   Object.entries({
-    deaf: 'trap "" INT QUIT TERM HUP\necho $$ > "$pidFile"\nexec sleep 60',
-    launcher: 'sleep 60 &\necho $! > "$pidFile"\nwait',
-    leaver: 'sleep 60 &\necho $! > "$pidFile"\necho no sandbox >&2\nexit 3',
+    deaf: 'trap "" INT QUIT TERM HUP\nexec sleep 60',
+    launcher: "sleep 60 &\nwait",
+    leaver: "sleep 60 &\necho no sandbox >&2\nexit 3",
   }).map(([name, lines]) => {
     const path = join(folder, name)
-    writeFileSync(path, `#!/bin/sh${singleton}\n${lines}\n`)
+    writeFileSync(
+      path,
+      `#!/bin/sh${singleton}\nexec > "$PIPE"\necho up\n${lines}\n`
+    )
     chmodSync(path, 0o755)
     return [name, path]
   })
@@ -77,22 +80,25 @@ describe("Chrome and its profile are gone after", () => {
   /** Runs a script with a folder of its own for the profile. */
   function start(args: string[], chrome: string) {
     const profiles = mkdtempSync(join(folder, "profiles-"))
-    const pidFile = `${profiles}.pid`
+    const PIPE = `${profiles}.pipe`
+    spawnSync("mkfifo", [PIPE])
+    const pipe = createReadStream(PIPE)
+    const up = once(pipe, "data")
+    const gone = once(pipe, "close")
     const run = spawn(here, args, {
-      env: { ...process.env, CHROME_PATH: chrome, TMPDIR: profiles, pidFile },
+      env: { ...process.env, CHROME_PATH: chrome, TMPDIR: profiles, PIPE },
       stdio: ["ignore", "ignore", "pipe"],
     })
     let errors = ""
     run.stderr.setEncoding("utf8").on("data", (text) => (errors += text))
-    const pid = () => Number(readFileSync(pidFile, "utf8"))
-    /** Waits for the end, and for the program behind the fake Chrome. */
+    /** Waits for the end, and for every program of the fake Chrome. */
     async function ended() {
       const [code] = await once(run, "exit")
       expect(readdirSync(profiles)).toEqual([])
-      await vi.waitFor(() => expect(() => process.kill(pid(), 0)).toThrow())
+      await gone
       return { code, errors }
     }
-    return { run, pid, ended }
+    return { run, up, ended }
   }
   const limited = `import { openChrome } from ${JSON.stringify(chromeModule)}
     openChrome(process.env.CHROME_PATH, 500)`
@@ -101,8 +107,8 @@ describe("Chrome and its profile are gone after", () => {
     test.each(["SIGINT", "SIGQUIT", "SIGTERM", "SIGHUP"] as const)(
       "and %s twice, as pnpm passes it on",
       async (signal) => {
-        const { run, pid, ended } = start([script], fakes[chrome]!)
-        await vi.waitFor(() => expect(pid()).toBeGreaterThan(0), 4000)
+        const { run, up, ended } = start([script], fakes[chrome]!)
+        await up
         run.kill(signal)
         run.kill(signal)
         expect(await ended()).toMatchObject({ code: 1 })
