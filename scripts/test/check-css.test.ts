@@ -30,18 +30,18 @@ mkdir "$TMPDIR/singleton"
 touch "$TMPDIR/singleton/SingletonSocket" "$TMPDIR/singleton/SingletonCookie"
 ln -s "$TMPDIR/singleton/SingletonSocket" "$profile/SingletonSocket"`
 
-/** Programs that stand for a Chrome. A pipe stays open while one of them runs. */
+/**
+ * Programs that stand for a Chrome. A pipe stays open while one of them runs.
+ * The launcher says `up` after it starts its child, or a kill could miss it.
+ */
 const fakes = Object.fromEntries(
   Object.entries({
-    deaf: 'trap "" INT QUIT TERM HUP\nexec sleep 60',
-    launcher: "sleep 60 &\nwait",
+    deaf: 'trap "" INT QUIT TERM HUP\necho up\nexec sleep 60',
+    launcher: "sleep 60 &\necho up\nwait",
     leaver: "sleep 60 &\necho no sandbox >&2\nexit 3",
   }).map(([name, lines]) => {
     const path = join(folder, name)
-    writeFileSync(
-      path,
-      `#!/bin/sh${singleton}\nexec > "$PIPE"\necho up\n${lines}\n`
-    )
+    writeFileSync(path, `#!/bin/sh${singleton}\nexec > "$PIPE"\n${lines}\n`)
     chmodSync(path, 0o755)
     return [name, path]
   })
