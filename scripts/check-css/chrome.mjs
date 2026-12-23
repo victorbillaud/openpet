@@ -57,7 +57,7 @@ function findChrome(asked, places = usualPlaces()) {
  */
 async function openChrome(path, longestRunMs = 180_000) {
   // Before the profile exists, so no signal can leave it behind.
-  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+  for (const signal of ["SIGINT", "SIGQUIT", "SIGTERM", "SIGHUP"]) {
     process.on(signal, () => process.exit(1))
   }
   const profile = mkdtempSync(join(tmpdir(), "openpet-chrome-"))

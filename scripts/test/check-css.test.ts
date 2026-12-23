@@ -33,7 +33,7 @@ ln -s "$TMPDIR/singleton/SingletonSocket" "$profile/SingletonSocket"`
 /** Programs that stand for a Chrome. Each notes the program to end with it. */
 const fakes = Object.fromEntries(
   Object.entries({
-    deaf: 'trap "" INT TERM HUP\necho $$ > "$pidFile"\nexec sleep 60',
+    deaf: 'trap "" INT QUIT TERM HUP\necho $$ > "$pidFile"\nexec sleep 60',
     launcher: 'sleep 60 &\necho $! > "$pidFile"\nwait',
     leaver: 'sleep 60 &\necho $! > "$pidFile"\necho no sandbox >&2\nexit 3',
   }).map(([name, lines]) => {
@@ -98,7 +98,7 @@ describe("Chrome and its profile are gone after", () => {
     openChrome(process.env.CHROME_PATH, 500)`
 
   describe.each(["deaf", "launcher"])("a hung Chrome, %s,", (chrome) => {
-    test.each(["SIGINT", "SIGTERM", "SIGHUP"] as const)(
+    test.each(["SIGINT", "SIGQUIT", "SIGTERM", "SIGHUP"] as const)(
       "and %s twice, as pnpm passes it on",
       async (signal) => {
         const { run, pid, ended } = start([script], fakes[chrome]!)
