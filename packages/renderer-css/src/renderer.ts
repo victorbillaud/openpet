@@ -75,10 +75,17 @@ export function createCssRenderer(options: {
   /** What the page has under each name before the first draw. */
   const found = new Map<string, readonly [value: string, priority: string]>()
   let state: string | null = null
-  /** The page's own style: its text, and how the browser spells it. */
-  let given: string | null = null
-  let spelled = ""
+  /** The page's own style before the first draw, null when it has none. */
+  let given: string | null | undefined
+  /** Whether the page wrote to its style since. */
+  let isTouched = false
+  /** The changes made here that the observer may still tell, 1 at most. */
+  let expected = 0
   let stopped = false
+  const observer =
+    typeof MutationObserver !== "undefined" && "nodeType" in element
+      ? new MutationObserver((records) => look(records))
+      : undefined
 
   /** The value of a variable: "" when it is missing, " " when it is empty. */
   function read(name: string) {
@@ -96,39 +103,21 @@ export function createCssRenderer(options: {
   }
 
   /**
-   * The style as the browser tells it. Chrome's text leaves out what stands
-   * before `all`, even when it is `!important` and shows.
+   * Each change makes one record, so one more than ours is the page's. A write
+   * that changes nothing makes none, and in Chrome a page may still write inside
+   * it, so its record would pass for ours.
    */
-  function spell() {
-    const priorities = Array.from(style, (name) =>
-      style.getPropertyPriority(name)
-    )
-    return style.cssText + priorities.join()
+  function look(records = observer?.takeRecords() ?? []) {
+    if (records.length > expected) isTouched = true
+    expected = 0
   }
 
-  /**
-   * Notes a style that the page gives as text. After a write here, the attribute
-   * reads like `cssText`, so any other text is the page's. So is an empty one,
-   * until `stop` removes the last variable.
-   */
-  function noteStyle() {
-    const text = element.getAttribute("style")
-    const isOurs = text === style.cssText && (text !== "" || stopped)
-    if (isOurs && found.size > 0) return
-    given = text
-    spelled = spell()
-  }
-
-  function giveBack() {
-    const text = style.cssText
-    put("style", given)
-    if (!text || style.cssText) return
-    // Either the page emptied its style right then, or its policy refuses the
-    // text, now and again, and Firefox dropped the whole style.
-    const left = element.getAttribute("style")
-    put("style", given)
-    if (style.cssText) put("style", left)
-    else style.cssText = text
+  function change<Result>(act: () => Result) {
+    look()
+    expected = 1
+    const result = act()
+    look()
+    return result
   }
 
   function write(name: string, value: string | number) {
@@ -138,26 +127,42 @@ export function createCssRenderer(options: {
       typeof value === "number" ? String(Number(value.toFixed(4))) : value
     if (name === attribute) return put(name, text)
     if (style.getPropertyValue(name) === text) return
-    noteStyle()
     // WebKit writes over an `!important` variable only with another one.
-    style.setProperty(name, text, style.getPropertyPriority(name))
+    change(() => style.setProperty(name, text, style.getPropertyPriority(name)))
+  }
+
+  /** Gives our names back to the page. */
+  function restore() {
+    for (const [name, [value, priority]] of found) {
+      const current = style.getPropertyPriority(name)
+      if (current === priority && read(name) === value) continue
+      // WebKit keeps an `!important` variable until it is removed.
+      if (!value || (current && !priority)) {
+        change(() => style.removeProperty(name))
+      }
+      if (value) change(() => style.setProperty(name, value, priority))
+    }
+    put(attribute, state)
+    look()
   }
 
   const playhead = createPlayhead({
     ...clock,
     channels,
     draw(values, clip) {
-      if (found.size === 0) {
-        noteStyle()
+      if (given === undefined) {
+        given = element.getAttribute("style")
         state = element.getAttribute(attribute)
+        observer?.observe(element as unknown as Node, {
+          attributeFilter: ["style"],
+        })
         for (const name of writers.keys()) {
+          if (stopped) return
           const priority = style.getPropertyPriority(name)
-          const value = read(name) ?? (style.removeProperty(name) || " ")
+          const value =
+            read(name) ?? (change(() => style.removeProperty(name)) || " ")
           found.set(name, [value, priority])
-          // Set again, it comes after `all`.
-          if (read(name) !== value) style.setProperty(name, value, priority)
         }
-        spelled = spell()
       }
       for (const id of ids) write(variableOf(id), values[id]!)
       write(clipVariable, clip ? `openpet-${clip.name}` : "none")
@@ -172,25 +177,18 @@ export function createCssRenderer(options: {
     capabilities: { channels: ids, events: ["clip"] },
     stop() {
       if (stopped) return
-      noteStyle()
       stopped = true
       playhead.stop()
-      if (found.size === 0) return
-      // The second time changes nothing, unless a page that watches the style
-      // wrote in the middle of the first.
-      for (let time = 0; time < 2; time++) {
-        for (const [name, [value, priority]] of found) {
-          const isSame = style.getPropertyPriority(name) === priority
-          if (isSame && read(name) === value) continue
-          noteStyle()
-          // WebKit keeps an `!important` variable until it is removed.
-          if (!value || !isSame) style.removeProperty(name)
-          if (value) style.setProperty(name, value, priority)
-        }
-        noteStyle()
-        if (spell() === spelled) giveBack()
-        put(attribute, state)
-      }
+      if (given === undefined) return
+      const text = given
+      restore()
+      const left = style.cssText
+      if (!isTouched) change(() => put("style", text))
+      // Firefox drops the whole style when the page's policy refuses its text.
+      if (text && left && !style.cssText && !isTouched) style.cssText = left
+      // A page that watches the style may have written in the middle.
+      restore()
+      observer?.disconnect()
     },
   }
 }

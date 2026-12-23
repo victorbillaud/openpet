@@ -414,7 +414,7 @@ const clauses: Readonly<
     for (const shape of shapeNames) {
       const { element, pose, stop } = mount(shape)
       const raised = pose(lines)
-      element.setAttribute("style", "color:blue")
+      element.setAttribute("style", "color: blue;")
       element.removeAttribute("data-openpet-agent")
       const page = element.outerHTML
       const off = between(pose(lines), raised)
@@ -430,8 +430,21 @@ const clauses: Readonly<
       cleared.pose(states["waiting"])
       cleared.element.removeAttribute("style")
       cleared.stop()
-      if (cleared.element.outerHTML !== cleared.original) {
+      if (cleared.element.getAttribute("style")) {
         report(`${shape}: a removed style leaves ${cleared.element.outerHTML}`)
+      }
+
+      // The browser's text of this style names no variable, before or after.
+      const spaced = mount(shape, (element) => {
+        element.setAttribute("style", "margin:var(--none,3px);margin-left:1px")
+      })
+      spaced.pose(states["waiting"])
+      spaced.element.style.margin = "var(--none, 7px)"
+      spaced.element.style.marginLeft = "1px"
+      spaced.stop()
+      const { marginTop } = getComputedStyle(spaced.element)
+      if (marginTop !== "7px") {
+        report(`${shape}: stop() turns the page's 7px margin into ${marginTop}`)
       }
 
       const working = mount(shape)
@@ -494,6 +507,49 @@ const clauses: Readonly<
         if (moved > 0) {
           report(`${shape}: it still moves after stop(), by ${px(moved)}`)
         }
+      }
+
+      const newFrame = () => {
+        const frame = document.createElement("iframe")
+        document.body.append(frame)
+        return frame.contentDocument!.body
+      }
+      const places: Readonly<Record<string, (element: Element) => void>> = {
+        "moved into a frame": (element) => newFrame().append(element),
+        "taken off the page": (element) => element.remove(),
+      }
+      for (const [place, move] of Object.entries(places)) {
+        const { element, original, pose, stop } = mount(shape, (element) => {
+          element.setAttribute("style", "color:red")
+        })
+        pose(states["waiting"])
+        move(element)
+        pose(states["working"])
+        stop()
+        if (element.outerHTML !== original) {
+          report(`${shape}: ${place}, stop() left ${element.outerHTML}`)
+        }
+      }
+
+      const framed = mount(shape, () => {}, newFrame())
+      framed.pose(states["waiting"])
+      framed.element.style.color = "blue"
+      framed.stop()
+      const outer = mount("parts")
+      const inner = mount(shape, () => {}, outer.element as HTMLElement)
+      outer.pose(states["waiting"])
+      inner.pose(states["waiting"])
+      inner.element.style.color = "blue"
+      outer.stop()
+      inner.stop()
+      const [inFrame, around, inside] = [framed, outer, inner].map(
+        ({ element }) => element.getAttribute("style")
+      )
+      if (inFrame !== "color: blue;") {
+        report(`${shape}: in a frame, stop() leaves the style ${inFrame}`)
+      }
+      if (around !== null || inside !== "color: blue;") {
+        report(`${shape}: nested, stop() leaves ${around} around ${inside}`)
       }
     }
   },

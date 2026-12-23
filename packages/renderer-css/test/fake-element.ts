@@ -41,6 +41,57 @@ const partsOf: Readonly<Record<string, readonly string[]>> = {
   ],
 }
 
+const observers = new WeakMap<object, Set<FakeObserver>>()
+
+/** How many observers listen to a fake element. */
+export const observersOf = (element: object) =>
+  observers.get(element)?.size ?? 0
+
+/**
+ * A `MutationObserver` for one fake element, as the browsers do it: one record
+ * for each change of an attribute, queued before the page can act on it and told
+ * once the page's code is done. Setting the same value again changes nothing,
+ * unless it is the whole attribute.
+ */
+export class FakeObserver {
+  #records: string[] = []
+  #filter: readonly string[] = []
+  #leave = () => {}
+  readonly #tell: (records: readonly string[]) => void
+
+  constructor(tell: (records: readonly string[]) => void) {
+    this.#tell = tell
+  }
+
+  observe(
+    element: object,
+    { attributeFilter }: { readonly attributeFilter: readonly string[] }
+  ) {
+    const all = observers.get(element) ?? new Set()
+    observers.set(element, all.add(this))
+    this.#filter = attributeFilter
+    this.#leave = () => all.delete(this)
+  }
+
+  hear(name: string) {
+    if (!this.#filter.includes(name)) return
+    this.#records.push(name)
+    queueMicrotask(() => {
+      const records = this.takeRecords()
+      if (records.length > 0) this.#tell(records)
+    })
+  }
+
+  takeRecords() {
+    return this.#records.splice(0)
+  }
+
+  disconnect() {
+    this.#leave()
+    this.#records = []
+  }
+}
+
 /**
  * An element that keeps its `style` attribute the way Chrome does: the page's
  * own text until a declaration changes, then the declarations written out, and
@@ -73,6 +124,20 @@ export function fakeElement(
     isUnread = false
   }
   let changed: () => void = () => {}
+  function record(name: string) {
+    for (const observer of observers.get(element) ?? []) observer.hear(name)
+  }
+  /** Runs a write to the style, which may change nothing. */
+  function declaring(write: () => void) {
+    const before = JSON.stringify([...declared])
+    write()
+    const isSame = JSON.stringify([...declared]) === before
+    if (!isSame) {
+      isUnread = true
+      record("style")
+    }
+    if (!isSame || !webkit) changed()
+  }
   function text() {
     const names = [...declared.keys()]
     const isHidden = (name: string) =>
@@ -92,6 +157,7 @@ export function fakeElement(
     set cssText(text) {
       declared = importantLast(declarationsOf(text))
       isUnread = true
+      record("style")
     },
     get length() {
       return names().length
@@ -110,18 +176,16 @@ export function fakeElement(
       if (value === "") return void methods.removeProperty(name)
       const isKept = webkit && name.startsWith("--") && !priority
       if (isKept && declared.get(name)?.priority) return
-      declare(declared, name, value.trim(), priority)
-      isUnread = true
-      changed()
+      declaring(() => declare(declared, name, value.trim(), priority))
     },
     removeProperty(name: string) {
       const value = declared.get(name)?.value ?? ""
-      if (declared.delete(name)) isUnread = true
-      changed()
+      declaring(() => declared.delete(name))
       return value
     },
   }
   const element = {
+    nodeType: 1,
     style: new Proxy<typeof methods & ArrayLike<string>>(methods, {
       get: (style, key) =>
         typeof key === "string" && /^\d+$/.test(key)
@@ -139,10 +203,12 @@ export function fakeElement(
         declared = importantLast(declarationsOf(value))
         isUnread = false
       }
+      record(name)
       changed()
     },
     removeAttribute(name: string) {
       const isWrittenOut = attributes.delete(name)
+      if (isWrittenOut || (name === "style" && isUnread)) record(name)
       if (name === "style") {
         declared = new Map()
         if (isWrittenOut) isUnread = false
@@ -161,11 +227,12 @@ export function fakeElement(
     /**
      * The attributes, with what the style applies in place of its text. The
      * order of its variables means nothing, and neither does where it put them.
+     * An `!important` declaration wins wherever it stands.
      */
     shown() {
       writeOut()
       const applied = Array.from(
-        declared,
+        importantLast(declared),
         ([name, { value, priority, whole }]) => [
           name,
           whole ? `of ${whole.name}: ${whole.value}` : value,
@@ -186,7 +253,7 @@ export function fakeElement(
     /**
      * Calls the page at the change number `nth` from now on, right inside it, as
      * a browser does for a custom element that observes its attributes. Chrome
-     * does it for a removal that removes nothing too.
+     * does it for a write to the style that changes nothing too.
      */
     during(nth: number, act: () => void) {
       changed = () => {

@@ -20,9 +20,9 @@ The variables inherit, so any part inside the element reads them. The renderer m
 
 **When you remove the element, call `stop()`.** If the page left the element's `style` alone during the run, the element gets back exactly the `style` and the `data-openpet-agent` it had before the first draw, or none. If the page changed the `style`, those changes stay, and only the renderer's own names go: each gets back the value it had before the first draw, or is removed. What the page wrote under those names during the run is lost, and the text of the `style` may be spelled in another way. Call `stop()` before you copy the element's HTML, or the copy keeps the creature's values.
 
-**One change is lost at `stop()`.** With an inline `margin: var(--a); margin-left: 1px`, the browser's text doesn't say which variable the other sides use. So if the page changes only that variable through `element.style`, `stop()` puts the old one back. The same goes for `padding`, `border` and `font`. Set the whole `style` attribute instead, and the change stays.
+**`stop()` has two known limits.** If the page changes the `style` during the run and leaves nothing in it, for example by removing it, an empty `style=""` can stay. Nothing shows. And in Chrome, a variable of the page's own under one of these names, written before an `all`, can be lost if the page changes the `style` during the very first draw.
 
-Importing the package touches no page, and `element` needs only the few methods its type names, so a fake one works in Node. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
+Importing the package touches no page, and `element` needs only the few methods its type names, so a fake one works in Node. When a test changes a fake element's `style`, nothing tells the renderer, so `stop()` gives back the first one. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
 
 **Never:** Setting a visual property, combining channels, or knowing the art it writes on.
 
