@@ -54,11 +54,16 @@ const partsOf: Readonly<Record<string, readonly string[]>> = {
  * property before `all`, even one that is `!important` and shows.
  * `margin: var(--a)` lists four sides with no value, and once one of them
  * changes, the text has no value for the others either. Any other shorthand
- * stays in one piece, unlike in a browser. Removing `all` removes every property
- * but the variables, and leaves the attribute as it was until the next change.
+ * stays in one piece, unlike in a browser.
  *
- * A new text puts its `!important` declarations last. The first text keeps its
- * order, as Chrome does for two declarations.
+ * Setting or removing `all` drops every property but the variables, `direction`
+ * and `unicode-bidi`. Removing an `all` that the style doesn't hold leaves the
+ * attribute as it was until the next change. `all` reads as empty beside a
+ * property that differs from it.
+ *
+ * A new text puts its `!important` declarations last, and drops what its `all`
+ * sets again. The first text keeps everything in order, as Chrome does for two
+ * declarations.
  *
  * With `webkit`, a variable that is `!important` only yields to another that is,
  * and `all` hides nothing, as in WebKit.
@@ -76,25 +81,21 @@ export function fakeElement(
   }
   let changed: () => void = () => {}
   /** Runs a write to the style, which may change nothing. */
-  function declaring(write: () => void) {
+  function declaring(write: () => void, isWrittenOut = true) {
     const before = JSON.stringify([...declared])
     write()
     const isSame = JSON.stringify([...declared]) === before
-    if (!isSame) isUnread = true
+    if (!isSame && isWrittenOut) isUnread = true
     if (!isSame || !webkit) changed()
   }
-  function text() {
-    const names = [...declared.keys()]
-    const isHidden = (name: string) =>
-      !webkit &&
-      !name.startsWith("--") &&
-      names.indexOf(name) < names.indexOf("all")
-    return textOf(new Map([...declared].filter(([name]) => !isHidden(name))))
-  }
+  const text = () => textOf(webkit ? declared : withoutHidden(declared))
   const writes: string[] = []
   // WebKit lists every property that `all` sets, and not `all`.
   const names = () =>
     [...declared.keys()].filter((name) => !webkit || name !== "all")
+  const dropAll = () => {
+    declared = new Map([...declared].filter(([name]) => !isInAll(name)))
+  }
   const methods = {
     get cssText() {
       return text()
@@ -108,6 +109,14 @@ export function fakeElement(
         !webkit &&
         name.startsWith("--") &&
         names.indexOf(name) < names.indexOf("all")
+      const all = declared.get("all")
+      const isMixed = [...declared].some(
+        ([one, { value, priority }]) =>
+          isInAll(one) &&
+          (priority || names.indexOf(one) > names.indexOf("all")) &&
+          value !== all?.value
+      )
+      if (name === "all" && isMixed) return ""
       return declared.get(isHidden ? "all" : name)?.value ?? ""
     },
     getPropertyPriority: (name: string) => declared.get(name)?.priority ?? "",
@@ -116,19 +125,20 @@ export function fakeElement(
       if (value === "") return void methods.removeProperty(name)
       const isKept = webkit && name.startsWith("--") && !priority
       if (isKept && declared.get(name)?.priority) return
-      declaring(() => declare(declared, name, value.trim(), priority))
+      declaring(() => {
+        if (name === "all") dropAll()
+        declare(declared, name, value.trim(), priority)
+      })
     },
     removeProperty(name: string) {
       const value = declared.get(name)?.value ?? ""
-      if (name === "all") {
-        declared = new Map(
-          [...declared].filter(([one]) => one.startsWith("--"))
-        )
-        if (webkit) isUnread = true
-        changed()
-      } else {
-        declaring(() => declared.delete(name))
-      }
+      declaring(
+        () => {
+          if (name === "all") dropAll()
+          declared.delete(name)
+        },
+        webkit || name !== "all" || declared.has(name)
+      )
       return value
     },
   }
@@ -147,7 +157,7 @@ export function fakeElement(
       writes.push(name)
       attributes.set(name, value)
       if (name === "style") {
-        declared = importantLast(declarationsOf(value))
+        declared = newDeclarationsOf(value)
         isUnread = false
       }
       changed()
@@ -211,6 +221,10 @@ export function fakeElement(
   }
 }
 
+/** Whether `all` sets a property. */
+const isInAll = (name: string) =>
+  !/^(--.*|all|direction|unicode-bidi)$/.test(name)
+
 function declare(
   declared: Map<string, Declaration>,
   name: string,
@@ -236,10 +250,21 @@ function textOf(declared: ReadonlyMap<string, Declaration>) {
   return texts.filter((text) => text !== "").join(" ")
 }
 
+/** The declarations without the properties that a later `all` sets again. */
+function withoutHidden(declared: ReadonlyMap<string, Declaration>) {
+  const names = [...declared.keys()]
+  const isHidden = (name: string) =>
+    isInAll(name) && names.indexOf(name) < names.indexOf("all")
+  return new Map([...declared].filter(([name]) => !isHidden(name)))
+}
+
 const importantLast = (declared: ReadonlyMap<string, Declaration>) =>
   new Map(
     [...declared].sort(([, a], [, b]) => a.priority.length - b.priority.length)
   )
+
+const newDeclarationsOf = (text: string) =>
+  withoutHidden(importantLast(declarationsOf(text)))
 
 function declarationsOf(text: string) {
   const declared = new Map<string, Declaration>()

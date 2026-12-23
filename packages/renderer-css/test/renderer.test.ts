@@ -686,7 +686,7 @@ describe("stop", () => {
           "set `all`",
           mine,
           (page) => page.style.setProperty("all", "unset"),
-          { ...mine, style: "color:red;all:unset;--openpet-clip:fish" },
+          { ...mine, style: "all:unset;--openpet-clip:fish" },
         ],
         [
           "put back a style it saved during the run",
