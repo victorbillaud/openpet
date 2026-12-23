@@ -61,6 +61,7 @@ const renderer = createCssRenderer({ element })
 const runtime = createRuntime({ creature, seed: 1, renderers: [renderer] })
 const messages = new Map<string, HTMLElement>()
 const port = createLifecyclePort(runtime, creature.intents, (id, { text }) => {
+  if (!text) return
   let message = messages.get(id)
   if (!message) {
     message = document.createElement("p")

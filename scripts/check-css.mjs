@@ -313,6 +313,12 @@ const breaks = [
     reports: 'the page shows the messages as ["",""]',
   },
   {
+    name: "The page shows a message that has no text",
+    clause: "run",
+    edit: ["  if (!text) return\n", ""],
+    reports: '["Let me check.","","All tests passed."]',
+  },
+  {
     name: "The page runs two messages together",
     clause: "run",
     edit: ["(id, { text }) => {", '(_, { text }) => {\n  const id = "reply"'],
