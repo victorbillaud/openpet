@@ -14,11 +14,11 @@ It imports `@openpet/contract` and [`@openpet/playhead`](../playhead/README.md),
 - **The clip that shows,** on three variables: `--openpet-clip` is `openpet-` plus its name, `--openpet-clip-progress` runs from 0 to 1 over its length, and `--openpet-clip-size` is 1 as authored. When none shows, they are `none`, 0 and 1.
 - **The agent's state,** on the attribute `data-openpet-agent`: `waiting`, `speaking`, `working`, `thinking` or `none`.
 
-The variables inherit, so any part inside the element reads them. The renderer moves nothing itself: your CSS does. Never show `--openpet-agent-*` or `--openpet-affect-*` as a number, a bar or a gauge. It rounds each value to 4 decimals and writes only what the element doesn't hold yet. So when a page replaces the whole `style`, for example by patching its HTML, the next draw puts the creature back.
+The variables inherit, so any part inside the element reads them. The renderer moves nothing itself: your CSS does. Never show `--openpet-agent-*` or `--openpet-affect-*` as a number, a bar or a gauge, and never name an emotion from `--openpet-affect-*`. It rounds each value to 4 decimals and writes only what the element doesn't hold yet. So when a page replaces the whole `style`, for example by patching its HTML, the next draw puts the creature back. Put a style that you rewrite at every frame on a wrapper: on the element, it can hide the creature. And leave `data-openpet-agent` in place, since each time it goes, the sway can start over.
 
-**One renderer per element.** To swap creatures, stop the first renderer before you create the next, or they write over each other and leave variables on the element.
+**One renderer per element.** To swap creatures, stop the first renderer before you create the next, or they write over each other.
 
-**When you remove the element, call `stop()`.** The element gets back the style and the attribute it had before the first draw, with every change the page made meanwhile. That holds for the renderer's own names too: a draw writes over a value the page sets there, and `stop()` gives it back. So don't save the `style` text while the renderer runs to put it back later. The values in it would count as the page's, and stay after `stop()`.
+**When you remove the element, call `stop()`.** The element gets back the style and the attribute it had before the first draw, with the page's other changes meanwhile. What the page writes under the renderer's own names during the run is lost. Call `stop()` before you copy the element's HTML, or the copy keeps the creature's values.
 
 Importing the package touches no page, and `element` needs only the few methods its type names, so a fake one works in Node. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
 

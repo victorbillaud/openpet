@@ -33,8 +33,8 @@ const variableOf = (id: string) =>
  * and `-size`, and the agent's state on `data-openpet-agent`. It moves nothing
  * itself. It plays them with {@link createPlayhead}, and writes nothing before
  * its first draw. Each draw writes back what the page erased. `stop` gives the
- * element back as the page had it: call it when you remove the element. Throws
- * if two channels would share a variable.
+ * element back as it was: call it when you remove the element. Throws if two
+ * channels would share a variable.
  */
 export function createCssRenderer(options: {
   readonly element: {
@@ -71,19 +71,18 @@ export function createCssRenderer(options: {
   }
 
   const { style } = element
-  /** What the renderer wrote last under each name. */
-  const written = new Map<string, string>()
-  /** Puts back what the page had under each name. */
+  /** Puts back what the page had under each name before the renderer wrote it. */
   const restores = new Map<string, () => void>()
   /** The page's own style, as it spelled it and as the browser writes it. */
   let spelled: string | null = null
   let declared = ""
   let stopped = false
 
+  /** The value under a name, or null when it's missing. */
   const read = (name: string) =>
     name === attribute
       ? element.getAttribute(name)
-      : style.getPropertyValue(name)
+      : style.getPropertyValue(name) || null
 
   function put(name: string, value: string | null) {
     // Chrome updates the `style` attribute only when it is read: removing it
@@ -93,10 +92,10 @@ export function createCssRenderer(options: {
     else element.setAttribute(name, value)
   }
 
-  /** Notes the page's style while it holds nothing the renderer wrote. */
+  /** Notes the page's style at first, and when the page erased every variable. */
   function noteStyle() {
-    for (const name of writers.keys()) {
-      if (read(name) === written.get(name)) return
+    if (restores.size > 0) {
+      for (const name of writers.keys()) if (read(name) !== null) return
     }
     spelled = element.getAttribute("style")
     declared = style.cssText
@@ -107,10 +106,10 @@ export function createCssRenderer(options: {
     const value = read(name)
     if (name === attribute) return () => put(name, value)
     const priority = style.getPropertyPriority(name)
-    // An empty variable reads as "", like a missing one. A space sets it back.
-    const isSet = value || `; ${style.cssText}`.includes(`; ${name}:`)
+    // An empty variable reads like a missing one. A space sets it back.
+    const isSet = value !== null || `; ${style.cssText}`.includes(`; ${name}:`)
     return () => {
-      if (isSet) style.setProperty(name, value || " ", priority)
+      if (isSet) style.setProperty(name, value ?? " ", priority)
       else style.removeProperty(name)
     }
   }
@@ -121,9 +120,9 @@ export function createCssRenderer(options: {
     const text =
       typeof value === "number" ? String(Number(value.toFixed(4))) : value
     const current = read(name)
-    // The renderer didn't write this, so the page did.
-    if (current !== written.get(name)) restores.set(name, remember(name))
-    written.set(name, text)
+    if (current === null || !restores.has(name)) {
+      restores.set(name, remember(name))
+    }
     if (current === text) return
     if (name === attribute) element.setAttribute(name, text)
     else style.setProperty(name, text)
@@ -151,7 +150,8 @@ export function createCssRenderer(options: {
       playhead.stop()
       noteStyle()
       for (const [name, restore] of restores) {
-        if (read(name) === written.get(name)) restore()
+        // What the page erased since the last draw stays erased.
+        if (read(name) !== null) restore()
       }
       if (style.cssText === declared) put("style", spelled)
     },

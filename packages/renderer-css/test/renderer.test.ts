@@ -32,11 +32,11 @@ const own: ChannelMeta = {
 
 function setup(
   attributes: Readonly<Record<string, string>> = {},
-  channels: Readonly<Record<string, ChannelMeta>> = {}
+  channels: Readonly<Record<string, ChannelMeta>> = {},
+  page = fakeElement(attributes)
 ) {
   let time = 0
   let pending: (() => void)[] = []
-  const page = fakeElement(attributes)
   const renderer = createCssRenderer({
     element: page.element,
     channels,
@@ -309,12 +309,26 @@ describe("stop", () => {
     expect(attributes()).toEqual({ class: "logo" })
   })
 
-  test("before the first draw leaves the element alone", () => {
-    const { renderer, attributes, writes } = setup({ style: "color:red" })
-    renderer.render({ tick: 0, timeMs: 0, channels }, [])
-    renderer.stop()
-    expect(attributes()).toEqual({ style: "color:red" })
-    expect(writes).toEqual([])
+  test.each(["color:red", ""])(
+    "before the first draw leaves an element with the style %j alone",
+    (style) => {
+      const { renderer, attributes, writes } = setup({ style })
+      renderer.render({ tick: 0, timeMs: 0, channels }, [])
+      renderer.stop()
+      expect(attributes()).toEqual({ style })
+      expect(writes).toEqual([])
+    }
+  )
+
+  test("a second time leaves the next renderer's creature alone", () => {
+    const first = setup()
+    first.show(channels)
+    first.renderer.stop()
+    const next = setup({}, {}, first)
+    next.show(channels)
+    const shown = next.attributes()
+    first.renderer.stop()
+    expect(next.attributes()).toEqual(shown)
   })
 
   const given = {
@@ -342,16 +356,21 @@ describe("stop", () => {
     [
       "set a variable of the same name",
       (page) => page.style.setProperty("--openpet-clip", "cat", "important"),
-      { ...given, style: "color: red; --openpet-clip: cat !important;" },
+      given,
     ],
     [
       "set a variable it didn't have",
       (page) => page.style.setProperty("--openpet-reflex-breath", "0.25"),
-      {
-        ...given,
-        style:
-          "color: red; --openpet-clip: fish; --openpet-reflex-breath: 0.25;",
-      },
+      given,
+    ],
+    [
+      "put back a style it saved during the run",
+      (page) =>
+        page.setAttribute(
+          "style",
+          "color: red; --openpet-clip: none; --openpet-reflex-breath: 0.1;"
+        ),
+      given,
     ],
     [
       "removed its own variable",
@@ -361,7 +380,7 @@ describe("stop", () => {
     [
       "set the state",
       (page) => page.setAttribute("data-openpet-agent", "yours"),
-      { ...given, "data-openpet-agent": "yours" },
+      given,
     ],
     [
       "removed the state",

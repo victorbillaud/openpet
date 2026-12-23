@@ -519,29 +519,40 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "    written.set(name, text)\n    if (current === text) return",
-        "    const known = written.get(name)\n    written.set(name, text)\n    if (known === text) return",
+        "    if (current === text) return",
+        "    if (current === text || (current === null && restores.size > writers.size)) return",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the CSS renderer gives back what the page had first, not last",
+    name: "the CSS renderer takes what it finds under its names for the page's",
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "if (current !== written.get(name)) restores.set(",
-        "if (!restores.has(name)) restores.set(",
+        "if (current === null || !restores.has(name)) {",
+        "if (current !== text) {",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the CSS renderer's stop writes over the page's last change",
+    name: "the CSS renderer puts back what the page erased during the run",
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "if (read(name) === written.get(name)) restore()",
+        "if (current === null || !restores.has(name)) {",
+        "if (!restores.has(name)) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop puts back what the page just erased",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (read(name) !== null) restore()",
         "restore()",
       ],
     ],
@@ -552,8 +563,30 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "      noteStyle()\n      for (const id of ids)",
-        "      if (written.size === 0) noteStyle()\n      for (const id of ids)",
+        "    if (restores.size > 0) {\n",
+        "    if (restores.size > 0) {\n      if (!stopped) return\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop forgets a page it never drew on",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "      playhead.stop()\n      noteStyle()\n",
+        "      playhead.stop()\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop runs twice",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "      if (stopped) return\n      stopped = true",
+        "      stopped = true",
       ],
     ],
     projects: ["unit"],
@@ -596,7 +629,7 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        'if (isSet) style.setProperty(name, value || " ", priority)',
+        'if (isSet) style.setProperty(name, value ?? " ", priority)',
         "if (isSet) style.removeProperty(name)",
       ],
     ],
@@ -607,8 +640,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        'value || " ", priority)',
-        'value || " ")',
+        'value ?? " ", priority)',
+        'value ?? " ")',
       ],
     ],
     projects: ["unit"],
