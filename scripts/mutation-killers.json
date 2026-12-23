@@ -2529,7 +2529,13 @@
   "the CSS renderer writes unchanged values again": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer yields to a page's !important variable in WebKit": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer's stop forgets a page it never drew on": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer's stop keeps a page's !important variable in WebKit": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer's stop puts back what the page just erased": {
