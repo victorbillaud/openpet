@@ -18,7 +18,7 @@ The variables inherit, so any part inside the element reads them. The renderer m
 
 **One renderer per element.** To swap creatures, stop the first renderer before you create the next. Two at once write over each other, and the first creature can stay after both stop.
 
-**When you remove the element, call `stop()`.** It only takes the renderer's names away: each variable, and `data-openpet-agent`, gets back the value it had before the first draw, or is removed. What the page wrote under those names during the run is lost, unless it writes them again each time `stop()` changes the element. Everything else in the `style` stays, with the changes the page made, so the element looks as it did, plus those changes. If it had no `style` and nothing is left in it, the attribute goes too.
+**When you remove the element, call `stop()`.** It only takes the renderer's names away: each variable, and `data-openpet-agent`, gets back the value it had before the first draw, or is removed. What the page wrote under those names during the run is lost, unless it writes them again each time `stop()` changes the element. A variable that the page writes inside the first draw, before the renderer reads it, stays too. Everything else in the `style` stays, with the changes the page made, so the element looks as it did, plus those changes. If it had no `style` and nothing is left in it, the attribute goes too.
 
 **The text of the `style` can change, and `stop()` doesn't put it back.** Once any script writes to a `style`, the browser spells all of its text in its own way: other spaces, another order, without the lines it doesn't know. The style itself still shows the same, but anything that uses its text can differ:
 
