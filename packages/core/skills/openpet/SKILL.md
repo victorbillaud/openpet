@@ -155,7 +155,7 @@ If nothing moves, read `--openpet-clip` on the element while the reaction should
 - **`none` all along:** the engine stayed silent.
 - **A name:** the page stops it. There are no `@keyframes` of that name, its fade or color doesn't say `replace`, the element is inline or has your own `animation`, or the system asks for reduced motion.
 
-**Say it in words too.** While the agent waits for the user, show the word "waiting" and announce it, for example in an element with `role="status"`. Keep the word while any approval is open. An answer closes one, and so does the end of its turn, a new turn of the same agent or `session.start`, with no answer. Your app's logic listens to the agent's events, never to `data-openpet-agent`, which only follows what the creature shows.
+**Say it in words too.** While the agent waits for the user, show the word "waiting" and announce it, for example in an element with `role="status"`. Keep the word while any approval is open. An answer closes one, and so does the end of its turn, a new turn of the same agent or `session.start`, with no answer. `port.close` ends every open turn too, and sends your page no event. Your app's logic listens to the agent's events, never to `data-openpet-agent`, which only follows what the creature shows.
 
 **Let the user pause or hide the creature.** Hide it with `display: none`, or hold it still with a class on the element the renderer writes on. As under reduced motion, only the raised waiting pose stays, so the user still sees that the agent waits. The `!important` stops the animations of the parts too, however your own rules select them:
 
