@@ -283,14 +283,17 @@ describe("a page that changes what the renderer wrote", () => {
     expect(writes).toHaveLength(written + 1)
   })
 
-  test("can stop the renderer when the first variable moves after `all`", () => {
-    const { element, renderer, show, during, attributes } = setup()
-    show(channels)
-    element.style.setProperty("all", "unset")
-    during(1, renderer.stop)
-    show(channels)
-    expect(attributes()).toEqual({ style: "all: unset;" })
-  })
+  test.each([1, 2, 3])(
+    "can stop the renderer at change %i, as its first variable moves after `all`",
+    (nth) => {
+      const { element, renderer, show, during, attributes } = setup()
+      show(channels)
+      element.style.setProperty("all", "unset")
+      during(nth, renderer.stop)
+      show(channels)
+      expect(attributes()).toEqual({ style: "all: unset;" })
+    }
+  )
 
   test.each([
     ["Chrome", false],
