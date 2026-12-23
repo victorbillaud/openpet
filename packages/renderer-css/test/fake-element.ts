@@ -49,15 +49,17 @@ const partsOf: Readonly<Record<string, readonly string[]>> = {
  * empty one.
  *
  * Its style is a list of names, as in every browser. An empty variable reads
- * like a missing one. `margin: var(--a)` lists four sides with no value, and
- * once one of them changes, the text has no value for the others either. Any
- * other shorthand stays in one piece, unlike in a browser.
+ * like a missing one. A variable that is missing, or that comes before `all`,
+ * reads like `all`. Its text leaves out any other property before `all`, even one
+ * that is `!important` and shows. `margin: var(--a)` lists four sides with no value, and once one of them
+ * changes, the text has no value for the others either. Any other shorthand
+ * stays in one piece, unlike in a browser.
  *
  * A new text puts its `!important` declarations last. The first text keeps its
  * order, as Chrome does for two declarations.
  *
  * With `webkit`, a variable that is `!important` only yields to another that is,
- * as in WebKit.
+ * and `all` hides nothing, as in WebKit.
  */
 export function fakeElement(
   given: Readonly<Record<string, string>> = {},
@@ -67,23 +69,41 @@ export function fakeElement(
   let declared = declarationsOf(given["style"] ?? "")
   let isUnread = false
   function writeOut() {
-    if (isUnread) attributes.set("style", textOf(declared))
+    if (isUnread) attributes.set("style", text())
     isUnread = false
   }
+  let changed: () => void = () => {}
+  function text() {
+    const names = [...declared.keys()]
+    const isHidden = (name: string) =>
+      !webkit &&
+      !name.startsWith("--") &&
+      names.indexOf(name) < names.indexOf("all")
+    return textOf(new Map([...declared].filter(([name]) => !isHidden(name))))
+  }
   const writes: string[] = []
-  const names = (): ArrayLike<string> => [...declared.keys()]
+  // WebKit lists every property that `all` sets, and not `all`.
+  const names = () =>
+    [...declared.keys()].filter((name) => !webkit || name !== "all")
   const methods = {
     get cssText() {
-      return textOf(declared)
+      return text()
     },
     set cssText(text) {
       declared = importantLast(declarationsOf(text))
       isUnread = true
     },
     get length() {
-      return declared.size
+      return names().length
     },
-    getPropertyValue: (name: string) => declared.get(name)?.value ?? "",
+    getPropertyValue(name: string) {
+      const names = [...declared.keys()]
+      const isHidden =
+        !webkit &&
+        name.startsWith("--") &&
+        names.indexOf(name) < names.indexOf("all")
+      return declared.get(isHidden ? "all" : name)?.value ?? ""
+    },
     getPropertyPriority: (name: string) => declared.get(name)?.priority ?? "",
     setProperty(name: string, value: string, priority = "") {
       writes.push(name)
@@ -92,10 +112,12 @@ export function fakeElement(
       if (isKept && declared.get(name)?.priority) return
       declare(declared, name, value.trim(), priority)
       isUnread = true
+      changed()
     },
     removeProperty(name: string) {
-      const value = methods.getPropertyValue(name)
+      const value = declared.get(name)?.value ?? ""
       if (declared.delete(name)) isUnread = true
+      changed()
       return value
     },
   }
@@ -113,15 +135,19 @@ export function fakeElement(
     setAttribute(name: string, value: string) {
       writes.push(name)
       attributes.set(name, value)
-      if (name !== "style") return
-      declared = importantLast(declarationsOf(value))
-      isUnread = false
+      if (name === "style") {
+        declared = importantLast(declarationsOf(value))
+        isUnread = false
+      }
+      changed()
     },
     removeAttribute(name: string) {
       const isWrittenOut = attributes.delete(name)
-      if (name !== "style") return
-      declared = new Map()
-      if (isWrittenOut) isUnread = false
+      if (name === "style") {
+        declared = new Map()
+        if (isWrittenOut) isUnread = false
+      }
+      changed()
     },
   }
   return {
@@ -131,6 +157,44 @@ export function fakeElement(
     attributes() {
       writeOut()
       return Object.fromEntries(attributes)
+    },
+    /**
+     * The attributes, with what the style applies in place of its text. The
+     * order of its variables means nothing, and neither does where it put them.
+     */
+    shown() {
+      writeOut()
+      const applied = Array.from(
+        declared,
+        ([name, { value, priority, whole }]) => [
+          name,
+          whole ? `of ${whole.name}: ${whole.value}` : value,
+          priority,
+        ]
+      )
+      const isVariable = ([name]: string[]) => name?.startsWith("--")
+      return {
+        ...Object.fromEntries(attributes),
+        ...(attributes.has("style") && {
+          style: [
+            ...applied.filter((one) => !isVariable(one)),
+            ...applied.filter(isVariable).sort(),
+          ],
+        }),
+      }
+    },
+    /**
+     * Calls the page at the change number `nth` from now on, right inside it, as
+     * a browser does for a custom element that observes its attributes. Chrome
+     * does it for a removal that removes nothing too.
+     */
+    during(nth: number, act: () => void) {
+      changed = () => {
+        if (--nth > 0) return
+        changed = () => {}
+        writeOut()
+        act()
+      }
     },
   }
 }

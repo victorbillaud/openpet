@@ -33,8 +33,9 @@ const variableOf = (id: string) =>
  * and `-size`, and the agent's state on `data-openpet-agent`. It moves nothing
  * itself. It plays them with {@link createPlayhead}, and writes nothing before
  * its first draw. Each draw writes back what the page erased. `stop` gives the
- * element back as it was: call it when you remove the element. Throws if two
- * channels would share a variable.
+ * element back as it was, with the changes the page made to its style since:
+ * call it when you remove the element. Throws if two channels would share a
+ * variable.
  */
 export function createCssRenderer(options: {
   readonly element: {
@@ -71,19 +72,21 @@ export function createCssRenderer(options: {
   }
 
   const { style } = element
-  /** Puts back what the page has under each name, noted at the first draw. */
-  const restores = new Map<string, () => void>()
-  /** The page's own style: its text and what it declares. */
-  let spelled: string | null = null
-  let declared = ""
+  /** What the page has under each name before the first draw. */
+  const found = new Map<string, readonly [value: string, priority: string]>()
+  let state: string | null = null
+  /** The page's own style: its text, and how the browser spells it. */
+  let given: string | null = null
+  let spelled = ""
   let stopped = false
 
-  /** The value under a name, or null when it's missing. */
+  /** The value of a variable: "" when it is missing, " " when it is empty. */
   function read(name: string) {
-    if (name === attribute) return element.getAttribute(name)
-    const value = style.getPropertyValue(name)
-    // An empty variable reads like a missing one.
-    return !value && !Array.from(style).includes(name) ? null : value
+    const names = Array.from(style)
+    if (!names.includes(name)) return ""
+    // Chrome lists `all`, and reads it in place of a variable before it.
+    if (names.indexOf(name) < names.indexOf("all")) return undefined
+    return style.getPropertyValue(name) || " "
   }
 
   function put(name: string, value: string | null) {
@@ -93,46 +96,39 @@ export function createCssRenderer(options: {
   }
 
   /**
-   * What the style declares. WebKit can move a variable, and their order means
-   * nothing. That of `margin-left` and `margin-inline-start` does.
+   * The style as the browser tells it. Chrome's text leaves out what stands
+   * before `all`, even when it is `!important` and shows.
    */
-  function declarations() {
-    const all = Array.from(style, (name) => {
-      const value = style.getPropertyValue(name)
-      return [name, value, style.getPropertyPriority(name)] as const
-    })
-    const variables = all.filter(([name]) => name.startsWith("--")).sort()
-    const others = all.filter((one) => !variables.includes(one))
-    // `margin: var(--gap)` lists four sides with no value, and only the text
-    // says which variable.
-    const isUnsaid = others.some(([, value]) => !value)
-    return JSON.stringify([variables, others, isUnsaid && style.cssText])
+  function spell() {
+    const priorities = Array.from(style, (name) =>
+      style.getPropertyPriority(name)
+    )
+    return style.cssText + priorities.join()
   }
 
-  /** Notes the page's style, unless it holds a variable of the renderer's. */
+  /**
+   * Notes a style that the page gives as text. After a write here, the attribute
+   * reads like `cssText`, so any other text is the page's. So is an empty one,
+   * until `stop` removes the last variable.
+   */
   function noteStyle() {
-    for (const name of restores.keys()) {
-      if (name !== attribute && read(name) !== null) return
-    }
-    spelled = element.getAttribute("style")
-    declared = declarations()
+    const text = element.getAttribute("style")
+    const isOurs = text === style.cssText && (text !== "" || stopped)
+    if (isOurs && found.size > 0) return
+    given = text
+    spelled = spell()
   }
 
-  /** Notes what the page has under a name, or that it has nothing. */
-  function note(name: string) {
-    const value = read(name)
-    const priority = style.getPropertyPriority(name)
-    // An empty text would remove the variable. A space empties it.
-    const set = () => style.setProperty(name, value || " ", priority)
-    restores.set(name, () => {
-      if (name === attribute) return put(name, value)
-      if (value === null) return style.removeProperty(name)
-      set()
-      if (style.getPropertyPriority(name) === priority) return
-      // WebKit keeps an `!important` variable until it is removed.
-      style.removeProperty(name)
-      set()
-    })
+  function giveBack() {
+    const text = style.cssText
+    put("style", given)
+    if (!text || style.cssText) return
+    // Either the page emptied its style right then, or its policy refuses the
+    // text, now and again, and Firefox dropped the whole style.
+    const left = element.getAttribute("style")
+    put("style", given)
+    if (style.cssText) put("style", left)
+    else style.cssText = text
   }
 
   function write(name: string, value: string | number) {
@@ -140,39 +136,35 @@ export function createCssRenderer(options: {
     if (stopped) return
     const text =
       typeof value === "number" ? String(Number(value.toFixed(4))) : value
-    const current = read(name)
-    if (current === text) return
-    // What the page erased, `stop` won't give back.
-    if (current === null) {
-      noteStyle()
-      note(name)
-    }
-    if (name === attribute) return element.setAttribute(name, text)
+    if (name === attribute) return put(name, text)
+    if (style.getPropertyValue(name) === text) return
+    noteStyle()
     // WebKit writes over an `!important` variable only with another one.
     style.setProperty(name, text, style.getPropertyPriority(name))
-    // Chrome and WebKit write out a new `style` only when it is read. Until
-    // then, a page that removes it leaves an empty one. The result must be
-    // used, even to remove what is already gone: WebKit drops a bare read from
-    // hot code.
-    if (current === null && element.getAttribute("style") === null) {
-      style.removeProperty(name)
-    }
   }
 
   const playhead = createPlayhead({
     ...clock,
     channels,
     draw(values, clip) {
-      if (restores.size === 0) {
+      if (found.size === 0) {
         noteStyle()
-        for (const name of [...writers.keys(), attribute]) note(name)
+        state = element.getAttribute(attribute)
+        for (const name of writers.keys()) {
+          const priority = style.getPropertyPriority(name)
+          const value = read(name) ?? (style.removeProperty(name) || " ")
+          found.set(name, [value, priority])
+          // Set again, it comes after `all`.
+          if (read(name) !== value) style.setProperty(name, value, priority)
+        }
+        spelled = spell()
       }
       for (const id of ids) write(variableOf(id), values[id]!)
       write(clipVariable, clip ? `openpet-${clip.name}` : "none")
       write(progressVariable, clip?.progress ?? 0)
       write(sizeVariable, clip?.size ?? 1)
-      const state = states.find((id) => values[id]! > 0.5)
-      write(attribute, state?.slice("agent.".length) ?? "none")
+      const shown = states.find((id) => values[id]! > 0.5)
+      write(attribute, shown?.slice("agent.".length) ?? "none")
     },
   })
   return {
@@ -180,18 +172,25 @@ export function createCssRenderer(options: {
     capabilities: { channels: ids, events: ["clip"] },
     stop() {
       if (stopped) return
+      noteStyle()
       stopped = true
       playhead.stop()
-      noteStyle()
-      for (const [name, restore] of restores) {
-        // What the page erased since the last draw stays erased.
-        if (read(name) !== null) restore()
+      if (found.size === 0) return
+      // The second time changes nothing, unless a page that watches the style
+      // wrote in the middle of the first.
+      for (let time = 0; time < 2; time++) {
+        for (const [name, [value, priority]] of found) {
+          const isSame = style.getPropertyPriority(name) === priority
+          if (isSame && read(name) === value) continue
+          noteStyle()
+          // WebKit keeps an `!important` variable until it is removed.
+          if (!value || !isSame) style.removeProperty(name)
+          if (value) style.setProperty(name, value, priority)
+        }
+        noteStyle()
+        if (spell() === spelled) giveBack()
+        put(attribute, state)
       }
-      if (declarations() !== declared) return
-      const text = style.cssText
-      put("style", spelled)
-      // When the page's policy refuses the text, Firefox drops the whole style.
-      if (text && !style.cssText) style.cssText = text
     },
   }
 }

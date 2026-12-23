@@ -452,6 +452,8 @@ const clauses: Readonly<
       { style: "" },
       { style: "color:red !important;top:1px" },
       { style: "--openpet-clip: ; color:red" },
+      { style: "all:initial" },
+      { style: "--openpet-clip:fish;all:unset;color:red" },
       {
         style:
           '--label:"a; --openpet-reflex-breath: b";margin:var(--openpet-gap)',

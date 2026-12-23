@@ -18,7 +18,9 @@ The variables inherit, so any part inside the element reads them. The renderer m
 
 **One renderer per element.** To swap creatures, stop the first renderer before you create the next, or they write over each other.
 
-**When you remove the element, call `stop()`.** The element gets back the style and the attribute it had before the first draw, with the page's other changes meanwhile. What the page writes under the renderer's own names during the run is lost. Call `stop()` before you copy the element's HTML, or the copy keeps the creature's values.
+**When you remove the element, call `stop()`.** If the page left the element's `style` alone during the run, the element gets back exactly the `style` and the `data-openpet-agent` it had before the first draw, or none. If the page changed the `style`, those changes stay, and only the renderer's own names go: each gets back the value it had before the first draw, or is removed. What the page wrote under those names during the run is lost, and the text of the `style` may be spelled in another way. Call `stop()` before you copy the element's HTML, or the copy keeps the creature's values.
+
+**One change is lost at `stop()`.** With an inline `margin: var(--a); margin-left: 1px`, the browser's text doesn't say which variable the other sides use. So if the page changes only that variable through `element.style`, `stop()` puts the old one back. The same goes for `padding`, `border` and `font`. Set the whole `style` attribute instead, and the change stays.
 
 Importing the package touches no page, and `element` needs only the few methods its type names, so a fake one works in Node. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
 
