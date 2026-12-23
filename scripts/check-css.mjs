@@ -310,7 +310,13 @@ const breaks = [
     name: "The page drops the text the port hands back",
     clause: "run",
     edit: [".append(text)", ".append()"],
-    reports: 'the page shows the reply as ""',
+    reports: 'the page shows the messages as ["",""]',
+  },
+  {
+    name: "The page runs two messages together",
+    clause: "run",
+    edit: ["(id, { text }) => {", '(_, { text }) => {\n  const id = "reply"'],
+    reports: '["Let me check.All tests passed."]',
   },
   {
     name: "The failures share an id",

@@ -645,20 +645,25 @@ const clauses: Readonly<
     }
     const element = mount("path", (element) => (element.id = "logo")).element
     const original = element.outerHTML
-    const reply = document.body.appendChild(document.createElement("p"))
+    const reply = document.body.appendChild(document.createElement("div"))
     reply.id = "reply"
     runScript(creature)
     if (!(await until(() => element.hasAttribute("data-openpet-agent")))) {
       report("the creature never draws")
     }
     const { port } = example
-    port.startText("answer")
-    for (const delta of ["<feel pleased cle", "arly/>All tests", " passed."]) {
-      port.pushText("answer", delta)
+    const messages = {
+      before: ["Let me ", "check."],
+      after: ["<feel pleased cle", "arly/>All tests", " passed."],
     }
-    port.endText("answer")
-    if (reply.textContent !== "All tests passed.") {
-      report(`the page shows the reply as "${reply.textContent}"`)
+    for (const [id, deltas] of Object.entries(messages)) {
+      port.startText(id)
+      for (const delta of deltas) port.pushText(id, delta)
+      port.endText(id)
+    }
+    const told = Array.from(reply.childNodes, (node) => node.textContent)
+    if (told.join("|") !== "Let me check.|All tests passed.") {
+      report(`the page shows the messages as ${JSON.stringify(told)}`)
     }
     const shown = () => element.style.getPropertyValue("--openpet-clip")
     for (const [i, sequence] of sequences.entries()) {
