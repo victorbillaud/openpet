@@ -2509,6 +2509,12 @@
   "the CSS renderer never writes back what a page erased": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer notes a page's name only when it first writes it": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer notes the page's style after its names": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer puts back what the page erased during the run": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
@@ -2522,6 +2528,9 @@
   "the CSS renderer respells a style the page replaced": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer respells a style whose variable WebKit moved": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer rounds to 3 decimals": {
     "fidelity": "tests/fidelity/css.test.ts",
     "unit": "packages/renderer-css/test/renderer.test.ts"
@@ -2530,6 +2539,9 @@
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer takes what it finds under its names for the page's": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer undoes the order a page gave its declarations": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer writes unchanged values again": {
