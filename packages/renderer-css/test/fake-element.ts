@@ -2,9 +2,13 @@
  * An element that keeps its `style` attribute the way a browser does: the
  * page's own text until a declaration changes, then the declarations written
  * out, and an empty attribute once the last one is removed. A variable may be
- * empty, and then reads like a missing one.
+ * empty, and then reads like a missing one. With `webkit`, a variable that is
+ * `!important` only yields to another that is, as in WebKit.
  */
-export function fakeElement(given: Readonly<Record<string, string>> = {}) {
+export function fakeElement(
+  given: Readonly<Record<string, string>> = {},
+  webkit = false
+) {
   const attributes = new Map(Object.entries(given))
   let declared = declarationsOf(given["style"] ?? "")
   const writes: string[] = []
@@ -22,6 +26,7 @@ export function fakeElement(given: Readonly<Record<string, string>> = {}) {
       setProperty(name: string, value: string, priority = "") {
         writes.push(name)
         if (value === "") return void element.style.removeProperty(name)
+        if (webkit && !priority && declared.get(name)?.priority) return
         declared.set(name, { value: value.trim(), priority })
         attributes.set("style", element.style.cssText)
       },

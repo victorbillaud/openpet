@@ -79,10 +79,13 @@ export function createCssRenderer(options: {
   let stopped = false
 
   /** The value under a name, or null when it's missing. */
-  const read = (name: string) =>
-    name === attribute
-      ? element.getAttribute(name)
-      : style.getPropertyValue(name) || null
+  function read(name: string) {
+    if (name === attribute) return element.getAttribute(name)
+    const value = style.getPropertyValue(name)
+    // An empty variable reads like a missing one.
+    const isMissing = !value && !`; ${style.cssText}`.includes(`; ${name}:`)
+    return isMissing ? null : value
+  }
 
   function put(name: string, value: string | null) {
     // Chrome updates the `style` attribute only when it is read: removing it
@@ -101,16 +104,19 @@ export function createCssRenderer(options: {
     declared = style.cssText
   }
 
-  /** Notes what the page has under a name, and gives what puts it back. */
-  function remember(name: string) {
-    const value = read(name)
+  /** What puts back the page's value under a name. */
+  function restorer(name: string, value: string | null) {
     if (name === attribute) return () => put(name, value)
     const priority = style.getPropertyPriority(name)
-    // An empty variable reads like a missing one. A space sets it back.
-    const isSet = value !== null || `; ${style.cssText}`.includes(`; ${name}:`)
+    // An empty text would remove the variable. A space empties it.
+    const set = () => style.setProperty(name, value || " ", priority)
     return () => {
-      if (isSet) style.setProperty(name, value ?? " ", priority)
-      else style.removeProperty(name)
+      if (value === null) return style.removeProperty(name)
+      set()
+      if (style.getPropertyPriority(name) === priority) return
+      // WebKit keeps an `!important` variable until it is removed.
+      style.removeProperty(name)
+      set()
     }
   }
 
@@ -121,11 +127,12 @@ export function createCssRenderer(options: {
       typeof value === "number" ? String(Number(value.toFixed(4))) : value
     const current = read(name)
     if (current === null || !restores.has(name)) {
-      restores.set(name, remember(name))
+      restores.set(name, restorer(name, current))
     }
     if (current === text) return
     if (name === attribute) element.setAttribute(name, text)
-    else style.setProperty(name, text)
+    // WebKit writes over an `!important` variable only with another one.
+    else style.setProperty(name, text, style.getPropertyPriority(name))
   }
 
   const playhead = createPlayhead({

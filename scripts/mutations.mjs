@@ -596,8 +596,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "      else style.removeProperty(name)\n",
-        "",
+        "if (value === null) return style.removeProperty(name)",
+        "if (value === null) return",
       ],
     ],
     projects: ["unit"],
@@ -607,7 +607,7 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        " || `; ${style.cssText}`.includes(`; ${name}:`)",
+        " && !`; ${style.cssText}`.includes(`; ${name}:`)",
         "",
       ],
     ],
@@ -629,8 +629,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        'if (isSet) style.setProperty(name, value ?? " ", priority)',
-        "if (isSet) style.removeProperty(name)",
+        'const set = () => style.setProperty(name, value || " ", priority)',
+        "const set = () => style.removeProperty(name)",
       ],
     ],
     projects: ["unit"],
@@ -640,8 +640,30 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        'value ?? " ", priority)',
-        'value ?? " ")',
+        'value || " ", priority)',
+        'value || " ")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer yields to a page's !important variable in WebKit",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "text, style.getPropertyPriority(name))",
+        "text)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop keeps a page's !important variable in WebKit",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "      style.removeProperty(name)\n      set()\n",
+        "",
       ],
     ],
     projects: ["unit"],
