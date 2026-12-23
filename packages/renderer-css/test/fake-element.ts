@@ -65,6 +65,9 @@ const partsOf: Readonly<Record<string, readonly string[]>> = {
  * sets again. The first text keeps everything in order, as Chrome does for two
  * declarations.
  *
+ * The style map tells the value of a variable before `all`, in Chrome's own
+ * spelling. Of that spelling, only the closing of an open quote is here.
+ *
  * With `webkit`, a variable that is `!important` only yields to another that is,
  * and `all` hides nothing, as in WebKit.
  */
@@ -150,6 +153,14 @@ export function fakeElement(
           ? names()[Number(key)]
           : Reflect.get(style, key),
     }),
+    attributeStyleMap: {
+      get(name: string) {
+        const value = declared.get(name)?.value
+        if (value === undefined) return undefined
+        const told = value.replace(/^"[^"]*$/, '$&"')
+        return { toString: () => told }
+      },
+    },
     getAttribute(name: string) {
       if (name === "style") writeOut()
       return attributes.get(name) ?? null

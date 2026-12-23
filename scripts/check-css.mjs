@@ -67,8 +67,8 @@ const pausedWaiting =
 /**
  * Ways to break the sources, each with the problem its clause must report. One
  * of the clause `skill` or `run` edits the skill's examples, any other the
- * starter. The one with no edit breaks the page instead: it never calls `stop`.
- * @type {{ name: string, clause: string, edit?: [from: string | RegExp, to: string], reports: string }[]}
+ * starter. The ones with no edit break the page instead.
+ * @type {{ name: string, clause: string, edit?: [from: string | RegExp, to: string], page?: Record<string, boolean>, reports: string }[]}
  */
 const breaks = [
   {
@@ -203,7 +203,14 @@ const breaks = [
   {
     name: "`stop()` does nothing",
     clause: "stop",
+    page: { neverStop: true },
     reports: "it still moves after stop()",
+  },
+  {
+    name: "The browser tells no hidden variable",
+    clause: "stop",
+    page: { noStyleMap: true },
+    reports: "stopped at change 1 of a draw, it left",
   },
   {
     name: "A part ignores its line",
@@ -424,13 +431,13 @@ async function main() {
    * What the clause finds wrong with the sources.
    * @param {string} clause
    * @param {typeof sources} given
-   * @param {boolean} [neverStop]
+   * @param {Record<string, boolean>} [page]
    * @returns {Promise<string[]>}
    */
-  async function check(clause, { starter, skill, run }, neverStop = false) {
+  async function check(clause, { starter, skill, run }, page = {}) {
     const sheets = { starter: starter.join("\n"), skill: skill.join("\n") }
     const scripts = clause === "run" ? await scriptsOf(run) : []
-    const args = [clause, sheets, { neverStop, scripts }]
+    const args = [clause, sheets, { ...page, scripts }]
       .map((arg) => JSON.stringify(arg))
       .join()
     const problems = []
@@ -449,12 +456,12 @@ async function main() {
     failed ||= problems.length > 0
   }
   if (options.breaks) {
-    for (const { name, clause, edit, reports } of breaks) {
+    for (const { name, clause, edit, page, reports } of breaks) {
       const source = clause === "skill" || clause === "run" ? clause : "starter"
       const broken = edit
         ? { ...sources, [source]: edited(sources[source], edit) }
         : sources
-      const problems = await check(clause, broken, !edit)
+      const problems = await check(clause, broken, page)
       const found = problems.find((problem) => problem.includes(reports))
       console.log(
         found

@@ -119,11 +119,21 @@ export function createCssRenderer(options: {
           const priority = style.getPropertyPriority(name)
           let value = read(name)
           if (value === undefined) {
-            // Only a removal tells a hidden value. A page that calls `stop` right
-            // then loses it. In happy-dom, which hides nothing, it returns nothing.
             const shown = style.getPropertyValue(name)
+            // For a page that calls `stop` in the removal: the hidden value, in
+            // Chrome's own spelling.
+            found.set(name, [
+              String(
+                (element as HTMLElement).attributeStyleMap?.get(name) ?? shown
+              ) || " ",
+              priority,
+            ])
+            // Only a removal tells it as the page wrote it. In happy-dom, which
+            // hides nothing, it returns nothing.
             value = (style.removeProperty(name) ?? shown) || " "
-            if (!stopped) style.setProperty(name, value, priority)
+            if (stopped) return
+            found.set(name, [value, priority])
+            style.setProperty(name, value, priority)
           }
           if (stopped) return
           found.set(name, [value, priority])

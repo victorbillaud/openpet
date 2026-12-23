@@ -652,12 +652,56 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "the CSS renderer notes no hidden variable before it takes it off",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "(element as HTMLElement).attributeStyleMap?.get(name) ?? shown",
+        "undefined ?? shown",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer needs a style map to note a variable",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        ".attributeStyleMap?.get(name) ?? shown",
+        ".attributeStyleMap?.get(name)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer notes an empty variable as a missing one",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        '              ) || " ",',
+        "              ),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "the CSS renderer puts a variable back that `stop` left to the page",
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "            if (!stopped) style.setProperty(name, value, priority)\n",
-        "            style.setProperty(name, value, priority)\n",
+        "            if (stopped) return\n            found.set(name, [value, priority])\n",
+        "            found.set(name, [value, priority])\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer puts a variable back before it notes the page's own text",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "            found.set(name, [value, priority])\n",
+        "",
       ],
     ],
     projects: ["unit"],
@@ -667,8 +711,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "            if (!stopped) style.setProperty(name, value, priority)\n",
-        "",
+        "            style.setProperty(name, value, priority)\n          }\n",
+        "          }\n",
       ],
     ],
     projects: ["unit"],

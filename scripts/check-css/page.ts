@@ -12,10 +12,20 @@ const reactions = Object.keys(lengths)
 const shapes = {
   path: `<svg width="120" height="120" viewBox="0 0 120 120"><path class="pet" d="M50 40C80 40 80 100 50 100C20 100 20 40 50 40Z"/></svg>`,
   parts: `<svg width="120" height="120" viewBox="0 0 120 120"><g class="pet"><path d="M47 70H53V100H47Z"/><circle cx="50" cy="60" r="20"/></g></svg>`,
-  html: `<button class="pet">Ask</button>`,
+  html: `<button is="watching-button" class="pet">Ask</button>`,
 }
 type Shape = keyof typeof shapes
 const shapeNames = Object.keys(shapes) as Shape[]
+
+/** Calls `onChange` inside each change of its style. */
+class WatchingButton extends HTMLButtonElement {
+  static observedAttributes = ["style"]
+  onChange: (() => void) | undefined
+  attributeChangedCallback() {
+    this.onChange?.()
+  }
+}
+customElements.define("watching-button", WatchingButton, { extends: "button" })
 
 const layout = `
   body { margin: 0; background: white; font: 11px system-ui; }
@@ -231,7 +241,8 @@ function runScript(code: string) {
 type Report = (problem: string) => void
 interface Given {
   readonly starter: string
-  readonly neverStop: boolean
+  readonly neverStop?: boolean
+  readonly noStyleMap?: boolean
   readonly scripts: readonly string[]
 }
 
@@ -512,7 +523,7 @@ const clauses: Readonly<
     }
   },
 
-  stop(report, { neverStop }) {
+  stop(report, { neverStop, noStyleMap }) {
     const given: readonly Readonly<Record<string, string>>[] = [
       {},
       { style: "" },
@@ -608,6 +619,26 @@ const clauses: Readonly<
       if (around !== null || inside !== "color: blue;") {
         report(`${shape}: nested, stop() leaves ${around} around ${inside}`)
       }
+    }
+
+    for (let nth = 1; nth <= 20; nth++) {
+      const { element, pose, stop, leftovers } = mount("html", (element) => {
+        if (noStyleMap) {
+          Object.defineProperty(element, "attributeStyleMap", { value: null })
+        }
+        element.setAttribute(
+          "style",
+          "--openpet-clip: fish; --openpet-reflex-breath: 3; all: unset"
+        )
+      })
+      let changes = 0
+      ;(element as WatchingButton).onChange = () => {
+        if (++changes === nth) stop()
+      }
+      pose(states["waiting"])
+      stop()
+      const left = leftovers()
+      if (left) report(`stopped at change ${nth} of a draw, it left ${left}`)
     }
 
     const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>'
