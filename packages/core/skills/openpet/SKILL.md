@@ -160,7 +160,7 @@ port.send({ type: "tool.succeeded", id: "b" })
 
 If nothing moves, read `--openpet-clip` on the element while the reaction should play, since it goes back to `none` at its end:
 
-- **Empty:** the renderer never drew. No host runs the runtime, or the renderer isn't in its `renderers`.
+- **Empty:** the renderer never drew. No host runs the runtime, the renderer isn't in its `renderers`, or it threw: the runtime drops it in silence, and only `onRendererError` tells you.
 - **`none` all along:** the engine stayed silent.
 - **A name:** the page stops it. There are no `@keyframes` of that name, its fade or color doesn't say `replace`, the element is inline or has your own `animation`, or the system asks for reduced motion.
 
