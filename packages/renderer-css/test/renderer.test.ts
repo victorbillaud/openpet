@@ -304,6 +304,16 @@ describe("a page that changes what the renderer wrote", () => {
     const mark = element.style.getPropertyPriority("--openpet-agent-working")
     expect(mark).toBe("important")
   })
+
+  test("keeps the !important of a variable before `all`", () => {
+    const { element, show, read } = setup({
+      style: "--openpet-reflex-breath: 3 !important; all: unset",
+    })
+    show(channels)
+    expect(read("--openpet-reflex-breath")).toBe("0.5")
+    const mark = element.style.getPropertyPriority("--openpet-reflex-breath")
+    expect(mark).toBe("important")
+  })
 })
 
 test("an element whose style isn't tied to its attributes keeps every variable", () => {
@@ -439,14 +449,30 @@ describe("stop", () => {
       (_, had) => {
         for (const draws of [0, 1]) {
           for (let nth = 1; nth <= 20; nth++) {
-            const page = fakeElement(had, webkit)
-            const { renderer, show, during, shown } = setup({}, {}, page)
+            const page = setup({}, {}, fakeElement(had, webkit))
+            const { renderer, element, show, during, shown, writes } = page
             const before = shown()
+            const names = Array.from(element.style)
+            const hidden = names.filter(
+              (name, i) => name.startsWith("--") && i < names.indexOf("all")
+            )
             for (let i = 0; i < draws; i++) show(channels)
-            during(nth, renderer.stop)
+            // The first draw starts by taking each variable before `all` off,
+            // to learn its value, and putting it back. A stop in between loses
+            // that variable.
+            const isOff =
+              draws === 0 && nth % 2 === 1 && nth < 2 * hidden.length
+            let lost: string | undefined
+            during(nth, () => {
+              if (isOff) lost = writes.at(-1)
+              renderer.stop()
+            })
             show({ "reflex.breath": 1, "agent.waiting": 1 }, [wince])
             renderer.stop()
-            expect(shown(), `at change ${nth}`).toEqual(before)
+            const style = before.style?.filter(([name]) => name !== lost)
+            expect(shown(), `at change ${nth}`).toEqual(
+              style ? { ...before, style } : before
+            )
           }
         }
       }
@@ -849,30 +875,43 @@ describe("stop", () => {
   test.each(["(a", "[a", "{a", '"a'])(
     "gives back %j, which the text of a style can't hold",
     (value) => {
-      for (const given of [{}, { fill: "teal" }] as Attributes[]) {
-        for (let nth = 0; nth <= 20; nth++) {
-          const { element, renderer, show, during, shown } = setup(given)
-          element.style.setProperty("--openpet-clip", value, "important")
-          element.style.setProperty("--openpet-reflex-breath", "3")
-          element.style.setProperty("all", "unset")
-          const before = shown()
-          if (nth) during(nth, renderer.stop)
-          show(channels)
-          if (!nth) expect(shown()).not.toEqual(before)
-          renderer.stop()
-          expect(shown(), `at change ${nth}`).toEqual(before)
-        }
+      for (let nth = 0; nth <= 20; nth++) {
+        const { element, renderer, show, during, shown } = setup()
+        element.style.setProperty("--openpet-clip", value, "important")
+        element.style.setProperty("--openpet-reflex-breath", "3")
+        element.style.setProperty("all", "unset")
+        const before = shown()
+        if (nth) during(nth, renderer.stop)
+        show(channels)
+        if (!nth) expect(shown()).not.toEqual(before)
+        renderer.stop()
+        // A stop while one of them is off, to be read, loses that one.
+        const lost = { 1: "--openpet-clip", 3: "--openpet-reflex-breath" }[nth]
+        const style = before.style?.filter(([name]) => name !== lost)
+        expect(shown(), `at change ${nth}`).toEqual({ style })
       }
     }
   )
 
-  test("needs no document to clean an element after its page sets `all`", () => {
-    const { element, renderer, show, attributes } = setup()
-    Object.assign(element, { ownerDocument: undefined })
+  test("gives back a variable before `all` whose removal tells nothing", () => {
+    const { element, renderer, show, shown } = setup({
+      style: "--openpet-clip: fish; all: unset",
+    })
+    const before = shown()
+    // happy-dom hides nothing, and returns nothing.
+    const { getPropertyValue, removeProperty } = element.style
+    let own = "fish"
+    Object.assign(element.style, {
+      getPropertyValue: (name: string) =>
+        (name === "--openpet-clip" && own) || getPropertyValue(name),
+      removeProperty(name: string) {
+        if (name === "--openpet-clip") own = ""
+        removeProperty(name)
+      },
+    })
     show(channels)
-    element.style.setProperty("all", "unset")
     renderer.stop()
-    expect(attributes()).toEqual({ style: "all: unset;" })
+    expect(shown()).toEqual(before)
   })
 
   test("gives the next renderer the page's own style", () => {

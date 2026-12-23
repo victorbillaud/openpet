@@ -28,7 +28,9 @@ The variables inherit, so any part inside the element reads them. The renderer m
 
 An empty `style=""` can stay if the page removes its own `style` during the run, and nothing shows.
 
-Importing the package touches no page. A fake `element` works in Node if it has the methods its type names, and if its `style` lists the names it holds, by index and `length`, as a browser's does. Without that list, `stop()` leaves the variables on it. If that list can hold `all`, as Chrome's does, give the fake an `ownerDocument` too: the renderer reads a variable that you set under one of its names before an `all` on a copy, `ownerDocument.cloneNode().importNode(element)`. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
+In Chrome, if your `style` sets one of the renderer's variables before an `all`, the first draw takes it off to read it and puts it back at once: a custom element that watches its own `style` and calls `stop()` in between loses it.
+
+Importing the package touches no page. A fake `element` works in Node if it has the methods its type names, and if its `style` lists the names it holds, by index and `length`, as a browser's does. Without that list, `stop()` leaves the variables on it. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
 
 **Never:** Setting a visual property, combining channels, or knowing the art it writes on.
 

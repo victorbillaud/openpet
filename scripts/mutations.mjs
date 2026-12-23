@@ -590,8 +590,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        'from.removeProperty(name) || " "',
-        "from.removeProperty(name)",
+        '?? shown) || " "',
+        "?? shown)",
       ],
     ],
     projects: ["unit"],
@@ -641,34 +641,45 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "the CSS renderer reads a hidden variable off the page itself",
+    name: "the CSS renderer trusts what a removal returns in happy-dom",
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "const copy = inert.importNode(page).style",
-        "const copy = style",
+        "style.removeProperty(name) ?? shown",
+        "style.removeProperty(name)",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the CSS renderer trusts a copy whose `all` is lost",
+    name: "the CSS renderer puts a variable back that `stop` left to the page",
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        'Array.from(copy).includes("all")',
-        "true",
+        "            if (!stopped) style.setProperty(name, value, priority)\n",
+        "            style.setProperty(name, value, priority)\n",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the CSS renderer keeps a page's variable that it only had to read",
+    name: "the CSS renderer loses the !important of a variable it had to take off",
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "            from.setProperty(name, value, priority)\n",
+        "            if (!stopped) style.setProperty(name, value, priority)\n",
         "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer goes on reading after `stop`",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "          if (stopped) return\n          found.set",
+        "          found.set",
       ],
     ],
     projects: ["unit"],

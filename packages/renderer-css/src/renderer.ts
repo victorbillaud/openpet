@@ -119,17 +119,13 @@ export function createCssRenderer(options: {
           const priority = style.getPropertyPriority(name)
           let value = read(name)
           if (value === undefined) {
-            // Only a removal tells it. A copy loses it instead of the page's
-            // element, in a document that loads nothing. Chrome may copy by the
-            // text, which can lose `all`. Then the element loses the variable,
-            // and gets it back at once.
-            const page = element as HTMLElement
-            const inert = page.ownerDocument.cloneNode() as Document
-            const copy = inert.importNode(page).style
-            const from = Array.from(copy).includes("all") ? copy : style
-            value = from.removeProperty(name) || " "
-            from.setProperty(name, value, priority)
+            // Only a removal tells a hidden value. A page that calls `stop` right
+            // then loses it. In happy-dom, which hides nothing, it returns nothing.
+            const shown = style.getPropertyValue(name)
+            value = (style.removeProperty(name) ?? shown) || " "
+            if (!stopped) style.setProperty(name, value, priority)
           }
+          if (stopped) return
           found.set(name, [value, priority])
         }
       }
