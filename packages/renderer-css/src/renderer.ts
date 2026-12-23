@@ -75,7 +75,7 @@ export function createCssRenderer(options: {
   const restores = new Map<string, () => void>()
   /** The page's own style: its text and what it declares. */
   let spelled: string | null = null
-  let declared: string | null = null
+  let declared = ""
   let stopped = false
 
   /** The value under a name, or null when it's missing. */
@@ -93,9 +93,8 @@ export function createCssRenderer(options: {
   }
 
   /**
-   * What the style declares, or null when the browser can't tell. WebKit can
-   * move a variable, and their order means nothing. That of `margin-left` and
-   * `margin-inline-start` does.
+   * What the style declares. WebKit can move a variable, and their order means
+   * nothing. That of `margin-left` and `margin-inline-start` does.
    */
   function declarations() {
     const all = Array.from(style, (name) => {
@@ -105,14 +104,9 @@ export function createCssRenderer(options: {
     const variables = all.filter(([name]) => name.startsWith("--")).sort()
     const others = all.filter((one) => !variables.includes(one))
     // `margin: var(--gap)` lists four sides with no value, and only the text
-    // says which variable. With a `margin-left` after it, the text is
-    // `margin-top: ; margin-right: ;` and nothing says it.
-    const unsaid = others.filter(([, value]) => !value)
-    const text = unsaid.length > 0 ? style.cssText : ""
-    const isLost = unsaid.some(([name]) =>
-      new RegExp(`${name}: ( !|;)`).test(text)
-    )
-    return isLost ? null : JSON.stringify([variables, others, text])
+    // says which variable.
+    const isUnsaid = others.some(([, value]) => !value)
+    return JSON.stringify([variables, others, isUnsaid && style.cssText])
   }
 
   /** Notes the page's style, unless it holds a variable of the renderer's. */
@@ -190,7 +184,7 @@ export function createCssRenderer(options: {
         // What the page erased since the last draw stays erased.
         if (read(name) !== null) restore()
       }
-      if (declared === null || declarations() !== declared) return
+      if (declarations() !== declared) return
       const text = style.cssText
       put("style", spelled)
       // When the page's policy refuses the text, Firefox drops the whole style.

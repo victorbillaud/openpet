@@ -650,26 +650,9 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        'unsaid.length > 0 ? style.cssText : ""',
-        '""',
+        "isUnsaid && style.cssText",
+        "isUnsaid",
       ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer undoes a change that the browser can't write",
-    edits: [["packages/renderer-css/src/renderer.ts", "isLost ? null : ", ""]],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer undoes an !important change that the browser can't write",
-    edits: [["packages/renderer-css/src/renderer.ts", ": ( !|;)`", ": ;`"]],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer's stop takes two unknown styles for the same",
-    edits: [
-      ["packages/renderer-css/src/renderer.ts", "declared === null || ", ""],
     ],
     projects: ["unit"],
   },

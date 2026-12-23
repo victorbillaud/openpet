@@ -458,6 +458,10 @@ const clauses: Readonly<
       },
       {
         style:
+          "margin:var(--gap);margin-left:1px;padding:var(--gap);padding-top:1px;border:var(--line);border-left-width:2px;font:var(--type);font-size:3px",
+      },
+      {
+        style:
           "--openpet-clip: fish !important; opacity: 1; --openpet-reflex-breath: 3",
         "data-openpet-agent": "mine",
       },

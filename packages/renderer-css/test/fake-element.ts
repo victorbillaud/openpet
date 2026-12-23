@@ -1,11 +1,45 @@
 interface Declaration {
   readonly value: string
   readonly priority: string
-  /** The `margin` with a `var()` that a side comes from. */
-  readonly margin?: string
+  /** The shorthand with a `var()` that this part comes from. */
+  readonly whole?: { readonly name: string; readonly value: string }
 }
 
-const sides = ["margin-top", "margin-right", "margin-bottom", "margin-left"]
+const sides = ["top", "right", "bottom", "left"]
+/** The parts of each shorthand, in Chrome's order. */
+const partsOf: Readonly<Record<string, readonly string[]>> = {
+  margin: sides.map((side) => `margin-${side}`),
+  padding: sides.map((side) => `padding-${side}`),
+  border: [
+    ...sides.flatMap((side) =>
+      ["color", "style", "width"].map((part) => `border-${side}-${part}`)
+    ),
+    ...["source", "slice", "width", "outset", "repeat"].map(
+      (part) => `border-image-${part}`
+    ),
+  ],
+  font: [
+    "font-style",
+    "font-variant-ligatures",
+    "font-variant-caps",
+    "font-variant-numeric",
+    "font-variant-east-asian",
+    "font-variant-alternates",
+    "font-variant-position",
+    "font-variant-emoji",
+    "font-weight",
+    "font-stretch",
+    "font-size",
+    "line-height",
+    "font-family",
+    "font-optical-sizing",
+    "font-size-adjust",
+    "font-kerning",
+    "font-feature-settings",
+    "font-variation-settings",
+    "font-language-override",
+  ],
+}
 
 /**
  * An element that keeps its `style` attribute the way Chrome does: the page's
@@ -16,7 +50,8 @@ const sides = ["margin-top", "margin-right", "margin-bottom", "margin-left"]
  *
  * Its style is a list of names, as in every browser. An empty variable reads
  * like a missing one. `margin: var(--a)` lists four sides with no value, and
- * once one of them changes, the text has no value for the others either.
+ * once one of them changes, the text has no value for the others either. Any
+ * other shorthand stays in one piece, unlike in a browser.
  *
  * A new text puts its `!important` declarations last. The first text keeps its
  * order, as Chrome does for two declarations.
@@ -106,34 +141,23 @@ function declare(
   value: string,
   priority: string
 ) {
-  if (name !== "margin") return void declared.set(name, { value, priority })
-  const side = value.includes("var(")
-    ? { value: "", priority, margin: value }
-    : { value, priority }
-  for (const name of sides) declared.set(name, side)
-}
-
-/** What the `margin` declares, when the browser can write its sides as one. */
-function marginOf(declared: ReadonlyMap<string, Declaration>) {
-  const all = sides.flatMap((side) => declared.get(side) ?? [])
-  const [first] = all
-  if (!first || all.length < sides.length) return
-  if (all.every((side) => side === first)) return first.margin ?? first.value
-  if (all.some((side) => side.value === "" || side.priority)) return
-  return all.map((side) => side.value).join(" ")
+  const parts = value.includes("var(") ? partsOf[name] : undefined
+  if (!parts) return void declared.set(name, { value, priority })
+  const part = { value: "", priority, whole: { name, value } }
+  for (const name of parts) declared.set(name, part)
 }
 
 function textOf(declared: ReadonlyMap<string, Declaration>) {
-  const margin = marginOf(declared)
-  return Array.from(declared, ([name, { value, priority }]) => {
+  const texts = Array.from(declared, ([name, part]) => {
+    const { value, priority, whole } = part
     const end = priority && ` !${priority}`
-    if (margin === undefined || !sides.includes(name)) {
+    const parts = whole && partsOf[whole.name]
+    if (!parts?.every((other) => declared.get(other) === part)) {
       return `${name.replace(/[^\w-]/g, "\\$&")}: ${value}${end};`
     }
-    return name === sides[0] ? `margin: ${margin}${end};` : ""
+    return name === parts[0] ? `${whole?.name}: ${whole?.value}${end};` : ""
   })
-    .filter((text) => text !== "")
-    .join(" ")
+  return texts.filter((text) => text !== "").join(" ")
 }
 
 const importantLast = (declared: ReadonlyMap<string, Declaration>) =>
@@ -155,6 +179,8 @@ function declarationsOf(text: string) {
       ) ?? []
     if (name && (value || name.startsWith("--"))) {
       const unescaped = name.replace(/\\(.)/g, "$1")
+      // The last one of a name counts, in its own place.
+      declared.delete(unescaped)
       declare(declared, unescaped, value ?? "", priority ?? "")
     }
   }

@@ -308,6 +308,22 @@ describe("stop", () => {
     ["an !important declaration", { style: "color:red !important;top:1px" }],
     ["a shorthand with a variable", { style: "margin:var(--gap);color:red" }],
     [
+      "a partly replaced margin",
+      { style: "margin:var(--gap);margin-left:1px" },
+    ],
+    [
+      "a partly replaced padding",
+      { style: "padding:var(--gap) !important;padding-top:1px !important" },
+    ],
+    [
+      "a partly replaced border",
+      { style: "border:var(--line);border-left-width:2px" },
+    ],
+    [
+      "a partly replaced font",
+      { style: "font:var(--type);font-size:3px;color:red" },
+    ],
+    [
       "a variable of the first name that a draw writes",
       { style: "color:red;--openpet-affect-pleasantness:3" },
     ],
@@ -406,6 +422,25 @@ describe("stop", () => {
     }
   )
 
+  test.each([1, 5, 13])(
+    "keeps the style that the page gives at set %i of a draw",
+    (last) => {
+      const { renderer, element, show, attributes } = setup({
+        style: "margin:var(--a);margin-left:1px",
+      })
+      const { setProperty } = element.style
+      let sets = 0
+      element.style.setProperty = (...declaration) => {
+        setProperty(...declaration)
+        if (++sets !== last) return
+        element.setAttribute("style", "margin:var(--b);margin-left:1px")
+      }
+      show(channels, [wince])
+      renderer.stop()
+      expect(attributes()).toEqual({ style: "margin:var(--b);margin-left:1px" })
+    }
+  )
+
   test.each(["color:red", ""])(
     "before the first draw leaves an element with the style %j alone",
     (style) => {
@@ -471,31 +506,10 @@ describe("stop", () => {
       { style: "margin:var(--a)" },
     ],
     [
-      "changed the variable of a shorthand that the browser can't write any more",
-      (page) => {
-        page.style.setProperty("margin", "var(--b)")
-        page.style.setProperty("margin-left", "1px")
-      },
-      {
-        style:
-          "margin-top: ; margin-right: ; margin-bottom: ; margin-left: 1px;",
-      },
+      "replaced its whole style, with another variable in a partly replaced shorthand",
+      (page) => page.setAttribute("style", "margin:var(--b);margin-left:1px"),
+      { style: "margin:var(--b);margin-left:1px" },
       { style: "margin:var(--a);margin-left:1px" },
-    ],
-    [
-      "changed that variable next to a text that holds the shorthand's names",
-      (page) => {
-        page.style.setProperty("margin", "var(--b)", "important")
-        page.style.setProperty("margin-left", "1px", "important")
-      },
-      {
-        style:
-          '--label: "margin-top: 1; margin-right: 1; margin-bottom: 1"; margin-top:  !important; margin-right:  !important; margin-bottom:  !important; margin-left: 1px !important;',
-      },
-      {
-        style:
-          '--label:"margin-top: 1; margin-right: 1; margin-bottom: 1";margin:var(--a) !important;margin-left:1px !important',
-      },
     ],
     [
       "made a declaration of its own !important",
