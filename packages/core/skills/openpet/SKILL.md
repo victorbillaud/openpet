@@ -47,7 +47,7 @@ Set `intents.emoji` when the mind already writes emoji, so they move the creatur
 
 Copy `examples/starter/` from the openpet repository: `creature.ts` and `starter.css`. Load `starter.css` before every other stylesheet, Tailwind included, so any rule you write wins over it, in a cascade layer or not. The one exception is a reaction, which adds to your own `transform`: `transform: none` doesn't stop it, `animation: none` does. Put layout such as `translate` on a wrapper, or you replace the raised waiting pose. Don't put `transition: all` on the element, since it damps the breath. Put your own `animation` on a wrapper or on a part: on the element itself, it stops the sway and the reactions.
 
-**Run it.** The host ticks the runtime on every display frame, and your app passes the agent's events and text to `port`, as path 4 says. When you remove the element, call `run.stop()` and `renderer.stop()`.
+**Run it.** The host ticks the runtime on every display frame, and your app passes the agent's events and text to `port`, as path 4 says. Show only the text the port hands back, since the raw stream holds the tags. When you remove the element, call `run.stop()` and `renderer.stop()`.
 
 ```ts
 import { createLifecyclePort } from "@openpet/agent-kit"
@@ -59,7 +59,9 @@ import { creature } from "./creature.ts"
 const element = document.getElementById("logo")!
 const renderer = createCssRenderer({ element })
 const runtime = createRuntime({ creature, seed: 1, renderers: [renderer] })
-const port = createLifecyclePort(runtime, creature.intents)
+const port = createLifecyclePort(runtime, creature.intents, (_, { text }) => {
+  document.getElementById("reply")!.append(text)
+})
 const run = createWebHost().run(runtime)
 ```
 

@@ -1,3 +1,4 @@
+import type { LifecyclePort } from "@openpet/agent-kit"
 import { presentationDelayMs, type TimedEvent } from "@openpet/contract"
 import { createCssRenderer } from "@openpet/renderer-css"
 import { creature } from "../../examples/starter/creature.ts"
@@ -197,6 +198,7 @@ async function until(isSo: () => boolean) {
 const answers = [["wince"], ["relief", "brighten"]]
 /** What the builder skill's first script leaves on the page. */
 declare const example: {
+  readonly port: LifecyclePort
   readonly renderer: { stop(): void }
   readonly run: { stop(): void }
 }
@@ -635,9 +637,20 @@ const clauses: Readonly<
     }
     const element = mount("path", (element) => (element.id = "logo")).element
     const original = element.outerHTML
+    const reply = document.body.appendChild(document.createElement("p"))
+    reply.id = "reply"
     runScript(creature)
     if (!(await until(() => element.hasAttribute("data-openpet-agent")))) {
       report("the creature never draws")
+    }
+    const { port } = example
+    port.startText("answer")
+    for (const delta of ["<feel pleased cle", "arly/>All tests", " passed."]) {
+      port.pushText("answer", delta)
+    }
+    port.endText("answer")
+    if (reply.textContent !== "All tests passed.") {
+      report(`the page shows the reply as "${reply.textContent}"`)
     }
     const shown = () => element.style.getPropertyValue("--openpet-clip")
     for (const [i, sequence] of sequences.entries()) {

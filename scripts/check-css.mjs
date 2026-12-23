@@ -307,6 +307,12 @@ const breaks = [
     reports: "the creature never draws",
   },
   {
+    name: "The page drops the text the port hands back",
+    clause: "run",
+    edit: [".append(text)", ".append()"],
+    reports: 'the page shows the reply as ""',
+  },
+  {
     name: "The failures share an id",
     clause: "run",
     edit: ['["a", "b", "c"]', '["a", "a", "a"]'],
