@@ -334,6 +334,25 @@ describe("stop", () => {
     }
   )
 
+  test.each([1, 3])(
+    "leaves no style on a page that removes it as soon as it sees set %i of a draw",
+    (last) => {
+      const { renderer, element, show, attributes } = setup({
+        style: "color:red",
+      })
+      const { setProperty } = element.style
+      let sets = 0
+      element.style.setProperty = (...declaration) => {
+        setProperty(...declaration)
+        if (++sets !== last || element.getAttribute("style") === null) return
+        element.removeAttribute("style")
+      }
+      show(channels, [wince])
+      renderer.stop()
+      expect(attributes()).toEqual({})
+    }
+  )
+
   test.each(["color:red", ""])(
     "before the first draw leaves an element with the style %j alone",
     (style) => {
@@ -360,8 +379,9 @@ describe("stop", () => {
     "data-openpet-agent": "mine",
     style: "color:red;--openpet-clip:fish",
   }
+  type Attributes = Readonly<Record<string, string>>
   describe.each<
-    [string, (page: Page) => void, Readonly<Record<string, string>>]
+    [string, (page: Page) => void, after: Attributes, before?: Attributes]
   >([
     [
       "set another style",
@@ -377,6 +397,24 @@ describe("stop", () => {
       "removed its style",
       (page) => page.removeAttribute("style"),
       { "data-openpet-agent": "mine" },
+    ],
+    [
+      "removed the style it never had",
+      (page) => page.removeAttribute("style"),
+      {},
+      {},
+    ],
+    [
+      "removed its empty style",
+      (page) => page.removeAttribute("style"),
+      {},
+      { style: "" },
+    ],
+    [
+      "emptied the style it never had",
+      (page) => page.setAttribute("style", ""),
+      { style: "" },
+      {},
     ],
     [
       "set a variable of the same name",
@@ -424,20 +462,25 @@ describe("stop", () => {
     ],
   ])(
     "gives back an element whose page %s meanwhile,",
-    (_, change, expected) => {
-      test.each([
-        ["with no draw since", 0, false],
-        ["written over by later draws", 2, false],
-        ["in WebKit, with no draw since", 0, true],
-        ["in WebKit, written over by later draws", 2, true],
-      ])("%s", (_, draws, webkit) => {
-        const page = fakeElement(given, webkit)
-        const { renderer, element, show, attributes } = setup({}, {}, page)
-        show(channels, [wince])
-        change(element)
-        for (let i = 0; i < draws; i++) show(channels)
-        renderer.stop()
-        expect(attributes()).toEqual(expected)
+    (_, change, after, before = given) => {
+      describe.each([
+        ["Chrome", false],
+        ["WebKit", true],
+      ])("in %s,", (_, webkit) => {
+        test.each([
+          ["with no draw since", 0, 1],
+          ["written over by later draws", 2, 1],
+          ["and again after later draws", 2, 2],
+        ])("%s", (_, draws, times) => {
+          const page = fakeElement(before, webkit)
+          const { renderer, element, show, attributes } = setup({}, {}, page)
+          show(channels, [wince])
+          change(element)
+          for (let i = 0; i < draws; i++) show(channels)
+          if (times > 1) change(element)
+          renderer.stop()
+          expect(attributes()).toEqual(after)
+        })
       })
     }
   )

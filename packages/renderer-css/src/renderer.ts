@@ -88,17 +88,15 @@ export function createCssRenderer(options: {
   }
 
   function put(name: string, value: string | null) {
-    // Chrome updates the `style` attribute only when it is read: removing it
-    // unread leaves an empty one behind.
     if (element.getAttribute(name) === value) return
     if (value === null) element.removeAttribute(name)
     else element.setAttribute(name, value)
   }
 
-  /** Notes the page's style at first, and when the page erased every variable. */
+  /** Notes the page's style, unless it holds a variable the renderer wrote. */
   function noteStyle() {
-    if (restores.size > 0) {
-      for (const name of writers.keys()) if (read(name) !== null) return
+    for (const name of restores.keys()) {
+      if (name !== attribute && read(name) !== null) return
     }
     spelled = element.getAttribute("style")
     declared = style.cssText
@@ -127,19 +125,23 @@ export function createCssRenderer(options: {
       typeof value === "number" ? String(Number(value.toFixed(4))) : value
     const current = read(name)
     if (current === null || !restores.has(name)) {
+      noteStyle()
       restores.set(name, restorer(name, current))
     }
     if (current === text) return
-    if (name === attribute) element.setAttribute(name, text)
+    if (name === attribute) return element.setAttribute(name, text)
     // WebKit writes over an `!important` variable only with another one.
-    else style.setProperty(name, text, style.getPropertyPriority(name))
+    style.setProperty(name, text, style.getPropertyPriority(name))
+    // Chrome and WebKit write out a new `style` only when it is read. Until
+    // then, a page that removes it leaves an empty one. The result must be
+    // used: WebKit drops a bare read from hot code.
+    if (current === null && read(name) === text) put("style", style.cssText)
   }
 
   const playhead = createPlayhead({
     ...clock,
     channels,
     draw(values, clip) {
-      noteStyle()
       for (const id of ids) write(variableOf(id), values[id]!)
       write(clipVariable, clip ? `openpet-${clip.name}` : "none")
       write(progressVariable, clip?.progress ?? 0)

@@ -1,9 +1,11 @@
 /**
- * An element that keeps its `style` attribute the way a browser does: the
- * page's own text until a declaration changes, then the declarations written
- * out, and an empty attribute once the last one is removed. A variable may be
- * empty, and then reads like a missing one. With `webkit`, a variable that is
- * `!important` only yields to another that is, as in WebKit.
+ * An element that keeps its `style` attribute the way Chrome does: the page's
+ * own text until a declaration changes, then the declarations written out, and
+ * an empty attribute once the last one is removed. It writes them out only when
+ * the attribute is read, and removing one that was never written out leaves an
+ * empty one. A variable may be empty, and then reads like a missing one. With
+ * `webkit`, a variable that is `!important` only yields to another that is, as
+ * in WebKit.
  */
 export function fakeElement(
   given: Readonly<Record<string, string>> = {},
@@ -11,6 +13,11 @@ export function fakeElement(
 ) {
   const attributes = new Map(Object.entries(given))
   let declared = declarationsOf(given["style"] ?? "")
+  let isUnread = false
+  function writeOut() {
+    if (isUnread) attributes.set("style", element.style.cssText)
+    isUnread = false
+  }
   const writes: string[] = []
   const element = {
     style: {
@@ -28,31 +35,40 @@ export function fakeElement(
         if (value === "") return void element.style.removeProperty(name)
         if (webkit && !priority && declared.get(name)?.priority) return
         declared.set(name, { value: value.trim(), priority })
-        attributes.set("style", element.style.cssText)
+        isUnread = true
       },
       removeProperty(name: string) {
         const value = element.style.getPropertyValue(name)
-        if (declared.delete(name))
-          attributes.set("style", element.style.cssText)
+        if (declared.delete(name)) isUnread = true
         return value
       },
     },
-    getAttribute: (name: string) => attributes.get(name) ?? null,
+    getAttribute(name: string) {
+      if (name === "style") writeOut()
+      return attributes.get(name) ?? null
+    },
     setAttribute(name: string, value: string) {
       writes.push(name)
       attributes.set(name, value)
-      if (name === "style") declared = declarationsOf(value)
+      if (name !== "style") return
+      declared = declarationsOf(value)
+      isUnread = false
     },
     removeAttribute(name: string) {
-      attributes.delete(name)
-      if (name === "style") declared = new Map()
+      const isWrittenOut = attributes.delete(name)
+      if (name !== "style") return
+      declared = new Map()
+      if (isWrittenOut) isUnread = false
     },
   }
   return {
     element,
     /** The name of each variable and attribute set so far, in order. */
     writes,
-    attributes: () => Object.fromEntries(attributes),
+    attributes() {
+      writeOut()
+      return Object.fromEntries(attributes)
+    },
   }
 }
 

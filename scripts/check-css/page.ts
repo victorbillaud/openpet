@@ -426,6 +426,14 @@ const clauses: Readonly<
         report(`${shape}: stop() left ${element.outerHTML}, not ${page}`)
       }
 
+      const cleared = mount(shape)
+      cleared.pose(states["waiting"])
+      cleared.element.removeAttribute("style")
+      cleared.stop()
+      if (cleared.element.outerHTML !== cleared.original) {
+        report(`${shape}: a removed style leaves ${cleared.element.outerHTML}`)
+      }
+
       const working = mount(shape)
       working.pose(states["working"])
       const loop = loopOf(working.element)

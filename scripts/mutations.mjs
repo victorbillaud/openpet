@@ -563,8 +563,30 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "    if (restores.size > 0) {\n",
-        "    if (restores.size > 0) {\n      if (!stopped) return\n",
+        "if (name !== attribute && read(name) !== null) return",
+        "if (name !== attribute) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer leaves its new style for the page to read",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        'if (current === null && read(name) === text) put("style", style.cssText)',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer gives an empty style to a page that just removed it",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (current === null && read(name) === text) put",
+        "if (current === null) put",
       ],
     ],
     projects: ["unit"],

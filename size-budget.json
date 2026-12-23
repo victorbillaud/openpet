@@ -8,7 +8,7 @@
   "@openpet/host-web": 201,
   "@openpet/playhead": 940,
   "@openpet/renderer-canvas": 1527,
-  "@openpet/renderer-css": 1796,
+  "@openpet/renderer-css": 1810,
   "@openpet/renderer-text-face": 884,
   "@openpet/renderer-web-audio": 1861,
   "@openpet/testing": 16406
