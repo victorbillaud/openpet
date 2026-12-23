@@ -23,7 +23,7 @@ The variables inherit, so any part inside the element reads them. The renderer m
 **The text of the `style` can change, and `stop()` doesn't put it back.** Once any script writes to a `style`, the browser spells all of its text in its own way: other spaces, another order, without the lines it doesn't know. The style itself still shows the same, but anything that uses its text can differ:
 
 - **A rule that looks for some of it,** such as `img[style*="float:left"]`, can stop matching at the first draw, and it still doesn't match after `stop()`. That shows on the screen.
-- **A text you save and write back** has the browser's spelling.
+- **A text you save and write back** has the browser's spelling, and leaves out what a copy does, below. Saved during the run and written back after `stop()`, it also brings the creature's values back.
 - **A copy of the HTML** keeps the creature's values, unless you make it after `stop()`. Even then, the text can leave out a shorthand with a variable that you replaced in part, such as `margin: var(--gap); margin-left: 1px`, and in Chrome an `!important` style before an `all`. A clone can lose that shorthand too, in Safari and sometimes in Chrome.
 
 An empty `style=""` can stay if the page removes its own `style` during the run, and nothing shows.
