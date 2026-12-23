@@ -61,9 +61,10 @@ const renderer = createCssRenderer({ element })
 const runtime = createRuntime({ creature, seed: 1, renderers: [renderer] })
 const messages = new Map<string, HTMLElement>()
 const port = createLifecyclePort(runtime, creature.intents, (id, { text }) => {
-  if (!text) return
   let message = messages.get(id)
   if (!message) {
+    // A message can be a tag and a line break, with nothing to show.
+    if (!text.trim()) return
     message = document.createElement("p")
     messages.set(id, message)
     document.getElementById("reply")!.append(message)

@@ -315,14 +315,23 @@ const breaks = [
   {
     name: "The page shows a message that has no text",
     clause: "run",
-    edit: ["  if (!text) return\n", ""],
-    reports: '["Let me check.","","All tests passed."]',
+    edit: ["    if (!text.trim()) return\n", ""],
+    reports: '["Let me check.","\\n","All tests passed."]',
+  },
+  {
+    name: "The page loses a space between two words",
+    clause: "run",
+    edit: [
+      "  if (!message) {",
+      "  if (!text.trim()) return\n  if (!message) {",
+    ],
+    reports: '["Let mecheck.","All tests passed."]',
   },
   {
     name: "The page runs two messages together",
     clause: "run",
     edit: ["(id, { text }) => {", '(_, { text }) => {\n  const id = "reply"'],
-    reports: '["Let me check.All tests passed."]',
+    reports: '["Let me check.\\nAll tests passed."]',
   },
   {
     name: "The failures share an id",

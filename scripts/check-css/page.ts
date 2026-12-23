@@ -661,8 +661,8 @@ const clauses: Readonly<
     }
     const { port } = example
     const messages = {
-      before: ["Let me ", "check."],
-      tag: ["<feel pleased clearly/>"],
+      before: ["Let me", " ", "check."],
+      tag: ["<feel pleased clearly/>", "\n"],
       after: ["<feel pleased cle", "arly/>All tests", " passed."],
     }
     for (const [id, deltas] of Object.entries(messages)) {
