@@ -4,7 +4,7 @@ import {
   type ChannelMeta,
   type TimedEvent,
 } from "@openpet/contract"
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 import { createCssRenderer } from "../src/index.ts"
 import { fakeElement } from "./fake-element.ts"
 
@@ -292,6 +292,25 @@ test("an element whose style isn't tied to its attributes keeps every variable",
   }
   renderer.stop()
   expect(element.style.cssText).toBe("color: red;")
+})
+
+test("an element of one DOM library plays beside the globals of another", () => {
+  vi.stubGlobal(
+    "MutationObserver",
+    class {
+      observe() {
+        throw new TypeError("parameter 1 is not of type 'Node'")
+      }
+    }
+  )
+  const real = fakeElement()
+  Object.assign(real.element, { nodeType: 1 })
+  const page = setup({}, {}, real)
+  page.show({ "reflex.breath": 0.5 })
+  expect(page.read(shared["reflex.breath"])).toBe("0.5")
+  page.renderer.stop()
+  expect(page.attributes()).toEqual({})
+  vi.unstubAllGlobals()
 })
 
 describe("stop", () => {
