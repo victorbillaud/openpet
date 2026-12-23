@@ -25,7 +25,7 @@ The variables inherit, so any part inside the element reads them. The renderer m
 - **A copy of its HTML can look different.** Call `stop()` before you copy it, or the copy keeps the creature's values. Even then, the browser's text can leave out a shorthand with a variable that you replaced in part, such as `margin: var(--gap); margin-left: 1px`. In Chrome, it also leaves out an `!important` style before an `all`.
 - **An empty `style=""` can stay** if the page removes its own `style` during the run. Nothing shows.
 
-Importing the package touches no page, and `element` needs only the few methods its type names, so a fake one works in Node. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
+Importing the package touches no page. A fake `element` works in Node if it has the methods its type names, and if its `style` lists the names it holds, by index and `length`, as a browser's does. Without that list, `stop()` leaves the variables on it. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
 
 **Never:** Setting a visual property, combining channels, or knowing the art it writes on.
 
