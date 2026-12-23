@@ -1,5 +1,11 @@
 import { spawn } from "node:child_process"
-import { existsSync, mkdtempSync, rmSync } from "node:fs"
+import {
+  existsSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+} from "node:fs"
 import { homedir, tmpdir } from "node:os"
 import { delimiter, join } from "node:path"
 
@@ -42,22 +48,30 @@ function findChrome(asked, places = usualPlaces()) {
 /**
  * Opens a page in a headless Chrome with a profile of its own, and speaks the
  * DevTools protocol to it over two pipes: JSON messages, each ended by a zero
- * byte. A signal that stops the command takes Chrome and its profile with it.
+ * byte. Both last until this process exits, and a Chrome that
+ * stops or hangs ends it. End it with `process.exit`.
  * @param {string} path
- * @param {number} [longestRunMs] A Chrome still busy after this long is killed.
+ * @param {number} [longestRunMs]
  */
 async function openChrome(path, longestRunMs = 180_000) {
   // Before the profile exists, so no signal can leave it behind.
-  for (const signal of ["SIGINT", "SIGTERM"]) {
-    process.once(signal, () => {
-      kill()
-      void ended.then(() => process.exit(1))
-    })
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+    process.on(signal, () => process.exit(1))
   }
-  // A Chrome that hangs doesn't answer SIGTERM.
-  const kill = () => chrome.kill("SIGKILL")
   const profile = mkdtempSync(join(tmpdir(), "openpet-chrome-"))
-  const chrome = spawn(
+  /** @type {import("node:child_process").ChildProcess | undefined} */
+  let chrome
+  process.on("exit", () => {
+    try {
+      // Its whole group: CHROME_PATH may be a script that starts Chrome.
+      if (chrome?.pid) process.kill(-chrome.pid, "SIGKILL")
+    } catch {
+      chrome?.kill("SIGKILL")
+    }
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10 })
+  })
+  const errors = join(profile, "stderr.txt")
+  chrome = spawn(
     path,
     [
       "--headless=new",
@@ -66,38 +80,35 @@ async function openChrome(path, longestRunMs = 180_000) {
       "--no-first-run",
       "about:blank",
     ],
-    { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] }
+    {
+      detached: true,
+      stdio: ["ignore", "ignore", openSync(errors, "w"), "pipe", "pipe"],
+    }
   )
-  const [, , errors, toChrome, fromChrome] =
-    /** @type {[null, null, import("node:stream").Readable, import("node:stream").Writable, import("node:stream").Readable]} */ (
+  const [, , , toChrome, fromChrome] =
+    /** @type {[null, null, null, import("node:stream").Writable, import("node:stream").Readable]} */ (
       /** @type {unknown} */ (chrome.stdio)
     )
-  let stderr = ""
-  errors.setEncoding("utf8").on("data", (text) => (stderr += text))
+  /** @param {string} problem */
+  function fail(problem) {
+    console.error(problem)
+    process.exit(1)
+  }
+  chrome.on("error", (error) => fail(`Chrome stopped (${error}).`))
+  chrome.on("exit", (code, signal) =>
+    fail(
+      `Chrome stopped (${signal ?? `exit code ${code}`}).\n${readFileSync(errors, "utf8")}`
+    )
+  )
+  setTimeout(
+    () => fail(`Chrome was still busy after ${longestRunMs / 1000} s.`),
+    longestRunMs
+  )
+  // Writing to a Chrome that stopped fails here first. Its exit tells why.
+  toChrome.on("error", () => {})
 
   /** @type {Map<number, { resolve(result: any): void, reject(error: Error): void }>} */
   const calls = new Map()
-  /** @type {Error | undefined} */
-  let gone
-  const ended = new Promise((resolve) => {
-    /** @param {unknown} reason */
-    const end = (reason) => {
-      gone ??= new Error(`Chrome stopped (${reason}).\n${stderr}`)
-      for (const { reject } of calls.values()) reject(gone)
-      calls.clear()
-      rmSync(profile, { recursive: true, force: true, maxRetries: 10 })
-      resolve(undefined)
-    }
-    chrome.on("error", end)
-    chrome.on("close", (code, signal) => end(signal ?? `exit code ${code}`))
-  })
-  setTimeout(() => {
-    gone = new Error(`Chrome was still busy after ${longestRunMs / 1000} s.`)
-    kill()
-  }, longestRunMs).unref()
-  // Writing to a Chrome that stopped fails here first. `ended` tells why.
-  toChrome.on("error", () => {})
-
   let received = ""
   fromChrome.setEncoding("utf8").on("data", (text) => {
     const messages = (received + text).split("\0")
@@ -120,18 +131,10 @@ async function openChrome(path, longestRunMs = 180_000) {
    */
   const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
-      if (gone) return reject(gone)
       const id = ++last
       calls.set(id, { resolve, reject })
       toChrome.write(JSON.stringify({ id, method, params, sessionId }) + "\0")
     })
-
-  async function close() {
-    sessionId = undefined
-    // Chrome may stop before it answers.
-    send("Browser.close").catch(() => {})
-    await ended
-  }
 
   /**
    * The value of an expression in the page, once it settles.
@@ -151,24 +154,19 @@ async function openChrome(path, longestRunMs = 180_000) {
     return result.value
   }
 
-  try {
-    const { targetId } = await send("Target.createTarget", {
-      url: "about:blank",
-    })
-    ;({ sessionId } = await send("Target.attachToTarget", {
-      targetId,
-      flatten: true,
-    }))
-    // `about:blank` lays out by the old rules, with no doctype.
-    await send("Page.setDocumentContent", {
-      frameId: targetId,
-      html: "<!doctype html>",
-    })
-  } catch (error) {
-    await close()
-    throw error
-  }
-  return { send, evaluate, close }
+  const { targetId } = await send("Target.createTarget", {
+    url: "about:blank",
+  })
+  ;({ sessionId } = await send("Target.attachToTarget", {
+    targetId,
+    flatten: true,
+  }))
+  // `about:blank` lays out by the old rules, with no doctype.
+  await send("Page.setDocumentContent", {
+    frameId: targetId,
+    html: "<!doctype html>",
+  })
+  return { send, evaluate }
 }
 
 export { findChrome, openChrome }

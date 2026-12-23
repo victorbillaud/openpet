@@ -391,53 +391,48 @@ async function main() {
   }
 
   let failed = false
-  try {
-    await chrome.evaluate(outputFiles[0]?.text ?? "")
-    for (const [clause, title] of Object.entries(clauses)) {
-      const problems = await check(clause, sources)
-      console.log(`${problems.length ? "FAIL" : "ok  "} ${title}`)
-      for (const problem of problems) console.log(`       ${problem}`)
-      failed ||= problems.length > 0
-    }
-    if (options.breaks) {
-      for (const { name, clause, edit, reports } of breaks) {
-        const source =
-          clause === "skill" || clause === "run" ? clause : "starter"
-        const broken = edit
-          ? { ...sources, [source]: edited(sources[source], edit) }
-          : sources
-        const problems = await check(clause, broken, !edit)
-        const found = problems.find((problem) => problem.includes(reports))
-        console.log(
-          found
-            ? `caught ${name}: ${found}`
-            : `MISSED ${name}: expected "${reports}", got ${JSON.stringify(problems)}`
-        )
-        failed ||= !found
-      }
-    }
-    if (options.frames !== undefined) {
-      mkdirSync(options.frames, { recursive: true })
-      for (const picture of await chrome.evaluate("page.pictures")) {
-        const args = [picture, sources.starter.join("\n")]
-          .map((arg) => JSON.stringify(arg))
-          .join()
-        const area = await evaluate("no-preference", `page.show(${args})`)
-        const { data } = await chrome.send("Page.captureScreenshot", {
-          clip: { ...area, scale: 2 },
-        })
-        const file = join(options.frames, `${picture}.png`)
-        writeFileSync(file, Buffer.from(data, "base64"))
-        console.log(`saved  ${file}`)
-      }
-    }
-  } finally {
-    await chrome.close()
+  await chrome.evaluate(outputFiles[0]?.text ?? "")
+  for (const [clause, title] of Object.entries(clauses)) {
+    const problems = await check(clause, sources)
+    console.log(`${problems.length ? "FAIL" : "ok  "} ${title}`)
+    for (const problem of problems) console.log(`       ${problem}`)
+    failed ||= problems.length > 0
   }
-  if (failed) process.exitCode = 1
+  if (options.breaks) {
+    for (const { name, clause, edit, reports } of breaks) {
+      const source = clause === "skill" || clause === "run" ? clause : "starter"
+      const broken = edit
+        ? { ...sources, [source]: edited(sources[source], edit) }
+        : sources
+      const problems = await check(clause, broken, !edit)
+      const found = problems.find((problem) => problem.includes(reports))
+      console.log(
+        found
+          ? `caught ${name}: ${found}`
+          : `MISSED ${name}: expected "${reports}", got ${JSON.stringify(problems)}`
+      )
+      failed ||= !found
+    }
+  }
+  if (options.frames !== undefined) {
+    mkdirSync(options.frames, { recursive: true })
+    for (const picture of await chrome.evaluate("page.pictures")) {
+      const args = [picture, sources.starter.join("\n")]
+        .map((arg) => JSON.stringify(arg))
+        .join()
+      const area = await evaluate("no-preference", `page.show(${args})`)
+      const { data } = await chrome.send("Page.captureScreenshot", {
+        clip: { ...area, scale: 2 },
+      })
+      const file = join(options.frames, `${picture}.png`)
+      writeFileSync(file, Buffer.from(data, "base64"))
+      console.log(`saved  ${file}`)
+    }
+  }
+  process.exit(failed ? 1 : 0)
 }
 
 main().catch((error) => {
   console.error(error.message)
-  process.exitCode = 1
+  process.exit(1)
 })

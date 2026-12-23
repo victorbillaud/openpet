@@ -151,7 +151,7 @@ Babble's rules are unit tests in `packages/core/test/babble.test.ts`, on small t
 
 ## Repo checks
 
-`scripts/test/`. Tests for the repo's own tooling: that a forbidden import fails the dependency check, that clocks, randomness, timers, I/O and asynchrony fail the purity lint, and that `pnpm check:css` fails with a clear message when it finds no Chrome or one that hangs, leaves no profile behind when you stop it, and reads every example of the language it is asked for.
+`scripts/test/`. Tests for the repo's own tooling: that a forbidden import fails the dependency check, that clocks, randomness, timers, I/O and asynchrony fail the purity lint, and that `pnpm check:css` fails with a clear message when it finds no Chrome or one that hangs or stops, takes Chrome and its profile with it however it ends, except by `kill -9`, which leaves the profile, and reads every example of the language it is asked for.
 
 ## Starter stylesheet
 
