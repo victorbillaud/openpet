@@ -1,6 +1,7 @@
 @layer openpet {
   @property --openpet_sway {
-    /* In the style of an inline SVG, a bare "less than" would open a tag. */
+    /* In the style of an inline SVG, a bare "less than" would open a tag. In a
+       JavaScript template, the escape needs String.raw around this file. */
     syntax: "\3c angle>";
     inherits: false;
     initial-value: 0deg;

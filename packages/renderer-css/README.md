@@ -42,6 +42,7 @@ Copy [examples/starter/](../../examples/starter/): a creature, and a stylesheet 
 - **`transition: all` on the element damps the breath.** Name the properties you want to ease.
 - **Put your own `animation` on a wrapper or on a part.** On the element itself, it stops the sway and the reactions.
 - **Browsers.** By MDN's compatibility data, the breath, waiting and the reactions need Chrome 118, Firefox 115 or Safari 16. The sway of an agent at work moves smoothly from Firefox 128 and Safari 16.4 on, and jumps from side to side before them. Only current Chrome and Firefox were tried.
+- **In the `<style>` of an inline SVG,** paste the starter as it is. Some bundlers and minifiers, such as esbuild, undo its escape: then the creature stays still, or its sway jumps.
 - **In a shadow root,** load the starter in the page too, or the sway jumps: a browser ignores `@property` there.
 - **An element you turn or scale yourself** jumps at the first draw, because the starter puts its pivot at its foot. Set your own `transform-origin`. For an SVG part with a `transform` attribute, hand the renderer a `<g>` around it.
 - **A drawing that fills its `<svg>`** is cut when it rises or sways. Hand the renderer the `<svg>` itself, or set `overflow: visible` on it.
