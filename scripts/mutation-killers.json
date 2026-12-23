@@ -2483,8 +2483,14 @@
   "the CSS renderer finishes a draw that stops it": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer gives an empty style to a page that just removed it": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer keeps the capitals of a channel's id": {
     "fidelity": "tests/fidelity/css.test.ts",
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer leaves its new style for the page to read": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer leaves its variables behind after stop": {
