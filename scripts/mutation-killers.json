@@ -2489,6 +2489,9 @@
   "the CSS renderer finishes a draw that stops it": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer keeps a page's variable that it only had to read": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer keeps the capitals of a channel's id": {
     "fidelity": "tests/fidelity/css.test.ts",
     "unit": "packages/renderer-css/test/renderer.test.ts"
@@ -2536,6 +2539,9 @@
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer takes what it wrote for the page's": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer trusts a copy whose `all` is lost": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer writes a variable before the page's `all` at each draw": {
