@@ -263,13 +263,16 @@ describe("a page that changes what the renderer wrote", () => {
   })
 
   test.each([
-    ["Chrome", false],
-    ["WebKit", true],
-  ])("gets nothing written twice after setting `all` in %s", (_, webkit) => {
+    ["`all` in Chrome", false, ""],
+    ["`all` in WebKit", true, ""],
+    ["`all`, then a color, in Chrome", false, "blue"],
+    ["`all`, then a color, in WebKit", true, "blue"],
+  ])("gets nothing written twice after setting %s", (_, webkit, color) => {
     const page = setup({}, {}, fakeElement({}, webkit))
     const { element, show, read, writes } = page
     show(channels)
     element.style.setProperty("all", "unset")
+    if (color) element.style.setProperty("color", color)
     show(channels)
     const written = writes.length
     show(channels)
@@ -298,6 +301,8 @@ describe("a page that changes what the renderer wrote", () => {
     element.style.setProperty("--openpet-agent-working", "0", "important")
     show(channels)
     expect(read("--openpet-agent-working")).toBe("1")
+    const mark = element.style.getPropertyPriority("--openpet-agent-working")
+    expect(mark).toBe("important")
   })
 })
 
@@ -442,6 +447,29 @@ describe("stop", () => {
             show({ "reflex.breath": 1, "agent.waiting": 1 }, [wince])
             renderer.stop()
             expect(shown(), `at change ${nth}`).toEqual(before)
+          }
+        }
+      }
+    )
+
+    test.each(given)(
+      "in the middle of a draw, is the last to touch an element that had %s",
+      (_, had) => {
+        for (const draws of [0, 1]) {
+          for (let nth = 1; nth <= 20; nth++) {
+            const page = setup({}, {}, fakeElement(had, webkit))
+            const { renderer, element, show, during, writes } = page
+            for (let i = 0; i < draws; i++) show(channels)
+            let written: number | undefined
+            during(nth, () => {
+              renderer.stop()
+              element.setAttribute("style", "color: blue")
+              written = writes.length
+            })
+            show({ "reflex.breath": 1, "agent.waiting": 1 }, [wince])
+            expect(writes.length, `at change ${nth}`).toBe(
+              written ?? writes.length
+            )
           }
         }
       }

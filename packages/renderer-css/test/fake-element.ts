@@ -100,6 +100,9 @@ export function fakeElement(
     get cssText() {
       return text()
     },
+    set cssText(text: string) {
+      declared = newDeclarationsOf(text)
+    },
     get length() {
       return names().length
     },
@@ -131,6 +134,7 @@ export function fakeElement(
       })
     },
     removeProperty(name: string) {
+      writes.push(name)
       const value = declared.get(name)?.value ?? ""
       declaring(
         () => {
@@ -143,6 +147,7 @@ export function fakeElement(
     },
   }
   const element = {
+    ownerDocument: { createElement: () => fakeElement({}, webkit).element },
     style: new Proxy<typeof methods & ArrayLike<string>>(methods, {
       get: (style, key) =>
         typeof key === "string" && /^\d+$/.test(key)
@@ -163,6 +168,7 @@ export function fakeElement(
       changed()
     },
     removeAttribute(name: string) {
+      writes.push(name)
       const isWrittenOut = attributes.delete(name)
       if (name === "style") {
         declared = new Map()
@@ -173,7 +179,7 @@ export function fakeElement(
   }
   return {
     element,
-    /** The name of each variable and attribute set so far, in order. */
+    /** The name of each variable and attribute set or removed so far, in order. */
     writes,
     attributes() {
       writeOut()

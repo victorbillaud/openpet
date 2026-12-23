@@ -81,8 +81,14 @@ export function createCssRenderer(options: {
   function read(name: string) {
     const names = Array.from(style)
     if (!names.includes(name)) return ""
-    // Chrome lists `all`, and reads it in place of a variable before it.
-    if (names.indexOf(name) < names.indexOf("all")) return undefined
+    // Chrome lists `all`, and reads it in place of a variable before it. Only a
+    // removal tells the value, so a copy loses it.
+    if (names.indexOf(name) < names.indexOf("all")) {
+      const { ownerDocument, style } = element as HTMLElement
+      const copy = ownerDocument.createElement("i").style
+      copy.cssText = style.cssText
+      return copy.removeProperty(name) || " "
+    }
     return style.getPropertyValue(name) || " "
   }
 
@@ -98,17 +104,14 @@ export function createCssRenderer(options: {
     const text =
       typeof value === "number" ? String(Number(value.toFixed(4))) : value
     if (name === attribute) return put(name, text)
-    const current = style.getPropertyValue(name)
-    if (current === text) return
-    const priority = style.getPropertyPriority(name)
-    // Chrome reads the page's `all` in place of a variable before it. Removed
-    // first, this one lands after it.
-    if (current && current === style.getPropertyValue("all")) {
-      style.removeProperty(name)
-      if (stopped) return
-    }
+    if (style.getPropertyValue(name) === text) return
     // WebKit writes over an `!important` variable only with another one.
+    const priority = style.getPropertyPriority(name)
     style.setProperty(name, text, priority)
+    if (stopped || style.getPropertyValue(name) === text) return
+    // It stands before an `all`. Set again, it goes after it.
+    style.removeProperty(name)
+    if (!stopped) style.setProperty(name, text, priority)
   }
 
   const playhead = createPlayhead({
@@ -119,14 +122,7 @@ export function createCssRenderer(options: {
         state = element.getAttribute(attribute)
         hadStyle = element.getAttribute("style") !== null
         for (const name of writers.keys()) {
-          const priority = style.getPropertyPriority(name)
-          let value = read(name)
-          if (value === undefined) {
-            // Only its removal tells the value. Set again, it goes after `all`.
-            value = style.removeProperty(name) || " "
-            style.setProperty(name, value, priority)
-          }
-          found.set(name, [value, priority])
+          found.set(name, [read(name), style.getPropertyPriority(name)])
         }
       }
       for (const id of ids) write(variableOf(id), values[id]!)
