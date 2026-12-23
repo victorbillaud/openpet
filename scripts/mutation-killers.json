@@ -2480,7 +2480,13 @@
   "the CSS renderer drops the priority of the page's own variables on stop": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer finds its names inside a page's texts": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer finishes a draw that stops it": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer gives an empty style to a page that had none": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer gives an empty style to a page that just removed it": {
@@ -2500,6 +2506,9 @@
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer lets two channels share a variable": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer loses the style of a page whose policy refuses it": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer names a state from 0.4 on": {
@@ -2541,6 +2550,18 @@
   "the CSS renderer takes what it finds under its names for the page's": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer undoes a change that the browser can't write": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer undoes a page's change of a shorthand's variable": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer undoes a page's change of priority": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer undoes an !important change that the browser can't write": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer undoes the order a page gave its declarations": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
@@ -2560,6 +2581,9 @@
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer's stop runs twice": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer's stop takes two unknown styles for the same": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the affect drifts with a counter shared across runs": {
