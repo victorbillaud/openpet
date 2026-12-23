@@ -2489,7 +2489,7 @@
   "the CSS renderer finishes a draw that stops it": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
-  "the CSS renderer keeps a page's variable that it only had to read": {
+  "the CSS renderer goes on reading after `stop`": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer keeps the capitals of a channel's id": {
@@ -2508,6 +2508,9 @@
   "the CSS renderer loses an empty variable before `all`": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer loses the !important of a variable it had to take off": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer names a state from 0.4 on": {
     "fidelity": "tests/fidelity/css.test.ts",
     "unit": "packages/renderer-css/test/renderer.test.ts"
@@ -2515,14 +2518,14 @@
   "the CSS renderer never writes back what a page erased": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer puts a variable back that `stop` left to the page": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer ranks waiting last": {
     "fidelity": "tests/fidelity/css.test.ts",
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer reads `all` in place of a page's variable": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
-  },
-  "the CSS renderer reads a hidden variable off the page itself": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer reads the page when it loads": {
@@ -2541,7 +2544,7 @@
   "the CSS renderer takes what it wrote for the page's": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
-  "the CSS renderer trusts a copy whose `all` is lost": {
+  "the CSS renderer trusts what a removal returns in happy-dom": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer writes a variable before the page's `all` at each draw": {
