@@ -302,6 +302,11 @@ describe("stop", () => {
       { style: "--openpet-clip: ; color:red" },
     ],
     [
+      "a text that holds one of the renderer's names",
+      { style: '--label:"x; --openpet-reflex-breath: y"' },
+    ],
+    ["a shorthand with a variable", { style: "margin:var(--gap);color:red" }],
+    [
       "a variable of the first name that a draw writes",
       { style: "color:red;--openpet-affect-pleasantness:3" },
     ],
@@ -361,6 +366,14 @@ describe("stop", () => {
     }
   )
 
+  test("gives back an element that had an empty variable for a channel whose name CSS escapes", () => {
+    const given = { style: "--openpet-my\\ own: ;color:red" }
+    const { renderer, show, attributes } = setup(given, { "my own": own })
+    show(channels)
+    renderer.stop()
+    expect(attributes()).toEqual(given)
+  })
+
   test.each([1, 5])(
     "gives back what it found, not what the page writes at set %i of the first draw",
     (last) => {
@@ -418,6 +431,69 @@ describe("stop", () => {
       },
       { style: "margin-inline-start: 2px; margin-left: 1px;" },
       { style: "margin-left:1px;margin-inline-start:2px" },
+    ],
+    [
+      "changed a space inside a text",
+      (page) => page.style.setProperty("--label", '"a; b"'),
+      { style: '--label: "a; b";' },
+      { style: '--label:"a;b"' },
+    ],
+    [
+      "swapped the parts of a text",
+      (page) => page.style.setProperty("--label", '"x; or --c; --b;"'),
+      { style: '--label: "x; or --c; --b;";' },
+      { style: '--label:"x; --b; or --c;"' },
+    ],
+    [
+      "changed a space inside brackets",
+      (page) => page.style.setProperty("--parts", "{a; --b} [c;d]"),
+      { style: "--parts: {a; --b} [c;d];" },
+      { style: "--parts:{a;--b} [c;d]" },
+    ],
+    [
+      "changed the variable of a shorthand",
+      (page) => page.style.setProperty("margin", "var(--b)"),
+      { style: "margin: var(--b);" },
+      { style: "margin:var(--a)" },
+    ],
+    [
+      "changed the variable of a shorthand that the browser can't write any more",
+      (page) => {
+        page.style.setProperty("margin", "var(--b)")
+        page.style.setProperty("margin-left", "1px")
+      },
+      {
+        style:
+          "margin-top: ; margin-right: ; margin-bottom: ; margin-left: 1px;",
+      },
+      { style: "margin:var(--a);margin-left:1px" },
+    ],
+    [
+      "changed that variable next to a text that holds the shorthand's names",
+      (page) => {
+        page.style.setProperty("margin", "var(--b)", "important")
+        page.style.setProperty("margin-left", "1px", "important")
+      },
+      {
+        style:
+          '--label: "margin-top: 1; margin-right: 1; margin-bottom: 1"; margin-top:  !important; margin-right:  !important; margin-bottom:  !important; margin-left: 1px !important;',
+      },
+      {
+        style:
+          '--label:"margin-top: 1; margin-right: 1; margin-bottom: 1";margin:var(--a) !important;margin-left:1px !important',
+      },
+    ],
+    [
+      "made a declaration of its own !important",
+      (page) => page.style.setProperty("color", "red", "important"),
+      { style: "color: red !important;" },
+      { style: "color:red" },
+    ],
+    [
+      "took !important away from a declaration of its own",
+      (page) => page.style.setProperty("color", "red"),
+      { style: "color: red;" },
+      { style: "color:red !important" },
     ],
     [
       "replaced its whole style, spelled its own way",

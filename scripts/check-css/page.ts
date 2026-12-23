@@ -454,6 +454,10 @@ const clauses: Readonly<
       { style: "--openpet-clip: ; color:red" },
       {
         style:
+          '--label:"a; --openpet-reflex-breath: b";margin:var(--openpet-gap)',
+      },
+      {
+        style:
           "--openpet-clip: fish !important; opacity: 1; --openpet-reflex-breath: 3",
         "data-openpet-agent": "mine",
       },

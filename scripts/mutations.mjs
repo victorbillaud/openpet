@@ -617,9 +617,59 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "const all = style.cssText.split(/; ?/)",
-        "const all = style.cssText.split(/; ?/).sort()",
+        "all.filter((one) => !variables.includes(one))",
+        "all.filter((one) => !variables.includes(one)).sort()",
       ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer finds its names inside a page's texts",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "!Array.from(style).includes(name)",
+        "!style.cssText.includes(name)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer undoes a page's change of priority",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "return [name, value, style.getPropertyPriority(name)] as const",
+        'return [name, value, ""] as const',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer undoes a page's change of a shorthand's variable",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        'unsaid.length > 0 ? style.cssText : ""',
+        '""',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer undoes a change that the browser can't write",
+    edits: [["packages/renderer-css/src/renderer.ts", "isLost ? null : ", ""]],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer undoes an !important change that the browser can't write",
+    edits: [["packages/renderer-css/src/renderer.ts", ": ( !|;)`", ": ;`"]],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop takes two unknown styles for the same",
+    edits: [
+      ["packages/renderer-css/src/renderer.ts", "declared !== null && ", ""],
     ],
     projects: ["unit"],
   },
@@ -683,7 +733,7 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        " && !`; ${style.cssText}`.includes(`; ${name}:`)",
+        " && !Array.from(style).includes(name)",
         "",
       ],
     ],

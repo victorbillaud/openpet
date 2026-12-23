@@ -38,7 +38,7 @@ const variableOf = (id: string) =>
  */
 export function createCssRenderer(options: {
   readonly element: {
-    readonly style: {
+    readonly style: ArrayLike<string> & {
       readonly cssText: string
       getPropertyValue(name: string): string
       getPropertyPriority(name: string): string
@@ -75,7 +75,7 @@ export function createCssRenderer(options: {
   const restores = new Map<string, () => void>()
   /** The page's own style: its text and what it declares. */
   let spelled: string | null = null
-  let declared = ""
+  let declared: string | null = null
   let stopped = false
 
   /** The value under a name, or null when it's missing. */
@@ -83,8 +83,7 @@ export function createCssRenderer(options: {
     if (name === attribute) return element.getAttribute(name)
     const value = style.getPropertyValue(name)
     // An empty variable reads like a missing one.
-    const isMissing = !value && !`; ${style.cssText}`.includes(`; ${name}:`)
-    return isMissing ? null : value
+    return !value && !Array.from(style).includes(name) ? null : value
   }
 
   function put(name: string, value: string | null) {
@@ -94,14 +93,26 @@ export function createCssRenderer(options: {
   }
 
   /**
-   * What the style declares. WebKit can move a variable, and their order means
-   * nothing. That of `margin-left` and `margin-inline-start` does.
+   * What the style declares, or null when the browser can't tell. WebKit can
+   * move a variable, and their order means nothing. That of `margin-left` and
+   * `margin-inline-start` does.
    */
   function declarations() {
-    const all = style.cssText.split(/; ?/)
-    const variables = all.filter((one) => one.startsWith("--")).sort()
+    const all = Array.from(style, (name) => {
+      const value = style.getPropertyValue(name)
+      return [name, value, style.getPropertyPriority(name)] as const
+    })
+    const variables = all.filter(([name]) => name.startsWith("--")).sort()
     const others = all.filter((one) => !variables.includes(one))
-    return [...variables, ...others].join(";")
+    // `margin: var(--gap)` lists four sides with no value, and only the text
+    // says which variable. With a `margin-left` after it, the text is
+    // `margin-top: ; margin-right: ;` and nothing says it.
+    const unsaid = others.filter(([, value]) => !value)
+    const text = unsaid.length > 0 ? style.cssText : ""
+    const isLost = unsaid.some(([name]) =>
+      new RegExp(`${name}: ( !|;)`).test(text)
+    )
+    return isLost ? null : JSON.stringify([variables, others, text])
   }
 
   /** Notes the page's style, unless it holds a variable of the renderer's. */
@@ -179,7 +190,8 @@ export function createCssRenderer(options: {
         // What the page erased since the last draw stays erased.
         if (read(name) !== null) restore()
       }
-      if (declarations() === declared) put("style", spelled)
+      if (declared !== null && declarations() === declared)
+        put("style", spelled)
     },
   }
 }
