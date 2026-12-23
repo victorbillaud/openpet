@@ -65,15 +65,18 @@ const partsOf: Readonly<Record<string, readonly string[]>> = {
  * sets again. The first text keeps everything in order, as Chrome does for two
  * declarations.
  *
+ * A copy in another document holds the same declarations and calls no page. With
+ * a presentation attribute, here `fill`, it holds those of the text instead.
+ *
  * With `webkit`, a variable that is `!important` only yields to another that is,
  * and `all` hides nothing, as in WebKit.
  */
 export function fakeElement(
   given: Readonly<Record<string, string>> = {},
-  webkit = false
+  webkit = false,
+  declared = declarationsOf(given["style"] ?? "")
 ) {
   const attributes = new Map(Object.entries(given))
-  let declared = declarationsOf(given["style"] ?? "")
   let isUnread = false
   function writeOut() {
     if (isUnread) attributes.set("style", text())
@@ -99,9 +102,6 @@ export function fakeElement(
   const methods = {
     get cssText() {
       return text()
-    },
-    set cssText(text: string) {
-      declared = newDeclarationsOf(text)
     },
     get length() {
       return names().length
@@ -147,7 +147,18 @@ export function fakeElement(
     },
   }
   const element = {
-    ownerDocument: { createElement: () => fakeElement({}, webkit).element },
+    ownerDocument: {
+      cloneNode: () => ({
+        importNode() {
+          writeOut()
+          const copied = attributes.has("fill")
+            ? newDeclarationsOf(text())
+            : new Map(declared)
+          return fakeElement(Object.fromEntries(attributes), webkit, copied)
+            .element
+        },
+      }),
+    },
     style: new Proxy<typeof methods & ArrayLike<string>>(methods, {
       get: (style, key) =>
         typeof key === "string" && /^\d+$/.test(key)
@@ -274,10 +285,11 @@ const newDeclarationsOf = (text: string) =>
 
 function declarationsOf(text: string) {
   const declared = new Map<string, Declaration>()
-  // A semicolon in quotes or in brackets ends nothing.
+  // A semicolon in quotes or in brackets ends nothing. What opens one and never
+  // closes it takes all the rest.
   const parts =
     text.match(
-      /(?:\\.|"(?:\\.|[^"\\])*"|\[[^\]]*\]|\{[^}]*\}|\([^)]*\)|[^;\\"[{(])+/g
+      /(?:\\.|"(?:\\.|[^"\\])*"|\[[^\]]*\]|\{[^}]*\}|\([^)]*\)|[^;\\"[{(]|["[{(].*$)+/g
     ) ?? []
   for (const part of parts) {
     const [, name, value, priority] =

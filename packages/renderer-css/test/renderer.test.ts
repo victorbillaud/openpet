@@ -846,6 +846,35 @@ describe("stop", () => {
     expect(shown()).toEqual(before)
   })
 
+  test.each(["(a", "[a", "{a", '"a'])(
+    "gives back %j, which the text of a style can't hold",
+    (value) => {
+      for (const given of [{}, { fill: "teal" }] as Attributes[]) {
+        for (let nth = 0; nth <= 20; nth++) {
+          const { element, renderer, show, during, shown } = setup(given)
+          element.style.setProperty("--openpet-clip", value, "important")
+          element.style.setProperty("--openpet-reflex-breath", "3")
+          element.style.setProperty("all", "unset")
+          const before = shown()
+          if (nth) during(nth, renderer.stop)
+          show(channels)
+          if (!nth) expect(shown()).not.toEqual(before)
+          renderer.stop()
+          expect(shown(), `at change ${nth}`).toEqual(before)
+        }
+      }
+    }
+  )
+
+  test("needs no document to clean an element after its page sets `all`", () => {
+    const { element, renderer, show, attributes } = setup()
+    Object.assign(element, { ownerDocument: undefined })
+    show(channels)
+    element.style.setProperty("all", "unset")
+    renderer.stop()
+    expect(attributes()).toEqual({ style: "all: unset;" })
+  })
+
   test("gives the next renderer the page's own style", () => {
     const first = setup(mine)
     const before = first.shown()

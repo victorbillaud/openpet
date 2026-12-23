@@ -77,18 +77,12 @@ export function createCssRenderer(options: {
   let hadStyle = false
   let stopped = false
 
-  /** The value of a variable: "" when it is missing, " " when it is empty. */
+  /** A variable's value: "" when missing, " " when empty, undefined when hidden. */
   function read(name: string) {
     const names = Array.from(style)
     if (!names.includes(name)) return ""
-    // Chrome lists `all`, and reads it in place of a variable before it. Only a
-    // removal tells the value, so a copy loses it.
-    if (names.indexOf(name) < names.indexOf("all")) {
-      const { ownerDocument, style } = element as HTMLElement
-      const copy = ownerDocument.createElement("i").style
-      copy.cssText = style.cssText
-      return copy.removeProperty(name) || " "
-    }
+    // Chrome lists `all`, and reads it in place of a variable before it.
+    if (names.indexOf(name) < names.indexOf("all")) return undefined
     return style.getPropertyValue(name) || " "
   }
 
@@ -122,7 +116,21 @@ export function createCssRenderer(options: {
         state = element.getAttribute(attribute)
         hadStyle = element.getAttribute("style") !== null
         for (const name of writers.keys()) {
-          found.set(name, [read(name), style.getPropertyPriority(name)])
+          const priority = style.getPropertyPriority(name)
+          let value = read(name)
+          if (value === undefined) {
+            // Only a removal tells it. A copy loses it instead of the page's
+            // element, in a document that loads nothing. Chrome may copy by the
+            // text, which can lose `all`. Then the element loses the variable,
+            // and gets it back at once.
+            const page = element as HTMLElement
+            const inert = page.ownerDocument.cloneNode() as Document
+            const copy = inert.importNode(page).style
+            const from = Array.from(copy).includes("all") ? copy : style
+            value = from.removeProperty(name) || " "
+            from.setProperty(name, value, priority)
+          }
+          found.set(name, [value, priority])
         }
       }
       for (const id of ids) write(variableOf(id), values[id]!)

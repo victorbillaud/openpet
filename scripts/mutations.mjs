@@ -590,8 +590,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        'return copy.removeProperty(name) || " "',
-        "return copy.removeProperty(name)",
+        'from.removeProperty(name) || " "',
+        "from.removeProperty(name)",
       ],
     ],
     projects: ["unit"],
@@ -634,8 +634,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        'if (names.indexOf(name) < names.indexOf("all")) {',
-        "if (false) {",
+        '    if (names.indexOf(name) < names.indexOf("all")) return undefined\n',
+        "",
       ],
     ],
     projects: ["unit"],
@@ -645,8 +645,30 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "copy.removeProperty(name)",
-        "style.removeProperty(name)",
+        "const copy = inert.importNode(page).style",
+        "const copy = style",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer trusts a copy whose `all` is lost",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        'Array.from(copy).includes("all")',
+        "true",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer keeps a page's variable that it only had to read",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "            from.setProperty(name, value, priority)\n",
+        "",
       ],
     ],
     projects: ["unit"],

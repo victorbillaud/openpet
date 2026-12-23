@@ -97,7 +97,7 @@ function lookOf(element: Element & ElementCSSInlineStyle) {
 function mount(
   shape: Shape,
   prepare: (element: HTMLElement | SVGElement) => void = () => {},
-  stage: HTMLElement = document.body
+  stage: Element = document.body
 ) {
   stage.innerHTML = shapes[shape]
   const element = stage.querySelector<HTMLElement | SVGElement>(".pet")!
@@ -586,6 +586,72 @@ const clauses: Readonly<
       }
       if (around !== null || inside !== "color: blue;") {
         report(`${shape}: nested, stop() leaves ${around} around ${inside}`)
+      }
+    }
+
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>'
+    const parsed = (type: "image/svg+xml" | "text/xml", text: string) =>
+      new DOMParser().parseFromString(text, type).querySelector("svg")!
+    const stages = {
+      "in the page": document.body,
+      "in an SVG document": parsed("image/svg+xml", svg),
+      "in an XML document": parsed("text/xml", `<page>${svg}</page>`),
+    }
+    // Chrome hides a variable that stands before an `all`. A script can also
+    // set a value that no text can hold, and Chrome copies a path by its text.
+    const values = ["", "fish", "(a", "[a", "{a", "'a", "a\\"]
+    const priorities = ["", "important"]
+    const times = ["given", "during the run", "after the last draw"] as const
+    const leftBy = (
+      stage: Element,
+      shape: Shape,
+      [value, priority]: readonly [string, string],
+      time: (typeof times)[number]
+    ) => {
+      const { element, pose, stop } = mount(
+        shape,
+        ({ style }) => style.setProperty("--openpet-clip", value, priority),
+        stage
+      )
+      const { style } = element
+      const shown = () =>
+        [
+          element.getAttribute("data-openpet-agent"),
+          ...Array.from(style, (name) =>
+            [
+              name,
+              style.getPropertyValue(name),
+              style.getPropertyPriority(name),
+            ].join(" ")
+          ),
+        ].join()
+      const before = shown()
+      const setAllIf = (now: string) => {
+        if (time === now) style.setProperty("all", "unset")
+      }
+      setAllIf("given")
+      pose(states["waiting"])
+      setAllIf("during the run")
+      pose(states["working"])
+      setAllIf("after the last draw")
+      stop()
+      style.removeProperty("all")
+      return shown() === before ? undefined : shown()
+    }
+    for (const [where, stage] of Object.entries(stages)) {
+      for (const shape of ["path", "parts"] as const) {
+        for (const value of values) {
+          for (const priority of priorities) {
+            for (const time of times) {
+              const left = leftBy(stage, shape, [value, priority], time)
+              if (left !== undefined) {
+                report(
+                  `${shape} ${where}, \`all\` ${time}: stop() leaves ${left}`
+                )
+              }
+            }
+          }
+        }
       }
     }
   },
