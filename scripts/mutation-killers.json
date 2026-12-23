@@ -2468,16 +2468,19 @@
     "intents": "tests/intents/observed.test.ts",
     "unit": "packages/core/test/intents.test.ts"
   },
+  "the CSS renderer asks for frames after stop": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer declares no clip event": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer drops the mark of a page's !important variable": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer drops the page's empty variables on stop": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer drops the page's own variables on stop": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
-  },
-  "the CSS renderer drops the priority of a variable before `all`": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer drops the priority of the page's own variables on stop": {
@@ -2516,11 +2519,11 @@
   "the CSS renderer reads `all` in place of a page's variable": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer reads a hidden variable off the page itself": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer reads the page when it loads": {
     "unit": "packages/renderer-css/test/import.test.ts"
-  },
-  "the CSS renderer reads the state after the first change it makes": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer rounds to 3 decimals": {
     "fidelity": "tests/fidelity/css.test.ts",
@@ -2532,28 +2535,25 @@
   "the CSS renderer takes a missing variable for an empty one": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
-  "the CSS renderer takes a missing variable off before it writes it": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
-  },
-  "the CSS renderer takes a variable before `all` off until its first write": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
-  },
   "the CSS renderer takes what it wrote for the page's": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer writes a variable before the page's `all` at each draw": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
-  "the CSS renderer writes a variable that a page stopped while it moved": {
+  "the CSS renderer writes a variable that a page stopped as it was removed": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer writes a variable that a page stopped as it was written": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer writes each variable twice": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer writes the same state again": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer writes unchanged values again": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
-  },
-  "the CSS renderer yields to a page's !important variable in WebKit": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer's stop changes what is already right": {
