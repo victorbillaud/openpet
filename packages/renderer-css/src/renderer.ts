@@ -98,9 +98,17 @@ export function createCssRenderer(options: {
     const text =
       typeof value === "number" ? String(Number(value.toFixed(4))) : value
     if (name === attribute) return put(name, text)
-    if (style.getPropertyValue(name) === text) return
+    const current = style.getPropertyValue(name)
+    if (current === text) return
+    const priority = style.getPropertyPriority(name)
+    // Chrome reads the page's `all` in place of a variable before it. Removed
+    // first, this one lands after it.
+    if (current && current === style.getPropertyValue("all")) {
+      style.removeProperty(name)
+      if (stopped) return
+    }
     // WebKit writes over an `!important` variable only with another one.
-    style.setProperty(name, text, style.getPropertyPriority(name))
+    style.setProperty(name, text, priority)
   }
 
   const playhead = createPlayhead({

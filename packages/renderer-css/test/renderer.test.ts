@@ -265,6 +265,33 @@ describe("a page that changes what the renderer wrote", () => {
   test.each([
     ["Chrome", false],
     ["WebKit", true],
+  ])("gets nothing written twice after setting `all` in %s", (_, webkit) => {
+    const page = setup({}, {}, fakeElement({}, webkit))
+    const { element, show, read, writes } = page
+    show(channels)
+    element.style.setProperty("all", "unset")
+    show(channels)
+    const written = writes.length
+    show(channels)
+    expect(writes).toHaveLength(written)
+    expect(read("--openpet-reflex-breath")).toBe("0.5")
+    element.style.setProperty("all", "initial")
+    show(channels)
+    expect(writes).toHaveLength(written + 1)
+  })
+
+  test("can stop the renderer when the first variable moves after `all`", () => {
+    const { element, renderer, show, during, attributes } = setup()
+    show(channels)
+    element.style.setProperty("all", "unset")
+    during(1, renderer.stop)
+    show(channels)
+    expect(attributes()).toEqual({ style: "all: unset;" })
+  })
+
+  test.each([
+    ["Chrome", false],
+    ["WebKit", true],
   ])("can't hide the creature with !important in %s", (_, webkit) => {
     const { element, show, read } = setup({}, {}, fakeElement({}, webkit))
     show(channels)
@@ -719,7 +746,7 @@ describe("stop", () => {
       ])("keeps that the page %s", (_, before, act, after) => {
         const alone = setup({}, {}, fakeElement(before, webkit))
         alone.show(channels, [wince])
-        const last = changesOf(alone)
+        const last = countChanges(alone, alone.renderer.stop)
         const page = setup({}, {}, fakeElement(before, webkit))
         let acts = 0
         const once = () => {
@@ -813,23 +840,24 @@ describe("stop", () => {
     expect(next.attributes()).toEqual(shown)
   })
 
-  /** Stops the renderer, and counts what a page that watches the style sees. */
-  function changesOf({ renderer, during }: ReturnType<typeof setup>) {
+  /** Counts the changes that a page sees when it watches its style. */
+  function countChanges({ during }: ReturnType<typeof setup>, act: () => void) {
     let changes = 0
     const count = () => {
       changes++
       during(1, count)
     }
     during(1, count)
-    renderer.stop()
+    act()
     during(Infinity, () => {})
     return changes
   }
 
   test("changes only what it must", () => {
     const page = setup()
-    page.show(channels)
-    // The thirteen variables, the empty style and the state.
-    expect(changesOf(page)).toBe(15)
+    // The thirteen variables and the state.
+    expect(countChanges(page, () => page.show(channels))).toBe(14)
+    // And the empty style.
+    expect(countChanges(page, page.renderer.stop)).toBe(15)
   })
 })

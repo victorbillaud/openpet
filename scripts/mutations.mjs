@@ -508,8 +508,41 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "    if (style.getPropertyValue(name) === text) return\n",
+        "    if (current === text) return\n",
         "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer writes a variable before the page's `all` at each draw",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        'if (current && current === style.getPropertyValue("all"))',
+        "if (false)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer takes a missing variable off before it writes it",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (current && current ===",
+        "if (current ===",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer writes a variable that a page stopped while it moved",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "      style.removeProperty(name)\n      if (stopped) return\n",
+        "      style.removeProperty(name)\n",
       ],
     ],
     projects: ["unit"],
@@ -519,7 +552,7 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "    if (style.getPropertyValue(name) === text) return\n",
+        "    if (current === text) return\n",
         "    if (seen.get(name) === text) return\n    seen.set(name, text)\n",
       ],
       [
@@ -787,8 +820,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "text, style.getPropertyPriority(name))",
-        "text)",
+        "setProperty(name, text, priority)",
+        "setProperty(name, text)",
       ],
     ],
     projects: ["unit"],
