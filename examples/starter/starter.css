@@ -35,7 +35,7 @@
     );
     animation:
       600ms ease-in-out infinite alternate openpet_sway,
-      1s ease-in-out paused var(--openpet-clip);
+      1s ease-in-out paused var(--openpet-clip, none);
     animation-delay: 0s, calc(var(--openpet-clip-progress) * -1s);
     animation-composition: replace, add;
   }

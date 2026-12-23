@@ -184,6 +184,12 @@ const breaks = [
     reports: "waiting doesn't raise it",
   },
   {
+    name: "The sway needs a clip's name to run",
+    clause: "rewrite",
+    edit: ["var(--openpet-clip, none)", "var(--openpet-clip)"],
+    reports: "a new style, once laid out, restarts the sway",
+  },
+  {
     name: "`stop()` does nothing",
     clause: "stop",
     reports: "it still moves after stop()",

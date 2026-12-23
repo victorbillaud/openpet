@@ -419,6 +419,16 @@ const clauses: Readonly<
       if (element.outerHTML !== page) {
         report(`${shape}: stop() left ${element.outerHTML}, not ${page}`)
       }
+
+      const working = mount(shape)
+      working.pose(states["working"])
+      const loop = loopOf(working.element)
+      working.element.setAttribute("style", "color:blue")
+      boxOf(working.element)
+      working.pose(states["working"])
+      if (!loop || loopOf(working.element) !== loop) {
+        report(`${shape}: a new style, once laid out, restarts the sway`)
+      }
     }
   },
 
