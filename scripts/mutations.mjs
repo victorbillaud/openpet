@@ -683,19 +683,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        'if (current === null && read(name) === text) put("style", style.cssText)',
-        "",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer gives an empty style to a page that just removed it",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        "if (current === null && read(name) === text) put",
-        "if (current === null) put",
+        'element.getAttribute("style") === null',
+        "false",
       ],
     ],
     projects: ["unit"],

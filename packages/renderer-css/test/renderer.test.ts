@@ -441,6 +441,25 @@ describe("stop", () => {
     }
   )
 
+  test("writes nothing over a style that the page gives in a draw with the value just written", () => {
+    const { renderer, element, show, attributes, writes } = setup()
+    const { setProperty } = element.style
+    element.style.setProperty = (...declaration) => {
+      element.style.setProperty = setProperty
+      setProperty(...declaration)
+      element.setAttribute(
+        "style",
+        "margin:var(--b);margin-left:1px;--openpet-affect-pleasantness:0"
+      )
+    }
+    show({ ...channels, "affect.pleasantness": 0 })
+    expect(writes.filter((name) => name === "style")).toHaveLength(1)
+    renderer.stop()
+    expect(attributes()).toEqual({
+      style: "margin-top: ; margin-right: ; margin-bottom: ; margin-left: 1px;",
+    })
+  })
+
   test.each(["color:red", ""])(
     "before the first draw leaves an element with the style %j alone",
     (style) => {

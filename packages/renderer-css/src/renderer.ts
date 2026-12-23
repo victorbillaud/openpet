@@ -152,8 +152,11 @@ export function createCssRenderer(options: {
     style.setProperty(name, text, style.getPropertyPriority(name))
     // Chrome and WebKit write out a new `style` only when it is read. Until
     // then, a page that removes it leaves an empty one. The result must be
-    // used: WebKit drops a bare read from hot code.
-    if (current === null && read(name) === text) put("style", style.cssText)
+    // used, even to remove what is already gone: WebKit drops a bare read from
+    // hot code.
+    if (current === null && element.getAttribute("style") === null) {
+      style.removeProperty(name)
+    }
   }
 
   const playhead = createPlayhead({
