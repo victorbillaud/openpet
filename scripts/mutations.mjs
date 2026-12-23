@@ -535,103 +535,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "      if (given === undefined) {\n",
+        "      if (!found.size) {\n",
         "      if (true) {\n",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer takes its own changes for the page's",
-    edits: [
-      ["packages/renderer-css/src/renderer.ts", "    expected = 1\n", ""],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer doesn't hear a page that writes in the middle of its own change",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        "if (records.length > expected) isTouched",
-        "if (records.length > 0 && !expected) isTouched",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer mixes its next change with the one a page stops",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        "    look()\n    expected = 1\n",
-        "    expected = 1\n",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer expects a change that never came",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        "    const result = act()\n    look()\n",
-        "    const result = act()\n",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer ignores what the browser told between two draws",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        "new MutationObserver((records) => look(records))",
-        "new MutationObserver(() => {})",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer listens before the first draw",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        "      : undefined\n\n  /** The value",
-        '      : undefined\n  observer?.observe(element as unknown as Node, { attributeFilter: ["style"] })\n\n  /** The value',
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer listens to the state too",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        'attributeFilter: ["style"]',
-        'attributeFilter: ["style", attribute]',
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer listens to a fake element",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        ' && "nodeType" in element',
-        "",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer reads on after a stop() in its first draw",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        "          if (stopped) return\n          const priority",
-        "          const priority",
       ],
     ],
     projects: ["unit"],
@@ -641,72 +546,52 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        '(change(() => style.removeProperty(name)) || " ")',
-        "change(() => style.removeProperty(name))",
+        'value = style.removeProperty(name) || " "',
+        "value = style.removeProperty(name)",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the CSS renderer undoes a page's own changes",
+    name: "the CSS renderer drops the priority of a variable before `all`",
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        'if (!isTouched) change(() => put("style", text))',
-        'change(() => put("style", text))',
+        "            style.setProperty(name, value, priority)\n          }\n",
+        "            style.setProperty(name, value)\n          }\n",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the CSS renderer respells a style that the page left alone",
+    name: "the CSS renderer takes a variable before `all` off until its first write",
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        '      if (!isTouched) change(() => put("style", text))\n',
+        "            style.setProperty(name, value, priority)\n          }\n",
+        "          }\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer reads the state after the first change it makes",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "        state = element.getAttribute(attribute)\n",
         "",
       ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer loses the style of a page whose policy refuses it",
-    edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "      if (text && left && !style.cssText && !isTouched) style.cssText = left\n",
-        "",
+        "          found.set(name, [value, priority])\n        }\n",
+        "          found.set(name, [value, priority])\n        }\n        state = element.getAttribute(attribute)\n",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the CSS renderer fills a style that the page emptied during stop()",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        " && !style.cssText && !isTouched)",
-        " && !style.cssText)",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer takes a missing first style for one that a policy refuses",
-    edits: [
-      ["packages/renderer-css/src/renderer.ts", "if (text && left", "if (left"],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer empties a style that declares nothing",
-    edits: [
-      ["packages/renderer-css/src/renderer.ts", "if (text && left", "if (text"],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer sets a text again that a policy can refuse",
+    name: "the CSS renderer writes the same state again",
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
@@ -754,52 +639,79 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "      if (given === undefined) return\n      const text = given\n",
-        "      const text = given ?? null\n",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer's stop gives nothing back in the middle of the first read",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        "      if (given === undefined) return\n",
-        "      if (given === undefined || found.size === 0) return\n",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer's stop restores only once",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        "      // A page that watches the style may have written in the middle.\n      restore()\n",
+        "      if (!found.size) return\n",
         "",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the CSS renderer's stop misses the page's last change",
+    name: "the CSS renderer's stop goes through the names only once",
+    edits: [["packages/renderer-css/src/renderer.ts", "pass < 2", "pass < 1"]],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop leaves an empty style where there was none",
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "    put(attribute, state)\n    look()\n",
-        "    put(attribute, state)\n",
+        '        if (!hadStyle && !style.length) put("style", null)\n',
+        "",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "the CSS renderer's stop keeps listening",
+    name: "the CSS renderer's stop takes the empty style off a page that has one",
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "      observer?.disconnect()\n",
-        "",
+        "if (!hadStyle && !style.length)",
+        "if (!style.length)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop takes off a style that the page gave",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (!hadStyle && !style.length)",
+        "if (!hadStyle)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop removes a style that nothing has read",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        'put("style", null)',
+        'element.removeAttribute("style")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop looks at what is left before the page's answer",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        '        if (!hadStyle && !style.length) put("style", null)\n      }\n',
+        '      }\n        if (!hadStyle && !style.length) put("style", null)\n',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop ignores that the page changed a priority",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (isRight && read(name) === value) continue",
+        "if (read(name) === value) continue",
       ],
     ],
     projects: ["unit"],
@@ -809,7 +721,7 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "      if (current === priority && read(name) === value) continue\n",
+        "          if (isRight && read(name) === value) continue\n",
         "",
       ],
     ],
@@ -820,30 +732,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "if (!value || (current && !priority)) {",
-        "if (current && !priority) {",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer's stop keeps a page's !important variable in WebKit",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        "if (!value || (current && !priority)) {",
-        "if (!value) {",
-      ],
-    ],
-    projects: ["unit"],
-  },
-  {
-    name: "the CSS renderer's stop moves a page's !important variable",
-    edits: [
-      [
-        "packages/renderer-css/src/renderer.ts",
-        "(current && !priority)",
-        "current",
+        "          style.removeProperty(name)\n          if (value)",
+        "          if (value)",
       ],
     ],
     projects: ["unit"],
@@ -853,7 +743,7 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "      if (value) change(() => style.setProperty(name, value, priority))\n",
+        "          if (value) style.setProperty(name, value, priority)\n",
         "",
       ],
     ],
@@ -864,8 +754,8 @@ const mutations = [
     edits: [
       [
         "packages/renderer-css/src/renderer.ts",
-        "      if (value) change(() => style.setProperty(name, value, priority))\n",
-        "      if (value) change(() => style.setProperty(name, value))\n",
+        "if (value) style.setProperty(name, value, priority)",
+        "if (value) style.setProperty(name, value)",
       ],
     ],
     projects: ["unit"],

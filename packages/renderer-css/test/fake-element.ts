@@ -41,57 +41,6 @@ const partsOf: Readonly<Record<string, readonly string[]>> = {
   ],
 }
 
-const observers = new WeakMap<object, Set<FakeObserver>>()
-
-/** How many observers listen to a fake element. */
-export const observersOf = (element: object) =>
-  observers.get(element)?.size ?? 0
-
-/**
- * A `MutationObserver` for one fake element, as the browsers do it: one record
- * for each change of an attribute, queued before the page can act on it and told
- * once the page's code is done. Setting the same value again changes nothing,
- * unless it is the whole attribute.
- */
-export class FakeObserver {
-  #records: string[] = []
-  #filter: readonly string[] = []
-  #leave = () => {}
-  readonly #tell: (records: readonly string[]) => void
-
-  constructor(tell: (records: readonly string[]) => void) {
-    this.#tell = tell
-  }
-
-  observe(
-    element: object,
-    { attributeFilter }: { readonly attributeFilter: readonly string[] }
-  ) {
-    const all = observers.get(element) ?? new Set()
-    observers.set(element, all.add(this))
-    this.#filter = attributeFilter
-    this.#leave = () => all.delete(this)
-  }
-
-  hear(name: string) {
-    if (!this.#filter.includes(name)) return
-    this.#records.push(name)
-    queueMicrotask(() => {
-      const records = this.takeRecords()
-      if (records.length > 0) this.#tell(records)
-    })
-  }
-
-  takeRecords() {
-    return this.#records.splice(0)
-  }
-
-  disconnect() {
-    this.#leave()
-    this.#records = []
-  }
-}
-
 /**
  * An element that keeps its `style` attribute the way Chrome does: the page's
  * own text until a declaration changes, then the declarations written out, and
@@ -101,10 +50,12 @@ export class FakeObserver {
  *
  * Its style is a list of names, as in every browser. An empty variable reads
  * like a missing one. A variable that is missing, or that comes before `all`,
- * reads like `all`. Its text leaves out any other property before `all`, even one
- * that is `!important` and shows. `margin: var(--a)` lists four sides with no value, and once one of them
+ * reads like `all`, with its own priority. Its text leaves out any other
+ * property before `all`, even one that is `!important` and shows.
+ * `margin: var(--a)` lists four sides with no value, and once one of them
  * changes, the text has no value for the others either. Any other shorthand
- * stays in one piece, unlike in a browser.
+ * stays in one piece, unlike in a browser. Removing `all` removes every property
+ * but the variables, and leaves the attribute as it was until the next change.
  *
  * A new text puts its `!important` declarations last. The first text keeps its
  * order, as Chrome does for two declarations.
@@ -124,18 +75,12 @@ export function fakeElement(
     isUnread = false
   }
   let changed: () => void = () => {}
-  function record(name: string) {
-    for (const observer of observers.get(element) ?? []) observer.hear(name)
-  }
   /** Runs a write to the style, which may change nothing. */
   function declaring(write: () => void) {
     const before = JSON.stringify([...declared])
     write()
     const isSame = JSON.stringify([...declared]) === before
-    if (!isSame) {
-      isUnread = true
-      record("style")
-    }
+    if (!isSame) isUnread = true
     if (!isSame || !webkit) changed()
   }
   function text() {
@@ -153,11 +98,6 @@ export function fakeElement(
   const methods = {
     get cssText() {
       return text()
-    },
-    set cssText(text) {
-      declared = importantLast(declarationsOf(text))
-      isUnread = true
-      record("style")
     },
     get length() {
       return names().length
@@ -180,12 +120,19 @@ export function fakeElement(
     },
     removeProperty(name: string) {
       const value = declared.get(name)?.value ?? ""
-      declaring(() => declared.delete(name))
+      if (name === "all") {
+        declared = new Map(
+          [...declared].filter(([one]) => one.startsWith("--"))
+        )
+        if (webkit) isUnread = true
+        changed()
+      } else {
+        declaring(() => declared.delete(name))
+      }
       return value
     },
   }
   const element = {
-    nodeType: 1,
     style: new Proxy<typeof methods & ArrayLike<string>>(methods, {
       get: (style, key) =>
         typeof key === "string" && /^\d+$/.test(key)
@@ -203,12 +150,10 @@ export function fakeElement(
         declared = importantLast(declarationsOf(value))
         isUnread = false
       }
-      record(name)
       changed()
     },
     removeAttribute(name: string) {
       const isWrittenOut = attributes.delete(name)
-      if (isWrittenOut || (name === "style" && isUnread)) record(name)
       if (name === "style") {
         declared = new Map()
         if (isWrittenOut) isUnread = false

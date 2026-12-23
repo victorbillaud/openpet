@@ -4,9 +4,9 @@ import {
   type ChannelMeta,
   type TimedEvent,
 } from "@openpet/contract"
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import { describe, expect, test } from "vitest"
 import { createCssRenderer } from "../src/index.ts"
-import { fakeElement, FakeObserver, observersOf } from "./fake-element.ts"
+import { fakeElement } from "./fake-element.ts"
 
 const tickMs = 1000 / 60
 const delay = presentationDelayMs
@@ -295,39 +295,37 @@ test("an element whose style isn't tied to its attributes keeps every variable",
 })
 
 describe("stop", () => {
+  type Attributes = Readonly<Record<string, string>>
   const channels = { "reflex.breath": 0.5, "agent.working": 1 }
   const wince = clip("wince", 0, 800, 1.2)
-
-  beforeEach(() => void vi.stubGlobal("MutationObserver", FakeObserver))
-  afterEach(() => void vi.unstubAllGlobals())
+  const mine = {
+    "data-openpet-agent": "mine",
+    style: "--openpet-clip:fish;color:red",
+  }
+  const gap = { style: "margin:var(--a);margin-left:1px" }
 
   describe.each([
-    ["in a page", true],
-    ["in Node, which has no observer", false],
-  ])("%s,", (_, hasObserver) => {
-    beforeEach(() => {
-      if (!hasObserver) vi.unstubAllGlobals()
-    })
-
-    test.each<[string, Readonly<Record<string, string>>]>([
+    ["Chrome", false],
+    ["WebKit", true],
+  ])("in %s,", (_, webkit) => {
+    const given: readonly [string, Attributes][] = [
       ["nothing", {}],
+      ["another attribute", { class: "logo" }],
       ["an empty style", { style: "" }],
       ["a style that declares nothing", { style: " " }],
+      ["a style", { style: "color:red;top:1px" }],
+      ["variables and the state", mine],
       [
-        "its own style, spelled its own way",
-        { class: "logo", style: "color:red" },
-      ],
-      [
-        "variables and an attribute of the same names",
+        "!important variables",
         {
-          "data-openpet-agent": "mine",
           style:
-            "--openpet-clip: fish !important; top: 1px; --openpet-reflex-breath: 3",
+            "--openpet-clip: fish !important; top: 1px; --openpet-reflex-breath: 3 !important",
         },
       ],
+      ["an empty variable", { style: "--openpet-clip: ; color:red" }],
       [
-        "an empty variable of the same name",
-        { style: "--openpet-clip: ; color:red" },
+        "an empty !important variable",
+        { style: "--openpet-clip: !important; color:red" },
       ],
       [
         "a text that holds one of the renderer's names",
@@ -335,10 +333,7 @@ describe("stop", () => {
       ],
       ["an !important declaration", { style: "color:red !important;top:1px" }],
       ["a shorthand with a variable", { style: "margin:var(--gap);color:red" }],
-      [
-        "a partly replaced margin",
-        { style: "margin:var(--gap);margin-left:1px" },
-      ],
+      ["a partly replaced margin", gap],
       [
         "a partly replaced padding",
         { style: "padding:var(--gap) !important;padding-top:1px !important" },
@@ -351,226 +346,82 @@ describe("stop", () => {
         "a partly replaced font",
         { style: "font:var(--type);font-size:3px;color:red" },
       ],
-      [
-        "a variable of the first name that a draw writes",
-        { style: "color:red;--openpet-affect-pleasantness:3" },
-      ],
       ["all: initial", { style: "all:initial" }],
       [
-        "all: unset after variables of the same names",
+        "an !important color before all: unset",
         {
-          style:
-            "--openpet-clip: fish !important; --openpet-reflex-breath: ; all: unset; color: red;",
+          style: "color:blue !important;all:unset",
         },
       ],
-    ])("gives back an element that had %s", (_, attributes) => {
-      const { renderer, show, attributes: now } = setup(attributes)
-      show(channels, [wince])
-      expect(now()).not.toEqual(attributes)
-      renderer.stop()
-      expect(now()).toEqual(attributes)
-      renderer.stop()
-      show(channels, [wince])
-      expect(now()).toEqual(attributes)
-    })
+      [
+        "the state, variables before all: unset, and a partly replaced margin",
+        {
+          "data-openpet-agent": "mine",
+          style:
+            "--openpet-affect-pleasantness: 3; --openpet-clip: fish !important; --openpet-reflex-breath: ; all: unset; margin:var(--gap);margin-left:1px;",
+        },
+      ],
+      [
+        "variables before all: unset !important",
+        { style: "--openpet-clip: fish; all: unset !important" },
+      ],
+    ]
 
-    test.each([
-      ["a bare element", { class: "logo" }],
-      [
-        "an element with !important variables",
-        {
-          style:
-            "--openpet-affect-energy: 1 !important; --openpet-agent-waiting: 1 !important;",
-        },
-      ],
-      [
-        "an element with variables before all: unset",
-        {
-          style:
-            "--openpet-affect-pleasantness: 3; --openpet-affect-energy: 1; --openpet-clip: fish; all: unset;",
-        },
-      ],
-    ])(
-      "in the middle of a draw, from a page that watches the style of %s, writes nothing more",
-      (_, given) => {
-        for (const nth of [1, 2, 3, 4]) {
-          const { renderer, show, during, attributes } = setup(given)
-          during(nth, renderer.stop)
-          show(channels, [wince])
-          expect(attributes()).toEqual(given)
+    test.each(given)(
+      "gives back the look of an element that had %s",
+      (_, had) => {
+        const page = fakeElement(had, webkit)
+        const { renderer, show, shown } = setup({}, {}, page)
+        const before = shown()
+        show(channels, [wince])
+        expect(shown()).not.toEqual(before)
+        renderer.stop()
+        expect(shown()).toEqual(before)
+        renderer.stop()
+        show(channels, [wince])
+        expect(shown()).toEqual(before)
+      }
+    )
+
+    test.each(given)(
+      "in the middle of a draw, gives back the look of an element that had %s",
+      (_, had) => {
+        for (const draws of [0, 1]) {
+          for (let nth = 1; nth <= 20; nth++) {
+            const page = fakeElement(had, webkit)
+            const { renderer, show, during, shown } = setup({}, {}, page)
+            const before = shown()
+            for (let i = 0; i < draws; i++) show(channels)
+            during(nth, renderer.stop)
+            show({ "reflex.breath": 1, "agent.waiting": 1 }, [wince])
+            renderer.stop()
+            expect(shown(), `at change ${nth}`).toEqual(before)
+          }
         }
       }
     )
 
-    test("gives back an element that had an empty variable for a channel whose name CSS escapes", () => {
-      const given = { style: "--openpet-my\\ own: ;color:red" }
-      const { renderer, show, attributes } = setup(given, { "my own": own })
-      show(channels)
+    test.each([
+      ["takes off the variable that a page writes once", 1, "fish"],
+      ["leaves the variable that a page writes at each change", 30, "cat"],
+    ])("%s in the middle", (_, times, clip) => {
+      const page = fakeElement(mine, webkit)
+      const { renderer, element, show, during, shown } = setup({}, {}, page)
+      show(channels, [wince])
+      let left = times
+      const answer = () => {
+        if (element.style.getPropertyValue("--openpet-clip") !== "cat") {
+          left--
+          element.style.setProperty("--openpet-clip", "cat")
+        }
+        if (left > 0) during(1, answer)
+      }
+      during(1, answer)
       renderer.stop()
-      expect(attributes()).toEqual(given)
+      const style = `--openpet-clip:${clip};color:red`
+      expect(shown()).toEqual(fakeElement({ ...mine, style }).shown())
     })
-  })
 
-  const script = "--tint: red; width: 200px;"
-  const important = "--openpet-clip: fish !important; width: 200px;"
-  test.each<[string, string, (page: Page) => void, string]>([
-    ["a script set", script, () => {}, script],
-    ["a script set, !important", important, () => {}, important],
-    [
-      "a script set and then put in another order",
-      script,
-      (page) => {
-        page.style.removeProperty("--tint")
-        page.style.setProperty("--tint", "red")
-      },
-      "width: 200px; --tint: red;",
-    ],
-    [
-      "came before the policy",
-      "color:red;width:200px",
-      () => {},
-      "color: red; width: 200px;",
-    ],
-  ])(
-    "keeps a style that %s, when the page's policy refuses style attributes",
-    (_, given, act, style) => {
-      const { renderer, show, element, attributes } = setup({ style: given })
-      show(channels)
-      act(element)
-      // What Firefox does with a text that the policy refuses.
-      const { setAttribute } = element
-      element.setAttribute = (name) => setAttribute(name, "")
-      renderer.stop()
-      expect(attributes()).toEqual({ style })
-    }
-  )
-
-  test.each(["color:red", ""])(
-    "before the first draw leaves an element with the style %j alone",
-    (style) => {
-      const given = { style, "data-openpet-agent": "mine" }
-      const { renderer, attributes, writes } = setup(given)
-      renderer.render({ tick: 0, timeMs: 0, channels }, [])
-      renderer.stop()
-      expect(attributes()).toEqual(given)
-      expect(writes).toEqual([])
-    }
-  )
-
-  test("counts a change that the page makes before the first draw as its first style", () => {
-    const { renderer, element, show, attributes } = setup({ style: "top:1px" })
-    element.setAttribute("style", "color:red")
-    show(channels)
-    renderer.stop()
-    expect(attributes()).toEqual({ style: "color:red" })
-  })
-
-  test("keeps a change that the browser told about before a later draw", async () => {
-    const { renderer, element, show, attributes } = setup({
-      style: "color:red",
-    })
-    show(channels)
-    element.style.setProperty("color", "blue")
-    await Promise.resolve()
-    show(channels)
-    renderer.stop()
-    expect(attributes()).toEqual({ style: "color: blue;" })
-  })
-
-  test("keeps the page's change after a clip name that the browser trims", () => {
-    const { renderer, element, show, attributes } = setup({
-      style: "color:red",
-    })
-    show(channels, [clip("wince ", 0, 800)])
-    show(channels)
-    element.style.setProperty("color", "blue")
-    renderer.stop()
-    expect(attributes()).toEqual({ style: "color: blue;" })
-  })
-
-  test("listens to the element from the first draw until stop()", () => {
-    const { renderer, element, show } = setup()
-    expect(observersOf(element)).toBe(0)
-    show(channels)
-    expect(observersOf(element)).toBe(1)
-    renderer.stop()
-    expect(observersOf(element)).toBe(0)
-  })
-
-  test.each<Attributes>([{}, { style: "" }, { style: "color:red" }])(
-    "gives a fake element back %j, whatever the test did to its style",
-    (given) => {
-      const page = fakeElement(given)
-      Reflect.deleteProperty(page.element, "nodeType")
-      const { renderer, element, show, attributes } = setup({}, {}, page)
-      show(channels)
-      element.style.setProperty("color", "blue")
-      renderer.stop()
-      expect(attributes()).toEqual(given)
-    }
-  )
-
-  test("gives the next renderer the page's own style", () => {
-    const given = { style: "--openpet-clip:fish;color:red" }
-    const first = setup(given)
-    first.show(channels)
-    first.renderer.stop()
-    const next = setup({}, {}, first)
-    next.show(channels, [wince])
-    next.renderer.stop()
-    expect(next.attributes()).toEqual(given)
-  })
-
-  test("keeps a change that the page makes at any change of stop(), beside all", () => {
-    const given = { style: "--openpet-clip:fish;all:unset;color:red" }
-    const alone = setup(given)
-    alone.show(channels)
-    const changes = changesOf(alone)
-    for (let nth = 1; nth <= changes; nth++) {
-      const { renderer, element, show, during } = setup(given)
-      show(channels)
-      during(nth, () => element.style.setProperty("color", "blue"))
-      renderer.stop()
-      expect(element.style.getPropertyValue("color")).toBe("blue")
-      expect(element.style.getPropertyValue("--openpet-clip")).not.toBe("none")
-    }
-  })
-
-  test("a second time leaves the next renderer's creature alone", () => {
-    const first = setup()
-    first.show(channels)
-    first.renderer.stop()
-    const next = setup({}, {}, first)
-    next.show(channels)
-    const shown = next.attributes()
-    first.renderer.stop()
-    expect(next.attributes()).toEqual(shown)
-  })
-
-  /** Stops the renderer, and counts what a page that watches the style sees. */
-  function changesOf({ renderer, during }: ReturnType<typeof setup>) {
-    let changes = 0
-    const count = () => {
-      changes++
-      during(1, count)
-    }
-    during(1, count)
-    renderer.stop()
-    during(Infinity, () => {})
-    return changes
-  }
-
-  type Attributes = Readonly<Record<string, string>>
-  const mine = {
-    "data-openpet-agent": "mine",
-    style: "--openpet-clip:fish;color:red",
-  }
-  const gap = { style: "margin:var(--a);margin-left:1px" }
-
-  describe.each([
-    ["Chrome", false],
-    ["WebKit", true],
-  ])("in %s, from a page that acts", (_, webkit) => {
     type Moment = (
       page: ReturnType<typeof setup>,
       act: () => void,
@@ -636,6 +487,12 @@ describe("stop", () => {
           mine,
           (page) => page.style.setProperty("color", "blue"),
           { ...mine, style: "--openpet-clip:fish;color:blue" },
+        ],
+        [
+          "set a style on an element with none",
+          {},
+          (page) => page.style.setProperty("color", "blue"),
+          { style: "color:blue" },
         ],
         [
           "removed a style of its own",
@@ -747,6 +604,45 @@ describe("stop", () => {
           { style: "" },
         ],
         [
+          "gave an empty style to an element with none, which goes",
+          {},
+          (page) => page.setAttribute("style", ""),
+          {},
+        ],
+        [
+          "added a style and took it back",
+          {},
+          (page) => {
+            page.style.setProperty("color", "red")
+            page.style.removeProperty("color")
+          },
+          {},
+        ],
+        [
+          "removed one of the renderer's variables",
+          {},
+          (page) => page.style.removeProperty("--openpet-clip"),
+          {},
+        ],
+        [
+          "emptied `all`, which Chrome doesn't write out",
+          { ...mine, style: `${mine.style};${gap.style}` },
+          (page) => page.style.setProperty("all", ""),
+          { ...mine, style: "--openpet-clip:fish" },
+        ],
+        [
+          "removed `all`",
+          { style: "all:unset;color:red" },
+          (page) => page.style.removeProperty("all"),
+          { style: "" },
+        ],
+        [
+          "set `all`",
+          mine,
+          (page) => page.style.setProperty("all", "unset"),
+          { ...mine, style: "color:red;all:unset;--openpet-clip:fish" },
+        ],
+        [
           "put back a style it saved during the run",
           mine,
           (page) =>
@@ -757,6 +653,16 @@ describe("stop", () => {
           mine,
         ],
         [
+          "gave an element with no style one it saved during the run",
+          {},
+          (page) =>
+            page.setAttribute(
+              "style",
+              "--openpet-clip: none; --openpet-agent-waiting: 1;"
+            ),
+          {},
+        ],
+        [
           "set variables under the renderer's names",
           mine,
           (page) => {
@@ -764,6 +670,13 @@ describe("stop", () => {
             page.style.setProperty("--openpet-reflex-breath", " ")
             page.style.setProperty("--openpet-agent-working", "3", "important")
           },
+          mine,
+        ],
+        [
+          "made its own variable under a name of the renderer's !important",
+          mine,
+          (page) =>
+            page.style.setProperty("--openpet-clip", "fish", "important"),
           mine,
         ],
         [
@@ -784,7 +697,7 @@ describe("stop", () => {
           (page) => page.removeAttribute("data-openpet-agent"),
           mine,
         ],
-      ])("and %s", (_, before, act, after) => {
+      ])("keeps that the page %s", (_, before, act, after) => {
         const alone = setup({}, {}, fakeElement(before, webkit))
         alone.show(channels, [wince])
         const last = changesOf(alone)
@@ -796,8 +709,9 @@ describe("stop", () => {
         }
         run(page, once, last)
         expect(acts).toBe(1)
-        // A page that removes its style can end with an empty one.
-        const allowed = [after, { style: "", ...after }]
+        // A page that removes the style it had can end with an empty one.
+        const allowed =
+          "style" in before ? [after, { style: "", ...after }] : [after]
         expect(allowed.map((one) => fakeElement(one).shown())).toContainEqual(
           page.shown()
         )
@@ -805,17 +719,93 @@ describe("stop", () => {
     })
   })
 
-  test.each([0, 1])(
-    "keeps the empty style that a page gives, with %i draws after it",
-    (draws) => {
-      const { renderer, element, show, attributes } = setup()
+  test.each<[string, Attributes, (page: Page) => void, string]>([
+    ["did nothing", { style: "color:red" }, () => {}, "color:red"],
+    ["did nothing to a partly replaced margin", gap, () => {}, gap.style],
+    [
+      "set a color",
+      gap,
+      (page) => page.style.setProperty("color", "blue"),
+      `${gap.style};color:blue`,
+    ],
+  ])(
+    "keeps the look when the page %s, and its policy refuses style attributes",
+    (_, given, act, style) => {
+      const { renderer, show, element, shown } = setup(given)
       show(channels)
-      element.setAttribute("style", "")
-      for (let i = 0; i < draws; i++) show(channels)
+      act(element)
+      // What Firefox does with a text that the policy refuses.
+      const { setAttribute } = element
+      element.setAttribute = (name) => setAttribute(name, "")
       renderer.stop()
-      expect(attributes()).toEqual({ style: "" })
+      expect(shown()).toEqual(fakeElement({ style }).shown())
     }
   )
+
+  test.each(["color:red", ""])(
+    "before the first draw leaves an element with the style %j alone",
+    (style) => {
+      const given = { style, "data-openpet-agent": "mine" }
+      const { renderer, attributes, writes } = setup(given)
+      renderer.render({ tick: 0, timeMs: 0, channels }, [])
+      renderer.stop()
+      expect(attributes()).toEqual(given)
+      expect(writes).toEqual([])
+    }
+  )
+
+  test("counts what the page does before the first draw as its own", () => {
+    const { renderer, element, show, shown } = setup({ style: "top:1px" })
+    element.setAttribute("style", mine.style)
+    element.setAttribute("data-openpet-agent", "mine")
+    show(channels)
+    renderer.stop()
+    expect(shown()).toEqual(fakeElement(mine).shown())
+  })
+
+  test("gives back an empty variable of a channel whose name CSS escapes", () => {
+    const given = { style: "--openpet-my\\ own: ;color:red" }
+    const { renderer, show, shown } = setup(given, { "my own": own })
+    const before = shown()
+    show(channels)
+    renderer.stop()
+    expect(shown()).toEqual(before)
+  })
+
+  test("gives the next renderer the page's own style", () => {
+    const first = setup(mine)
+    const before = first.shown()
+    first.show(channels)
+    first.renderer.stop()
+    const next = setup({}, {}, first)
+    next.show(channels, [wince])
+    next.renderer.stop()
+    expect(next.shown()).toEqual(before)
+  })
+
+  test("a second time leaves the next renderer's creature alone", () => {
+    const first = setup()
+    first.show(channels)
+    first.renderer.stop()
+    const next = setup({}, {}, first)
+    next.show(channels)
+    const shown = next.attributes()
+    first.renderer.stop()
+    expect(next.attributes()).toEqual(shown)
+  })
+
+  /** Stops the renderer, and counts what a page that watches the style sees. */
+  function changesOf({ renderer, during }: ReturnType<typeof setup>) {
+    let changes = 0
+    const count = () => {
+      changes++
+      during(1, count)
+    }
+    during(1, count)
+    renderer.stop()
+    during(Infinity, () => {})
+    return changes
+  }
 
   test("changes only what it must", () => {
     const page = setup()

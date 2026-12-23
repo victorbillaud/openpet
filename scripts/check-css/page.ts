@@ -80,6 +80,19 @@ function styled(...sheets: string[]) {
   )
 }
 
+/** How an element shows, with its variables, however its style is spelled. */
+function lookOf(element: Element & ElementCSSInlineStyle) {
+  const computed = getComputedStyle(element)
+  const variables = Array.from(element.style).filter((n) => n.startsWith("--"))
+  return JSON.stringify([
+    element.getAttribute("data-openpet-agent"),
+    element.hasAttribute("style"),
+    ...[...computed, ...variables.sort()].map(
+      (name) => `${name}:${computed.getPropertyValue(name).trim()}`
+    ),
+  ])
+}
+
 /** The real renderer on a fresh shape, on a clock that only `pose` moves. */
 function mount(
   shape: Shape,
@@ -90,6 +103,7 @@ function mount(
   const element = stage.querySelector<HTMLElement | SVGElement>(".pet")!
   prepare(element)
   const original = element.outerHTML
+  const originalLook = lookOf(element)
   const bare = boxOf(element)
   let time = 0
   let tick = 0
@@ -120,7 +134,12 @@ function mount(
     for (const draw of due) draw()
     return boxOf(element)
   }
-  return { element, original, bare, pose, stop }
+  /** What `stop()` left, when it isn't the element as it was. */
+  const leftovers = () =>
+    lookOf(element) === originalLook
+      ? undefined
+      : `${element.outerHTML}, not ${original}`
+  return { element, original, bare, pose, stop, leftovers }
 }
 
 function boxOf(element: Element) {
@@ -430,8 +449,21 @@ const clauses: Readonly<
       cleared.pose(states["waiting"])
       cleared.element.removeAttribute("style")
       cleared.stop()
-      if (cleared.element.getAttribute("style")) {
+      if (cleared.element.outerHTML !== cleared.original) {
         report(`${shape}: a removed style leaves ${cleared.element.outerHTML}`)
+      }
+
+      // Chrome shows and says nothing of this change until the next one.
+      let color = ""
+      const emptied = mount(shape, (element) => {
+        color = getComputedStyle(element).color
+        element.style.color = "red"
+      })
+      emptied.pose(states["waiting"])
+      emptied.element.style.setProperty("all", "")
+      emptied.stop()
+      if (getComputedStyle(emptied.element).color !== color) {
+        report(`${shape}: stop() gives back the color that the page took off`)
       }
 
       // The browser's text of this style names no variable, before or after.
@@ -469,11 +501,15 @@ const clauses: Readonly<
       { style: "--openpet-clip:fish;all:unset;color:red" },
       {
         style:
+          "--openpet-clip:none;all:revert;margin:var(--none,3px);margin-left:0",
+      },
+      {
+        style:
           '--label:"a; --openpet-reflex-breath: b";margin:var(--openpet-gap)',
       },
       {
         style:
-          "margin:var(--gap);margin-left:1px;padding:var(--gap);padding-top:1px;border:var(--line);border-left-width:2px;font:var(--type);font-size:3px",
+          "margin:var(--none,3px);margin-left:1px;padding:var(--none,3px);padding-top:1px;border:var(--none,3px solid red);border-left-width:2px;font:var(--none,20px serif);font-size:3px",
       },
       {
         style:
@@ -483,7 +519,7 @@ const clauses: Readonly<
     ]
     for (const shape of shapeNames) {
       for (const attributes of given) {
-        const { element, original, pose, stop } = mount(shape, (element) => {
+        const { element, pose, stop, leftovers } = mount(shape, (element) => {
           for (const [name, value] of Object.entries(attributes)) {
             element.setAttribute(name, value)
           }
@@ -496,9 +532,8 @@ const clauses: Readonly<
         const before = boxOf(element)
         pose(lines, { name: reactions[0]!, progress: 0.4 })
         if (!neverStop) stop()
-        if (element.outerHTML !== original) {
-          report(`${shape}: stop() left ${element.outerHTML}, not ${original}`)
-        }
+        const left = leftovers()
+        if (left) report(`${shape}: stop() left ${left}`)
         const sent = [
           pose(lines),
           pose({}, { name: reactions[0]!, progress: 0.4 }),
@@ -519,16 +554,17 @@ const clauses: Readonly<
         "taken off the page": (element) => element.remove(),
       }
       for (const [place, move] of Object.entries(places)) {
-        const { element, original, pose, stop } = mount(shape, (element) => {
+        const { element, pose, stop, leftovers } = mount(shape, (element) => {
           element.setAttribute("style", "color:red")
         })
+        const stage = element.parentElement!
         pose(states["waiting"])
         move(element)
         pose(states["working"])
         stop()
-        if (element.outerHTML !== original) {
-          report(`${shape}: ${place}, stop() left ${element.outerHTML}`)
-        }
+        stage.append(element)
+        const left = leftovers()
+        if (left) report(`${shape}: ${place}, stop() left ${left}`)
       }
 
       const framed = mount(shape, () => {}, newFrame())

@@ -32,15 +32,14 @@ const variableOf = (id: string) =>
  * `--openpet-reflex-breath`, the clip that shows on `--openpet-clip`, `-progress`
  * and `-size`, and the agent's state on `data-openpet-agent`. It moves nothing
  * itself. It plays them with {@link createPlayhead}, and writes nothing before
- * its first draw. Each draw writes back what the page erased. `stop` gives the
- * element back as it was, with the changes the page made to its style since:
- * call it when you remove the element. Throws if two channels would share a
- * variable.
+ * its first draw. Each draw writes back what the page erased. `stop` takes
+ * these names off again, or gives them back the page's own values, and leaves
+ * the rest of the style as it is: call it when you remove the element. Throws
+ * if two channels would share a variable.
  */
 export function createCssRenderer(options: {
   readonly element: {
     readonly style: ArrayLike<string> & {
-      cssText: string
       getPropertyValue(name: string): string
       getPropertyPriority(name: string): string
       setProperty(name: string, value: string, priority?: string): void
@@ -75,17 +74,8 @@ export function createCssRenderer(options: {
   /** What the page has under each name before the first draw. */
   const found = new Map<string, readonly [value: string, priority: string]>()
   let state: string | null = null
-  /** The page's own style before the first draw, null when it has none. */
-  let given: string | null | undefined
-  /** Whether the page wrote to its style since. */
-  let isTouched = false
-  /** The changes made here that the observer may still tell, 1 at most. */
-  let expected = 0
+  let hadStyle = false
   let stopped = false
-  const observer =
-    typeof MutationObserver !== "undefined" && "nodeType" in element
-      ? new MutationObserver((records) => look(records))
-      : undefined
 
   /** The value of a variable: "" when it is missing, " " when it is empty. */
   function read(name: string) {
@@ -102,24 +92,6 @@ export function createCssRenderer(options: {
     else element.setAttribute(name, value)
   }
 
-  /**
-   * Each change makes one record, so one more than ours is the page's. A write
-   * that changes nothing makes none, and in Chrome a page may still write inside
-   * it, so its record would pass for ours.
-   */
-  function look(records = observer?.takeRecords() ?? []) {
-    if (records.length > expected) isTouched = true
-    expected = 0
-  }
-
-  function change<Result>(act: () => Result) {
-    look()
-    expected = 1
-    const result = act()
-    look()
-    return result
-  }
-
   function write(name: string, value: string | number) {
     // A page that watches the style may call `stop` in the middle of a draw.
     if (stopped) return
@@ -128,39 +100,24 @@ export function createCssRenderer(options: {
     if (name === attribute) return put(name, text)
     if (style.getPropertyValue(name) === text) return
     // WebKit writes over an `!important` variable only with another one.
-    change(() => style.setProperty(name, text, style.getPropertyPriority(name)))
-  }
-
-  /** Gives our names back to the page. */
-  function restore() {
-    for (const [name, [value, priority]] of found) {
-      const current = style.getPropertyPriority(name)
-      if (current === priority && read(name) === value) continue
-      // WebKit keeps an `!important` variable until it is removed.
-      if (!value || (current && !priority)) {
-        change(() => style.removeProperty(name))
-      }
-      if (value) change(() => style.setProperty(name, value, priority))
-    }
-    put(attribute, state)
-    look()
+    style.setProperty(name, text, style.getPropertyPriority(name))
   }
 
   const playhead = createPlayhead({
     ...clock,
     channels,
     draw(values, clip) {
-      if (given === undefined) {
-        given = element.getAttribute("style")
+      if (!found.size) {
         state = element.getAttribute(attribute)
-        observer?.observe(element as unknown as Node, {
-          attributeFilter: ["style"],
-        })
+        hadStyle = element.getAttribute("style") !== null
         for (const name of writers.keys()) {
-          if (stopped) return
           const priority = style.getPropertyPriority(name)
-          const value =
-            read(name) ?? (change(() => style.removeProperty(name)) || " ")
+          let value = read(name)
+          if (value === undefined) {
+            // Only its removal tells the value. Set again, it goes after `all`.
+            value = style.removeProperty(name) || " "
+            style.setProperty(name, value, priority)
+          }
           found.set(name, [value, priority])
         }
       }
@@ -179,16 +136,18 @@ export function createCssRenderer(options: {
       if (stopped) return
       stopped = true
       playhead.stop()
-      if (given === undefined) return
-      const text = given
-      restore()
-      const left = style.cssText
-      if (!isTouched) change(() => put("style", text))
-      // Firefox drops the whole style when the page's policy refuses its text.
-      if (text && left && !style.cssText && !isTouched) style.cssText = left
-      // A page that watches the style may have written in the middle.
-      restore()
-      observer?.disconnect()
+      if (!found.size) return
+      // Twice, since a page that watches the style may write in the middle.
+      for (let pass = 0; pass < 2; pass++) {
+        for (const [name, [value, priority]] of found) {
+          const isRight = style.getPropertyPriority(name) === priority
+          if (isRight && read(name) === value) continue
+          style.removeProperty(name)
+          if (value) style.setProperty(name, value, priority)
+        }
+        put(attribute, state)
+        if (!hadStyle && !style.length) put("style", null)
+      }
     },
   }
 }

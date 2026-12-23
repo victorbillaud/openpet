@@ -18,11 +18,14 @@ The variables inherit, so any part inside the element reads them. The renderer m
 
 **One renderer per element.** To swap creatures, stop the first renderer before you create the next, or they write over each other.
 
-**When you remove the element, call `stop()`.** If the page left the element's `style` alone during the run, the element gets back exactly the `style` and the `data-openpet-agent` it had before the first draw, or none. If the page changed the `style`, those changes stay, and only the renderer's own names go: each gets back the value it had before the first draw, or is removed. What the page wrote under those names during the run is lost, and the text of the `style` may be spelled in another way. Call `stop()` before you copy the element's HTML, or the copy keeps the creature's values.
+**When you remove the element, call `stop()`.** It only takes the renderer's names away: each variable, and `data-openpet-agent`, gets back the value it had before the first draw, or is removed. What the page wrote under those names during the run is lost. Everything else in the `style` stays, with the changes the page made, so the element looks as it would without the renderer. If it had no `style` and nothing is left in it, the attribute goes too.
 
-**`stop()` has two known limits.** If the page changes the `style` during the run and leaves nothing in it, for example by removing it, an empty `style=""` can stay. Nothing shows. And in Chrome, a variable of the page's own under one of these names, written before an `all`, can be lost if the page changes the `style` during the very first draw.
+**`stop()` doesn't put the text of the `style` back.** As soon as a script writes to a `style`, the browser spells all of it in its own way: other spaces, another order, without the lines it doesn't know. The element looks the same, with two effects to know:
 
-Importing the package touches no page, and `element` needs only the few methods its type names, so a fake one works in Node. When a test changes a fake element's `style`, nothing tells the renderer, so `stop()` gives back the first one. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
+- **A copy of its HTML can look different.** Call `stop()` before you copy it, or the copy keeps the creature's values. Even then, the browser's text can leave out a shorthand with a variable that you replaced in part, such as `margin: var(--gap); margin-left: 1px`. In Chrome, it also leaves out an `!important` style before an `all`.
+- **An empty `style=""` can stay** if the page removes its own `style` during the run. Nothing shows.
+
+Importing the package touches no page, and `element` needs only the few methods its type names, so a fake one works in Node. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
 
 **Never:** Setting a visual property, combining channels, or knowing the art it writes on.
 
