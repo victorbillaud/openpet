@@ -44,11 +44,15 @@ const flower = `
   <path class="petal" d="M60 90L50 60H70Z"/>
   <path class="bud" d="M80 90L70 60H90Z"/>
 `
-/** A part whose own rule outweighs the skill's `.paused *`. */
+/** Motion of a builder's own, with rules that outweigh the skill's `.paused *`. */
 const bud = `
   .flower .bud {
     animation: 1s linear paused both lean;
     animation-delay: calc((1 + var(--openpet-reflex-breath)) * -0.5s);
+  }
+  .flower::before, .flower::after, .flower .bud::before, .flower .bud::after {
+    content: "";
+    animation: 1s linear infinite lean;
   }
 `
 
@@ -518,6 +522,15 @@ const clauses: Readonly<
     }
     stop()
     expectLeaf("after stop()", 0)
+
+    const [usual, underPause] = [false, true].map((isPaused) =>
+      mount("html", ({ classList }) => {
+        classList.toggle("paused", isPaused)
+      }).pose(states["waiting"])
+    )
+    if (between(usual!, underPause!) > noise) {
+      report("waiting has another pose under .paused")
+    }
     if (reduced) return
 
     const own = mount("path")
@@ -525,6 +538,7 @@ const clauses: Readonly<
     if (!sameMatrix(matrixOf(own.element), new DOMMatrix().rotate(-12))) {
       report("the builder's wince doesn't replace the starter's")
     }
+    own.pose({}, { name: "wince", progress: 0.5 })
     const { opacity } = getComputedStyle(own.element)
     if (opacity !== "0.6") {
       report(`the builder's wince fades it to ${opacity}, not 0.6`)
@@ -532,7 +546,7 @@ const clauses: Readonly<
 
     for (const shape of shapeNames) {
       for (const transform of ["", "skewX(10deg)"]) {
-        const at = [0.2, 0.38, 0.7]
+        const at = [0.2, 0.38, 0.5, 0.7]
         const look = (element: Element) => ({
           box: boxOf(element),
           opacity: Number(getComputedStyle(element).opacity),
@@ -562,6 +576,16 @@ const clauses: Readonly<
           }
         })
       }
+    }
+
+    const button = mount("html", (element) => {
+      element.innerHTML = '<i class="bud"></i>'
+      element.classList.add("flower", "paused")
+    })
+    button.pose(states["working"])
+    for (const { effect } of button.element.getAnimations({ subtree: true })) {
+      const { target, pseudoElement } = effect as KeyframeEffect
+      report(`${target!.classList[0]}${pseudoElement} moves under .paused`)
     }
 
     const paused = mount("parts", (element) => {

@@ -47,9 +47,10 @@ Set `intents.emoji` when the mind already writes emoji, so they move the creatur
 
 Copy `examples/starter/` from the openpet repository: `creature.ts` and `starter.css`. Load `starter.css` before every other stylesheet, Tailwind included, so any rule you write wins over it, in a cascade layer or not. The one exception is a reaction, which adds to your own `transform`: `transform: none` doesn't stop it, `animation: none` does. Put layout such as `translate` on a wrapper, or you replace the raised waiting pose. Don't put `transition: all` on the element, since it damps the breath. Put your own `animation` on a wrapper or on a part: on the element itself, it stops the sway and the reactions.
 
-**Run it.** The host ticks the runtime on every display frame, and your app passes the agent's events to `runtime.send`. When you remove the element, call `run.stop()` and `renderer.stop()`.
+**Run it.** The host ticks the runtime on every display frame, and your app passes the agent's events and text to `port`, as path 4 says. When you remove the element, call `run.stop()` and `renderer.stop()`.
 
 ```ts
+import { createLifecyclePort } from "@openpet/agent-kit"
 import { createRuntime } from "@openpet/core"
 import { createWebHost } from "@openpet/host-web"
 import { createCssRenderer } from "@openpet/renderer-css"
@@ -58,10 +59,11 @@ import { creature } from "./creature.ts"
 const element = document.getElementById("logo")!
 const renderer = createCssRenderer({ element })
 const runtime = createRuntime({ creature, seed: 1, renderers: [renderer] })
+const port = createLifecyclePort(runtime, creature.intents)
 const run = createWebHost().run(runtime)
 ```
 
-**Never show a line as a meter.** `--openpet-agent-*` and `--openpet-affect-*` may shape the pose, the color and the motion. Never print or draw them as a number, a bar or a gauge.
+**Never show a line as a meter.** `--openpet-agent-*` and `--openpet-affect-*` may shape the pose, the color and the motion. Never print or draw them as a number, a bar or a gauge, and never name an emotion from `--openpet-affect-*`.
 
 **Move a part of your drawing with a line.** Write two poses as paused `@keyframes` and let the line pick the point between them through a negative `animation-delay`. The lines inherit, so any part inside the element reads them. This one leans with the breath, from -1 to 1. For a line from 0 to 1, the delay is the line times `-1s`. Without `transform-box`, an SVG part turns around a point of the whole drawing. The media query keeps the part still for a person who asks for reduced motion, as the starter does.
 
@@ -108,14 +110,14 @@ const run = createWebHost().run(runtime)
 
 **Draw a reaction** with one `@keyframes` named `openpet-` plus the clip's name. The starter creature already plays `wince`, `relief` and `brighten`: write your own version of each for your art. Only a new reaction needs its own moment, clip and pool. Name a clip for what it means, never for how it moves. A reaction is never the only sign of something the user must see.
 
-The starter adds a reaction to what the element already has. That suits `transform`, but a fade added to a full opacity doesn't show, and a color comes out wrong. Give those a block of their own that says `replace`. To test a reaction, loop it on a test page, with no creature. `.try` turns and adds as the starter does:
+The starter adds a reaction to what the element already has. That suits `transform`, but a fade added to a full opacity doesn't show, and a color comes out wrong. Give those a keyframe of their own that says `replace`, at another percentage: Safari merges two that share one. To test a reaction, loop it on a test page, with no creature. `.try` turns and adds as the starter does:
 
 ```css
 @keyframes openpet-wince {
   38% {
     transform: rotate(calc(var(--openpet-clip-size, 1) * -12deg));
   }
-  38% {
+  50% {
     opacity: calc(1 - var(--openpet-clip-size, 1) * 0.4);
     animation-composition: replace;
   }
@@ -132,17 +134,17 @@ The starter adds a reaction to what the element already has. That suits `transfo
 Then run the creature and send the events that trigger the reaction. Before each try, let the last reaction end and send `session.start`, or a later firing is usually silent. The starter creature winces at the third failure, if each has its own `id`:
 
 ```ts
-runtime.send({ type: "session.start" })
-for (const id of ["a", "b", "c"]) runtime.send({ type: "tool.failed", id })
+port.send({ type: "session.start" })
+for (const id of ["a", "b", "c"]) port.send({ type: "tool.failed", id })
 ```
 
 It plays `relief` or `brighten` when a tool that started after a failure succeeds:
 
 ```ts
-runtime.send({ type: "session.start" })
-runtime.send({ type: "tool.failed", id: "a" })
-runtime.send({ type: "tool.started", id: "b" })
-runtime.send({ type: "tool.succeeded", id: "b" })
+port.send({ type: "session.start" })
+port.send({ type: "tool.failed", id: "a" })
+port.send({ type: "tool.started", id: "b" })
+port.send({ type: "tool.succeeded", id: "b" })
 ```
 
 If nothing moves, read `--openpet-clip` on the element while the reaction should play, since it goes back to `none` at its end:
@@ -151,9 +153,9 @@ If nothing moves, read `--openpet-clip` on the element while the reaction should
 - **`none` all along:** the engine stayed silent.
 - **A name:** the page stops it. There are no `@keyframes` of that name, its fade or color doesn't say `replace`, the element is inline or has your own `animation`, or the system asks for reduced motion.
 
-**Say it in words too.** While the agent waits for the user, show the word "waiting" and announce it, for example in an element with `role="status"`. Take the word away when the approval is answered or its turn ends, whichever comes first: a turn the user stops leaves its approval with no answer. Your app's logic listens to the agent's events, never to `data-openpet-agent`, which only follows what the creature shows.
+**Say it in words too.** While the agent waits for the user, show the word "waiting" and announce it, for example in an element with `role="status"`. Keep the word while any approval is open. An answer closes one, and so does the end of its turn, a new turn of the same agent or `session.start`, with no answer. Your app's logic listens to the agent's events, never to `data-openpet-agent`, which only follows what the creature shows.
 
-**Let the user pause or hide the creature.** Hide it with `display: none`, or hold it still with a class on the element the renderer writes on. As under reduced motion, only the raised waiting pose stays, so the user still sees that the agent waits. The `!important` stops the parts too, however your own rules select them:
+**Let the user pause or hide the creature.** Hide it with `display: none`, or hold it still with a class on the element the renderer writes on. As under reduced motion, only the raised waiting pose stays, so the user still sees that the agent waits. The `!important` stops the animations of the parts too, however your own rules select them:
 
 ```css
 .paused {
@@ -166,10 +168,16 @@ If nothing moves, read `--openpet-clip` on the element while the reaction should
 }
 
 .paused,
-.paused * {
+.paused *,
+.paused::before,
+.paused::after,
+.paused *::before,
+.paused *::after {
   animation: none !important;
 }
 ```
+
+Pause the rest yourself: an animation on a wrapper, and a part that follows a line with `calc()`.
 
 ## Rules for every path
 

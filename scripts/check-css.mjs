@@ -59,6 +59,10 @@ const lineIn = (property, line) =>
 const pivotOf = (name) =>
   new RegExp(`(?<=\\.${name} \\{[^}]*)transform-box: border-box;`, "g")
 
+/** The pose of a paused creature that waits. */
+const pausedWaiting =
+  /(?<=\.paused\[data-openpet-agent="waiting"\] \{\s*translate: 0 )[^;]*/g
+
 /**
  * Ways to break the sources, each with the problem its clause must report. One
  * of the clause `skill` or `run` edits the skill's examples, any other the
@@ -269,14 +273,26 @@ const breaks = [
   {
     name: "A paused waiting pose moves with the breath",
     clause: "skill",
-    edit: ["0 -14%", "0 calc(-14% - 2% * var(--openpet-reflex-breath))"],
+    edit: [pausedWaiting, "calc($& - 2% * var(--openpet-reflex-breath))"],
     reports: "waiting moves under .paused",
+  },
+  {
+    name: "A paused creature waits in another pose",
+    clause: "skill",
+    edit: [pausedWaiting, "calc($& * 1.1)"],
+    reports: "waiting has another pose under .paused",
   },
   {
     name: "A pause leaves out the parts",
     clause: "skill",
-    edit: [".paused,\n.paused * {", ".paused {"],
+    edit: [".paused *,", ""],
     reports: "none moves .leaf under .paused",
+  },
+  {
+    name: "A pause leaves out the pseudo-elements",
+    clause: "skill",
+    edit: [/::(before|after)/g, "::marker"],
+    reports: "bud::after moves under .paused",
   },
   {
     name: "A pause loses to a longer selector",
@@ -316,13 +332,13 @@ function edited(source, [from, to]) {
 
 /**
  * The scripts a page runs for the skill's creature. The first leaves `example`,
- * and each sequence of events sends to its runtime.
+ * and each sequence of events goes to its port.
  * @param {string[]} blocks
  */
 async function scriptsOf([creature = "", ...sequences]) {
   const { outputFiles } = await build({
     stdin: {
-      contents: `${creature}\nexport { renderer, run, runtime }`,
+      contents: `${creature}\nexport { port, renderer, run }`,
       loader: "ts",
       resolveDir: starter,
     },
@@ -334,7 +350,7 @@ async function scriptsOf([creature = "", ...sequences]) {
   })
   const sent = sequences.map(async (sequence) => {
     const { code } = await transform(sequence, { loader: "ts" })
-    return `{ const { runtime } = example; ${code} }`
+    return `{ const { port } = example; ${code} }`
   })
   return [outputFiles[0]?.text ?? "", ...(await Promise.all(sent))]
 }

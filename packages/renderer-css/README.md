@@ -30,7 +30,7 @@ Copy [examples/starter/](../../examples/starter/): a creature, and a stylesheet 
 
 - **Load `starter.css` before every other stylesheet,** Tailwind included. It sits in a cascade layer named `openpet`, so any rule you write then wins over it, in a layer or not.
 - **A reaction is the one exception.** It adds to your own `transform`. `transform: none` doesn't stop it, and `animation: none` does.
-- **A reaction adds its fade or its color too,** so the fade doesn't show and the color comes out wrong. Give them a keyframe block of their own, with `animation-composition: replace`.
+- **A reaction adds its fade or its color too,** so the fade doesn't show and the color comes out wrong. Give them a keyframe of their own, at another percentage, with `animation-composition: replace`.
 - **`transition: all` on the element damps the breath.** Name the properties you want to ease.
 - **Put your own `animation` on a wrapper or on a part.** On the element itself, it stops the sway and the reactions.
 - **Browsers.** By MDN's compatibility data, the breath, waiting and the reactions need Chrome 118, Firefox 115 or Safari 16. The sway of an agent at work moves smoothly from Firefox 128 and Safari 16.4 on, and jumps from side to side before them. Only current Chrome and Firefox were tried.
