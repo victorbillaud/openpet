@@ -305,6 +305,7 @@ describe("stop", () => {
       "a text that holds one of the renderer's names",
       { style: '--label:"x; --openpet-reflex-breath: y"' },
     ],
+    ["an !important declaration", { style: "color:red !important;top:1px" }],
     ["a shorthand with a variable", { style: "margin:var(--gap);color:red" }],
     [
       "a variable of the first name that a draw writes",
@@ -372,6 +373,19 @@ describe("stop", () => {
     show(channels)
     renderer.stop()
     expect(attributes()).toEqual(given)
+  })
+
+  test("keeps what a page declares when its policy refuses style attributes", () => {
+    const page = fakeElement({ style: "--tint: red; width: 200px;" })
+    const { renderer, show, element, attributes } = setup({}, {}, page)
+    show(channels)
+    element.style.removeProperty("--tint")
+    element.style.setProperty("--tint", "red")
+    // What Firefox does with a text that the policy refuses.
+    const { setAttribute } = element
+    element.setAttribute = (name) => setAttribute(name, "")
+    renderer.stop()
+    expect(attributes()).toEqual({ style: "width: 200px; --tint: red;" })
   })
 
   test.each([1, 5])(

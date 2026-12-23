@@ -669,7 +669,29 @@ const mutations = [
   {
     name: "the CSS renderer's stop takes two unknown styles for the same",
     edits: [
-      ["packages/renderer-css/src/renderer.ts", "declared !== null && ", ""],
+      ["packages/renderer-css/src/renderer.ts", "declared === null || ", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer loses the style of a page whose policy refuses it",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (text && !style.cssText) style.cssText = text",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer gives an empty style to a page that had none",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (text && !style.cssText)",
+        "if (!style.cssText)",
+      ],
     ],
     projects: ["unit"],
   },

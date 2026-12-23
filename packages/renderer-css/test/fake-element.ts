@@ -18,8 +18,8 @@ const sides = ["margin-top", "margin-right", "margin-bottom", "margin-left"]
  * like a missing one. `margin: var(--a)` lists four sides with no value, and
  * once one of them changes, the text has no value for the others either.
  *
- * It keeps the order of the page's text, where a browser can put `!important`
- * declarations last.
+ * A new text puts its `!important` declarations last. The first text keeps its
+ * order, as Chrome does for two declarations.
  *
  * With `webkit`, a variable that is `!important` only yields to another that is,
  * as in WebKit.
@@ -40,6 +40,10 @@ export function fakeElement(
   const methods = {
     get cssText() {
       return textOf(declared)
+    },
+    set cssText(text) {
+      declared = importantLast(declarationsOf(text))
+      isUnread = true
     },
     get length() {
       return declared.size
@@ -75,7 +79,7 @@ export function fakeElement(
       writes.push(name)
       attributes.set(name, value)
       if (name !== "style") return
-      declared = declarationsOf(value)
+      declared = importantLast(declarationsOf(value))
       isUnread = false
     },
     removeAttribute(name: string) {
@@ -131,6 +135,11 @@ function textOf(declared: ReadonlyMap<string, Declaration>) {
     .filter((text) => text !== "")
     .join(" ")
 }
+
+const importantLast = (declared: ReadonlyMap<string, Declaration>) =>
+  new Map(
+    [...declared].sort(([, a], [, b]) => a.priority.length - b.priority.length)
+  )
 
 function declarationsOf(text: string) {
   const declared = new Map<string, Declaration>()

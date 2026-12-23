@@ -450,7 +450,7 @@ const clauses: Readonly<
     const given: readonly Readonly<Record<string, string>>[] = [
       {},
       { style: "" },
-      { style: "color:red" },
+      { style: "color:red !important;top:1px" },
       { style: "--openpet-clip: ; color:red" },
       {
         style:

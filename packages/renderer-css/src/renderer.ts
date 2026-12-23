@@ -39,7 +39,7 @@ const variableOf = (id: string) =>
 export function createCssRenderer(options: {
   readonly element: {
     readonly style: ArrayLike<string> & {
-      readonly cssText: string
+      cssText: string
       getPropertyValue(name: string): string
       getPropertyPriority(name: string): string
       setProperty(name: string, value: string, priority?: string): void
@@ -190,8 +190,11 @@ export function createCssRenderer(options: {
         // What the page erased since the last draw stays erased.
         if (read(name) !== null) restore()
       }
-      if (declared !== null && declarations() === declared)
-        put("style", spelled)
+      if (declared === null || declarations() !== declared) return
+      const text = style.cssText
+      put("style", spelled)
+      // When the page's policy refuses the text, Firefox drops the whole style.
+      if (text && !style.cssText) style.cssText = text
     },
   }
 }
