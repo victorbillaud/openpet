@@ -26,6 +26,7 @@ const clauses = {
   breath: "Breath moves it",
   states: "Each agent state moves it",
   reactions: "Each reaction moves it",
+  svgStyle: "The starter works in the style of an inline SVG",
   builder: "The builder's own rules win",
   reducedMotion: "Reduced motion leaves only the waiting pose",
   rewrite: "A page that rewrites the style loses nothing",
@@ -121,7 +122,7 @@ const breaks = [
   {
     name: "The sway isn't registered",
     clause: "states",
-    edit: ['syntax: "<angle>";', ""],
+    edit: [/syntax: "[^"]*";/g, ""],
     reports: "the sway isn't centered",
   },
   {
@@ -141,6 +142,12 @@ const breaks = [
     clause: "reactions",
     edit: ["var(--openpet-clip-size, 1)", "1"],
     reports: "relief ignores its size",
+  },
+  {
+    name: "The starter opens a tag in the style of an inline SVG",
+    clause: "svgStyle",
+    edit: ["\\3c ", "<"],
+    reports: "waiting doesn't raise it",
   },
   {
     name: "The starter leaves its layer",

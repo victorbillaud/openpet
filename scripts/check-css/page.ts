@@ -230,6 +230,7 @@ function runScript(code: string) {
 
 type Report = (problem: string) => void
 interface Given {
+  readonly starter: string
   readonly neverStop: boolean
   readonly scripts: readonly string[]
 }
@@ -345,6 +346,26 @@ const clauses: Readonly<
       }
       if (!loop || loopOf(element) !== loop) {
         report(`${shape}: a clip restarts the sway`)
+      }
+    }
+  },
+
+  svgStyle(report, { starter }) {
+    styled(layout)
+    const { element, bare, pose } = mount("path", ({ parentElement }) => {
+      const style = `<style>${starter}</style>`
+      parentElement!.insertAdjacentHTML("afterbegin", style)
+    })
+    if (bare.top - pose(states["waiting"]).top < 3 * visible) {
+      report("waiting doesn't raise it")
+    }
+    pose(states["working"])
+    holdLoop(element, 1)
+    if (Math.abs(angleOf(element)) < 1) report("working doesn't sway")
+    const rest = pose()
+    for (const name of reactions) {
+      if (between(pose({}, { name, progress: 0.35 }), rest) < visible) {
+        report(`${name} doesn't move it`)
       }
     }
   },
@@ -949,11 +970,12 @@ export function show(picture: string, starter: string) {
 export async function check(
   clause: string,
   { starter, skill }: { readonly starter: string; readonly skill: string },
-  given: Given
+  given: Omit<Given, "starter">
 ) {
   const own = clause === "skill" ? [skill, bud] : [builder]
   styled(layout, starter, ...own)
   const problems = new Set<string>()
-  await clauses[clause]!((problem) => problems.add(problem), given)
+  const report = (problem: string) => problems.add(problem)
+  await clauses[clause]!(report, { ...given, starter })
   return [...problems]
 }
