@@ -2471,6 +2471,9 @@
   "the CSS renderer declares no clip event": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer doesn't hear a page that writes in the middle of its own change": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer drops the page's empty variables on stop": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
@@ -2480,16 +2483,19 @@
   "the CSS renderer drops the priority of the page's own variables on stop": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer empties a style that declares nothing": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer expects a change that never came": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer fills a style that the page emptied during stop()": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer finishes a draw that stops it": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
-  "the CSS renderer forgets that it moved a page's variable": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
-  },
-  "the CSS renderer gives an empty style to a page that had none": {
+  "the CSS renderer ignores what the browser told between two draws": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer keeps the capitals of a channel's id": {
@@ -2505,7 +2511,22 @@
   "the CSS renderer lets two channels share a variable": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer listens before the first draw": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer listens to a fake element": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer listens to the state too": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer loses an empty variable before `all`": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer loses the style of a page whose policy refuses it": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer mixes its next change with the one a page stops": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer names a state from 0.4 on": {
@@ -2515,14 +2536,14 @@
   "the CSS renderer never writes back what a page erased": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
-  "the CSS renderer notes only a style spelled another way": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
-  },
   "the CSS renderer ranks waiting last": {
     "fidelity": "tests/fidelity/css.test.ts",
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer reads `all` in place of a page's variable": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer reads on after a stop() in its first draw": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer reads the page when it loads": {
@@ -2541,22 +2562,19 @@
   "the CSS renderer takes a builder's metadata for a shared channel": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer takes a missing first style for one that a policy refuses": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer takes a missing variable for an empty one": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
-  "the CSS renderer takes a page's empty style for its own": {
+  "the CSS renderer takes its own changes for the page's": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer takes what it wrote for the page's": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
-  "the CSS renderer undoes a change that Chrome's text leaves out": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
-  },
   "the CSS renderer undoes a page's own changes": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
-  },
-  "the CSS renderer writes over a style without looking at it": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer writes unchanged values again": {
@@ -2568,19 +2586,22 @@
   "the CSS renderer's stop changes what is already right": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
-  "the CSS renderer's stop doesn't look at a style given at its last variable": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
-  },
-  "the CSS renderer's stop doesn't look at a style given in the middle": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
-  },
-  "the CSS renderer's stop doesn't look at the page's last style": {
-    "unit": "packages/renderer-css/test/renderer.test.ts"
-  },
   "the CSS renderer's stop forgets a page it never drew on": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer's stop gives nothing back in the middle of the first read": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer's stop keeps a page's !important variable in WebKit": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer's stop keeps listening": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer's stop misses the page's last change": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
+  "the CSS renderer's stop moves a page's !important variable": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
   "the CSS renderer's stop restores only once": {
