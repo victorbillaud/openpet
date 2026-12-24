@@ -907,6 +907,7 @@ describe("stop", () => {
       })
       if (nth) during(nth, renderer.stop)
       show(channels)
+      if (!nth) expect(shown()).not.toEqual(before)
       renderer.stop()
       expect(shown(), `at change ${nth}`).toEqual(before)
     }

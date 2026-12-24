@@ -663,6 +663,17 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "the CSS renderer never draws in a page with no style map",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        ".attributeStyleMap?.get(name) ?? shown",
+        ".attributeStyleMap.get(name) ?? shown",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
     name: "the CSS renderer needs a style map to note a variable",
     edits: [
       [

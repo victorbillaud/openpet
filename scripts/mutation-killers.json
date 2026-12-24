@@ -2518,6 +2518,9 @@
   "the CSS renderer needs a style map to note a variable": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
+  "the CSS renderer never draws in a page with no style map": {
+    "unit": "packages/renderer-css/test/renderer.test.ts"
+  },
   "the CSS renderer never writes back what a page erased": {
     "unit": "packages/renderer-css/test/renderer.test.ts"
   },
