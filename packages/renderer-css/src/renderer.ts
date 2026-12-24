@@ -120,8 +120,8 @@ export function createCssRenderer(options: {
           let value = read(name)
           if (value === undefined) {
             const shown = style.getPropertyValue(name)
-            // For a page that calls `stop` in the removal: the hidden value, in
-            // Chrome's own spelling.
+            // For a page that calls `stop` in the removal: what Chrome tells of
+            // the hidden value, which can be cut or spelled another way.
             found.set(name, [
               String(
                 (element as HTMLElement).attributeStyleMap?.get(name) ?? shown
