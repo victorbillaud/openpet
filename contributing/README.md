@@ -10,7 +10,7 @@ Everything you need to work on openpet, for people and agents alike. Start with 
 | [pitfalls.md](pitfalls.md)               | Traps that make a creature look dead or break determinism                                     |
 | [docs-writing.md](docs-writing.md)       | How Markdown in this repo is written                                                          |
 | [examples.md](examples.md)               | How starter creatures are written                                                             |
-| [releasing.md](releasing.md)             | Changesets and versions                                                                       |
+| [releasing.md](releasing.md)             | Changesets, versions and publishing                                                           |
 | [../tests/README.md](../tests/README.md) | Every kind of test and its command                                                            |
 
 ## The repo
