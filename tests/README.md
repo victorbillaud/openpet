@@ -1,6 +1,6 @@
 # Tests
 
-Every kind of test in openpet: what it covers, where it lives and the exact command. Every test runs on Vitest from the root, as a project in [vitest.config.ts](../vitest.config.ts), except the [starter stylesheet's](#starter-stylesheet), which needs a browser. CI runs `pnpm test`, which runs all of Vitest's, and `pnpm check:css`.
+Every kind of test in openpet: what it covers, where it lives and the exact command. Every test runs on Vitest from the root, as a project in [vitest.config.ts](../vitest.config.ts), except the [starter stylesheet's](#starter-stylesheet), which needs a browser. CI runs every project, spread over the jobs in [ci.yml](../.github/workflows/ci.yml), and `pnpm check:css`.
 
 The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/testing`, so any part, official or not, runs the same ones, and the folders here will run them against the reference parts. [Bridge conformance](#bridge-conformance) ships there today. `tests/determinism`, `tests/aliveness` and `tests/fidelity` hold the first checks, against the behaviors and the renderers that exist.
 
@@ -151,7 +151,7 @@ Babble's rules are unit tests in `packages/core/test/babble.test.ts`, on small t
 
 ## Repo checks
 
-`scripts/test/`. Tests for the repo's own tooling: that a forbidden import fails the dependency check, that clocks, randomness, timers, I/O and asynchrony fail the purity lint, and that `pnpm check:css` fails with a clear message when it finds no Chrome or one that hangs or stops, takes Chrome and its temporary files with it when it ends, fails, or is stopped by Ctrl-C, Ctrl-\, a closed terminal or `kill`, but not `kill -9`, which leaves the profile, and reads every example of the language it is asked for.
+`scripts/test/`. Tests for the repo's own tooling: that exactly one CI job runs each Vitest project, that a forbidden import fails the dependency check, that clocks, randomness, timers, I/O and asynchrony fail the purity lint, and that `pnpm check:css` fails with a clear message when it finds no Chrome or one that hangs or stops, takes Chrome and its temporary files with it when it ends, fails, or is stopped by Ctrl-C, Ctrl-\, a closed terminal or `kill`, but not `kill -9`, which leaves the profile, and reads every example of the language it is asked for.
 
 ## Starter stylesheet
 
