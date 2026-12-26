@@ -12137,6 +12137,73 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "npm: a private package goes out",
+    edits: [
+      ["scripts/packages.mjs", "return manifest.private ? [] : [", "return ["],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: a package points to its source",
+    edits: [
+      [
+        "packages/playhead/package.json",
+        '"default": "./dist/index.js"',
+        '"default": "./src/index.ts"',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: a package needs one exact version of another",
+    edits: [["packages/playhead/package.json", "workspace:^", "workspace:*"]],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: a link to another package's file passes",
+    edits: [
+      [
+        "scripts/check-pack/markdown.mjs",
+        "return !inside || !existsSync(file)",
+        "return !existsSync(file)",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: a link to a file that isn't packed passes",
+    edits: [
+      [
+        "scripts/check-pack/markdown.mjs",
+        "return !inside || !existsSync(file)",
+        "return !inside",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: every link starts from the package's root",
+    edits: [
+      [
+        "scripts/check-pack/markdown.mjs",
+        "resolve(dir, dirname(path), ",
+        "resolve(dir, ",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: only inline links count",
+    edits: [
+      [
+        "scripts/check-pack/markdown.mjs",
+        'inline ?? reference ?? html ?? ""',
+        'inline ?? ""',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
     name: "breathing is not a reflex",
     edits: [["packages/behaviors/src/breathing.ts", "base: true,", ""]],
     projects: ["unit"],

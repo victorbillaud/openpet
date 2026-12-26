@@ -1,6 +1,6 @@
 # Tests
 
-Every kind of test in openpet: what it covers, where it lives and the exact command. Every test runs on Vitest from the root, as a project in [vitest.config.ts](../vitest.config.ts), except the [starter stylesheet's](#starter-stylesheet), which needs a browser. CI runs every project, spread over the jobs in [ci.yml](../.github/workflows/ci.yml), and `pnpm check:css`.
+Every kind of test in openpet: what it covers, where it lives and the exact command. Every test runs on Vitest from the root, as a project in [vitest.config.ts](../vitest.config.ts), except the [starter stylesheet's](#starter-stylesheet), which needs a browser, and the [packed packages'](#packed-packages), which need npm. CI runs every project, spread over the jobs in [ci.yml](../.github/workflows/ci.yml), `pnpm check:css` and `pnpm check:pack`.
 
 The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/testing`, so any part, official or not, runs the same ones, and the folders here will run them against the reference parts. [Bridge conformance](#bridge-conformance) ships there today. `tests/determinism`, `tests/aliveness` and `tests/fidelity` hold the first checks, against the behaviors and the renderers that exist.
 
@@ -22,6 +22,7 @@ The conformance tests (determinism, aliveness, fidelity) will ship in `@openpet/
 | [Demo](#demo)                                                             | `tests/demo/`               | `pnpm vitest run --project demo`        |
 | [Repo checks](#repo-checks)                                               | `scripts/test/`             | `pnpm vitest run --project scripts`     |
 | [Starter stylesheet](#starter-stylesheet)                                 | `scripts/check-css.mjs`     | `pnpm check:css`                        |
+| [Packed packages](#packed-packages)                                       | `scripts/check-pack.mjs`    | `pnpm check:pack`                       |
 | [Dependency rules](#dependency-rules)                                     | `scripts/layers.mjs`        | `pnpm check:deps`                       |
 | [Budgets](#budgets)                                                       | `size-budget.json`          | `pnpm size`                             |
 | [Budgets](#budgets)                                                       | `tests/budget/`             | `pnpm vitest run --project budget`      |
@@ -151,7 +152,7 @@ Babble's rules are unit tests in `packages/core/test/babble.test.ts`, on small t
 
 ## Repo checks
 
-`scripts/test/`. Tests for the repo's own tooling: that exactly one CI job runs each Vitest project, that a forbidden import fails the dependency check, that clocks, randomness, timers, I/O and asynchrony fail the purity lint, and that `pnpm check:css` fails with a clear message when it finds no Chrome or one that hangs or stops, takes Chrome and its temporary files with it when it ends, fails, or is stopped by Ctrl-C, Ctrl-\, a closed terminal or `kill`, but not `kill -9`, which leaves the profile, and reads every example of the language it is asked for.
+`scripts/test/`. Tests for the repo's own tooling: that exactly one CI job runs each Vitest project, that a forbidden import fails the dependency check, that clocks, randomness, timers, I/O and asynchrony fail the purity lint, and that `pnpm check:css` fails with a clear message when it finds no Chrome or one that hangs or stops, takes Chrome and its temporary files with it when it ends, fails, or is stopped by Ctrl-C, Ctrl-\, a closed terminal or `kill`, but not `kill -9`, which leaves the profile, and reads every example of the language it is asked for. They also hold the list of the packages that go to npm and what their `package.json` says, and check that `pnpm check:pack` finds a link that leads out of a package.
 
 ## Starter stylesheet
 
@@ -160,6 +161,12 @@ Babble's rules are unit tests in `packages/core/test/babble.test.ts`, on small t
 The page runs the real renderer on a clock of its own, on a single path, a drawing with parts and a button, and reads boxes and computed styles. It checks that breath, each agent state and each reaction move the element, that the starter moves the element from the `<style>` of an inline SVG too, that a builder's own rules win over the starter's, in a cascade layer or not, that reduced motion leaves only the waiting pose, that the creature comes back after a page rewrites the element's style, and that nothing moves after `stop()`, which leaves the element looking as it did, even moved into a frame, taken off the page or stopped in the middle of a draw, and keeps what the page changed. It then loads every `css` block of the skill after the starter, on a drawing whose parts carry their class names, and checks that each example does what the skill says, and that its test loop shows what the creature shows. Last, it runs the skill's `ts` blocks on the starter creature, in real time, and waits for each reaction they announce. It prints one line for each check and exits 1 if one fails.
 
 `pnpm check:css --breaks` also breaks the starter and the examples on purpose, one edit at a time, and fails unless the check reports each one. An edit names a declaration, never a size, so tuning the starter breaks none. `pnpm check:css --frames <folder>` saves a picture of the breath, of each state and of each reaction, at five instants on the three shapes, and fails if one looks the same at all five.
+
+## Packed packages
+
+`pnpm check:pack` proves that the packages work outside this repo. It builds and packs every public package in a temporary copy of the workspace, then installs the packed files with npm, offline, in an empty app. So a package that needs anything but the others can't install. It checks what each package holds and that its Markdown has no link to a file it leaves out. It checks the types of two small apps, [engine.ts](../scripts/check-pack/engine.ts) and [web.ts](../scripts/check-pack/web.ts), with `nodenext` and `bundler` resolution, the first without DOM types too. It runs a creature and the recording of the [builder skill](../packages/core/skills/openpet/SKILL.md), sees the breath change in both, and bundles the second app for a browser. It prints one line for each check and exits 1 if one fails.
+
+`pnpm check:pack --breaks` also breaks a package on purpose, one edit at a time, and fails unless the check reports each one. `pnpm check:pack --from <folder>` checks files that are already packed. CI runs the check on the Node version of the repo and on the oldest one the packages support.
 
 ## Dependency rules
 
@@ -173,14 +180,15 @@ The page runs the real renderer on a clock of its own, on a single path, a drawi
 
 ## Mutation checks
 
-`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents, shown text and skipped ticks and the events it hands renderers, frame time, memory and moments, selection and its pools, clips, their names, their length and their events, and how the engine plays them, attention, the agent's state and its easing, the shared channels, the contract version check, the breath, blink and gaze rhythms and the stare check, holds and `tool.ended`, `feel` and its bound by the observed affect, emoji and their map, runs, code and offsets, `look`, `do` and its drops, babble's cancels, their order and ids, its timing, pacing, silence and mouth gate, its pitch rule, its overlap rule and its emphasis, lipsync, the intent parser, the demo creature's replay, the starter creature's pools, the purity lint, the dependency rules, the playhead's offset, delay, stalls, skipped gaps, rests, clips, stop and capabilities, the canvas and text-face renderers and when the text face writes, the CSS renderer's variables, rounding, state, clip and stop, the audio renderer's latency, stale pairs, stale drop, cancels, output state and voice, the AudioContext output's note, envelope, stop, fade and mute, the recorder's events, the terminal host's writes after stop, the web host, and the web demo's playback, its reveal of each text, timeline marks, playhead, URL, views and sound toggle, the listening page's scenarios, pins and voice changes, the sync page's beat and stale pair count, and the fox's pose in ways a careless change would, one at a time, and checks that the tests catch each one. A mutation is caught when every project it lists fails. The list is [scripts/mutations.mjs](../scripts/mutations.mjs).
+`pnpm mutate` breaks the mixer, the engine's body profile checks, the affect the step gives behaviors, smile and breathing, the affect and appraisal, the runtime's events, intents, shown text and skipped ticks and the events it hands renderers, frame time, memory and moments, selection and its pools, clips, their names, their length and their events, and how the engine plays them, attention, the agent's state and its easing, the shared channels, the contract version check, the breath, blink and gaze rhythms and the stare check, holds and `tool.ended`, `feel` and its bound by the observed affect, emoji and their map, runs, code and offsets, `look`, `do` and its drops, babble's cancels, their order and ids, its timing, pacing, silence and mouth gate, its pitch rule, its overlap rule and its emphasis, lipsync, the intent parser, the demo creature's replay, the starter creature's pools, the purity lint, the dependency rules, the playhead's offset, delay, stalls, skipped gaps, rests, clips, stop and capabilities, the canvas and text-face renderers and when the text face writes, the CSS renderer's variables, rounding, state, clip and stop, the audio renderer's latency, stale pairs, stale drop, cancels, output state and voice, the AudioContext output's note, envelope, stop, fade and mute, the recorder's events, the terminal host's writes after stop, the web host, and the web demo's playback, its reveal of each text, timeline marks, playhead, URL, views and sound toggle, the listening page's scenarios, pins and voice changes, the sync page's beat and stale pair count, the fox's pose, and which packages go to npm, what they point to and their links in ways a careless change would, one at a time, and checks that the tests catch each one. A mutation is caught when every project it lists fails. The list is [scripts/mutations.mjs](../scripts/mutations.mjs).
 
-| When                                                                                        | Command                   |
-| ------------------------------------------------------------------------------------------- | ------------------------- |
-| After each commit                                                                           | `pnpm mutate --since`     |
-| Before every pull request, and after changing the Vitest config, the lockfile or the runner | `pnpm mutate`             |
-| Before every pull request                                                                   | `pnpm check:css --breaks` |
-| While you work on one part                                                                  | `pnpm mutate <part>…`     |
+| When                                                                                        | Command                    |
+| ------------------------------------------------------------------------------------------- | -------------------------- |
+| After each commit                                                                           | `pnpm mutate --since`      |
+| Before every pull request, and after changing the Vitest config, the lockfile or the runner | `pnpm mutate`              |
+| Before every pull request                                                                   | `pnpm check:css --breaks`  |
+| Before every pull request that changes a package's files or its build                       | `pnpm check:pack --breaks` |
+| While you work on one part                                                                  | `pnpm mutate <part>…`      |
 
 CI runs neither.
 

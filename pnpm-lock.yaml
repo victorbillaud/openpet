@@ -26,6 +26,9 @@ importers:
       '@openpet/behaviors':
         specifier: workspace:*
         version: link:packages/behaviors
+      '@openpet/bridge-ag-ui':
+        specifier: workspace:*
+        version: link:packages/bridge-ag-ui
       '@openpet/contract':
         specifier: workspace:*
         version: link:packages/contract

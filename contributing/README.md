@@ -25,7 +25,7 @@ Everything you need to work on openpet, for people and agents alike. Start with 
 - `examples`: starter creatures, each with its look beside it.
 - `tests`: the conformance tests run against the reference parts, and the replay fixtures in `tests/replay`.
 - `demos`: temporary scripts that run or replay the demo creature until the manifest exists.
-- `scripts`: the dependency check, its layer table, the size check, the check of the starter's and the builder skill's CSS in Chrome, the mutation checks, the session reducer and their tests.
+- `scripts`: the build, the check of the packed packages, the dependency check, its layer table, the size check, the check of the starter's and the builder skill's CSS in Chrome, the mutation checks, the session reducer and their tests.
 - `.agents`: internal skills and experts. `.claude` loads them in Claude Code.
 
 ## Where things stand
@@ -60,6 +60,7 @@ pnpm test          # Every Vitest project
 pnpm check:deps    # The dependency rules
 pnpm size          # Size budgets
 pnpm check:css     # The starter's and the builder skill's CSS, in the Google Chrome you have
+pnpm check:pack    # The public packages, packed and installed in an empty app
 ```
 
 Add a changeset with `pnpm changeset` when the change reaches users of a package. CI runs the same commands on every pull request.
