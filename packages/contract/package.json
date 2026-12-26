@@ -1,6 +1,6 @@
 {
   "name": "@openpet/contract",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The frame contract between the openpet engine and its renderers.",
   "license": "Apache-2.0",
   "repository": {

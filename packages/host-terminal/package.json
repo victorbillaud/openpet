@@ -1,6 +1,6 @@
 {
   "name": "@openpet/host-terminal",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "The openpet host adapter for terminal apps.",
   "license": "Apache-2.0",

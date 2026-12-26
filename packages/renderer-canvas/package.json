@@ -1,6 +1,6 @@
 {
   "name": "@openpet/renderer-canvas",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The reference openpet visual renderer. It draws on a canvas.",
   "license": "Apache-2.0",
   "repository": {
