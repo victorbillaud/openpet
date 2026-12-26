@@ -14,11 +14,11 @@ Your app runs the agent. openpet never calls a model.
 
 ## Status
 
-openpet isn't on npm yet. The first version, 0.1.0, is planned. It is silent, though the creature still moves its mouth as text appears. Try `pnpm demo` in a terminal or run `pnpm demo:web` and pick the `feel-tags` replay in the [web demo](demos/web/README.md).
+openpet is [on npm](https://www.npmjs.com/package/@openpet/core). It is silent for now, though the creature still moves its mouth as text appears. Try `pnpm demo` in a terminal or run `pnpm demo:web` and pick the `feel-tags` replay in the [web demo](demos/web/README.md).
 
 ## Install
 
-Once 0.1.0 is out, this will install what an agent's creature needs on a web page:
+This installs what an agent's creature needs on a web page:
 
 ```bash
 npm install @openpet/core @openpet/agent-kit @openpet/host-web @openpet/renderer-css
@@ -28,7 +28,7 @@ The packages are ES modules with types and no dependencies outside openpet. They
 
 ## Packages
 
-These will be on npm:
+These are on npm:
 
 | Package                    | What it is                                                   |
 | -------------------------- | ------------------------------------------------------------ |
