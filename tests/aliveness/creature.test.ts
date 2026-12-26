@@ -248,14 +248,14 @@ function loudly(
 }
 
 const loud = { ...demo, behaviors: demo.behaviors.map(traced) }
-const replayedOf = perFixture((name) => loudly(loud, loadFixture(name)).frames)
+const replayedOf = perFixture((name) => loudly(loud, loadFixture(name)))
 
 describe.each(fixtureNames())(
   "the demo creature replaying %s, every reaction at the largest size and factor",
   (name) => {
     let frames: readonly Frame[]
     beforeAll(() => {
-      frames = replayedOf(name)
+      frames = replayedOf(name).frames
     })
     const channel = (channel: string) =>
       frames.map((frame) => frame.channels[channel]!)
@@ -286,7 +286,7 @@ describe.each(fixtureNames())(
 
 test("a wince at the largest size and factor never pushes the mouth into its clamp", () => {
   const wincing = fixtureNames().flatMap((name) => {
-    const { frames, clips } = loudly(loud, loadFixture(name))
+    const { frames, clips } = replayedOf(name)
     return frames.filter((_, tick) => clips[tick] === "wince")
   })
   expect(wincing.length).toBeGreaterThan(0)

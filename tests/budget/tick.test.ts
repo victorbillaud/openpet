@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import type { Frame } from "@openpet/contract"
 import { createState, defaultTickHz, step, type Presence } from "@openpet/core"
 import type { Timeline } from "@openpet/testing"
-import { expect, test } from "vitest"
+import { afterAll, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { affectDefaults } from "../../packages/core/src/affect.ts"
 import { memoryDefaults } from "../../packages/core/src/moments.ts"
@@ -21,13 +21,24 @@ const tickHz = defaultTickHz
 const budget: { maxWorkPerTick: number; maxFloodWorkPerTick: number } =
   JSON.parse(readFileSync(new URL("tick-budget.json", import.meta.url), "utf8"))
 
-test("no tick of the demo creature through any replay fixture does more work than its baseline", () => {
-  let most = 0
-  let ticks = 0
-  const mostPerFixture: Record<string, number> = {}
-  const start = performance.now()
-  for (const name of fixtureNames()) {
+const mostPerFixture: Record<string, number> = {}
+let ticks = 0
+let elapsedMs = 0
+
+afterAll(() => {
+  const most = Math.max(...Object.values(mostPerFixture))
+  console.log(
+    `Most work in one tick: ${most}, baseline ${budget.maxWorkPerTick}. Mean ${((elapsedMs * 1000) / ticks).toFixed(2)} µs per tick, replay included.`,
+    mostPerFixture
+  )
+})
+
+test.each(fixtureNames())(
+  "no tick of the demo creature through %s does more work than the baseline",
+  (name) => {
+    const start = performance.now()
     const fixture = loadFixture(name)
+    let most = 0
     let state = createState(creature, { seed, tickHz })
     const frames: Frame[] = []
     const events: Timeline["events"][number][] = []
@@ -40,10 +51,8 @@ test("no tick of the demo creature through any replay fixture does more work tha
       for (const event of stepped.events) {
         events.push({ tick: stepped.frame.tick, event })
       }
-      mostPerFixture[name] = Math.max(mostPerFixture[name] ?? 0, stepped.work)
+      most = Math.max(most, stepped.work)
     }
-    most = Math.max(most, mostPerFixture[name]!)
-    ticks += frames.length
     expect(
       summarize({
         seed,
@@ -52,20 +61,17 @@ test("no tick of the demo creature through any replay fixture does more work tha
         events,
         ...(fixture.presence && { presence }),
       }),
-      `${name}: the step inputs match what the runtime gives the engine`
+      "the step inputs match what the runtime gives the engine"
     ).toBe(summarize(replay(creature, fixture, seed, tickHz)))
+    mostPerFixture[name] = most
+    ticks += frames.length
+    elapsedMs += performance.now() - start
+    expect(
+      most,
+      "Raise tests/budget/tick-budget.json in the change that grows the work on purpose."
+    ).toBeLessThanOrEqual(budget.maxWorkPerTick)
   }
-  const meanUs = ((performance.now() - start) * 1000) / ticks
-  console.log(
-    `Most work in one tick: ${most}, baseline ${budget.maxWorkPerTick}. Mean ${meanUs.toFixed(2)} µs per tick, replay included.`,
-    mostPerFixture
-  )
-
-  expect(
-    most,
-    "Raise tests/budget/tick-budget.json in the change that grows the work on purpose."
-  ).toBeLessThanOrEqual(budget.maxWorkPerTick)
-}, 60_000)
+)
 
 const flood: Fixture = JSON.parse(
   readFileSync(new URL("flood.json", import.meta.url), "utf8")
