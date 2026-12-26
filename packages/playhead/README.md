@@ -2,7 +2,7 @@
 
 Plays an openpet creature's channels on a renderer's own clock.
 
-**Layer:** Playhead. See [contributing/architecture.md](../../contributing/architecture.md).
+**Layer:** Playhead. See [contributing/architecture.md](https://github.com/victorbillaud/openpet/blob/main/contributing/architecture.md).
 
 It imports `@openpet/contract` and nothing else. Any renderer may draw through it, whatever its medium and the creature's body.
 
@@ -15,6 +15,6 @@ It imports `@openpet/contract` and nothing else. Any renderer may draw through i
   - **Stopping.** A draw that throws is thrown again from the next `render`, so the runtime detaches the renderer. `stop()` ends its drawing, and `render` then does nothing.
 - `interpolate(kind, from, to, t)` gives a channel's value between two frames.
 
-The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
+The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](https://github.com/victorbillaud/openpet/tree/main/packages/playhead/src).
 
 **Never:** Adding motion, smoothing, or knowing a body profile.

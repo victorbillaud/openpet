@@ -2,7 +2,7 @@
 
 The openpet engine, affect, mixer and runtime.
 
-**Layer:** Core (engine, affect, mixer, runtime). See [contributing/architecture.md](../../contributing/architecture.md).
+**Layer:** Core (engine, affect, mixer, runtime). See [contributing/architecture.md](https://github.com/victorbillaud/openpet/blob/main/contributing/architecture.md).
 
 The engine advances one fixed tick at a time: lifecycle events move the affect, the rhythms advance, behaviors and the playing clip propose channel values and the mixer combines them into a frame. The runtime owns engine time and the tick loop, dispatches each frame to attached renderers, and detaches a renderer that fails. The engine also publishes timed events beside each frame. Core ships the builder skill in `skills/openpet`. Planned: core holds the creature manifest schema.
 
@@ -27,4 +27,4 @@ The engine advances one fixed tick at a time: lifecycle events move the affect, 
 - **Lifecycle events.** A provisional list. The final one comes in slice 8. `tool.ended` says a tool returned and nobody typed how it went. A held impulse ends when its own work closes, whichever end closed it.
 - **The runtime.** Turns readings of the host's clock into whole ticks, queues sent events, expressed intents and the text shown with `showText` and `endText` for the next tick, skips a long gap instead of simulating it, and gives every frame, with its tick's events, to every renderer. `createRuntime` throws on a renderer written against another contract version.
 
-All of it is experimental. The manifest schema comes later. See [src/](src/).
+All of it is experimental. The manifest schema comes later. See [src/](https://github.com/victorbillaud/openpet/tree/main/packages/core/src).

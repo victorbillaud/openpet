@@ -2,15 +2,15 @@
 
 Writes an openpet creature on an HTML or SVG element, as CSS variables and one attribute, so plain CSS animates any art: a logo, a drawing with parts, an orb, a button.
 
-**Layer:** Renderers. See [contributing/architecture.md](../../contributing/architecture.md).
+**Layer:** Renderers. See [contributing/architecture.md](https://github.com/victorbillaud/openpet/blob/main/contributing/architecture.md).
 
-It imports `@openpet/contract` and [`@openpet/playhead`](../playhead/README.md), and nothing else of openpet.
+It imports `@openpet/contract` and [`@openpet/playhead`](https://github.com/victorbillaud/openpet/blob/main/packages/playhead/README.md), and nothing else of openpet.
 
 ## What exists
 
 `createCssRenderer({ element })` writes on the element you give it, with the timing of `createPlayhead`:
 
-- **The channels,** each on a variable: `--openpet-` plus its id in kebab-case, such as `--openpet-reflex-breath`. It always writes the [shared channels](../contract/src/channels.ts). To write a creature's own, pass their metadata as `channels`, as for the playhead: `face.eyeOpenness` goes on `--openpet-face-eye-openness`. A value keeps its channel's range. Two channels that would share a variable throw at creation, and so does one that would take a variable of the clip.
+- **The channels,** each on a variable: `--openpet-` plus its id in kebab-case, such as `--openpet-reflex-breath`. It always writes the [shared channels](https://github.com/victorbillaud/openpet/blob/main/packages/contract/src/channels.ts). To write a creature's own, pass their metadata as `channels`, as for the playhead: `face.eyeOpenness` goes on `--openpet-face-eye-openness`. A value keeps its channel's range. Two channels that would share a variable throw at creation, and so does one that would take a variable of the clip.
 - **The clip that shows,** on three variables: `--openpet-clip` is `openpet-` plus its name, `--openpet-clip-progress` runs from 0 to 1 over its length, and `--openpet-clip-size` is 1 as authored. When none shows, they are `none`, 0 and 1.
 - **The agent's state,** on the attribute `data-openpet-agent`: `waiting`, `speaking`, `working`, `thinking` or `none`.
 
@@ -30,13 +30,13 @@ An empty `style=""` can stay if the page removes its own `style` during the run,
 
 A value of yours under one of the renderer's names can come back changed in rare cases, and that can show on the screen. In Chrome, it ends in a backslash, or it stands before an `all` and the page calls `stop()` while the first draw reads it. In Firefox, it ends in a backslash and a space.
 
-Importing the package touches no page. A fake `element` works in Node if it has the methods its type names, and if its `style` lists the names it holds, by index and `length`, as a browser's does. Without that list, `stop()` leaves the variables on it. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](src/).
+Importing the package touches no page. A fake `element` works in Node if it has the methods its type names, and if its `style` lists the names it holds, by index and `length`, as a browser's does. Without that list, `stop()` leaves the variables on it. The clock and the frame callback default to the browser's and can be injected for tests. Everything here is experimental. See [src/](https://github.com/victorbillaud/openpet/tree/main/packages/renderer-css/src).
 
 **Never:** Setting a visual property, combining channels, or knowing the art it writes on.
 
 ## Start from the starter
 
-Copy [examples/starter/](../../examples/starter/): a creature, and a stylesheet that draws its breath, the agent's state and three reactions on any element. The [builder skill](../core/skills/openpet/SKILL.md#show-the-creature-with-css) shows how to move a part of a drawing, write a reaction and test it.
+Copy [examples/starter/](https://github.com/victorbillaud/openpet/tree/main/examples/starter): a creature, and a stylesheet that draws its breath, the agent's state and three reactions on any element. The [builder skill](https://github.com/victorbillaud/openpet/blob/main/packages/core/skills/openpet/SKILL.md#show-the-creature-with-css) shows how to move a part of a drawing, write a reaction and test it.
 
 - **Load `starter.css` before every other stylesheet,** Tailwind included. It sits in a cascade layer named `openpet`, so any rule you write then wins over it, in a layer or not.
 - **A reaction is the one exception.** It adds to your own `transform`. `transform: none` doesn't stop it, and `animation: none` does.

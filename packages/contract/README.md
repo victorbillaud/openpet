@@ -2,9 +2,9 @@
 
 The frame contract between the openpet engine and its renderers.
 
-**Layer:** Frame contract. See [contributing/architecture.md](../../contributing/architecture.md).
+**Layer:** Frame contract. See [contributing/architecture.md](https://github.com/victorbillaud/openpet/blob/main/contributing/architecture.md).
 
-Defines what crosses from the engine to renderers: frames (every channel's value at one tick), events (ordered, cancellable while planned), channel metadata (range, interpolation, blend mode), capabilities and the contract version. Renderers depend on this package, optionally on [`@openpet/playhead`](../playhead/README.md), and on nothing else of openpet.
+Defines what crosses from the engine to renderers: frames (every channel's value at one tick), events (ordered, cancellable while planned), channel metadata (range, interpolation, blend mode), capabilities and the contract version. Renderers depend on this package, optionally on [`@openpet/playhead`](https://github.com/victorbillaud/openpet/blob/main/packages/playhead/README.md), and on nothing else of openpet.
 
 **Never:** Logic or dependencies. It holds types and data only.
 
@@ -19,4 +19,4 @@ Defines what crosses from the engine to renderers: frames (every channel's value
 - The renderer interface, which receives each frame with its tick's events, and optional capabilities: the channels a renderer draws and the kinds of event it presents. A renderer that declares none says nothing about what it shows. Nothing reads capabilities yet.
 - `contractVersion`, a whole number that only a breaking change bumps. A renderer states the version it was written against as a literal, `contract: 1`, never as this constant, or a mismatch could not show.
 
-All of it is experimental. See [src/index.ts](src/index.ts) and [src/channels.ts](src/channels.ts).
+All of it is experimental. See [src/index.ts](https://github.com/victorbillaud/openpet/blob/main/packages/contract/src/index.ts) and [src/channels.ts](https://github.com/victorbillaud/openpet/blob/main/packages/contract/src/channels.ts).

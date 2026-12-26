@@ -9,7 +9,9 @@ openpet gives an AI agent a living presence: a creature with emotions, motion an
 
 ## Before you start
 
-openpet has no released API yet. The exported types of the installed `@openpet/*` packages are the API. Read them, never compiled JavaScript. If a package you need exports nothing yet, say so and stop. Don't invent an API.
+The exported types of the installed `@openpet/*` packages are the API. Read them in each package's `dist/index.d.ts`, never the JavaScript beside it. If they have nothing for what you need, say so and stop. Don't invent an API.
+
+At 0.x, a minor version may break and a patch never does.
 
 ## Pick your path
 
@@ -45,7 +47,7 @@ Set `intents.emoji` when the mind already writes emoji, so they move the creatur
 
 `createCssRenderer({ element })` from `@openpet/renderer-css` puts the creature on any HTML or SVG element: a logo, a drawing with parts, an orb, a button. It writes variables such as `--openpet-reflex-breath`, the clip that shows, and one attribute, `data-openpet-agent`, for the agent's state. The package's README lists them, and the elements that need care. An inline element such as `<span>` or `<a>` ignores transforms: give it `display: inline-block`. The renderer moves nothing itself: your CSS does.
 
-Copy `examples/starter/` from the openpet repository: `creature.ts` and `starter.css`. Load `starter.css` before every other stylesheet, Tailwind included, so any rule you write wins over it, in a cascade layer or not. The one exception is a reaction, which adds to your own `transform`: `transform: none` doesn't stop it, `animation: none` does. Put layout such as `translate` on a wrapper, or you replace the raised waiting pose. Don't put `transition: all` on the element, since it damps the breath. Put your own `animation` on a wrapper or on a part: on the element itself, it stops the sway and the reactions.
+Copy [examples/starter/](https://github.com/victorbillaud/openpet/tree/main/examples/starter) from the openpet repository: `creature.ts` and `starter.css`. Load `starter.css` before every other stylesheet, Tailwind included, so any rule you write wins over it, in a cascade layer or not. The one exception is a reaction, which adds to your own `transform`: `transform: none` doesn't stop it, `animation: none` does. Put layout such as `translate` on a wrapper, or you replace the raised waiting pose. Don't put `transition: all` on the element, since it damps the breath. Put your own `animation` on a wrapper or on a part: on the element itself, it stops the sway and the reactions.
 
 **Run it.** The host ticks the runtime on every display frame, and your app passes the agent's events and text to `port`, as path 4 says. Show only the text the port hands back, since the raw stream holds the tags. It comes with the id of its message: give each message an element of its own, since a turn often has one before a tool and one after. When you remove the element, call `run.stop()` and `renderer.stop()`.
 
@@ -192,7 +194,7 @@ Pause the rest yourself: an animation on a wrapper, and a part that follows a li
 
 ## Rules for every path
 
-These hold for every part, official or not. Use `bridgeConformance` from `@openpet/testing` to check a bridge. The other conformance tests are planned.
+These hold for every part, official or not. openpet's conformance tests aren't on npm yet, so test your part as [When you're done](#when-youre-done) says.
 
 - **Intents, never channel values.** An agent writes `<feel curious clearly/>`, never "set mouth curve to 0.7". Nothing an agent or bridge sends writes a channel.
 - **Determinism.** Behaviors and the engine read no clock, do no I/O, are synchronous and draw randomness only from the seed in the state. The same seed and inputs give the same timeline on every host.
@@ -205,7 +207,27 @@ These hold for every part, official or not. Use `bridgeConformance` from `@openp
 
 ## You can't see the creature
 
-Record your creature with `record` from `@openpet/testing`. It runs headless on virtual time and returns every frame. Read each channel's values over time. A run shows what a still frame hides: a flat line where breathing stopped, blinks that bunch up. Judge motion from a run, never from one frame.
+Record it. This runs your creature with no display, on a clock of its own, and prints every frame and its events as one line of JSON:
+
+```js
+import { createRuntime } from "@openpet/core"
+import { creature } from "./creature.ts"
+
+const runtime = createRuntime({
+  creature,
+  seed: 1,
+  renderers: [
+    {
+      contract: 1,
+      render: ({ tick, channels }, events) =>
+        console.log(JSON.stringify({ tick, channels, events })),
+    },
+  ],
+})
+for (let now = 0; now <= 10_000; now += 50) runtime.advance(now)
+```
+
+To record a reaction, call `runtime.send` with its lifecycle events between two calls of `advance`. Save the output to a file and read one channel's values over time. A run shows what a still frame hides: a flat line where breathing stopped, blinks that bunch up. Judge motion from a run, never from one frame.
 
 ## When you're done
 
