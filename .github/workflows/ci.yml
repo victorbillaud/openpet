@@ -77,3 +77,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm vitest run ${{ matrix.projects }}
+
+  # The one check that main requires, so the others can change names.
+  passed:
+    name: CI passed
+    needs: [check, test]
+    # A job that is skipped because another failed counts as passed.
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - if: join(needs.*.result, ' ') != 'success success'
+        run: exit 1

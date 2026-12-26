@@ -32,6 +32,23 @@ describe.each(readdirSync(folder))("%s", (file) => {
   })
 })
 
+describe("ci.yml", () => {
+  const { passed, ...others } = jobsOf(read("ci.yml"))
+  const names = Object.keys(others).filter(Boolean)
+
+  test("CI passed waits for every other job, and runs even if one fails", () => {
+    expect(passed).toContain(`needs: [${names.join(", ")}]`)
+    expect(passed).toMatch(/^ {4}if: always\(\)$/m)
+  })
+
+  test("CI passed fails unless every other job succeeds", () => {
+    const allGreen = names.map(() => "success").join(" ")
+    expect(passed).toContain(
+      `if: join(needs.*.result, ' ') != '${allGreen}'\n        run: exit 1`
+    )
+  })
+})
+
 describe("release.yml", () => {
   const release = read("release.yml")
   const { check, pack, publish } = jobsOf(release)

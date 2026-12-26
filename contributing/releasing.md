@@ -32,7 +32,7 @@ Every package without `private` in its `package.json`, under `@openpet/`. [packa
 
 [release.yml](../.github/workflows/release.yml) runs on every push to main.
 
-1. **While changesets are pending,** it opens the pull request `chore: version packages`, or updates it. That pull request bumps the versions and writes the changelogs. GitHub starts no CI on it, because a workflow opened it.
+1. **While changesets are pending,** it opens the pull request `chore: version packages`, or updates it. That pull request bumps the versions and writes the changelogs. Its CI waits until a maintainer approves the run on the pull request, because a workflow opened it.
 2. **Merging it is a maintainer's approval to publish.** The workflow then runs the whole CI, packs the packages, proves those files, publishes the same ones and tags each package.
 
 If publishing stops halfway, run the failed job again. It takes the same files and skips what npm already has.

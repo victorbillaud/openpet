@@ -63,4 +63,4 @@ pnpm check:css     # The starter's and the builder skill's CSS, in the Google Ch
 pnpm check:pack    # The public packages, packed and installed in an empty app
 ```
 
-Add a changeset with `pnpm changeset` when the change reaches users of a package. CI runs the same commands on every pull request.
+Add a changeset with `pnpm changeset` when the change reaches users of a package. CI runs the same commands on every pull request. `main` takes changes only through a pull request whose `CI passed` check is green.
