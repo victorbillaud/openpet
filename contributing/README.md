@@ -22,15 +22,15 @@ Everything you need to work on openpet, for people and agents alike. Start with 
 - `packages/playhead`: a renderer's timing, for any channels. The only other package a renderer may import.
 - `packages/host-*`: host adapters. `packages/renderer-*`: renderers.
 - `packages/testing`: the recorder and the conformance tests.
-- `examples`: starter creatures.
+- `examples`: starter creatures, each with its look beside it.
 - `tests`: the conformance tests run against the reference parts, and the replay fixtures in `tests/replay`.
 - `demos`: temporary scripts that run or replay the demo creature until the manifest exists.
-- `scripts`: the dependency check, its layer table, the size check, the mutation checks, the session reducer and their tests.
+- `scripts`: the dependency check, its layer table, the size check, the check of the starter's and the builder skill's CSS in Chrome, the mutation checks, the session reducer and their tests.
 - `.agents`: internal skills and experts. `.claude` loads them in Claude Code.
 
 ## Where things stand
 
-Steps 1 to 3 are under way. The contract with its version, the face profile, the shared affect and the shared lines a body with no face can draw, the engine step and its mixer, the affect and appraisal, memory and moments, selection, lifecycle events, the runtime, the `feel`, `look` and `do` intents and their inline tag parser and reveal in the agent kit, emoji as a second spelling of `feel`, the lifecycle port, the AG-UI bridge, bridge conformance, attention, clips and the player that plays them, events beside each frame, one for each clip that plays, the shown text a host reports, babble, breathing, blink, gaze, sigh, yawn, smile, lipsync, the demo creature's wince, relief and brighten clips, the recorder, a terminal host, a text-face renderer, a web host, a playhead that plays any channels on a renderer's own clock, a canvas renderer that draws through it and an audio renderer that voices each syllable as one synthesized note on an AudioContext exist, all experimental. `pnpm demo` shows the creature in a terminal, `pnpm demo:web` shows it on a web page, as a toon fox or as the canvas renderer's face, and plays a replay fixture on it, with the fixture's stream and its inputs on a timeline, `pnpm record` writes its timeline, and `pnpm replay` plots its affect, its clips and the shared lines over replayed agent sessions, with `feel`, `look` and `do` tags in their text. Smile and breathing read the affect, so the face shows it, gaze follows attention, so the eyes show the state of the work, and lipsync moves the creature's mouth as the replayed text appears. The [web demo](../demos/web/README.md#audio-experiments) keeps sound experiments separate from the silent creature.
+Steps 1 to 3 are under way. The contract with its version, the face profile, the shared affect and the shared lines a body with no face can draw, the engine step and its mixer, the affect and appraisal, memory and moments, selection, lifecycle events, the runtime, the `feel`, `look` and `do` intents and their inline tag parser and reveal in the agent kit, emoji as a second spelling of `feel`, the lifecycle port, the AG-UI bridge, bridge conformance, attention, clips and the player that plays them, events beside each frame, one for each clip that plays, the shown text a host reports, babble, breathing, blink, gaze, sigh, yawn, smile, lipsync, the demo creature's wince, relief and brighten clips, a starter creature with the same three and a stylesheet that draws it, the recorder, a terminal host, a text-face renderer, a web host, a playhead that plays any channels on a renderer's own clock, a canvas renderer and a CSS renderer that draw through it, the second on any HTML or SVG element, and an audio renderer that voices each syllable as one synthesized note on an AudioContext exist, all experimental. `pnpm demo` shows the creature in a terminal, `pnpm demo:web` shows it on a web page, as a toon fox or as the canvas renderer's face, and plays a replay fixture on it, with the fixture's stream and its inputs on a timeline, `pnpm record` writes its timeline, and `pnpm replay` plots its affect, its clips and the shared lines over replayed agent sessions, with `feel`, `look` and `do` tags in their text. Smile and breathing read the affect, so the face shows it, gaze follows attention, so the eyes show the state of the work, and lipsync moves the creature's mouth as the replayed text appears. The [web demo](../demos/web/README.md#audio-experiments) keeps sound experiments separate from the silent creature.
 
 The build order, each step demoable:
 
@@ -59,6 +59,7 @@ pnpm typecheck     # Every package, scripts and tests
 pnpm test          # Every Vitest project
 pnpm check:deps    # The dependency rules
 pnpm size          # Size budgets
+pnpm check:css     # The starter's and the builder skill's CSS, in the Google Chrome you have
 ```
 
 Add a changeset with `pnpm changeset` when the change reaches users of a package. CI runs the same commands on every pull request.

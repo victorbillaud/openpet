@@ -6,7 +6,9 @@ import {
   presentationDelayMs,
   reflexChannels,
   type ChannelMeta,
+  type ClipEvent,
   type Frame,
+  type TimedEvent,
 } from "@openpet/contract"
 import { describe, expect, test } from "vitest"
 import { createPlayhead } from "../src/index.ts"
@@ -22,19 +24,25 @@ function playing<Id extends string>(
   let pending: (() => void)[] = []
   let broken: Error | undefined
   const draws: Readonly<Record<Id, number>>[] = []
+  const clips: unknown[] = []
   const renderer = createPlayhead({
     channels,
-    draw(values) {
+    draw(values, clip) {
       draws.push(values)
+      clips.push(clip)
       if (broken) throw broken
     },
     now: () => time,
     requestFrame: (draw) => pending.push(draw),
   })
-  /** Hands the renderer a frame that arrives at `at` on its clock. */
-  function send(frame: Frame, at = frame.timeMs) {
+  /** Hands the renderer a frame and its events, which arrive at `at` on its clock. */
+  function send(
+    frame: Frame,
+    at = frame.timeMs,
+    events: readonly TimedEvent[] = []
+  ) {
     time = at
-    renderer.render(frame, [])
+    renderer.render(frame, events)
   }
   const drawnAt: number[] = []
   /** Runs the draws the renderer asked for, at `at` on its clock. */
@@ -53,6 +61,8 @@ function playing<Id extends string>(
     breakDraw: (error: Error) => (broken = error),
     started: () => draws.length,
     drawn: () => draws,
+    /** The clip each draw was given. */
+    clips: () => clips,
     /** The clock time of each draw, since nothing is drawn before it is due. */
     drawnAt: () => drawnAt,
     pending: () => pending.length,
@@ -308,6 +318,13 @@ describe("the playhead", () => {
     expect(drawn()).toHaveLength(1)
   })
 
+  test("asks for no draw once stopped, even before its first frame", () => {
+    const { renderer, send, pending } = setup()
+    renderer.stop()
+    send(ramp(0))
+    expect(pending()).toBe(0)
+  })
+
   test("a draw that throws stops the drawing and is thrown from the next render", () => {
     const { send, breakDraw, display, started } = setup()
     send(ramp(0))
@@ -319,6 +336,111 @@ describe("the playhead", () => {
     display(delay + 2 * tickMs)
     expect(started()).toBe(2)
     expect(() => send(ramp(2))).toThrow(broken)
+  })
+})
+
+describe("the clip at the playhead", () => {
+  const clipAt = (
+    timeMs: number,
+    name: string,
+    lengthMs: number,
+    size = 1
+  ): ClipEvent => ({
+    kind: "clip",
+    id: `player:${timeMs}`,
+    timeMs,
+    payload: { name, size, lengthMs },
+  })
+
+  /**
+   * The clip drawn at each engine time of `at`. A frame comes every 10 ms, at
+   * its own time, with the event of that time if there is one.
+   */
+  function shownAt(at: readonly number[], events: readonly TimedEvent[]) {
+    const { send, display, clips } = setup()
+    let tick = 0
+    for (const time of at) {
+      for (; tick * 10 <= time + delay; tick++) {
+        const timeMs = tick * 10
+        send(
+          ramp(tick, timeMs),
+          timeMs,
+          events.filter((event) => event.timeMs === timeMs)
+        )
+      }
+      display(time + delay)
+    }
+    return clips()
+  }
+
+  test("shows from its event's time to its end, its progress linear on frame time", () => {
+    const syllable: TimedEvent = {
+      kind: "syllable",
+      id: "babble:0",
+      timeMs: 10,
+      payload: { lengthMs: 100, role: "passing", pitchStep: 0 },
+    }
+    const wince = clipAt(20, "wince", 40, 1.25)
+    expect(shownAt([10, 19, 20, 35, 59, 60, 90], [syllable, wince])).toEqual([
+      undefined,
+      undefined,
+      { name: "wince", size: 1.25, progress: 0 },
+      { name: "wince", size: 1.25, progress: 0.375 },
+      { name: "wince", size: 1.25, progress: 0.975 },
+      undefined,
+      undefined,
+    ])
+  })
+
+  test("starts over when the same clip plays twice in a row", () => {
+    const twice = [clipAt(20, "relief", 40), clipAt(60, "relief", 40)]
+    expect(shownAt([50, 60, 70, 100], twice)).toEqual([
+      { name: "relief", size: 1, progress: 0.75 },
+      { name: "relief", size: 1, progress: 0 },
+      { name: "relief", size: 1, progress: 0.25 },
+      undefined,
+    ])
+  })
+
+  test("is the newest of two that overlap, and the older one never comes back", () => {
+    const overlapping = [clipAt(20, "relief", 100), clipAt(50, "wince", 20)]
+    expect(shownAt([40, 60, 80], overlapping)).toEqual([
+      { name: "relief", size: 1, progress: 0.2 },
+      { name: "wince", size: 1, progress: 0.5 },
+      undefined,
+    ])
+  })
+
+  test.each([
+    ["joins partway", 40, { name: "wince", size: 1, progress: 0.5 }],
+    ["never shows if it is already over", 60, undefined],
+  ])("that arrives late %s", (_, playhead, shown) => {
+    const { send, display, clips } = setup()
+    send(ramp(0, 0))
+    send(ramp(1, 10))
+    send(ramp(2, 20), playhead + delay, [clipAt(20, "wince", 40)])
+    display(playhead + delay)
+    expect(clips()).toEqual([shown])
+  })
+
+  test("ends on time across a skipped gap, while the last frame is held", () => {
+    const { send, display, drawn, clips } = setup()
+    const wake = 5000
+    send(ramp(0, 0))
+    send(ramp(1, 10))
+    send(ramp(2, 20), 20, [clipAt(20, "relief", 100)])
+    for (const time of [70, 120]) display(time + delay)
+    send(ramp(3, wake))
+    display(wake + delay)
+    expect(clips()).toEqual([
+      { name: "relief", size: 1, progress: 0.5 },
+      undefined,
+      undefined,
+    ])
+    const [held, stillHeld, woken] = drawn().map(timeOf)
+    expect(held).toBeCloseTo(20, 9)
+    expect(stillHeld).toBeCloseTo(20, 9)
+    expect(woken).toBeCloseTo(wake, 6)
   })
 })
 
@@ -377,14 +499,22 @@ describe("the channels a playhead is given", () => {
     expect(values!["reflex.blink"]).toBe(0)
   })
 
-  test("draws a channel the frame lacks at rest: 0 for `add`, the top of the range for `min`", () => {
+  test("draws a channel the frame lacks at rest: the value of its range closest to 0 for `add`, the top of its range for `min`", () => {
     const { send, display, drawn } = playing({
       "body.tail": { range: [-1, 2], blend: "add", interpolation: "linear" },
+      "body.scale": {
+        range: [0.5, 1.5],
+        blend: "add",
+        interpolation: "linear",
+      },
+      "body.sink": { range: [-2, -1], blend: "add", interpolation: "linear" },
       "body.lid": { range: [-1, 3], blend: "min", interpolation: "linear" },
     })
     send({ tick: 0, timeMs: 0, channels: {} })
     display(delay)
-    expect(drawn()).toEqual([{ "body.tail": 0, "body.lid": 3 }])
+    expect(drawn()).toEqual([
+      { "body.tail": 0, "body.scale": 0.5, "body.sink": -1, "body.lid": 3 },
+    ])
   })
 
   test("draws a face with no channel in its frame at rest, eyes open", () => {

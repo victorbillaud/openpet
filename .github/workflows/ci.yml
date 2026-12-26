@@ -33,3 +33,4 @@ jobs:
       - run: pnpm test
       - run: pnpm check:deps
       - run: pnpm size
+      - run: pnpm check:css

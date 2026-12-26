@@ -8,7 +8,7 @@ A creature feels alive through small details. It blinks at irregular times, its 
 
 - **You build a creature from behaviors.** Each behavior controls one detail, such as blinking, breathing, gaze or mouth movement. A creature is a manifest: data that lists its behaviors and their parameters, the intents it accepts and the body channels it drives. Your coding agent can write one for you.
 - **Your agent drives it with intents.** The agent in your product writes intents into its answer, such as "feel curious, clearly", and the creature acts on each one when the displayed text reaches it. In between, the behaviors keep the creature moving on their own. The creature also reacts to what the agent is doing, such as thinking, writing or calling a tool, with no prompt and no tokens.
-- **It runs anywhere.** A deterministic engine decides what the creature does. Renderers draw it on a canvas or in a terminal. A versioned frame contract sits between them, so the same inputs and seed always give the same result.
+- **It runs anywhere.** A deterministic engine decides what the creature does. Renderers draw it on a canvas, in a terminal or with CSS on any element of a page. A versioned frame contract sits between them, so the same inputs and seed always give the same result.
 
 Your app runs the agent. openpet never calls a model.
 
@@ -29,6 +29,7 @@ The first release is silent. The creature still moves its mouth as text appears.
 | `@openpet/host-terminal`      | Clock, tick scheduler and output for terminal apps            |
 | `@openpet/playhead`           | Plays a creature's channels on a renderer's own clock         |
 | `@openpet/renderer-canvas`    | Reference visual renderer: draws a creature on a canvas       |
+| `@openpet/renderer-css`       | Writes a creature on an HTML or SVG element, for CSS to draw  |
 | `@openpet/renderer-text-face` | Draws a creature as a text face in a terminal (unpublished)   |
 | `@openpet/testing`            | The recorder and the conformance tests every part has to pass |
 

@@ -1,4 +1,8 @@
-import { presentationDelayMs, type Frame } from "@openpet/contract"
+import {
+  presentationDelayMs,
+  type Frame,
+  type TimedEvent,
+} from "@openpet/contract"
 import { describe, expect, test } from "vitest"
 import { createCanvasRenderer } from "../src/index.ts"
 import { drawings, fakeContext, valuesOf } from "./fake-context.ts"
@@ -15,10 +19,10 @@ function setup() {
     now: () => time,
     requestFrame: (draw) => pending.push(draw),
   })
-  /** Hands the renderer a frame that arrives at `at` on its clock. */
-  function send(frame: Frame, at = frame.timeMs) {
-    time = at
-    renderer.render(frame, [])
+  /** Hands the renderer a frame and its events, which arrive at the frame's time on its clock. */
+  function send(frame: Frame, events: readonly TimedEvent[] = []) {
+    time = frame.timeMs
+    renderer.render(frame, events)
   }
   /** Runs the draws the renderer asked for, at `at` on its clock. */
   function display(at: number) {
@@ -73,6 +77,25 @@ describe("the canvas renderer", () => {
     crowded.display(delay)
     expect(crowded.drawn()).toEqual(plain.drawn())
     expect(plain.drawn()[0]!["face.eyeOpenness"]).toBe(1)
+  })
+
+  test("draws the same with and without a clip playing", () => {
+    const drawnWith = (events: readonly TimedEvent[]) => {
+      const { send, display, calls } = setup()
+      const channels = { "face.breath": 0.4, "face.mouthCurve": -0.5 }
+      send({ tick: 0, timeMs: 0, channels }, events)
+      for (const t of [0, 0.5, 2]) display(delay + t * tickMs)
+      return calls
+    }
+    const wince: TimedEvent = {
+      kind: "clip",
+      id: "player:0",
+      timeMs: 0,
+      payload: { name: "wince", size: 1, lengthMs: 800 },
+    }
+    const calls = drawnWith([wince])
+    expect(calls).toEqual(drawnWith([]))
+    expect(drawings(calls)).toHaveLength(3)
   })
 
   test("stops drawing when stopped", () => {

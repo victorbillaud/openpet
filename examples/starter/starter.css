@@ -1,0 +1,83 @@
+@layer openpet {
+  @property --openpet_sway {
+    /* In the style of an inline SVG, a bare "less than" would open a tag. In a
+       JavaScript template, the escape needs String.raw around this file. */
+    syntax: "\3c angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+
+  @keyframes openpet_sway {
+    from {
+      --openpet_sway: -3deg;
+    }
+    to {
+      --openpet_sway: 3deg;
+    }
+  }
+
+  :where([data-openpet-agent]) {
+    transform-box: border-box;
+    transform-origin: 50% 100%;
+    scale: calc(1 - 0.01 * var(--openpet-reflex-breath))
+      calc(1 + 0.02 * var(--openpet-reflex-breath));
+    translate: 0
+      calc(
+        var(--openpet-agent-waiting) *
+          (-14% - 2% * var(--openpet-reflex-breath))
+      );
+    rotate: calc(
+      var(--openpet_sway) *
+        max(
+          var(--openpet-agent-working),
+          var(--openpet-agent-speaking),
+          var(--openpet-agent-thinking) / 2
+        ) *
+        (1 - var(--openpet-agent-waiting))
+    );
+    animation:
+      600ms ease-in-out infinite alternate openpet_sway,
+      1s ease-in-out paused var(--openpet-clip, none);
+    animation-delay: 0s, calc(var(--openpet-clip-progress) * -1s);
+    animation-composition: replace, add;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-openpet-agent]) {
+      scale: none;
+      translate: none;
+      animation: none;
+    }
+
+    :where([data-openpet-agent="waiting"]) {
+      translate: 0 -14%;
+    }
+  }
+
+  @keyframes openpet-wince {
+    12% {
+      transform: translateY(calc(var(--openpet-clip-size, 1) * 4%))
+        rotate(calc(var(--openpet-clip-size, 1) * -7deg));
+    }
+    38% {
+      transform: translateY(calc(var(--openpet-clip-size, 1) * 4%))
+        rotate(calc(var(--openpet-clip-size, 1) * -8deg));
+    }
+  }
+
+  @keyframes openpet-relief {
+    30%,
+    57% {
+      transform: translateY(calc(var(--openpet-clip-size, 1) * 5%));
+    }
+  }
+
+  @keyframes openpet-brighten {
+    17% {
+      transform: translateY(calc(var(--openpet-clip-size, 1) * -9%));
+    }
+    42% {
+      transform: translateY(calc(var(--openpet-clip-size, 1) * -10%));
+    }
+  }
+}

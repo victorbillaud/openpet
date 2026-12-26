@@ -305,8 +305,8 @@ const mutations = [
     edits: [
       [
         "packages/playhead/src/playhead.ts",
-        "frames[passed + 1] && frames[passed + 1]!.timeMs <= playhead",
-        "frames[passed + 2] && frames[passed + 1]!.timeMs <= playhead",
+        "timed[passed + 1] && timed[passed + 1]!.timeMs <= playhead",
+        "timed[passed + 2] && timed[passed + 1]!.timeMs <= playhead",
       ],
     ],
     projects: ["unit"],
@@ -321,8 +321,8 @@ const mutations = [
       ],
       [
         "packages/playhead/src/playhead.ts",
-        "draw(values)",
-        'draw({ ...values, "face.breath": (eased += (values["face.breath"] - eased) * 0.15) })',
+        "draw(values, clipAt(playhead))",
+        'draw({ ...values, "face.breath": (eased += (values["face.breath"] - eased) * 0.15) }, clipAt(playhead))',
       ],
     ],
     projects: ["fidelity"],
@@ -343,8 +343,52 @@ const mutations = [
     edits: [
       [
         "packages/playhead/src/playhead.ts",
-        "if (stopped) return",
-        "if (stopped && !stopped) return",
+        "if (stopped) return\n    try {",
+        "try {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead asks for a draw after stop",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "if (stopped) return\n      if (failure)",
+        "if (failure)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead keeps a clip past its end",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "progress >= 0 && progress < 1",
+        "progress >= 0",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead shows a clip before its time",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "progress >= 0 && progress < 1",
+        "progress < 1",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead keeps the older of two clips that overlap",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "clips = fromNewestDue(clips, playhead)",
+        "clips = clips.filter(({ timeMs, payload }) => playhead < timeMs + payload.lengthMs)",
       ],
     ],
     projects: ["unit"],
@@ -365,8 +409,19 @@ const mutations = [
     edits: [
       [
         "packages/playhead/src/playhead.ts",
-        "add: () => 0,",
-        "add: (meta) => meta.range[0],",
+        "Math.min(max, Math.max(min, 0))",
+        "min",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the playhead rests an `add` channel at 0, outside its range",
+    edits: [
+      [
+        "packages/playhead/src/playhead.ts",
+        "Math.min(max, Math.max(min, 0))",
+        "0",
       ],
     ],
     projects: ["unit"],
@@ -403,6 +458,518 @@ const mutations = [
       ],
     ],
     projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer rounds to 3 decimals",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "value.toFixed(4)",
+        "value.toFixed(3)",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the CSS renderer keeps the capitals of a channel's id",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        ".replace(/[A-Z]/g, (capital) => `-${capital.toLowerCase()}`)",
+        "",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the CSS renderer ranks waiting last",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "const states = Object.keys(agentChannels)",
+        'const states = Object.keys(agentChannels).sort((a, b) => +(a === "agent.waiting") - +(b === "agent.waiting"))',
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the CSS renderer names a state from 0.4 on",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "values[id]! > 0.5",
+        "values[id]! > 0.4",
+      ],
+    ],
+    projects: ["unit", "fidelity"],
+  },
+  {
+    name: "the CSS renderer writes unchanged values again",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "    if (style.getPropertyValue(name) === text) return\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer writes a variable before the page's `all` at each draw",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (stopped || style.getPropertyValue(name) === text) return",
+        "return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer writes each variable twice",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (stopped || style.getPropertyValue(name) === text) return",
+        "if (stopped) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer writes a variable that a page stopped as it was removed",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (!stopped) style.setProperty(name, text, priority)",
+        "style.setProperty(name, text, priority)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer writes a variable that a page stopped as it was written",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (stopped || style.getPropertyValue(name) === text) return",
+        "if (style.getPropertyValue(name) === text) return",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer never writes back what a page erased",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "    if (style.getPropertyValue(name) === text) return\n",
+        "    if (seen.get(name) === text) return\n    seen.set(name, text)\n",
+      ],
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "  let stopped = false\n",
+        "  let stopped = false\n  const seen = new Map<string, string>()\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer takes what it wrote for the page's",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "      if (!found.size) {\n",
+        "      if (true) {\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer loses an empty variable before `all`",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        '?? shown) || " "',
+        "?? shown)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer writes the same state again",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "    if (element.getAttribute(name) === value) return\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer takes a missing variable for an empty one",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        '    if (!names.includes(name)) return ""\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer drops the page's empty variables on stop",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        'return style.getPropertyValue(name) || " "',
+        "return style.getPropertyValue(name)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer reads `all` in place of a page's variable",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        '    if (names.indexOf(name) < names.indexOf("all")) return undefined\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer trusts what a removal returns in happy-dom",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "style.removeProperty(name) ?? shown",
+        "style.removeProperty(name)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer notes no hidden variable before it takes it off",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "(element as HTMLElement).attributeStyleMap?.get(name) ?? shown",
+        "undefined ?? shown",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer never draws in a page with no style map",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        ".attributeStyleMap?.get(name) ?? shown",
+        ".attributeStyleMap.get(name) ?? shown",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer needs a style map to note a variable",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        ".attributeStyleMap?.get(name) ?? shown",
+        ".attributeStyleMap?.get(name)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer notes an empty variable as a missing one",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        '              ) || " ",',
+        "              ),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer puts a variable back that `stop` left to the page",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "            if (stopped) return\n            found.set(name, [value, priority])\n",
+        "            found.set(name, [value, priority])\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer puts a variable back before it notes the page's own text",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "            found.set(name, [value, priority])\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer loses the !important of a variable it had to take off",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "            style.setProperty(name, value, priority)\n          }\n",
+        "          }\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer goes on reading after `stop`",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "          if (stopped) return\n          found.set",
+        "          found.set",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop forgets a page it never drew on",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "      if (!found.size) return\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop goes through the names only once",
+    edits: [["packages/renderer-css/src/renderer.ts", "pass < 2", "pass < 1"]],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop leaves an empty style where there was none",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        '        if (!hadStyle && !style.length) put("style", null)\n',
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop takes the empty style off a page that has one",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (!hadStyle && !style.length)",
+        "if (!style.length)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop takes off a style that the page gave",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (!hadStyle && !style.length)",
+        "if (!hadStyle)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop removes a style that nothing has read",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        'put("style", null)',
+        'element.removeAttribute("style")',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop looks at what is left before the page's answer",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        '        if (!hadStyle && !style.length) put("style", null)\n      }\n',
+        '      }\n        if (!hadStyle && !style.length) put("style", null)\n',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop ignores that the page changed a priority",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (isRight && read(name) === value) continue",
+        "if (read(name) === value) continue",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop changes what is already right",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "          if (isRight && read(name) === value) continue\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer leaves its variables behind after stop",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "          style.removeProperty(name)\n          if (value)",
+        "          if (value)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer drops the page's own variables on stop",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "          if (value) style.setProperty(name, value, priority)\n",
+        "",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer drops the priority of the page's own variables on stop",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (value) style.setProperty(name, value, priority)",
+        "if (value) style.setProperty(name, value)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer asks for frames after stop",
+    edits: [
+      ["packages/renderer-css/src/renderer.ts", "      playhead.stop()\n", ""],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer's stop runs twice",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "      if (stopped) return\n      stopped = true\n",
+        "      stopped = true\n",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer finishes a draw that stops it",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "    if (stopped) return\n    const text",
+        "    const text",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer drops the mark of a page's !important variable",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "    style.setProperty(name, text, priority)\n    if (stopped ||",
+        "    style.setProperty(name, text)\n    if (stopped ||",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer lets two channels share a variable",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (other !== undefined) {",
+        'if (other?.startsWith("the clip")) {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer lets a channel write the clip's variables",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "if (other !== undefined) {",
+        'if (other !== undefined && !other.startsWith("the clip")) {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer declares no clip event",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        'events: ["clip"]',
+        "events: []",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer takes a builder's metadata for a shared channel",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "{ ...own, ...shared }",
+        "{ ...shared, ...own }",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the CSS renderer reads the page when it loads",
+    edits: [
+      [
+        "packages/renderer-css/src/renderer.ts",
+        "const states = Object.keys(agentChannels)",
+        "void globalThis.document\nconst states = Object.keys(agentChannels)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the starter creature's recovered opens no pool",
+    edits: [
+      [
+        "examples/starter/creature.ts",
+        '    recovered: { reactions: ["relief", "brighten"] },\n',
+        "",
+      ],
+    ],
+    projects: ["aliveness"],
   },
   {
     name: "the web host waits for a display frame before tick zero",
@@ -9888,23 +10455,39 @@ const mutations = [
     projects: ["unit"],
   },
   {
-    name: "mind: createState allows uppercase do names",
+    name: "mind: createState allows uppercase clip names",
     edits: [
       [
-        "packages/core/src/engine.ts",
-        "{0,31}$/.test(clip)",
-        "{0,31}$/i.test(clip)",
+        "packages/core/src/clips.ts",
+        "{0,31}$/.test(name)",
+        "{0,31}$/i.test(name)",
       ],
     ],
     projects: ["unit"],
   },
   {
-    name: "mind: createState accepts 33 letters in a do name",
+    name: "mind: createState accepts 33 letters in a clip name",
     edits: [
       [
+        "packages/core/src/clips.ts",
+        "{0,31}$/.test(name)",
+        "{0,32}$/.test(name)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "mind: createState checks the name of only the clips `do` declares",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if (!/^[a-z][a-z0-9-]{0,31}$/.test(name)) {",
+        "if (false) {",
+      ],
+      [
         "packages/core/src/engine.ts",
-        "{0,31}$/.test(clip)",
-        "{0,32}$/.test(clip)",
+        "if (!Object.hasOwn(clips, clip)) {",
+        "if (!/^[a-z][a-z0-9-]{0,31}$/.test(clip) || !Object.hasOwn(clips, clip)) {",
       ],
     ],
     projects: ["unit"],

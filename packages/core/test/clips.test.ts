@@ -401,6 +401,13 @@ test("a creature with clips and no behaviors has every channel its clips write, 
   expect(channels).toMatchObject({ [eyes]: 1, [mouth]: 0 })
 })
 
+test("a clip's name may hold digits and hyphens, up to 32 characters", () => {
+  const clips = { [`a-1${"b".repeat(29)}`]: lasting(100) }
+  expect(() =>
+    createState({ behaviors: [], clips }, { seed: 1, tickHz })
+  ).not.toThrow()
+})
+
 describe("createState rejects", () => {
   /** Expects createState to throw an error that names the problem. */
   const reject = (
@@ -437,19 +444,19 @@ describe("createState rejects", () => {
   test.each([
     "",
     "Wave",
-    "aB",
+    "bigWince",
+    "big wince",
     "a_b",
-    "a b",
     "a/>",
     "é",
     "a\n",
     "-a",
     "1a",
     "a".repeat(33),
-  ])("a do named %j even if its clip exists", (name) => {
+  ])("a clip named %j, whether or not `do` declares it", (name) => {
     const creature = { behaviors: [], clips: { [name]: valid } }
     const options = { seed: 1, tickHz }
-    expect(() => createState(creature, options)).not.toThrow()
+    expect(() => createState(creature, options)).toThrow(RangeError)
     expect(() =>
       createState({ ...creature, intents: { do: [name] } }, options)
     ).toThrow(RangeError)

@@ -13,6 +13,7 @@ import {
 } from "@openpet/testing"
 import { describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
+import { creature as starter } from "../../examples/starter/creature.ts"
 import { firstDifference } from "../first-difference.ts"
 import { displayedPerSecond, inputsOf } from "../replay/inputs.ts"
 import {
@@ -45,6 +46,21 @@ describe.each(fixtureNames())("replaying %s with the demo creature", (name) => {
     )
   })
 })
+
+test.each(fixtureNames())(
+  "replaying %s with the starter creature gives the same frames and events twice",
+  (name) => {
+    const [first, second] = [1, 2].map(() =>
+      replay(starter, loadFixture(name), 7)
+    )
+    expect(
+      firstDifference(serializeTimeline(second!), serializeTimeline(first!))
+    ).toBeUndefined()
+    expect(
+      firstDifference(serializeEvents(second!), serializeEvents(first!))
+    ).toBeUndefined()
+  }
+)
 
 const withText = fixtureNames().filter((name) => loadFixture(name).text)
 

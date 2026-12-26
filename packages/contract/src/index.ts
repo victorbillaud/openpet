@@ -13,8 +13,9 @@ export const contractVersion = 1
 
 /**
  * @experimental Provisional: the full list of blend modes isn't settled. `add`
- * sums the proposals and rests at 0. `min` keeps the smallest and rests at the
- * range's maximum.
+ * sums the proposals, each 0 at rest, and holds the sum to the range, so the
+ * channel rests at the value closest to 0. `min` keeps the smallest: a proposal
+ * and the channel both rest at the range's maximum.
  */
 export type BlendMode = "add" | "min"
 
