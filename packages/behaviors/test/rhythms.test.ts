@@ -61,7 +61,8 @@ test("a claim on the breath never stops the breathing", () => {
   )
 })
 
-describe("under a yawn's claim", () => {
+// Each test steps two creatures through an hour, past the 5 s default on CI.
+describe("under a yawn's claim", { timeout: 30_000 }, () => {
   const hour = (creature: Creature) => {
     let state = createState(creature, { seed: 1, tickHz })
     const ticks = []
