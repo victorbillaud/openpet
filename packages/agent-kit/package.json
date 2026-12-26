@@ -1,6 +1,6 @@
 {
   "name": "@openpet/agent-kit",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Connects an agent to an openpet creature through the lifecycle port and intents.",
   "license": "Apache-2.0",
   "repository": {
