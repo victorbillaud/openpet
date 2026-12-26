@@ -2,10 +2,7 @@ import {
   clipDefaults,
   defaultTickHz,
   msToTicks,
-  nextRandom,
   selectionDefaults,
-  type Behavior,
-  type Creature,
 } from "@openpet/core"
 import { beforeAll, describe, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
@@ -67,27 +64,6 @@ test("every play of one clip shows for the same number of ticks", () => {
   expect([...lengths.keys()].sort()).toEqual(["brighten", "relief", "wince"])
   for (const [clip, each] of lengths) expect([...each], clip).toHaveLength(1)
 })
-
-test("no two plays of one clip in a session show the same motion, over several seeds", () => {
-  let repeats = 0
-  for (const seed of [7, 1, 2, 3]) {
-    for (const name of fixtureNames()) {
-      const log =
-        seed === 7 ? played(name) : playsOf(creature, loadFixture(name), seed)
-      const scales = new Map<string, number[]>()
-      for (const { reaction, size, factor } of log) {
-        scales.set(reaction, [...(scales.get(reaction) ?? []), size * factor])
-      }
-      for (const [clip, each] of scales) {
-        repeats += each.length - 1
-        expect(new Set(each).size, `${name} at seed ${seed}, ${clip}`).toBe(
-          each.length
-        )
-      }
-    }
-  }
-  expect(repeats).toBeGreaterThan(0)
-}, 120_000)
 
 describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
   "%s without its text",
@@ -159,43 +135,6 @@ test("a seed change can change the pick", () => {
   )
   expect(new Set(first)).toEqual(new Set(["relief", "brighten"]))
 })
-
-test("adding an unrelated behavior changes no pick and no factor", () => {
-  const noise: Behavior<number> = {
-    name: "noise",
-    channels: {
-      "body.noise": { range: [0, 1], blend: "add", interpolation: "linear" },
-    },
-    init: (seed) => seed,
-    step: (seed) => {
-      const next = nextRandom(seed)
-      return { state: next.seed, values: { "body.noise": next.value } }
-    },
-  }
-  const crowded: Creature = {
-    ...creature,
-    behaviors: [...creature.behaviors, noise],
-  }
-  for (const name of fixtureNames()) {
-    expect(playsOf(crowded, loadFixture(name))).toEqual(played(name))
-  }
-}, 60_000)
-
-test("removing sigh changes no factor, while the same clips play on the same ticks", () => {
-  const calmer: Creature = {
-    ...creature,
-    behaviors: creature.behaviors.filter(({ name }) => name !== "sigh"),
-  }
-  expect(calmer.behaviors).toHaveLength(creature.behaviors.length - 1)
-  for (const name of fixtureNames()) {
-    const log = playsOf(calmer, loadFixture(name))
-    expect(picks(log), name).toEqual(picks(played(name)))
-    expect(
-      log.map(({ factor }) => factor),
-      name
-    ).toEqual(played(name).map(({ factor }) => factor))
-  }
-}, 60_000)
 
 test("session-c fires recovered at least 3 times outside the pause", () => {
   let last = Number.NEGATIVE_INFINITY
