@@ -34,19 +34,17 @@ describe.each(readdirSync(folder))("%s", (file) => {
 
 describe("release.yml", () => {
   const release = read("release.yml")
-  const { mode, version, check, pack, publish } = jobsOf(release)
+  const { check, pack, publish } = jobsOf(release)
 
   test("only publish can prove to npm who it is", () => {
     expect(publish).toContain("id-token: write")
     expect(release.match(/id-token/g)).toHaveLength(1)
   })
 
-  test("only publish sees the environment and its secret", () => {
+  test("only publish enters the environment, and no job reads a secret", () => {
     expect(publish).toMatch(/^ {4}environment: npm$/m)
     expect(release.match(/environment:/g)).toHaveLength(1)
-    for (const job of [mode, version, check, pack]) {
-      expect(job).not.toContain("secrets.")
-    }
+    expect(release).not.toContain("secrets.")
   })
 
   test("it runs on main only", () => {
