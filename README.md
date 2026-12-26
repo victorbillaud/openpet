@@ -18,10 +18,10 @@ openpet isn't on npm yet. The first version, 0.1.0, is planned. It is silent, th
 
 ## Install
 
-Once 0.1.0 is out, this will install what a web page needs:
+Once 0.1.0 is out, this will install what an agent's creature needs on a web page:
 
 ```bash
-npm install @openpet/core @openpet/behaviors @openpet/host-web @openpet/renderer-css
+npm install @openpet/core @openpet/agent-kit @openpet/host-web @openpet/renderer-css
 ```
 
 The packages are ES modules with types and no dependencies outside openpet. They run on Node 22 and later, and in browsers from Chrome 94, Firefox 93 and Safari 16.4. The starter's CSS needs [newer ones](packages/renderer-css/README.md#start-from-the-starter). At 0.x, a minor version may break and a patch never does.
@@ -30,17 +30,17 @@ The packages are ES modules with types and no dependencies outside openpet. They
 
 These will be on npm:
 
-| Package                    | What it is                                                    |
-| -------------------------- | ------------------------------------------------------------- |
-| `@openpet/contract`        | The frame contract between the engine and renderers           |
-| `@openpet/core`            | The engine, affect, mixer and runtime, and the builder skill  |
-| `@openpet/behaviors`       | Official behaviors                                            |
-| `@openpet/agent-kit`       | Connects an agent: lifecycle port, intents, prompt, snapshots |
-| `@openpet/bridge-ag-ui`    | Turns an AG-UI event stream into lifecycle events             |
-| `@openpet/host-web`        | Clock, tick scheduler and inputs for web apps                 |
-| `@openpet/playhead`        | Plays a creature's channels on a renderer's own clock         |
-| `@openpet/renderer-canvas` | Reference visual renderer: draws a creature on a canvas       |
-| `@openpet/renderer-css`    | Writes a creature on an HTML or SVG element, for CSS to draw  |
+| Package                    | What it is                                                   |
+| -------------------------- | ------------------------------------------------------------ |
+| `@openpet/contract`        | The frame contract between the engine and renderers          |
+| `@openpet/core`            | The engine, affect, mixer and runtime, and the builder skill |
+| `@openpet/behaviors`       | Official behaviors                                           |
+| `@openpet/agent-kit`       | Connects an agent: lifecycle port, intents, prompt           |
+| `@openpet/bridge-ag-ui`    | Turns an AG-UI event stream into lifecycle events            |
+| `@openpet/host-web`        | Clock and tick scheduler for web apps                        |
+| `@openpet/playhead`        | Plays a creature's channels on a renderer's own clock        |
+| `@openpet/renderer-canvas` | Reference visual renderer: draws a creature on a canvas      |
+| `@openpet/renderer-css`    | Writes a creature on an HTML or SVG element, for CSS to draw |
 
 These stay in this repo for now:
 

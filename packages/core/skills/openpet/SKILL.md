@@ -9,7 +9,7 @@ openpet gives an AI agent a living presence: a creature with emotions, motion an
 
 ## Before you start
 
-The exported types of the installed `@openpet/*` packages are the API. Read them in each package's `dist/index.d.ts`, never the JavaScript beside it. If they have nothing for what you need, say so and stop. Don't invent an API.
+What an installed `@openpet/*` package exports from `dist/index.d.ts` is its API. Follow each export to its types in the file beside it: `./parser.ts` there means `parser.d.ts`. Never read the JavaScript. If the types have nothing for what you need, say so and stop. Don't invent an API.
 
 At 0.x, a minor version may break and a patch never does.
 
@@ -207,7 +207,7 @@ These hold for every part, official or not. openpet's conformance tests aren't o
 
 ## You can't see the creature
 
-Record it. This runs your creature with no display, on a clock of its own, and prints every frame and its events as one line of JSON:
+Record it. Save this as `record.ts` beside `creature.ts`, and run `node record.ts > frames.jsonl` with Node 22.18 or later. It runs your creature with no display, on a clock of its own, and writes each frame and its events as one line of JSON:
 
 ```js
 import { createRuntime } from "@openpet/core"
@@ -227,10 +227,10 @@ const runtime = createRuntime({
 for (let now = 0; now <= 10_000; now += 50) runtime.advance(now)
 ```
 
-To record a reaction, call `runtime.send` with its lifecycle events between two calls of `advance`. Save the output to a file and read one channel's values over time. A run shows what a still frame hides: a flat line where breathing stopped, blinks that bunch up. Judge motion from a run, never from one frame.
+To typecheck it, turn on `allowImportingTsExtensions`. To record a reaction, call `runtime.send` with its lifecycle events between two calls of `advance`. Read one channel's values over time. A run shows what a still frame hides: a flat line where breathing stopped, blinks that bunch up. Judge motion from a run, never from one frame.
 
 ## When you're done
 
-1. **Test your part on a recorded run.** For a creature or a behavior: breathing never holds still, blinking stays within bounds, and the same seed gives the same timeline. For a renderer: it draws every frame it gets without failing. Tests decide when the work is done, not your reading of the code. For a bridge, check every state and event pair and cut the transport after each event on every exit path. No turn may stay open.
+1. **Test your part on a recorded run.** For a creature or a behavior: breathing never holds still, blinking stays within bounds, and the same seed gives the same timeline. For a renderer: it draws every frame it gets without failing. Tests decide when the work is done, not your reading of the code. For a bridge, give `createLifecyclePort` a stand-in runtime whose `send` keeps each event and whose other methods do nothing, and check what every event sends in every state. Then cut the stream after each event, in three ways: it ends, throws an `AbortError` or throws another error. After the cut, the bridge sends one `turn.failed` for each open turn on that other error, or one `turn.cancelled` on the two others, and nothing else. It throws the stream's error again.
 2. **Typecheck** the project.
 3. **Report** each command you ran with its exit code, anything you couldn't check, and anything the types left unclear.
