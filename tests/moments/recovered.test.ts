@@ -79,6 +79,8 @@ test("parallel-probe: a failure ends only on a success of its own agent's tool t
  * may bind the feel, or undefined.
  */
 function firstRemembering(fixture: Fixture): number | undefined {
+  // Only text carries a feel, and the longest fixtures have none.
+  if (!fixture.text) return undefined
   let state = createState(creature, { seed: 7, tickHz: 60 })
   for (const input of stepInputsOf(creature, fixture, 60)) {
     const { frame, state: next } = step(creature, state, input)
