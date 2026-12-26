@@ -56,7 +56,7 @@ jobs:
           commit-message: "chore: version packages"
           pr-title: "chore: version packages"
 
-  # GitHub starts no CI on the version pull request, since a workflow opened it.
+  # CI passed on the pull request, not on the commit that goes out.
   check:
     name: CI
     needs: mode
