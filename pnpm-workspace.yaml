@@ -8,6 +8,9 @@ allowBuilds:
 minimumReleaseAge: 1440
 trustPolicy: no-downgrade
 blockExoticSubdeps: true
+overrides:
+  # vgpu pins 2.0.0, which has two known vulnerabilities.
+  "@modelcontextprotocol/server@<2.3.0": 2.3.0
 
 catalog:
   typescript: ~5.9.3
