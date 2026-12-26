@@ -1,6 +1,6 @@
 {
   "name": "@openpet/playhead",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Plays an openpet creature's channels on a renderer's own clock.",
   "license": "Apache-2.0",
   "repository": {
