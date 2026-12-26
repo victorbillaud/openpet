@@ -12137,6 +12137,117 @@ const mutations = [
     projects: ["unit"],
   },
   {
+    name: "npm: a private package goes out",
+    edits: [
+      ["scripts/packages.mjs", "return manifest.private ? [] : [", "return ["],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: a package points to its source",
+    edits: [
+      [
+        "packages/playhead/package.json",
+        '"default": "./dist/index.js"',
+        '"default": "./src/index.ts"',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: a package needs one exact version of another",
+    edits: [["packages/playhead/package.json", "workspace:^", "workspace:*"]],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: a link to another package's file passes",
+    edits: [
+      [
+        "scripts/check-pack/markdown.mjs",
+        "return !inside || !existsSync(file)",
+        "return !existsSync(file)",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: a link to a file that isn't packed passes",
+    edits: [
+      [
+        "scripts/check-pack/markdown.mjs",
+        "return !inside || !existsSync(file)",
+        "return !inside",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: every link starts from the package's root",
+    edits: [
+      [
+        "scripts/check-pack/markdown.mjs",
+        "resolve(dir, dirname(path), ",
+        "resolve(dir, ",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: only inline links count",
+    edits: [
+      [
+        "scripts/check-pack/markdown.mjs",
+        'inline ?? reference ?? html ?? ""',
+        'inline ?? ""',
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: another job can prove to npm who it is",
+    edits: [
+      [
+        ".github/workflows/release.yml",
+        "      pull-requests: write\n",
+        "      pull-requests: write\n      id-token: write\n",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: publish doesn't wait for CI",
+    edits: [
+      [
+        ".github/workflows/release.yml",
+        "needs: [check, pack]",
+        "needs: [pack]",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: the packed files go out without the proof",
+    edits: [
+      [
+        ".github/workflows/release.yml",
+        '      - run: pnpm check:pack --from "$RUNNER_TEMP/packed/packages"\n',
+        "",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: an action is pinned by its tag",
+    edits: [
+      [
+        ".github/workflows/release.yml",
+        "changesets/action/publish@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0",
+        "changesets/action/publish@v2.2.0",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
     name: "breathing is not a reflex",
     edits: [["packages/behaviors/src/breathing.ts", "base: true,", ""]],
     projects: ["unit"],

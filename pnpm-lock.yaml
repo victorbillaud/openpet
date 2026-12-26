@@ -26,6 +26,9 @@ importers:
       '@openpet/behaviors':
         specifier: workspace:*
         version: link:packages/behaviors
+      '@openpet/bridge-ag-ui':
+        specifier: workspace:*
+        version: link:packages/bridge-ag-ui
       '@openpet/contract':
         specifier: workspace:*
         version: link:packages/contract
@@ -129,10 +132,10 @@ importers:
   packages/agent-kit:
     dependencies:
       '@openpet/contract':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../contract
       '@openpet/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
     devDependencies:
       typescript:
@@ -142,7 +145,7 @@ importers:
   packages/behaviors:
     dependencies:
       '@openpet/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
     devDependencies:
       typescript:
@@ -152,7 +155,7 @@ importers:
   packages/bridge-ag-ui:
     dependencies:
       '@openpet/agent-kit':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../agent-kit
     devDependencies:
       typescript:
@@ -168,7 +171,7 @@ importers:
   packages/core:
     dependencies:
       '@openpet/contract':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../contract
     devDependencies:
       typescript:
@@ -188,10 +191,10 @@ importers:
   packages/host-web:
     dependencies:
       '@openpet/contract':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../contract
       '@openpet/core':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../core
     devDependencies:
       typescript:
@@ -201,7 +204,7 @@ importers:
   packages/playhead:
     dependencies:
       '@openpet/contract':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../contract
     devDependencies:
       typescript:
@@ -211,10 +214,10 @@ importers:
   packages/renderer-canvas:
     dependencies:
       '@openpet/contract':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../contract
       '@openpet/playhead':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../playhead
     devDependencies:
       typescript:
@@ -224,10 +227,10 @@ importers:
   packages/renderer-css:
     dependencies:
       '@openpet/contract':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../contract
       '@openpet/playhead':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../playhead
     devDependencies:
       typescript:

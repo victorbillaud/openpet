@@ -295,5 +295,4 @@ Nobody has decided these. Don't pick one in passing. Settle it in code with a ma
 - **Runtime.** Whether any part of the runtime needs an exception to the purity rules. Today it has none, and gets its clock and scheduler from the host adapter.
 - **Testing kit.** The recorder's input log and plot formats, the report a renderer gives for fidelity, the standard scenarios, and whether conformance tests replay whole recorded sessions, and from which corpus.
 - **Promotion.** Who reviews a community behavior's preview clips, what passes, and what counts as two different implementations under the lock rule.
-- **Build and publish.** How packages are built for npm. They stay `private` until this is settled.
 - **Coverage.** A check that every behavior and renderer has its conformance tests.

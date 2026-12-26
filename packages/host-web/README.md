@@ -2,7 +2,7 @@
 
 The openpet host adapter for web apps.
 
-**Layer:** Host adapters. See [contributing/architecture.md](../../contributing/architecture.md).
+**Layer:** Host adapters. See [contributing/architecture.md](https://github.com/victorbillaud/openpet/blob/main/contributing/architecture.md).
 
 On the web the engine runs on the main thread, from the display frame callback. The hard part, still ahead, is keeping per-tick updates out of the app's UI framework.
 

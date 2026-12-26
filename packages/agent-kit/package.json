@@ -1,20 +1,38 @@
 {
   "name": "@openpet/agent-kit",
   "version": "0.0.0",
-  "private": true,
   "description": "Connects an agent to an openpet creature through the lifecycle port and intents.",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/victorbillaud/openpet.git",
+    "directory": "packages/agent-kit"
+  },
   "type": "module",
   "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@openpet/contract": "workspace:*",
-    "@openpet/core": "workspace:*"
+    "@openpet/contract": "workspace:^",
+    "@openpet/core": "workspace:^"
   },
   "devDependencies": {
     "typescript": "catalog:"

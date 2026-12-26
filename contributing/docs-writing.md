@@ -22,3 +22,5 @@ How Markdown in this repo is written: READMEs, `contributing/`, skills, expert f
 ## Package READMEs
 
 Name the package, say in one sentence what it is, name its layer with a link to [architecture.md](architecture.md), and say what it owns and never does. Add usage only when there's an API to use.
+
+npm shows a public package's README outside the repo, and its source isn't packed. Link to any file of the repo by its full GitHub URL. `pnpm check:pack` fails on a relative link that leads to no packed file.
