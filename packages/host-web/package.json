@@ -1,6 +1,6 @@
 {
   "name": "@openpet/host-web",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The openpet host adapter for web apps.",
   "license": "Apache-2.0",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@openpet/renderer-css",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Writes an openpet creature on an HTML or SVG element, as CSS variables and one attribute.",
   "license": "Apache-2.0",
   "repository": {

@@ -1,5 +1,12 @@
 # @openpet/host-terminal
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [f1815f8]
+  - @openpet/core@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes

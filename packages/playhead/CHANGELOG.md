@@ -1,5 +1,13 @@
 # @openpet/playhead
 
+## 0.1.1
+
+### Patch Changes
+
+- f1815f8: npm now shows the commit and the workflow that built each package.
+- Updated dependencies [f1815f8]
+  - @openpet/contract@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
