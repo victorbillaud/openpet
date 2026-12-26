@@ -41,7 +41,7 @@ export const gazeDefaults: GazeOptions = Object.freeze({
   maxDartIntervalMs: 1500,
 })
 
-interface Spot {
+export interface Spot {
   readonly x: number
   readonly y: number
 }
