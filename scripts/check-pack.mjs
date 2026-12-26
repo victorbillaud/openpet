@@ -1,6 +1,7 @@
 import {
   copyFileSync,
   cpSync,
+  existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -22,12 +23,25 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repo = join(here, "..")
 const names = publicPackages(repo).map(({ name }) => name)
 const browsers = ["chrome94", "firefox93", "safari16.4"]
+const fixtures = join(here, "check-pack")
 
 const scratch = mkdtempSync(join(tmpdir(), "openpet-check-pack-"))
 process.on("exit", () => rmSync(scratch, { recursive: true, force: true }))
 
 /** @param {string} name */
 const folder = (name) => mkdtempSync(join(scratch, `${name}-`))
+
+/**
+ * The frames a script printed, without what Node prints beside them.
+ * @param {string} output
+ */
+const framesOf = (output) =>
+  output.split("\n").filter((line) => line.startsWith("{"))
+
+/** @param {string[]} frames */
+const breathes = (frames) =>
+  new Set(frames.map((frame) => JSON.parse(frame).channels["reflex.breath"]))
+    .size > 10
 
 /**
  * @typedef {{ title: string, check: (app: string) => string[] | Promise<string[]> }} Clause
@@ -71,9 +85,18 @@ const clauses = {
       ]
       const programs = [
         ["--lib", "es2022", "engine.ts"],
-        ["--lib", "es2022,dom,dom.iterable", "engine.ts", "web.ts"],
+        [
+          "--lib",
+          "es2022,dom,dom.iterable",
+          "engine.ts",
+          "web.ts",
+          "record.ts",
+        ],
       ]
-      const options = ["--noEmit", "--strict", "--target", "es2022"]
+      const options = [
+        ...["--noEmit", "--strict", "--target", "es2022"],
+        "--allowImportingTsExtensions",
+      ]
       const results = await Promise.all(
         resolutions.flatMap((resolution) =>
           programs.map((program) =>
@@ -89,28 +112,27 @@ const clauses = {
     },
   },
   run: {
-    title: "A creature runs, and its breath changes",
+    title: "A creature breathes, and moves as it does from the source",
     async check(app) {
-      const { ok, output } = await run(process.execPath, ["engine.ts"], app)
-      return ok ? [] : [output]
+      const [packed, source] = await Promise.all(
+        [app, fixtures].map((dir) => run(process.execPath, ["engine.ts"], dir))
+      )
+      if (!packed?.ok) return [packed?.output ?? ""]
+      const frames = framesOf(packed.output)
+      const problems = []
+      if (!breathes(frames)) problems.push("the creature doesn't breathe")
+      if (frames.join() !== framesOf(source?.output ?? "").join()) {
+        problems.push("the packed creature moves unlike the source")
+      }
+      return problems
     },
   },
   skill: {
     title: "The builder skill's recording runs, and shows the breath",
     async check(app) {
-      const skill = join(app, "node_modules/@openpet/core/skills/openpet")
-      const [recording = ""] = blocksOf(
-        readFileSync(join(skill, "SKILL.md"), "utf8"),
-        "js"
-      )
-      writeFileSync(join(app, "record.ts"), recording)
       const { ok, output } = await run(process.execPath, ["record.ts"], app)
       if (!ok) return [output]
-      const breaths = output
-        .split("\n")
-        .filter((line) => line.startsWith("{"))
-        .map((line) => JSON.parse(line).channels["reflex.breath"])
-      return new Set(breaths).size < 10 ? ["the recording has no breath"] : []
+      return breathes(framesOf(output)) ? [] : ["the recording has no breath"]
     },
   },
   bundle: {
@@ -172,7 +194,13 @@ const breaks = [
     name: "The breath is flat",
     clause: "run",
     edit: ["core/src/engine.ts", "2 * breath - 1", "0"],
-    reports: "Error: The creature's breath doesn't change.",
+    reports: "the creature doesn't breathe",
+  },
+  {
+    name: "The build changes what the engine computes",
+    clause: "run",
+    edit: ["core/src/random.ts", "0x6d2b79f5", "0x6d2b79f7"],
+    reports: "the packed creature moves unlike the source",
   },
   {
     name: "The skill's recording never advances",
@@ -269,10 +297,15 @@ async function install(packed) {
     }
   }
   for (const file of ["engine.ts", "web.ts"]) {
-    copyFileSync(join(here, "check-pack", file), join(app, file))
+    copyFileSync(join(fixtures, file), join(app, file))
   }
   const creature = join(repo, "examples", "starter", "creature.ts")
   copyFileSync(creature, join(app, "creature.ts"))
+  const skill = join(app, "node_modules/@openpet/core/skills/openpet/SKILL.md")
+  const [recording = ""] = existsSync(skill)
+    ? blocksOf(readFileSync(skill, "utf8"), "js")
+    : []
+  writeFileSync(join(app, "record.ts"), recording)
   return { app, problems: [] }
 }
 

@@ -1,24 +1,52 @@
 import { createLifecyclePort } from "@openpet/agent-kit"
-import { breathing } from "@openpet/behaviors"
+import { breathing, lipsync, smile } from "@openpet/behaviors"
 import { bridgeAgUi } from "@openpet/bridge-ag-ui"
 import type { Renderer } from "@openpet/contract"
 import { createRuntime, type Creature } from "@openpet/core"
 
-const breaths = new Set<number | undefined>()
+declare const console: { log(line: string): void }
+
 const recorder: Renderer = {
   contract: 1,
-  render({ channels }) {
-    breaths.add(channels["reflex.breath"])
-  },
+  render: (frame, events) => console.log(JSON.stringify({ ...frame, events })),
 }
 const creature: Creature = {
-  behaviors: [breathing()],
+  behaviors: [breathing(), lipsync(), smile()],
+  babble: true,
   intents: { feel: ["pleased"] },
 }
 const runtime = createRuntime({ creature, seed: 1, renderers: [recorder] })
-const port = createLifecyclePort(runtime, creature.intents, () => {})
-port.send({ type: "session.start" })
-for (let now = 0; now <= 5000; now += 50) runtime.advance(now)
-if (breaths.size < 10) throw new Error("The creature's breath doesn't change.")
+let now = 0
 
-export { bridgeAgUi, port }
+function live() {
+  for (const end = now + 1000; now < end; now += 50) runtime.advance(now)
+}
+
+function* turn() {
+  const run = { threadId: "thread", runId: "run" }
+  const message = { messageId: "message", role: "assistant" }
+  const call = { toolCallId: "call", toolCallName: "test" }
+  for (const event of [
+    { type: "RUN_STARTED", ...run },
+    { type: "TOOL_CALL_START", ...call },
+    { type: "TOOL_CALL_RESULT", ...call, messageId: "result", content: "" },
+    { type: "TEXT_MESSAGE_START", ...message },
+    { type: "TEXT_MESSAGE_CONTENT", ...message, delta: "<feel plea" },
+    {
+      type: "TEXT_MESSAGE_CONTENT",
+      ...message,
+      delta: "sed clearly/>All good.",
+    },
+    { type: "TEXT_MESSAGE_END", ...message },
+    { type: "RUN_FINISHED", ...run },
+  ]) {
+    yield event
+    live()
+  }
+}
+
+live()
+const port = createLifecyclePort(runtime, creature.intents)
+await bridgeAgUi(port, turn())
+now += 5000 // A gap, which the runtime skips.
+live()
