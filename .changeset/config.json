@@ -5,6 +5,7 @@
   "fixed": [["@openpet/*"]],
   "linked": [],
   "access": "public",
+  "stagedPublishing": true,
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "ignore": ["@openpet/renderer-web-audio"],

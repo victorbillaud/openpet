@@ -12204,6 +12204,50 @@ const mutations = [
     projects: ["scripts"],
   },
   {
+    name: "npm: another job can prove to npm who it is",
+    edits: [
+      [
+        ".github/workflows/release.yml",
+        "      pull-requests: write\n",
+        "      pull-requests: write\n      id-token: write\n",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: publish doesn't wait for CI",
+    edits: [
+      [
+        ".github/workflows/release.yml",
+        "needs: [check, pack]",
+        "needs: [pack]",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: the packed files go out without the proof",
+    edits: [
+      [
+        ".github/workflows/release.yml",
+        '      - run: pnpm check:pack --from "$RUNNER_TEMP/packed/packages"\n',
+        "",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
+    name: "npm: an action is pinned by its tag",
+    edits: [
+      [
+        ".github/workflows/release.yml",
+        "changesets/action/publish@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0",
+        "changesets/action/publish@v2.2.0",
+      ],
+    ],
+    projects: ["scripts"],
+  },
+  {
     name: "breathing is not a reflex",
     edits: [["packages/behaviors/src/breathing.ts", "base: true,", ""]],
     projects: ["unit"],
