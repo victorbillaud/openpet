@@ -2614,7 +2614,7 @@
     "determinism": "tests/determinism/heartbeat.test.ts"
   },
   "the affect keeps its repeat memory in a Map": {
-    "determinism": "tests/determinism/replay.test.ts"
+    "determinism": "tests/determinism/resume.test.ts"
   },
   "the affect keeps its repeat memory in a module object shared across runs": {
     "determinism": "tests/determinism/replay.test.ts"
