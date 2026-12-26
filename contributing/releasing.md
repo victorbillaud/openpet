@@ -14,7 +14,7 @@ Pick the packages and the bump, and write one line a user would understand. Star
 
 ## What 0.x promises
 
-A minor version may break. A patch never does.
+A minor version may break. A patch never does, and it keeps the same frames and events for the same seed and inputs. A change to a creature's timeline is at least a minor.
 
 ## What goes to npm
 
@@ -54,7 +54,7 @@ Then, in this order:
 1. Merge `chore: version packages`. CI stages the packages, and npm shows a public `0.0.0-stage` placeholder for each name.
 2. Approve them on npm, under **Staged Packages**, `@openpet/contract` first. Merge nothing else until it's done.
 3. Delete the token on npm and the secret on GitHub.
-4. Merge the pull request that ends this path. It removes `stagedPublishing` from the [Changesets config](../.changeset/config.json), `registry-url` and `NODE_AUTH_TOKEN` from `release.yml`, and this section. Its changeset makes 0.1.1.
+4. Merge the pull request that ends this path. It removes `stagedPublishing` from the [Changesets config](../.changeset/config.json), `registry-url` and `NODE_AUTH_TOKEN` from `release.yml`, and this section. It also updates Status, Install and Packages in the [README](../README.md) to say that openpet is on npm. Its changeset makes 0.1.1.
 5. Tell npm to trust the workflow, with npm 11.15 or later. It asks for two-factor authentication:
 
    ```bash

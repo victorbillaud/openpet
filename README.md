@@ -24,7 +24,7 @@ Once 0.1.0 is out, this will install what an agent's creature needs on a web pag
 npm install @openpet/core @openpet/agent-kit @openpet/host-web @openpet/renderer-css
 ```
 
-The packages are ES modules with types and no dependencies outside openpet. They run on Node 22 and later, and in browsers from Chrome 94, Firefox 93 and Safari 16.4. The starter's CSS needs [newer ones](packages/renderer-css/README.md#start-from-the-starter). At 0.x, a minor version may break and a patch never does.
+The packages are ES modules with types and no dependencies outside openpet. They run on Node 22 and later, and in browsers from Chrome 94, Firefox 93 and Safari 16.4. The starter's CSS needs [newer ones](packages/renderer-css/README.md#start-from-the-starter). At 0.x, a minor version may break. A patch never does, and it keeps the same frames and events for the same seed and inputs. A change to a creature's timeline is at least a minor.
 
 ## Packages
 
