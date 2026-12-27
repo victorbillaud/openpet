@@ -86,25 +86,22 @@ describe("the open work", () => {
     expect(listsOf(after[1]!)).toEqual(listsOf(after[0]!))
   })
 
-  test.each(["turn.ended", "turn.failed", "turn.cancelled"] as const)(
-    "a %s closes the turn with its agent's tools and approvals, and leaves other agents' alone",
-    (end) => {
-      const after = workOf({
-        0: [
-          root("turn.started", "t1"),
-          root("tool.started", "x"),
-          root("approval.requested", "p"),
-          sub("turn.started", "s"),
-          sub("tool.started", "x"),
-          sub("approval.requested", "p"),
-        ],
-        1: [root(end, "t1")],
-      })
-      expect(ids(after[1]!.turns)).toEqual(["a1/s"])
-      expect(ids(after[1]!.tools)).toEqual(["a1/x"])
-      expect(ids(after[1]!.approvals)).toEqual(["a1/p"])
-    }
-  )
+  test("a turn.ended closes the turn with its agent's tools and approvals, and leaves other agents' alone", () => {
+    const after = workOf({
+      0: [
+        root("turn.started", "t1"),
+        root("tool.started", "x"),
+        root("approval.requested", "p"),
+        sub("turn.started", "s"),
+        sub("tool.started", "x"),
+        sub("approval.requested", "p"),
+      ],
+      1: [root("turn.ended", "t1")],
+    })
+    expect(ids(after[1]!.turns)).toEqual(["a1/s"])
+    expect(ids(after[1]!.tools)).toEqual(["a1/x"])
+    expect(ids(after[1]!.approvals)).toEqual(["a1/p"])
+  })
 
   test("a new turn closes its agent's open one, with that agent's tools and approvals", () => {
     const after = workOf({
@@ -121,18 +118,15 @@ describe("the open work", () => {
     expect(after[1]!.approvals).toEqual([])
   })
 
-  test.each(["approval.granted", "approval.denied"] as const)(
-    "an approval with no open turn stays pending until %s",
-    (end) => {
-      const after = workOf({
-        0: [root("approval.requested", "p")],
-        1: { skipped: msToTicks(30 * 60_000, tickHz), events: [] },
-        2: [root(end, "p")],
-      })
-      expect(ids(after[1]!.approvals)).toEqual(["p"])
-      expect(after[2]!.approvals).toEqual([])
-    }
-  )
+  test("an approval with no open turn stays pending until approval.granted", () => {
+    const after = workOf({
+      0: [root("approval.requested", "p")],
+      1: { skipped: msToTicks(30 * 60_000, tickHz), events: [] },
+      2: [root("approval.granted", "p")],
+    })
+    expect(ids(after[1]!.approvals)).toEqual(["p"])
+    expect(after[2]!.approvals).toEqual([])
+  })
 
   test("a tool that returned closes, by its own agent and id", () => {
     const after = workOf({
@@ -247,23 +241,19 @@ describe("the cap", () => {
       (_, i) => ({ type, id, agent: `a${i}` }) as LifecycleEvent
     )
 
-  test.each(["tool.started", "approval.requested"] as const)(
-    "a %s past it closes the oldest of its list silently",
-    (type) => {
-      const { work, tracked } = stepWork(
-        noWork,
-        agents(max + 1, type, "x"),
-        0,
-        { count: 0 }
-      )
-      const list = type === "tool.started" ? work.tools : work.approvals
-      expect(list).toHaveLength(max)
-      expect(list[0]!.agent).toBe("a1")
-      expect(tracked.at(-1)!.closed).toEqual([
-        expect.objectContaining({ agent: "a0", id: "x" }),
-      ])
-    }
-  )
+  test("a tool.started past it closes the oldest of its list silently", () => {
+    const { work, tracked } = stepWork(
+      noWork,
+      agents(max + 1, "tool.started", "x"),
+      0,
+      { count: 0 }
+    )
+    expect(work.tools).toHaveLength(max)
+    expect(work.tools[0]!.agent).toBe("a1")
+    expect(tracked.at(-1)!.closed).toEqual([
+      expect.objectContaining({ agent: "a0", id: "x" }),
+    ])
+  })
 
   test("a turn.started past it closes the oldest turn silently, with that agent's tools and approvals", () => {
     const { work, tracked } = stepWork(

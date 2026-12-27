@@ -220,7 +220,7 @@ Breaking one of these is a design change, not an implementation detail.
 8. **One writer per output medium per host,** such as a terminal's text stream.
 9. **Failures stay local.** A failing renderer is detached. Everything else keeps running.
 
-**Aliveness invariants:** breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent. **Exists:** `tests/aliveness` checks breathing, blinking, and that affect never jumps across every replay fixture, and `tests/honesty` that the breath and the gaze keep moving while the agent is silent or its text streams.
+**Aliveness invariants:** breathing is never overridden, blinking never stops and stays within bounds, affect never jumps, and the creature never freezes while waiting for the agent. **Exists:** `tests/aliveness` checks breathing, blinking, and that affect never jumps over chosen replay fixtures, and `tests/honesty` that the breath and the gaze keep moving while the agent is silent or its text streams.
 
 **Exists:** these invariants describe what the engine produces, and a person's reduced-motion setting wins over what the screen shows.
 

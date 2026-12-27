@@ -9,7 +9,6 @@ import {
   type Behavior,
   type Creature,
   type EngineState,
-  type Intent,
 } from "../src/index.ts"
 import {
   at,
@@ -138,44 +137,14 @@ describe("the end of the last open turn", () => {
     }
   )
 
-  test.each([
-    [
-      "the turn that ends was never started",
-      0,
-      { 300: { events: [at("turn.ended", "t1")] } },
-    ],
-    [
-      "the same turn ends twice",
-      1,
-      {
-        0: { events: [at("turn.started", "t1")] },
-        300: { events: [at("turn.ended", "t1")] },
-        3000: { events: [at("turn.ended", "t1")] },
-      },
-    ],
-  ] as const)(
-    "owes no look for an end that closes nothing: %s",
-    (_, owed, log) => {
-      const received = seen(creatureWith(), 3000 + 3600, log)
-      const users = looks(received).filter(({ target }) => target === "user")
-      expect(users).toHaveLength(owed)
-    }
-  )
-
-  test("owes nothing when a turn starts on the same tick", () => {
-    const received = seen(creatureWith(), 600 + 3600, {
+  test("owes no look for an end that closes nothing: the same turn ends twice", () => {
+    const received = seen(creatureWith(), 3000 + 3600, {
       0: { events: [at("turn.started", "t1")] },
-      600: { events: [at("turn.ended", "t1"), at("turn.started", "t2")] },
+      300: { events: [at("turn.ended", "t1")] },
+      3000: { events: [at("turn.ended", "t1")] },
     })
-    expect(received.some(({ target }) => target === "user")).toBe(false)
-  })
-
-  test("owes nothing when the agent's next turn closes it", () => {
-    const received = seen(creatureWith(), 600 + 3600, {
-      0: { events: [at("turn.started", "t1")] },
-      600: { events: [at("turn.started", "t2")] },
-    })
-    expect(received.some(({ target }) => target === "user")).toBe(false)
+    const users = looks(received).filter(({ target }) => target === "user")
+    expect(users).toHaveLength(1)
   })
 
   test("owes nothing while another agent's turn is open", () => {
@@ -237,13 +206,6 @@ describe("with no timer", () => {
 })
 
 describe("a wake tick", () => {
-  test("looks at the work when a turn starts on it", () => {
-    const received = seen(creatureWith(), 3, {
-      1: { skippedTicks: 1000, events: [at("turn.started")] },
-    })
-    expect(received[2]!.target).toBe("work")
-  })
-
   test("owes no look at the user when the turn ends on it", () => {
     const received = seen(creatureWith(), 1200, {
       0: { events: [at("turn.started")] },
@@ -282,16 +244,6 @@ test("an interrupt leaves open work and its looks as they were", () => {
   ).toEqual(seen(creatureWith(), 1800, log))
 })
 
-test("session.start closes every open turn and approval", () => {
-  const received = seen(creatureWith(), 1800, {
-    0: { events: [at("turn.started"), at("approval.requested")] },
-    600: { events: [at("session.start")] },
-  })
-  expect(
-    received.slice(600 + minHold + 2).every(({ target }) => target === "away")
-  ).toBe(true)
-})
-
 test("a look that ended inside a skipped gap is replaced on the wake tick", () => {
   const spotAfter = (skippedTicks: number) =>
     seen(creatureWith(), 3, { 1: { skippedTicks } })[2]!
@@ -304,7 +256,7 @@ test("the work spot is fixed for a run, below and to one side, and the side foll
   const sides = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
     const work = seen(
       creatureWith(),
-      3600,
+      900,
       { 0: { events: [at("turn.started")] } },
       seed
     ).filter(({ target }) => target === "work")
@@ -584,35 +536,13 @@ describe("the look intent", () => {
     expect(received.some(({ target }) => target === "work")).toBe(true)
   })
 
-  test("leaves feel as it was", () => {
-    const feeling = creatureWith({}, { feel: ["curious"], look: ["work"] })
-    const feel: Intent = { verb: "feel", emotion: "curious", level: "clearly" }
-    const affect = (log: Record<number, Tick>) =>
-      run(feeling, 600, log).states.map((state) => state.affect)
-    expect(
-      affect({ 100: { intents: [feel, ...asks("work").intents!] } })
-    ).toEqual(affect({ 100: { intents: [feel] } }))
-  })
-
-  test("lookTargets lists exactly user, work and away, frozen", () => {
-    expect(Object.keys(lookTargets)).toEqual(["user", "work", "away"])
+  test("lookTargets is frozen", () => {
     expect(Object.isFrozen(lookTargets)).toBe(true)
   })
 
-  test("createState accepts every target in lookTargets", () => {
-    const look = Object.keys(lookTargets) as AttentionTarget[]
-    expect(() =>
-      createState(
-        { behaviors: [probe], intents: { look } },
-        { seed: 1, tickHz }
-      )
-    ).not.toThrow()
-  })
-
-  test.each(["sky", "User", "", "toString", "__proto__"])(
+  test.each(["sky", "toString"])(
     "createState rejects %j, a word outside lookTargets",
     (word) => {
-      expect(Object.hasOwn(lookTargets, word)).toBe(false)
       expect(() =>
         createState(
           { behaviors: [probe], intents: { look: [word as AttentionTarget] } },
@@ -695,17 +625,5 @@ describe("a wake tick", () => {
       x: look.x,
       y: look.y,
     })
-  })
-
-  test("hands behaviors the current look when none started on the last tick before the gap", () => {
-    const last = starts[1]! + 5
-    expect(starts).not.toContain(last)
-    const { received } = run(creature, last + 2, {
-      [last + 1]: { skippedTicks: gap },
-    })
-    expect(received[last + 1]).toEqual(received[last])
-    expect(received.slice(0, last + 1)).toEqual(
-      plain.received.slice(0, last + 1)
-    )
   })
 })

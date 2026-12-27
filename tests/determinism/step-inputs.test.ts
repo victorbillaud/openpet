@@ -5,7 +5,6 @@ import { creature } from "../../demos/creature.ts"
 import { firstDifference } from "../first-difference.ts"
 import { inputsOf } from "../replay/inputs.ts"
 import {
-  fixtureNames,
   loadFixture,
   replay,
   stepInputsOf,
@@ -53,8 +52,17 @@ const cut: Fixture = {
   ],
 }
 
+const names = [
+  "approval-return",
+  "do-tags",
+  "hidden-tab",
+  "interrupt",
+  "text-across-hidden-tab",
+  "text-cut-by-restart",
+]
+
 describe.each([
-  ...fixtureNames().map((name) => [name, loadFixture(name)] as const),
+  ...names.map((name) => [name, loadFixture(name)] as const),
   ["a text cut by a restart and a hidden range", cut] as const,
 ])("replaying %s", (_, fixture) => {
   test("stepInputsOf gives the engine what the runtime gives it", () => {

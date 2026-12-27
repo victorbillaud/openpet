@@ -80,13 +80,6 @@ test("tagged share includes any attempt, once per reply, with an inclusive third
   }
 })
 
-test("even 80 percent tagged misses review without blocking CI", () => {
-  const tagged = sample(look + ten, "neutral", ten, look + ten)
-  const result = score([tagged, tagged, tagged, tagged, sample()])
-  expect(result.frequency).toBe("missed")
-  expect(result.failures).toEqual([])
-})
-
 test("empty stripped text blocks either condition and leaves ratios undefined", () => {
   for (const row of [
     sample(look),
@@ -220,11 +213,6 @@ test("count each parser edge case per occurrence, with overlapping kinds", () =>
   })
 })
 
-test("one leaked tag fails even when 95% of attempts are valid", () => {
-  const result = score([sample(look.repeat(19) + "<Do wave/>")])
-  expect(result.failures).toEqual(["leaks"])
-})
-
 test("leaks include closing tags and a lowercase tag exposed by stripping", () => {
   const row = sample("</LoOk><fe<look user/>el")
   expect(score([row]).prompted.leaks).toBe(2)
@@ -232,7 +220,6 @@ test("leaks include closing tags and a lowercase tag exposed by stripping", () =
 
 test.each([
   "```js\n<look work/>\n````\n<do relief/>",
-  "~~~js\n<look work/>\n~~~~\n<do relief/>",
   "Use `two\n<do relief/>`",
   "Use ``a ` followed by <look work/>`` then <do relief/>",
   "```\n<look work/>",

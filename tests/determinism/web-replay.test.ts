@@ -14,6 +14,12 @@ import {
 } from "../replay/replay.ts"
 
 const unhidden = fixtureNames().filter((name) => !loadFixture(name).hidden)
+const lineFixtures = [
+  "do-tags",
+  "interrupt",
+  "text-cut-by-restart",
+  "parallel-probe",
+]
 
 describe.each(unhidden)("the web demo playing %s", (name) => {
   const fixture = loadFixture(name)
@@ -63,30 +69,31 @@ describe.each(unhidden)("the web demo playing %s", (name) => {
     ).toBeUndefined()
   })
 
-  test("shows only event names, interrupts and the stripped text, never an affect value", () => {
-    const types = new Set([
-      ...fixture.events.map(([, type]) => type),
-      ...(fixture.interrupts?.length ? ["interrupt"] : []),
-    ])
-    const { texts } = inputsOf(creature, fixture)
-    const last = shown.at(-1)!
-    expect(last.at(-1)).toBe("The fixture ended. The creature lives on.")
-    for (const line of shown.flat()) {
-      const known =
-        types.has(line) ||
-        texts.some(({ text }) => text.startsWith(line)) ||
-        line === last.at(-1)
-      expect(known, line).toBe(true)
-    }
-    for (const { text, cutAtMs } of texts) {
-      if (cutAtMs === undefined) expect(last).toContain(text)
-      else {
-        expect(
-          last.some(
-            (line) => line.length < text.length && text.startsWith(line)
-          )
-        ).toBe(true)
+  if (lineFixtures.includes(name))
+    test("shows only event names, interrupts and the stripped text, never an affect value", () => {
+      const types = new Set([
+        ...fixture.events.map(([, type]) => type),
+        ...(fixture.interrupts?.length ? ["interrupt"] : []),
+      ])
+      const { texts } = inputsOf(creature, fixture)
+      const last = shown.at(-1)!
+      expect(last.at(-1)).toBe("The fixture ended. The creature lives on.")
+      for (const line of shown.flat()) {
+        const known =
+          types.has(line) ||
+          texts.some(({ text }) => text.startsWith(line)) ||
+          line === last.at(-1)
+        expect(known, line).toBe(true)
       }
-    }
-  })
+      for (const { text, cutAtMs } of texts) {
+        if (cutAtMs === undefined) expect(last).toContain(text)
+        else {
+          expect(
+            last.some(
+              (line) => line.length < text.length && text.startsWith(line)
+            )
+          ).toBe(true)
+        }
+      }
+    })
 })

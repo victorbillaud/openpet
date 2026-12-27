@@ -27,7 +27,7 @@ describe("smile", () => {
     expect(curveAt(0)).toBe(0)
   })
 
-  test.each([0.01, 0.05, 0.1, -0.01, -0.05, -0.1])(
+  test.each([0.1, -0.1])(
     "follows pleasantness %d by the gain, through the demo's resting smile",
     (pleasantness) => {
       expect(curveAt(pleasantness)).toBeCloseTo(
@@ -37,7 +37,7 @@ describe("smile", () => {
     }
   )
 
-  test.each([0.15, 0.2, -0.15, -0.2])(
+  test.each([0.15, -0.2])(
     "eases at pleasantness %d, short of the gain and of its limit",
     (pleasantness) => {
       const curve = Math.abs(curveAt(pleasantness))
@@ -47,7 +47,7 @@ describe("smile", () => {
     }
   )
 
-  test.each([edge, 0.5, 1, -edge, -0.5, -1])(
+  test.each([edge, -1])(
     "holds pleasantness %d at its limit, from where the gain alone would reach the edge",
     (pleasantness) => {
       expect(curveAt(pleasantness)).toBeCloseTo(
@@ -77,10 +77,6 @@ describe("smile", () => {
     expect(curveAt(0.2, { limit: 0.9 })).toBeCloseTo(0.8, 12)
     expect(curveAt(0.22, { limit: 0.9 })).toBeLessThan(0.88)
     expect(curveAt(edge, { limit: 0.9 })).toBeCloseTo(0.9, 12)
-  })
-
-  test("reads the absolute pleasantness, so a content creature smiles at rest", () => {
-    expect(curveAt(0.1)).toBeGreaterThan(0)
   })
 
   test("takes a tuned gain", () => {

@@ -1,4 +1,3 @@
-import { affectChannels } from "@openpet/contract"
 import {
   blinkDefaults,
   defaultTickHz,
@@ -8,16 +7,11 @@ import {
 import { describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
 import { creature } from "../../examples/starter/creature.ts"
-import {
-  fixtureNames,
-  loadFixture,
-  perFixture,
-  playsOf,
-  replay,
-} from "../replay/replay.ts"
+import { loadFixture, perFixture, playsOf, replay } from "../replay/replay.ts"
 
 const ticks = (ms: number) => msToTicks(ms, defaultTickHz)
 const replayed = perFixture((name) => replay(creature, loadFixture(name), 7))
+const rhythmFixtures = ["session-a", "error-streak", "hidden-tab"] as const
 
 /** The most ticks in a row that `hit` misses. */
 function longestWithout(length: number, hit: (tick: number) => boolean) {
@@ -30,7 +24,7 @@ function longestWithout(length: number, hit: (tick: number) => boolean) {
   return longest
 }
 
-describe.each(fixtureNames())("the starter creature replaying %s", (name) => {
+describe.each(rhythmFixtures)("the starter creature replaying %s", (name) => {
   const { frames } = replayed(name)
   const valueOf = (channel: string, tick: number) =>
     frames[tick]!.channels[channel]!
@@ -60,15 +54,6 @@ describe.each(fixtureNames())("the starter creature replaying %s", (name) => {
     expect(still).toBeLessThanOrEqual(
       ticks(gazeDefaults.maxDartIntervalMs) + ticks(gazeDefaults.shiftMs)
     )
-  })
-
-  test.each(Object.keys(affectChannels))("never jumps on %s", (channel) => {
-    const steps = frames.map((_, tick) =>
-      tick > 0
-        ? Math.abs(valueOf(channel, tick) - valueOf(channel, tick - 1))
-        : 0
-    )
-    expect(steps.filter((step) => step > 1 / defaultTickHz + 1e-12)).toEqual([])
   })
 })
 

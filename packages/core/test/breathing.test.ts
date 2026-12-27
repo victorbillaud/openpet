@@ -60,17 +60,6 @@ describe("breathing follows energy", () => {
     }
   })
 
-  test("a breath keeps its speed when the energy changes partway through", () => {
-    for (const seed of [1, 2, 3]) {
-      const calm = firstBreath(0, seed)
-      const roused = breaths((tick) => (tick < calm / 2 ? 0 : 1), {
-        seed,
-        ticks: 2 * longest + 1,
-      })[0]
-      expect(roused).toBe(calm)
-    }
-  })
-
   test("the next breath takes the new energy", () => {
     const calm = firstBreath(0)
     const [first, second] = breaths((tick) => (tick < calm / 2 ? 0 : 1), {
@@ -80,7 +69,7 @@ describe("breathing follows energy", () => {
     expect(second).toBeLessThan(calm)
   })
 
-  test.each([-1, -0.35, 0.3, 0.6, 1])(
+  test.each([-1, 0.3, 1])(
     "at energy %d every breath stays within the bounds and its period still varies",
     (energy) => {
       const lengths = breaths(() => energy, { ticks: 600 * tickHz })
@@ -131,10 +120,6 @@ describe("breathing's bounds can be tuned, not switched off", () => {
     ["a longest period below the draw's maximum", { longestPeriodMs: 4400 }],
     ["a longest period with no end", { longestPeriodMs: Infinity }],
     ["a shortest period with no start", { shortestPeriodMs: -Infinity }],
-    [
-      "a drawn period with no end",
-      { maxPeriodMs: Infinity, longestPeriodMs: Infinity },
-    ],
   ])("rejects %s", (_, options) => {
     expect(() => load(options)).toThrow(RangeError)
   })

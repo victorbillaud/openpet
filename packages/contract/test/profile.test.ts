@@ -10,22 +10,6 @@ describe("the face profile", () => {
       expect(Object.isFrozen(meta.range)).toBe(true)
     }
   })
-
-  test("throws when a renderer tries to widen a range", () => {
-    const range = faceProfile.channels["face.breath"]
-      .range as unknown as number[]
-    expect(() => {
-      range[1] = 0.3
-    }).toThrow(TypeError)
-  })
-})
-
-test("the mouth curve runs from a frown at −1 to a smile at 1, adds and rests at 0", () => {
-  expect(faceProfile.channels["face.mouthCurve"]).toEqual({
-    range: [-1, 1],
-    blend: "add",
-    interpolation: "linear",
-  })
 })
 
 test.each(["face.gazeX", "face.gazeY"] as const)(

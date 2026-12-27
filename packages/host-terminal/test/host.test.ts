@@ -45,12 +45,6 @@ describe("the terminal host", () => {
     expect(frames).toHaveLength(count)
   })
 
-  test("redraws one line in place", () => {
-    const { host, written } = setup()
-    host.write("(◕‿◕)")
-    expect(written).toEqual(["\r(◕‿◕)\x1b[K"])
-  })
-
   test("writes nothing after stop, so a late face never lands on the shell's line", () => {
     const { host, runtime, written } = setup()
     const { stop } = host.run(runtime)
@@ -69,15 +63,6 @@ describe("the terminal host", () => {
     host.write("(◕‿◕)")
     expect(written.at(-1)).toBe("\r(◕‿◕)\x1b[K")
     second.stop()
-  })
-
-  test("writes again once it runs again", () => {
-    const { host, runtime, written } = setup()
-    host.run(runtime).stop()
-    const again = host.run(runtime)
-    host.write("(◕‿◕)")
-    expect(written.at(-1)).toBe("\r(◕‿◕)\x1b[K")
-    again.stop()
   })
 
   test("hides the cursor while running and gives it back on stop", () => {

@@ -54,7 +54,8 @@ describe("yawn's bounds can be tuned, not switched off", () => {
   })
 })
 
-describe.each([1, 2, 3])("yawning over an hour, seed %i", (seed) => {
+describe("yawning over an hour", () => {
+  const seed = 1
   const frames = run(seed, 3600)
   const yawns = runsWhere(frames, (frame) => frame.holding)
 

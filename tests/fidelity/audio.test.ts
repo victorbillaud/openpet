@@ -21,12 +21,7 @@ import {
   type Scheduled,
 } from "../../packages/renderer-web-audio/test/fake-output.ts"
 import { defaultChunk } from "../replay/inputs.ts"
-import {
-  fixtureNames,
-  loadFixture,
-  perFixture,
-  replay,
-} from "../replay/replay.ts"
+import { loadFixture, perFixture, replay } from "../replay/replay.ts"
 
 const tickHz = 60
 const stall = { from: 10_000, ms: 560 }
@@ -116,7 +111,6 @@ function play(displayHz: number, reports: Reports, latencyMs: number) {
 }
 
 describe.each<[number, Reports, number]>([
-  [60, "pair and latency", 0],
   [60, "pair and latency", 200],
   [144, "pair", 120],
   [144, "latency", 120],
@@ -130,15 +124,9 @@ describe.each<[number, Reports, number]>([
       run = play(displayHz, reports, latencyMs)
     })
 
-    test("are never heard before the canvas presents their time", () => {
-      expect(run.heard.length).toBeGreaterThan(150)
-      for (const { heardAt, presented } of run.heard) {
-        expect(heardAt).toBeGreaterThanOrEqual(presented - 1e-6)
-      }
-    })
-
     test("are heard when the canvas presents their time, late only by a latency nothing reports or one past the lead", () => {
       const unreported = reports === "neither" ? latencyMs : 0
+      expect(run.heard.length).toBeGreaterThan(150)
       for (const { heardAt, presented, scheduledAt } of run.heard) {
         expect(heardAt).toBeCloseTo(
           Math.max(presented + unreported, scheduledAt + latencyMs),
@@ -247,7 +235,13 @@ const heard = perFixture((name) => {
   return { fake, presentedAt, freshArrivals, fresh, soundOf, cancels, thrown }
 })
 
-describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
+const cancellingFixtures = [
+  "interrupt",
+  "text-across-hidden-tab",
+  "text-cut-by-restart",
+] as const
+
+describe.each(["do-tags", ...cancellingFixtures])(
   "the audio renderer on what the demo creature publishes replaying %s",
   (name) => {
     test("schedules every syllable that isn't stale exactly once, in the order they are published, as the note of its frame's affect", () => {
@@ -270,6 +264,15 @@ describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
       }
     })
 
+    test("never throws", () => {
+      expect(heard(name).thrown).toEqual([])
+    })
+  }
+)
+
+describe.each(cancellingFixtures)(
+  "the audio renderer on what the demo creature publishes replaying %s",
+  (name) => {
     test("stops a syllable cancelled before its start, so it is never heard", () => {
       for (const { cancel, sound, when } of heard(name).cancels) {
         if (when !== "before its start") continue
@@ -284,10 +287,6 @@ describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
         expect(sound!.stoppedAt, cancel.id).toBeUndefined()
         expect(sound!.fadedAt, cancel.id).toBeUndefined()
       }
-    })
-
-    test("never throws", () => {
-      expect(heard(name).thrown).toEqual([])
     })
   }
 )

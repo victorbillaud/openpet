@@ -19,8 +19,12 @@ const runs = (filters: string[], project: string) =>
     ? !filters.includes(`!${project}`)
     : filters.includes(project)
 
-test.each(projects)("exactly one CI job runs the %s project", (project) => {
-  expect(jobs.filter((filters) => runs(filters, project))).toHaveLength(1)
+test("exactly one CI job runs each project", () => {
+  expect(
+    projects.filter(
+      (p) => jobs.filter((filters) => runs(filters, p)).length !== 1
+    )
+  ).toEqual([])
 })
 
 test("the CI jobs name only projects that exist", () => {

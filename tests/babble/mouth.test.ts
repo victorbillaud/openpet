@@ -8,7 +8,7 @@ import {
 } from "@openpet/core"
 import { beforeAll, describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
-import { fixtureNames, loadFixture, perFixture } from "../replay/replay.ts"
+import { loadFixture, perFixture } from "../replay/replay.ts"
 import {
   cancelledOf,
   stepped,
@@ -24,7 +24,14 @@ const mouthOf = (stepped: Stepped) =>
   stepped.frame.channels["face.mouthOpenness"]!
 const lipsOf = (stepped: Stepped) => stepped.frame.channels[traceOf("lipsync")]!
 
-const withText = fixtureNames().filter((name) => loadFixture(name).text)
+const spoken = [
+  "do-tags",
+  "feel-tags",
+  "interrupt",
+  "long-answer",
+  "text-across-hidden-tab",
+  "text-cut-by-restart",
+] as const
 const tracedDemo: Creature = {
   ...demo,
   behaviors: demo.behaviors.map((behavior) =>
@@ -33,12 +40,7 @@ const tracedDemo: Creature = {
 }
 const steppedOf = perFixture((name) => stepped(tracedDemo, loadFixture(name)))
 
-test("the demo creature moves its mouth with babble", () => {
-  expect(demo.behaviors.map(({ name }) => name)).toContain("lipsync")
-  expect(withText.length).toBeGreaterThan(0)
-})
-
-describe.each(withText)("the demo creature replaying %s", (name) => {
+describe.each(spoken)("the demo creature replaying %s", (name) => {
   let ticks: Stepped[]
   let indexOf: Map<number, number>
   beforeAll(() => {

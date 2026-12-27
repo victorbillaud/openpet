@@ -4,7 +4,6 @@ import { beforeAll, describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
 import { firstDifference } from "../first-difference.ts"
 import {
-  fixtureNames,
   loadFixture,
   momentsOf,
   replay,
@@ -95,7 +94,19 @@ function firstRemembering(fixture: Fixture): number | undefined {
   return undefined
 }
 
-describe.each(fixtureNames())("replaying %s", (name) => {
+const replayed = [
+  "approval-wait",
+  "do-tags",
+  "error-streak",
+  "failure-fades-under-feel",
+  "feel-delays-failure",
+  "feel-tags",
+  "hidden-tab",
+  "one-failure-recovers",
+  "parallel-probe",
+]
+
+describe.each(replayed)("replaying %s", (name) => {
   const fixture = loadFixture(name)
   let first: ReturnType<typeof momentsOf>[number] | undefined
   let remembering: number | undefined

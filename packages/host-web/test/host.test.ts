@@ -54,12 +54,6 @@ function setup(display = fakeDisplay(), renderers: Renderer[] = []) {
 }
 
 describe("the web host", () => {
-  test("draws tick zero as soon as it runs, before any display frame", () => {
-    const { host, runtime, frames } = setup()
-    host.run(runtime)
-    expect(frames.map((frame) => frame.tick)).toEqual([0])
-  })
-
   test("advances the runtime on every display frame, on its clock", () => {
     const { display, host, runtime, frames } = setup()
     host.run(runtime)

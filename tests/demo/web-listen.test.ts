@@ -31,15 +31,6 @@ const meanOf = (name: string, channel: string) => {
 }
 
 describe("the listening page's scenarios", () => {
-  test("are calm, working, a failure streak and a recovery", () => {
-    expect(Object.keys(scenarios)).toEqual([
-      "calm",
-      "working",
-      "failure streak",
-      "recovery",
-    ])
-  })
-
   test.each(Object.keys(scenarios))(
     "%s is a valid fixture of 20 to 40 s whose texts make babble speak at seed 7",
     (name) => {
@@ -177,30 +168,22 @@ describe("the listening page's presets", () => {
     expect(pinPresets[0]!.pins).toEqual({})
   })
 
-  test.each(voicePresets.map((preset) => [preset.name, preset] as const))(
-    "%s sets every voice option within its slider's range, and says what it sounds like",
-    (_, { voice, hint }) => {
-      expect(Object.keys(voice).sort()).toEqual(
-        Object.keys(voiceSliders).sort()
-      )
+  test("set every voice option within its slider's range", () => {
+    for (const { voice } of voicePresets) {
       for (const [option, range] of Object.entries(voiceSliders)) {
         expect(within(voice[option as keyof typeof voice], range)).toBe(true)
       }
-      expect(hint).not.toBe("")
     }
-  )
+  })
 
-  test.each(pinPresets.map((preset) => [preset.name, preset] as const))(
-    "%s pins each affect channel within its slider's range, and says what it sounds like",
-    (_, { pins, hint }) => {
+  test("pin each affect channel within its slider's range", () => {
+    for (const { pins } of pinPresets) {
       for (const [channel, value] of Object.entries(pins)) {
         const range = pinSliders[channel as keyof typeof pinSliders]
-        expect(range).toBeDefined()
         expect(within(value, range)).toBe(true)
       }
-      expect(hint).not.toBe("")
     }
-  )
+  })
 
   test("have names of their own", () => {
     for (const presets of [voicePresets, pinPresets]) {

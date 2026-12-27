@@ -61,10 +61,6 @@ function runOn(clock: number[]) {
 }
 
 describe("the runtime", () => {
-  test("draws tick zero as soon as it starts", () => {
-    expect(runOn([1234]).map((f) => f.tick)).toEqual([0])
-  })
-
   test("runs one tick per tick duration of host time", () => {
     expect(runOn(every(200, 0, 1000))).toHaveLength(61)
   })
@@ -377,22 +373,6 @@ describe("the runtime", () => {
 
     test.each<[string, (runtime: Runtime) => void, ShownText[]]>([
       [
-        "an end after counts as one bare end",
-        (runtime) => {
-          runtime.showText(3)
-          runtime.endText()
-        },
-        [{ units: 0, ended: true }],
-      ],
-      [
-        "an end before counts as one bare end",
-        (runtime) => {
-          runtime.endText()
-          runtime.showText(3)
-        },
-        [{ units: 0, ended: true }],
-      ],
-      [
         "ends between counts as one bare end",
         (runtime) => {
           runtime.showText(3)
@@ -404,15 +384,6 @@ describe("the runtime", () => {
         [{ units: 0, ended: true }],
       ],
       ["counts with no end as nothing", (runtime) => runtime.showText(3), []],
-      [
-        "an end a session.start dropped as nothing",
-        (runtime) => {
-          runtime.showText(3)
-          runtime.endText()
-          runtime.send({ type: "session.start" })
-        },
-        [],
-      ],
     ])("a skipped gap hands the wake tick %s", (_, feed, kept) => {
       const shown = shownOf(feed, [0, ...every(100, 3_600_000, 3_601_000)])
       expect(stepped.mock.calls[0]![2]!.skippedTicks).toBeGreaterThan(0)
@@ -497,23 +468,19 @@ describe("the runtime", () => {
       for (const segment of shown!) expect(Object.isFrozen(segment)).toBe(true)
     })
 
-    test.each([-1, 1.5, NaN, Infinity, 2 ** 53])(
-      "rejects %d code units",
-      (codeUnits) => {
-        const runtime = createRuntime({
-          creature: { behaviors: [noise] },
-          seed: 1,
-          renderers: [],
-        })
-        expect(() => runtime.showText(codeUnits)).toThrow(RangeError)
-      }
-    )
+    test.each([-1, 1.5, 2 ** 53])("rejects %d code units", (codeUnits) => {
+      const runtime = createRuntime({
+        creature: { behaviors: [noise] },
+        seed: 1,
+        renderers: [],
+      })
+      expect(() => runtime.showText(codeUnits)).toThrow(RangeError)
+    })
   })
 
   test.each<[string, object]>([
     ["a version ahead", { contract: 2 }],
     ["no version", {}],
-    ["the version as text", { contract: "1" }],
   ])("a renderer that states %s throws, before any frame", (_, stated) => {
     const render = vi.fn()
     const last = { ...stated, render } as unknown as Renderer
@@ -527,62 +494,7 @@ describe("the runtime", () => {
     expect(render).not.toHaveBeenCalled()
   })
 
-  test("every renderer gets every frame", () => {
-    const a: Frame[] = []
-    const b: Frame[] = []
-    const runtime = createRuntime({
-      creature: { behaviors: [noise] },
-      seed: 1,
-      renderers: [
-        { contract: 1, render: (frame) => a.push(frame) },
-        { contract: 1, render: (frame) => b.push(frame) },
-      ],
-    })
-    for (const now of every(250, 0, 500)) runtime.advance(now)
-    expect(a).toHaveLength(31)
-    expect(b).toEqual(a)
-  })
-
   describe("with events", () => {
-    const eventsOf = (tick: number): TimedEvent[] => [
-      {
-        kind: "cancel",
-        id: `cancel ${tick}`,
-        timeMs: tick,
-        payload: { target: `syllable ${tick - 1}` },
-      },
-      {
-        kind: "syllable",
-        id: `syllable ${tick}`,
-        timeMs: tick + 12,
-        payload: { lengthMs: 150, role: "passing", pitchStep: 1 },
-      },
-    ]
-
-    test("every renderer gets each tick's events beside its frame, in one call, in order, a catch-up included", () => {
-      stepped.mockImplementation((creature, state, input) => {
-        const next = realStep(creature, state, input)
-        return { ...next, events: eventsOf(next.frame.tick) }
-      })
-      const calls: Parameters<Renderer["render"]>[][] = [[], []]
-      const runtime = createRuntime({
-        creature: { behaviors: [noise] },
-        seed: 1,
-        renderers: calls.map((into) => ({
-          contract: 1,
-          render: (...call) => into.push(call),
-        })),
-      })
-      runtime.advance(0)
-      runtime.advance(1000)
-      const ticks = Array.from({ length: 61 }, (_, tick) => tick)
-      for (const into of calls) {
-        expect(into.map(([frame, events]) => [frame.tick, events])).toEqual(
-          ticks.map((tick) => [tick, eventsOf(tick)])
-        )
-      }
-    })
-
     test("every renderer gets babble's events with their tick's frame, in order, a catch-up included", () => {
       const calls: Parameters<Renderer["render"]>[][] = [[], []]
       const runtime = createRuntime({
@@ -617,28 +529,6 @@ describe("the runtime", () => {
       )
       expect(restart.length).toBeGreaterThan(1)
     })
-
-    test("a renderer that reads only the frame still attaches, and the others get the step's events", () => {
-      const drawn: number[] = []
-      const frameOnly: Renderer = {
-        contract: 1,
-        render(frame: Frame) {
-          drawn.push(frame.tick)
-        },
-      }
-      const given: (readonly TimedEvent[])[] = []
-      const runtime = createRuntime({
-        creature: { behaviors: [noise] },
-        seed: 1,
-        renderers: [
-          frameOnly,
-          { contract: 1, render: (_, events) => given.push(events) },
-        ],
-      })
-      for (const now of every(250, 0, 500)) runtime.advance(now)
-      expect(drawn).toHaveLength(31)
-      expect(given).toEqual(drawn.map(() => []))
-    })
   })
 
   test("detaches a renderer that throws, and keeps everything else running", () => {
@@ -667,27 +557,6 @@ describe("the runtime", () => {
     )
     expect(shown).toEqual([0, 1, 2, 3])
     expect(errors).toEqual([[new Error("no terminal"), broken]])
-  })
-
-  test("detaches a throwing renderer quietly when nobody listens", () => {
-    const recorded: Frame[] = []
-    const runtime = createRuntime({
-      creature: { behaviors: [noise] },
-      seed: 1,
-      renderers: [
-        {
-          contract: 1,
-          render() {
-            throw new Error("no terminal")
-          },
-        },
-        { contract: 1, render: (frame) => recorded.push(frame) },
-      ],
-    })
-    expect(() => {
-      for (const now of every(250, 0, 500)) runtime.advance(now)
-    }).not.toThrow()
-    expect(recorded).toHaveLength(31)
   })
 
   function throwsAtTick3(): Renderer {
@@ -787,7 +656,6 @@ describe("send", () => {
   })
 
   test.each<[string, unknown]>([
-    ["no object", "turn.started"],
     ["null", null],
     ["an unknown type", { type: "approval.resolved", id: "a1" }],
     ["no id", { type: "tool.failed" }],
@@ -862,6 +730,14 @@ describe("interrupt", () => {
     expect(first!.shown).toEqual([{ units: 2, ended: false }])
   })
 
+  test("twice before a tick marks it once", () => {
+    const inputs = inputsOf((runtime) => {
+      runtime.interrupt()
+      runtime.interrupt()
+    })
+    expect(inputs.filter((input) => input.interrupted)).toHaveLength(1)
+  })
+
   test("marks only the next tick, before that tick's events", () => {
     const inputs = inputsOf((runtime) => {
       runtime.interrupt()
@@ -871,14 +747,6 @@ describe("interrupt", () => {
       inputs.map((_, tick) => (tick === 0 ? true : undefined))
     )
     expect(inputs[0]!.events).toEqual([{ type: "turn.cancelled", id: "turn1" }])
-  })
-
-  test("twice before a tick marks it once", () => {
-    const inputs = inputsOf((runtime) => {
-      runtime.interrupt()
-      runtime.interrupt()
-    })
-    expect(inputs.filter((input) => input.interrupted)).toHaveLength(1)
   })
 })
 

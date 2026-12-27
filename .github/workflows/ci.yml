@@ -28,12 +28,24 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm format
-      - run: pnpm typecheck
-      - run: pnpm check:deps
-      - run: pnpm size
+      # A pattern makes pnpm run the scripts side by side.
+      - run: pnpm run "/^(lint|format|typecheck|check:deps|size)$/"
       - run: pnpm check:css
+
+  packages:
+    name: Packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm check:pack
       # Again on the oldest Node that the packages support.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -53,19 +65,12 @@ jobs:
         include:
           - name: determinism
             projects: --project determinism
-          - name: selection
-            projects: --project selection
-          - name: aliveness
-            projects: --project aliveness
-          - name: moments and honesty
-            projects: --project moments --project honesty
-          - name: attention and budget
-            projects: --project attention --project budget
+          - name: aliveness, attention and honesty
+            projects: --project aliveness --project attention --project honesty
           - name: everything else
             projects: >-
-              --project !determinism --project !selection --project !aliveness
-              --project !moments --project !honesty --project !attention
-              --project !budget
+              --project !determinism --project !aliveness --project !attention
+              --project !honesty
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,11 +86,11 @@ jobs:
   # The one check that main requires, so the others can change names.
   passed:
     name: CI passed
-    needs: [check, test]
+    needs: [check, packages, test]
     # A job that is skipped because another failed counts as passed.
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - if: join(needs.*.result, ' ') != 'success success'
+      - if: join(needs.*.result, ' ') != 'success success success'
         run: exit 1

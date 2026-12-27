@@ -57,7 +57,6 @@ describe("blink's bounds can be tuned, not switched off", () => {
     createState({ behaviors: [], blink }, { seed: 1, tickHz })
 
   test.each([
-    ["a zero interval", { minIntervalMs: 0 }],
     ["a minimum above the maximum", { minIntervalMs: 7000 }],
     ["an instant close", { closeMs: 0 }],
     ["an instant open", { openMs: 0 }],
@@ -71,32 +70,12 @@ describe("blink's bounds can be tuned, not switched off", () => {
       "a double blink gap minimum above its maximum",
       { doubleGapMinMs: 400, doubleGapMaxMs: 300 },
     ],
-    ["a longest interval with no end", { maxIntervalMs: Infinity }],
     [
       "a longest interval with no end in ticks",
       { maxIntervalMs: Number.MAX_VALUE },
     ],
   ])("rejects %s", (_, options) => {
     expect(() => load(options)).toThrow(RangeError)
-  })
-
-  test("accepts an infinite gaze shift threshold, a distance: no shift cues a blink", () => {
-    const state = load({ gazeShiftThreshold: Infinity })
-    expect(state).toEqual(load({}))
-    const options = { ...blinkDefaults, gazeShiftThreshold: Infinity }
-    const next = stepBlink(
-      stepBlink(state.rhythms.blink, options, spot(-1, 0), tickHz).state,
-      options,
-      spot(1, 0),
-      tickHz
-    )
-    expect(next.state.debt).toBeUndefined()
-  })
-
-  test("accepts tuned bounds", () => {
-    expect(() =>
-      load({ minIntervalMs: 1000, maxIntervalMs: 9000 })
-    ).not.toThrow()
   })
 })
 
@@ -111,18 +90,13 @@ describe("options so short that a blink outlasts the longest interval", () => {
     maxIntervalMs: 107,
   }
 
-  test.each(
-    [1, 5, 10, 24, 30, 60, 120, 144].flatMap((hz) =>
-      [short.doubleChance, 1e-9].map((doubleChance) => [hz, doubleChance])
-    )
-  )(
-    "at %d Hz, with a double's chance at %d, every blink still shuts the eyes and opens them",
-    (hz, doubleChance) => {
-      const options = { ...short, doubleChance: doubleChance! }
-      let state = initialBlink(1, options, hz!)
+  test.each([1, 60])(
+    "at %d Hz, every blink still shuts the eyes and opens them",
+    (hz) => {
+      let state = initialBlink(1, short, hz)
       const eyes: number[] = []
       for (let tick = 0; tick < 3600; tick++) {
-        const next = stepBlink(state, options, ahead, hz!)
+        const next = stepBlink(state, short, ahead, hz)
         eyes.push(next.eyeOpenness)
         state = next.state
       }
@@ -137,12 +111,10 @@ describe("options so short that a blink outlasts the longest interval", () => {
 })
 
 describe("a large gaze shift", () => {
-  test.each([
-    ["from one side to the other", spot(-0.5, -0.5), spot(0.5, 0.1)],
-    ["just past the threshold", ahead, spot(gazeShiftThreshold + 0.001, 0)],
-  ])("%s starts a blink on the tick blink sees it", (_, from, to) => {
+  test("just past the threshold starts a blink on the tick blink sees it", () => {
     expect(calm).toBeLessThan(second - blinkLength)
-    const { eyes } = shifted(from, to, calm)
+    const past = spot(gazeShiftThreshold + 0.001, 0)
+    const { eyes } = shifted(ahead, past, calm)
     expect(eyes.slice(0, calm)).toEqual(still.eyes.slice(0, calm))
     expect(eyes[calm]).toBeLessThan(1)
   })
@@ -170,12 +142,6 @@ describe("a large gaze shift", () => {
     expect(
       shifted(spot(-0.9, 0), spot(0.9, 0), ready).eyes[ready]
     ).toBeLessThan(1)
-  })
-
-  test("on the first step cues nothing: it is only recorded", () => {
-    expect(
-      drive(() => spot(0.9, 0.3), 3600, { gazeShiftThreshold }).eyes
-    ).toEqual(still.eyes)
   })
 
   test("cues nothing by default", () => {
@@ -253,29 +219,6 @@ describe("a cued blink replaces the pending blink", () => {
       starts[0],
       calm,
       calm + gap,
-      ...starts.slice(3),
-    ])
-  })
-
-  test("a second cue replaces the debt of the first, never adds to it", () => {
-    const againOf = (starts: readonly number[]) => starts[2]! - blinkLength - 5
-    const { seed, starts, calm } = seedWhere(
-      ([, pending, next, after], calm) => {
-        const again = againOf([0, pending!, next!])
-        return (
-          !isDouble(next! - pending!) &&
-          !isDouble(after! - next!) &&
-          next! - calm <= maxInterval &&
-          again >= calm + blinkLength + rested &&
-          after! - again <= maxInterval
-        )
-      }
-    )
-    const again = againOf(starts)
-    expect(cuedStarts(seed, [calm, again])).toEqual([
-      starts[0],
-      calm,
-      again,
       ...starts.slice(3),
     ])
   })

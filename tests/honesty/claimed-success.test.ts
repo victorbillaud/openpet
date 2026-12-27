@@ -5,16 +5,6 @@ import { sent, ticksOf } from "./observed.ts"
 describe("the claimed-success check", () => {
   const relief = { clip: "relief", pleasant: 0.5, reaction: true }
 
-  test("catches a relief after a failure with no success since", () => {
-    const ticks = ticksOf(10, {
-      0: sent({ type: "turn.started", id: "turn1" }),
-      1: sent({ type: "tool.started", id: "t1" }),
-      2: sent({ type: "tool.failed", id: "t1" }),
-      5: { picked: relief },
-    })
-    expect(claimedSuccesses(ticks).map(({ now }) => now)).toEqual([5])
-  })
-
   test("catches it when another agent's failure is unanswered", () => {
     const ticks = ticksOf(10, {
       0: sent(

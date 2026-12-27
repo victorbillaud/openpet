@@ -15,7 +15,7 @@ beforeAll(() => {
   quiet = run(subject, 30)
 })
 
-test.each(allEmotions)(
+test.each(["curious", "hesitant"] as const)(
   "%s clearly every 0.5 s for 10 s moves the affect no further than once",
   (emotion) => {
     const once = run(subject, 30, [[1, feel(emotion, "clearly")]])

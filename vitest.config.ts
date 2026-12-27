@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config"
 
 // These projects replay whole fixtures, in tests and in `beforeAll`:
-// session-c's resume test takes ~5 s on a fast machine and 23 s on CI.
+// a long session takes seconds, and several times that on a slow CI runner.
 const replayTimeout = 60_000
 // A `beforeAll` may replay a long fixture several times: about 7 s on a fast
 // machine, and a describe body, where this ran before, had no limit.

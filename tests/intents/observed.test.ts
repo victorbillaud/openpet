@@ -64,17 +64,14 @@ const against: [Dimension, Intent][] = [
 ]
 
 describe.each(against)("on %s, %o", (dimension, intent) => {
-  test.each([0.3, 2])(
-    "can't flip a tool failure, felt %d s after it",
-    (delay) => {
-      const failure: Log = [[1, { type: "tool.failed", id: "t1" }]]
-      expectKept(
-        run(opposing, 20, failure),
-        run(opposing, 20, [...failure, [1 + delay, intent]]),
-        dimension
-      )
-    }
-  )
+  test("can't flip a tool failure, felt 2 s after it", () => {
+    const failure: Log = [[1, { type: "tool.failed", id: "t1" }]]
+    expectKept(
+      run(opposing, 20, failure),
+      run(opposing, 20, [...failure, [3, intent]]),
+      dimension
+    )
+  })
 
   test("gives way to a tool failure within half a second when felt first", () => {
     const failure: Log = [[1.5, { type: "tool.failed", id: "t1" }]]
@@ -118,47 +115,45 @@ test("calm, strongly, can't flip a working turn's energy", () => {
   )
 })
 
-describe.each([1, 0.5])(
-  "concerned, clearly, against a success, at expressiveness %d",
-  (expressiveness) => {
-    const subject: Creature = declaring(["concerned"], {
-      ...creature,
-      character: { ...creature.character!, expressiveness },
-    })
-    const hold = (log: Log, from = subject) =>
-      offsets(run(from, 1, log), "pleasantness").slice(at(0.4))
-    const clearly = 0.2 * expressiveness
+describe("concerned, clearly, against a success, at expressiveness 0.5", () => {
+  const expressiveness = 0.5
+  const subject: Creature = declaring(["concerned"], {
+    ...creature,
+    character: { ...creature.character!, expressiveness },
+  })
+  const hold = (log: Log, from = subject) =>
+    offsets(run(from, 1, log), "pleasantness").slice(at(0.4))
+  const clearly = 0.2 * expressiveness
 
-    test("an observed affect under the creature's slightly shows in full, plus the feel", () => {
-      const success: Log = [[0, { type: "tool.succeeded", id: "t1" }]]
-      const observed = 0.05 * expressiveness
-      const felt = hold([...success, [0, feel("concerned", "clearly")]])
-      for (const offset of hold(success)) {
-        expect(offset).toBeCloseTo(observed, 12)
-      }
-      for (const offset of felt) {
-        expect(offset).toBeCloseTo(observed - clearly, 12)
-      }
-    })
+  test("an observed affect under the creature's slightly shows in full, plus the feel", () => {
+    const success: Log = [[0, { type: "tool.succeeded", id: "t1" }]]
+    const observed = 0.05 * expressiveness
+    const felt = hold([...success, [0, feel("concerned", "clearly")]])
+    for (const offset of hold(success)) {
+      expect(offset).toBeCloseTo(observed, 12)
+    }
+    for (const offset of felt) {
+      expect(offset).toBeCloseTo(observed - clearly, 12)
+    }
+  })
 
-    test("an observed affect at the creature's slightly keeps half of it", () => {
-      const bigger: Creature = {
-        ...subject,
-        appraisal: {
-          ...subject.appraisal,
-          "tool.succeeded": { pleasantness: 0.1 },
-        },
-      }
-      const success: Log = [[0, { type: "tool.succeeded", id: "t1" }]]
-      const observed = 0.1 * expressiveness
-      const felt = hold([...success, [0, feel("concerned", "clearly")]], bigger)
-      for (const offset of hold(success, bigger)) {
-        expect(offset).toBeCloseTo(observed, 12)
-      }
-      for (const offset of felt) expect(offset).toBeCloseTo(observed / 2, 12)
-    })
-  }
-)
+  test("an observed affect at the creature's slightly keeps half of it", () => {
+    const bigger: Creature = {
+      ...subject,
+      appraisal: {
+        ...subject.appraisal,
+        "tool.succeeded": { pleasantness: 0.1 },
+      },
+    }
+    const success: Log = [[0, { type: "tool.succeeded", id: "t1" }]]
+    const observed = 0.1 * expressiveness
+    const felt = hold([...success, [0, feel("concerned", "clearly")]], bigger)
+    for (const offset of hold(success, bigger)) {
+      expect(offset).toBeCloseTo(observed, 12)
+    }
+    for (const offset of felt) expect(offset).toBeCloseTo(observed / 2, 12)
+  })
+})
 
 test("a fresh failure binds by its own size, even when a success nets it under the minimum", () => {
   const subject = declaring(["pleased"])

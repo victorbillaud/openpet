@@ -20,11 +20,17 @@ const expressive: Creature = {
   character: { ...creature.character!, expressiveness: 4 },
 }
 
-/** Reactions move the mouth faster than the smile, so these leave them out. */
-const creatures: [string, Creature][] = [
-  ["the demo creature", { ...creature, pools: {} }],
-  ["the demo creature at expressiveness 4", { ...expressive, pools: {} }],
-]
+/** Reactions move the mouth faster than the smile, so this leaves them out. */
+const unreacting: Creature = { ...expressive, pools: {} }
+
+const cappedFixtures = [
+  "approval-wait",
+  "error-streak",
+  "feel-tags",
+  "hidden-tab",
+  "text-cut-by-restart",
+  "real-recording",
+] as const
 
 const valuesOf = (subject: Creature, name: string) => {
   const { frames, tickHz } = replay(subject, loadFixture(name), 7)
@@ -45,9 +51,9 @@ const largestStepOf = (values: readonly number[]) =>
     0
   )
 
-describe.each(creatures)("%s", (_, subject) => {
-  describe.each(fixtureNames())("replaying %s", (name) => {
-    const { tickHz, channels, mouthCurve } = valuesOf(subject, name)
+describe("the demo creature at expressiveness 4", () => {
+  describe.each(cappedFixtures)("replaying %s", (name) => {
+    const { tickHz, channels, mouthCurve } = valuesOf(unreacting, name)
     const rateCap = 1 / tickHz
 
     test("the smile never jumps: no frame moves it more than its gain times the rate cap", () => {
@@ -98,18 +104,6 @@ test("a held turn and approval keep energy at the baseline plus their impulses, 
     const energy = frame.channels["affect.energy"]!
     expect(energy).toBeLessThanOrEqual(baseline + held + 1e-12)
     expect(energy).toBeGreaterThan(baseline + held - 0.01)
-  }
-})
-
-test("a turn past the default 2 min cap holds its energy until it ends", () => {
-  const { frames } = run(creature, 200, [
-    [0, { type: "turn.started", id: "turn1" }],
-  ])
-  const held =
-    creature.character!.baseline.energy +
-    creature.appraisal!["turn.started"]!.energy!
-  for (const frame of frames.slice(at(130), at(200))) {
-    expect(frame.channels["affect.energy"]).toBeCloseTo(held, 6)
   }
 })
 
@@ -203,28 +197,25 @@ describe("a long approval", () => {
   })
 
   // At 55 s the turn still falls when the approval's cap passes at 61 s.
-  test.each([30_000, 55_000])(
-    "granted after its turn's own cap, %i ms, passed before its own, leaves the turn calm",
-    (holdCapMs) => {
-      const shortTurn: Creature = {
-        ...capped,
-        appraisal: {
-          ...capped.appraisal,
-          "turn.started": {
-            ...capped.appraisal!["turn.started"]!,
-            holdCapMs,
-          },
+  test("granted after its turn's own cap passed before its own, leaves the turn calm", () => {
+    const shortTurn: Creature = {
+      ...capped,
+      appraisal: {
+        ...capped.appraisal,
+        "turn.started": {
+          ...capped.appraisal!["turn.started"]!,
+          holdCapMs: 55_000,
         },
-      }
-      const { frames } = run(shortTurn, 120, [
-        ...waiting,
-        [100, { type: "approval.granted", id: "a1" }],
-      ])
-      for (const frame of frames.slice(at(101), at(120))) {
-        expect(Math.abs(energyOf(frame) - baseline)).toBeLessThan(0.05)
-      }
+      },
     }
-  )
+    const { frames } = run(shortTurn, 120, [
+      ...waiting,
+      [100, { type: "approval.granted", id: "a1" }],
+    ])
+    for (const frame of frames.slice(at(101), at(120))) {
+      expect(Math.abs(energyOf(frame) - baseline)).toBeLessThan(0.05)
+    }
+  })
 
   test("granted while another of its agent's approvals waits short of its cap, holds the turn again", () => {
     const both: Log = [

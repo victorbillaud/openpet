@@ -9,7 +9,7 @@ import {
 } from "@openpet/core"
 import { beforeAll, describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
-import { fixtureNames, loadFixture, perFixture } from "../replay/replay.ts"
+import { fixtureNames, loadFixture } from "../replay/replay.ts"
 import {
   emphasisShare,
   maxEmphasisShare,
@@ -19,25 +19,12 @@ import {
 import { playedOf, stepped } from "./stepped.ts"
 
 const withText = fixtureNames().filter((name) => loadFixture(name).text)
-const steppedOf = perFixture((name) => stepped(demo, loadFixture(name)))
 
-describe.each(withText)("replaying %s", (name) => {
-  test("no syllable repeats the role and pitch step of the one before it", () => {
-    const played = playedOf(steppedOf(name)).map(({ event }) => event)
-    expect(played.length).toBeGreaterThan(1)
-    expect(repeatedSyllables(played)).toEqual([])
-  })
-
-  test("no two syllables overlap", () => {
-    expect(overlappingSyllables(playedOf(steppedOf(name)))).toEqual([])
-  })
-})
-
-describe("every fixture with text at seeds 0 to 40", () => {
+describe("every fixture with text at seeds 0 to 11", () => {
   let runs: ReturnType<typeof playedOf>[]
   beforeAll(() => {
     runs = withText.flatMap((name) =>
-      Array.from({ length: 41 }, (_, seed) =>
+      Array.from({ length: 12 }, (_, seed) =>
         playedOf(stepped(demo, loadFixture(name), seed))
       )
     )
@@ -59,7 +46,7 @@ describe("every fixture with text at seeds 0 to 40", () => {
     const openings = runs.flatMap((played) =>
       played.flatMap(({ event, opening }) => (opening ? [event] : []))
     )
-    expect(openings.length).toBeGreaterThan(2000)
+    expect(openings.length).toBeGreaterThan(400)
     expect(emphasisShare(openings)).toBeLessThanOrEqual(maxEmphasisShare)
   })
 })

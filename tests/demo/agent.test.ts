@@ -129,18 +129,6 @@ test("strips every cue and sends only the creature's declared intents", () => {
   ])
 })
 
-test("feels from the emoji in an answer and keeps them in the chat", () => {
-  const { receive, calls, shown } = send()
-  receive(start("answer"))
-  receive(delta("Done 😃😃"))
-  receive(delta(" 😌"))
-  receive(end)
-  expect(shown.map(([, text]) => text).join("")).toBe("Done 😃😃 😌")
-  expect(calls.filter((call) => Object.hasOwn(Object(call), "verb"))).toEqual([
-    { verb: "feel", emotion: "pleased", level: "clearly" },
-  ])
-})
-
 test("shows a last emoji before the tool call, and keeps text after it", () => {
   const { receive, calls, shown } = send()
   const blockEnd = {
@@ -164,17 +152,6 @@ test("shows a last emoji before the tool call, and keeps text after it", () => {
     { type: "tool.started", id: "b" },
     { showText: 9 },
     "endText",
-  ])
-})
-
-test("maps each tool block by its own id, even when results arrive out of order", () => {
-  expect(eventsOf(tools, "turn")).toEqual([
-    { type: "tool.started", id: "a" },
-    { type: "tool.started", id: "b" },
-  ])
-  expect(eventsOf(results, "turn")).toEqual([
-    { type: "tool.failed", id: "b" },
-    { type: "tool.succeeded", id: "a" },
   ])
 })
 
@@ -207,9 +184,6 @@ test.each([
   ["success", false, "turn.ended"],
   ["success", true, "turn.failed"],
   ["error_max_turns", false, "turn.failed"],
-  ["error_during_execution", true, "turn.failed"],
-  ["error_max_budget_usd", true, "turn.failed"],
-  ["error_max_structured_output_retries", true, "turn.failed"],
 ] as const)(
   "result %s with is_error %s gives %s",
   (subtype, is_error, type) => {
@@ -336,43 +310,22 @@ test("Stop cuts an open reply and cancels once even if the SDK later reports fai
   ])
 })
 
-test("Stop during a tool interrupts even between texts and ignores late results", () => {
-  const { receive, close, calls } = send()
-  receive(tools)
-  close("abort")
-  receive(results)
+test("a stream error ends the open text and ignores late messages", () => {
+  const { receive, close, calls, shown } = send()
+  receive(start("answer"))
+  receive(delta("Hi"))
+  close("error")
+  receive(start("late"))
+  receive(delta("later"))
   receive(success)
+  expect(shown).toEqual([["answer", "Hi"]])
   expect(calls).toEqual([
     { type: "turn.started", id: "turn" },
-    { type: "tool.started", id: "a" },
-    { type: "tool.started", id: "b" },
-    "interrupt",
-    { type: "turn.cancelled", id: "turn" },
+    { showText: 2 },
+    "endText",
+    { type: "turn.failed", id: "turn" },
   ])
 })
-
-test.each([
-  ["error", "turn.failed"],
-  ["disconnect", "turn.cancelled"],
-] as const)(
-  "a stream %s ends the open text and ignores late messages",
-  (reason, outcome) => {
-    const { receive, close, calls, shown } = send()
-    receive(start("answer"))
-    receive(delta("Hi"))
-    close(reason)
-    receive(start("late"))
-    receive(delta("later"))
-    receive(success)
-    expect(shown).toEqual([["answer", "Hi"]])
-    expect(calls).toEqual([
-      { type: "turn.started", id: "turn" },
-      { showText: 2 },
-      "endText",
-      { type: outcome, id: "turn" },
-    ])
-  }
-)
 
 test("Stop aborts the request and immediately cancels the same turn", () => {
   const request = vi

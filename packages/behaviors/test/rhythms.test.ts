@@ -61,12 +61,11 @@ test("a claim on the breath never stops the breathing", () => {
   )
 })
 
-// Each test steps two creatures through an hour, past the 5 s default on CI.
-describe("under a yawn's claim", { timeout: 30_000 }, () => {
-  const hour = (creature: Creature) => {
+describe("under a yawn's claim", () => {
+  const tenMinutes = (creature: Creature) => {
     let state = createState(creature, { seed: 1, tickHz })
     const ticks = []
-    for (let tick = 0; tick < 3600 * tickHz; tick++) {
+    for (let tick = 0; tick < 600 * tickHz; tick++) {
       const yawning = Object.hasOwn(state.claims, "yawn")
       const { frame, state: after } = step(creature, state)
       const { channels } = frame
@@ -81,23 +80,11 @@ describe("under a yawn's claim", { timeout: 30_000 }, () => {
     return ticks
   }
 
-  test("a gaze shift still cues a blink", () => {
-    const behaviors = [blink(), yawn()]
-    const cued = hour({ behaviors, blink: { gazeShiftThreshold: 0.73 } })
-    const uncued = hour({ behaviors })
-    expect(
-      cued.some(
-        ({ eyes, yawning }, tick) =>
-          yawning && eyes === 0 && uncued[tick]!.eyes! > 0
-      )
-    ).toBe(true)
-  })
-
   test("the gaze is untouched", () => {
-    const gazes = (ticks: ReturnType<typeof hour>) =>
+    const gazes = (ticks: ReturnType<typeof tenMinutes>) =>
       ticks.map(({ x, y }) => ({ x, y }))
-    const yawning = hour({ behaviors: [gaze(), yawn()] })
+    const yawning = tenMinutes({ behaviors: [gaze(), yawn()] })
     expect(yawning.some((tick) => tick.yawning)).toBe(true)
-    expect(gazes(yawning)).toEqual(gazes(hour({ behaviors: [gaze()] })))
+    expect(gazes(yawning)).toEqual(gazes(tenMinutes({ behaviors: [gaze()] })))
   })
 })

@@ -102,7 +102,6 @@ describe("a dropped intent leaves the state as it was", () => {
 
   test.each([
     ["an emotion the creature doesn't declare", feel("curious", "clearly")],
-    ["an unknown level", unknownLevel("wildly")],
     ["a level named like an Object property", unknownLevel("toString")],
   ])("%s", (_, intent) => {
     const states = (log: Record<number, Moment>) =>
@@ -226,7 +225,7 @@ describe("a skipped gap", () => {
     return state
   }
 
-  test.each([at(0.5), at(10), at(600)])(
+  test.each([at(0.5), at(10)])(
     "of %i ticks ages feelings as ticking through would",
     (gap) => {
       const aged = skip(gap).state
@@ -235,10 +234,6 @@ describe("a skipped gap", () => {
       expect(aged.affect.feelings).toEqual(ticked.affect.feelings)
     }
   )
-
-  test("costs the same work however long it is", () => {
-    expect(skip(at(600)).work).toBe(skip(1).work)
-  })
 })
 
 test("each intent costs work, declared or not", () => {

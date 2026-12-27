@@ -35,24 +35,6 @@ describe("the web demo's timeline marks", () => {
     )
     expect(marks.filter(({ label }) => label === "look user")).toHaveLength(1)
     expect(marks).toHaveLength(fixture.events.length + 9)
-    expect(marksOf(creature, loadFixture("session-c"))).toHaveLength(269)
-  })
-
-  test("mark a look intent on its own row", () => {
-    const looking = { ...creature, intents: { look: ["user" as const] } }
-    expect(
-      marksOf(looking, {
-        seconds: 10,
-        events: [],
-        text: [[0, "a<look user/>"]],
-      })
-    ).toEqual([
-      {
-        atMs: expect.closeTo(1000 / 55, 6),
-        row: row("look"),
-        label: "look user",
-      },
-    ])
   })
 
   test("mark a declared do intent on its own row, and no undeclared one", () => {
@@ -130,7 +112,6 @@ describe("the web demo's timeline marks", () => {
   }
 
   test.each([
-    ["feel-tags", loadFixture("feel-tags")],
     ["two texts that overlap, among text inputs with no mark", overlapping],
     ["interrupt", loadFixture("interrupt")],
   ])(

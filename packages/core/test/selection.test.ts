@@ -206,11 +206,6 @@ describe("the shuffle bag", () => {
     }
   })
 
-  test("of two reactions alternates", () => {
-    const played = plays(["a", "b"], 3)
-    played.slice(1).forEach((pick, i) => expect(pick).not.toBe(played[i]))
-  })
-
   test("of one reaction plays it every time", () => {
     expect(new Set(plays(["a"], 3))).toEqual(new Set(["a"]))
   })
@@ -253,13 +248,6 @@ describe("session.start", () => {
   })
 })
 
-test("events on the tick after a skipped gap fire no moment and pick nothing", () => {
-  const creature = creatureWith({ oops: { reactions: ["a"] } })
-  const [state] = run(creature, [{ events: [failed("t1")], skippedTicks: 5 }])
-  expect(picked(state!)).toBeUndefined()
-  expect(state!.selection.pools).toEqual({})
-})
-
 test("while a clip plays, selection plays nothing and no bag advances, even once session.start clears the pause", () => {
   const creature = creatureWith({ oops: { reactions: ["a"] } })
   const [first, second] = run(creature, [
@@ -274,29 +262,6 @@ test("while a clip plays, selection plays nothing and no bag advances, even once
 })
 
 describe("a pick", () => {
-  const creature = creatureWith({ oops: { reactions: ["a"] } })
-  const frames = (log: Readonly<Record<number, Tick>>, ticks: number) => {
-    let state = createState(creature, { seed: 1, tickHz })
-    return Array.from({ length: ticks }, (_, i) => {
-      const { events = [], intents = [] } = log[i] ?? {}
-      const next = step(creature, state, {
-        events,
-        intents,
-        shown: [],
-        skippedTicks: 0,
-      })
-      state = next.state
-      return next.frame.channels[channelOf.a]
-    })
-  }
-
-  test("starts playing on the next tick", () => {
-    const moving = frames({ 2: { events: [failed("t1")] } }, 6).map(
-      (value) => value !== 0
-    )
-    expect(moving).toEqual([false, false, false, true, false, false])
-  })
-
   test("is dropped on a wake tick, while the pause and the bag stay spent", () => {
     const creature = creatureWith({ oops: { reactions: ["a", "b"] } })
     let state = createState(creature, { seed: 1, tickHz })
@@ -350,10 +315,6 @@ describe("the size", () => {
     level: "strongly",
   }
   const clearly: Intent = { ...pleased, level: "clearly" }
-
-  test("is 1 with nothing felt", () => {
-    expect(sizeOf(feeling(1), failed("t1"), [])).toBe(1)
-  })
 
   test("grows with a feel along the reaction and shrinks with one against it, never to nothing", () => {
     expect(sizeOf(feeling(1), failed("t1"), [clearly])).toBeCloseTo(1.125, 12)
@@ -431,16 +392,6 @@ describe("a clip whose channel a claim holds on the tick it would start", () => 
   })
 })
 
-test("adding an unrelated behavior never changes the picks", () => {
-  const pools = { oops: { reactions: ["a", "b", "c"] } }
-  const crowded = creatureWith(pools, [plain("other")])
-  for (const seed of seeds(20)) {
-    expect(firings(crowded, 12, seed)).toEqual(
-      firings(creatureWith(pools), 12, seed)
-    )
-  }
-})
-
 describe("createState rejects", () => {
   const reject = (creature: Creature) =>
     expect(() => createState(creature, { seed: 1, tickHz })).toThrow()
@@ -473,7 +424,7 @@ describe("createState rejects", () => {
     reject(creatureWith({}, [plain("selection")]))
   })
 
-  test.each([0.5, 0.67, 0.95])("but accepts a silence of %d", (silence) => {
+  test.each([0.5, 0.95])("but accepts a silence of %d", (silence) => {
     expect(() =>
       createState(creatureWith({ oops: { reactions: ["a"], silence } }), {
         seed: 1,

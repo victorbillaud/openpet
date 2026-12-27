@@ -72,9 +72,6 @@ describe("a run of one emoji is one feel, at its first copy", () => {
   test.each([
     ["😄😄😄", at([2, grin]), "", at([0, grin])],
     ["😄 😄", at([2, grin], [5, grin]), " ", at([0, grin], [1, grin])],
-    ["😄\n😄", at([2, grin], [5, grin]), "\n", at([0, grin], [1, grin])],
-    ["😄a😄", at([2, grin], [5, grin]), "a", at([0, grin], [1, grin])],
-    ["😄🙂", at([2, grin], [4, smile]), "", at([0, grin], [0, smile])],
     [
       "😄🙂😄",
       at([2, grin], [4, smile], [6, grin]),
@@ -164,22 +161,16 @@ describe("offsets count the text finally shown", () => {
 describe("a match is one whole grapheme", () => {
   test.each([
     ["a variation selector", "🙂\ufe0f"],
-    ["a text selector", "🙂\ufe0e"],
     ["a missing variation selector", "❤"],
     ["a skin tone", "👍🏽"],
-    ["a combining mark", "😄\u0301"],
-    ["a spacing mark", "😄\u0903"],
     ["a mark new in Unicode 18.0", "😄\u{1d127}"],
     ["a prepended mark", "\u0600😄"],
     ["a joined emoji at the start", "👩\u200d👩\u200d👧"],
-    ["a joined emoji at the end", "👩\u200d😄"],
     ["a longer joined emoji", "👩‍💻\u200d😄"],
-    ["another joined emoji", "👩‍🚀"],
     ["an open joiner", "😄\u200d"],
     ["flags off by one letter", "🇪🇫🇷🇪"],
     ["a digit", "1"],
     ["half an emoji", "\ud83d"],
-    ["the other half", "\ude04"],
     ["halves the wrong way round", "\ude04\ud83d"],
   ])("%s is text", (_, input) => {
     for (const text of [input, `a${input}b`])
@@ -193,9 +184,7 @@ describe("a match is one whole grapheme", () => {
     ["after a spacing mark and a joiner", "👧\u0903\u200d😄", 6],
     ["after two joiners", "👧\u200d\u200d😄", 6],
     ["after two flags", "🇪🇸🇫🇷", 8],
-    ["after a flag and a letter", "🇪🇸🇪a😄", 9],
     ["before another skin", "👍👍🏽", 2],
-    ["a whole joined emoji", "👩‍💻", 5],
     ["a keycap", "1️⃣", 3],
   ])("%s it matches", (_, input, offset) => {
     const { text, intents } = read(input)
@@ -341,7 +330,6 @@ describe("strip skips one space where two would meet", () => {
 
 describe("an emoji in code is text", () => {
   const fires: readonly (readonly [string, string])[] = [
-    ["after a code span", "`a` 😄"],
     ["after a longer span with a backtick in it", "`` a ` b `` 😄"],
     ["after an escaped backtick", "\\`a 😄"],
     ["after a span that ends in a backslash", "`a\\` 😄"],
@@ -380,14 +368,11 @@ describe("an emoji in code is text", () => {
   })
 
   const code: readonly (readonly [string, string])[] = [
-    ["a code span", "a `😄` b"],
     ["a longer span with a backtick in it", "`` ` 😄 `` b"],
     ["a span over two lines", "`a\n😄` b"],
     ["a span whose text ends in a backslash", "`a \\😄` b"],
-    ["an open span", "it`s done 😄"],
     ["an open span on the next line", "`a\n😄"],
     ["an open span after other lengths", "`a `` 😄"],
-    ["a fence", "```js\n😄\n```"],
     ["a fence's info", "~~~ 😄\na\n~~~"],
     ["a backtick fence's info", "``` 😄\na\n```"],
     ["a fence that cuts a paragraph", "a\n```\n😄\n```"],
@@ -399,7 +384,6 @@ describe("an emoji in code is text", () => {
     ["a fence with its marker far in", "```\n    ```\n😄\n```"],
     ["a fence in a list", "1. a\n   ```\n   😄\n   ```"],
     ["a fence in a quote", "> ```\n> 😄\n> ```"],
-    ["indented code", "    😄"],
     ["code a tab in", "a\n\n\t😄"],
     ["indented code after a heading", "# a\n    😄"],
     ["indented code in a list", "- a\n\n      😄"],

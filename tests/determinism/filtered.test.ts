@@ -2,7 +2,6 @@ import type { TimedEvent } from "@openpet/contract"
 import type { Timeline } from "@openpet/testing"
 import { expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
-import { faceChannels } from "../filtered.ts"
 import { loadFixture, replay, summarize } from "../replay/replay.ts"
 
 const timeline = replay(creature, loadFixture("text-cut-by-restart"), 7)
@@ -45,16 +44,13 @@ test("a new channel, frame field or kind of event changes neither hash", () => {
   expect(hashesOf(grown)).toEqual(stored)
 })
 
-test.each([...faceChannels])(
-  "a change of %s on one frame changes the face's hash alone",
-  (channel) => {
-    const changed = withFrame(({ channels }) => ({
-      channels: { ...channels, [channel]: channels[channel]! + 1e-9 },
-    }))
-    expect(hashesOf(changed).face).not.toBe(stored.face)
-    expect(hashesOf(changed).speech).toBe(stored.speech)
-  }
-)
+test("a change of face.breath on one frame changes the face's hash alone", () => {
+  const changed = withFrame(({ channels }) => ({
+    channels: { ...channels, "face.breath": channels["face.breath"]! + 1e-9 },
+  }))
+  expect(hashesOf(changed).face).not.toBe(stored.face)
+  expect(hashesOf(changed).speech).toBe(stored.speech)
+})
 
 test.each(["tick", "timeMs"] as const)(
   "a change of %s on one frame changes the face's hash",

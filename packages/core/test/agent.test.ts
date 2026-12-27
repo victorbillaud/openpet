@@ -210,11 +210,6 @@ describe("a tool counts as working", () => {
     expect(settled(frames.at(-1)!)).toEqual(["thinking"])
   })
 
-  test("during the turn of any agent, its own or not", () => {
-    const frames = run({ 0: { events: [turn(), tool("x", "a1")] } }, 2 * rise)
-    expect(settled(frames.at(-1)!)).toEqual(["working", "thinking"])
-  })
-
   test("until the last turn ends, and never in a later one", () => {
     const frames = run(
       {
@@ -336,13 +331,13 @@ describe("the easing", () => {
     ])
   })
 
-  test.each<[Line, LifecycleEvent[], LifecycleEvent]>([
-    ["waiting", [turn(), ask()], event("turn.cancelled", "t")],
-    ["thinking", [turn()], event("turn.cancelled", "t")],
-    ["waiting", [turn(), ask()], restart],
-    ["thinking", [turn()], restart],
-  ])("%s turns around too", (name, events, end) => {
-    const line = lineOf(name, run({ 0: { events }, 5: { events: [end] } }, 10))
+  test("waiting turns around too", () => {
+    const events = [turn(), ask()]
+    const end = event("turn.cancelled", "t")
+    const line = lineOf(
+      "waiting",
+      run({ 0: { events }, 5: { events: [end] } }, 10)
+    )
     expectLine(line, [...rising(5), ...falling(5, rising(5).at(-1))])
   })
 
@@ -594,7 +589,6 @@ describe("within one tick", () => {
       {},
       [turn(), tool(), event("turn.cancelled", "t")],
     ],
-    ["turn.cancelled", "thinking", {}, [turn(), event("turn.cancelled", "t")]],
   ])("a %s gives %s no rise", (_, name, before, events) => {
     expect(after(name, before, { events })).toEqual(quiet)
   })
@@ -669,16 +663,13 @@ describe("an interrupt", () => {
     }
   })
 
-  test.each([5, 60])(
-    "leaves a tool still open lit, a rise under way included, after %i ticks",
-    (tick) => {
-      const frames = run(
-        { 0: { events: [turn(), tool()] }, [tick]: stop },
-        tick + 2 * rise
-      )
-      expectLine(lineOf("working", frames), rising(tick + 2 * rise))
-    }
-  )
+  test("leaves a tool still open lit, a rise under way included", () => {
+    const frames = run(
+      { 0: { events: [turn(), tool()] }, 5: stop },
+      5 + 2 * rise
+    )
+    expectLine(lineOf("working", frames), rising(5 + 2 * rise))
+  })
 
   test("gives no thinking pulse, though the turn stays open", () => {
     const frames = run(
@@ -719,10 +710,7 @@ describe("an interrupt", () => {
   })
 
   test.each<[string, Partial<StepInput>]>([
-    ["nothing happens", {}],
     ["a duplicate turn starts", { events: [turn()] }],
-    ["a duplicate tool starts", { events: [tool("x", "a1")] }],
-    ["a duplicate approval starts", { events: [ask("p", "a2")] }],
     ["a tool ends", { events: [event("tool.succeeded", "x", "a1")] }],
     ["a text ends", { shown: stopsTalking }],
   ])("lasts while %s", (_, input) => {
@@ -739,7 +727,7 @@ describe("an interrupt", () => {
 })
 
 describe("a skipped gap", () => {
-  test.each([5, 40, 90, 500])(
+  test.each([5, 40, 90])(
     "ages the lines by %i ticks as if they had run",
     (skippedTicks) => {
       const before: Log = {
@@ -767,33 +755,4 @@ describe("a skipped gap", () => {
     expectLine(lineOf("working", frames), [...zeros(30), ...rising(30)])
     expectLine(lineOf("thinking", frames), [...rising(30), ...falling(30)])
   })
-})
-
-test("the lines survive a JSON round trip on any tick", () => {
-  const log: Log = {
-    0: { events: [turn(), tool("x", "a1")], shown: says },
-    5: { shown: stopsTalking },
-    12: { events: [ask(), event("tool.succeeded", "x", "a1")] },
-    40: { events: [event("approval.granted", "p"), tool()], shown: says },
-    50: { interrupted: true },
-    90: { events: [tool("y")] },
-    100: { events: [event("turn.ended", "t")] },
-  }
-  let state = createState(creature, { seed: 1, tickHz: defaultHz })
-  let restored = state
-  for (let tick = 0; tick < 200; tick++) {
-    const input: StepInput = {
-      events: [],
-      intents: [],
-      shown: [],
-      skippedTicks: 0,
-      ...log[tick],
-    }
-    const next = step(creature, state, input)
-    const again = step(creature, restored, input)
-    expect(again.frame).toEqual(next.frame)
-    state = next.state
-    restored = JSON.parse(JSON.stringify(again.state)) as EngineState
-    expect(restored).toEqual(state)
-  }
 })

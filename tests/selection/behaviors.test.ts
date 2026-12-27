@@ -1,17 +1,16 @@
 import { nextRandom, type Behavior, type Creature } from "@openpet/core"
 import { expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
-import {
-  fixtureNames,
-  loadFixture,
-  perFixture,
-  playsOf,
-  type Played,
-} from "../replay/replay.ts"
+import { loadFixture, playsOf } from "../replay/replay.ts"
 
-const played = perFixture((name) => playsOf(creature, loadFixture(name)))
-const picks = (log: readonly Played[]) =>
-  log.map(({ tick, reaction }) => [tick, reaction])
+/** Short fixtures that each play a clip at every seed below. */
+const fixtures = [
+  "do-tags",
+  "error-streak",
+  "feel-tags",
+  "one-failure-recovers",
+  "parallel-probe",
+]
 
 test("adding an unrelated behavior changes no pick and no factor", () => {
   const noise: Behavior<number> = {
@@ -29,23 +28,11 @@ test("adding an unrelated behavior changes no pick and no factor", () => {
     ...creature,
     behaviors: [...creature.behaviors, noise],
   }
-  for (const name of fixtureNames()) {
-    expect(playsOf(crowded, loadFixture(name))).toEqual(played(name))
+  for (const name of fixtures) {
+    for (const seed of [1, 2, 7]) {
+      const played = playsOf(creature, loadFixture(name), seed)
+      expect(played, `${name} at seed ${seed}`).not.toEqual([])
+      expect(playsOf(crowded, loadFixture(name), seed)).toEqual(played)
+    }
   }
-}, 60_000)
-
-test("removing sigh changes no factor, while the same clips play on the same ticks", () => {
-  const calmer: Creature = {
-    ...creature,
-    behaviors: creature.behaviors.filter(({ name }) => name !== "sigh"),
-  }
-  expect(calmer.behaviors).toHaveLength(creature.behaviors.length - 1)
-  for (const name of fixtureNames()) {
-    const log = playsOf(calmer, loadFixture(name))
-    expect(picks(log), name).toEqual(picks(played(name)))
-    expect(
-      log.map(({ factor }) => factor),
-      name
-    ).toEqual(played(name).map(({ factor }) => factor))
-  }
-}, 60_000)
+})

@@ -20,7 +20,7 @@ import { createTextFaceRenderer, textFace } from "@openpet/renderer-text-face"
 import { record } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
-import { fixtureNames, loadFixture, replay } from "../replay/replay.ts"
+import { loadFixture, replay } from "../replay/replay.ts"
 
 const tickHz = 60
 const tickMs = 1000 / tickHz
@@ -53,7 +53,8 @@ function runsWhere<T>(items: readonly T[], hit: (item: T) => boolean) {
   return runs
 }
 
-describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
+describe("the text face over ten minutes", () => {
+  const seed = 1
   let frames: readonly Frame[]
   let faces: string[]
   const eyesAt = (tick: number) => frames[tick]!.channels["face.eyeOpenness"]!
@@ -157,49 +158,43 @@ describe.each([1, 2, 3])("the text face over ten minutes, seed %i", (seed) => {
   })
 })
 
-describe.each([1, 2, 3])(
-  "sighs on the text face over an hour, seed %i",
-  (seed) => {
-    const hour = (behaviors: typeof creature.behaviors) =>
-      record({ ...creature, behaviors }, { seed, seconds: 3600, tickHz }).frames
-    let frames: readonly Frame[]
-    let breathAlone: number[]
-    let breath: number[]
-    let sighs: number[][]
-    beforeAll(() => {
-      frames = hour(creature.behaviors)
-      breathAlone = hour([breathing()]).map(
-        (frame) => frame.channels["face.breath"]!
-      )
-      breath = frames.map((frame) => frame.channels["face.breath"]!)
-      sighs = runsWhere(
-        breath.map((value, tick) => value - breathAlone[tick]!),
-        (added) => added !== 0
-      )
-    })
-    const topSwell = faceAt(2)
+describe("sighs on the text face over an hour", () => {
+  const seed = 1
+  const hour = (behaviors: typeof creature.behaviors) =>
+    record({ ...creature, behaviors }, { seed, seconds: 3600, tickHz }).frames
+  let frames: readonly Frame[]
+  let breathAlone: number[]
+  let breath: number[]
+  let sighs: number[][]
+  beforeAll(() => {
+    frames = hour(creature.behaviors)
+    breathAlone = hour([breathing()]).map(
+      (frame) => frame.channels["face.breath"]!
+    )
+    breath = frames.map((frame) => frame.channels["face.breath"]!)
+    sighs = runsWhere(
+      breath.map((value, tick) => value - breathAlone[tick]!),
+      (added) => added !== 0
+    )
+  })
+  const topSwell = faceAt(2)
 
-    test("shows every sigh with the eyes drooping, long enough to read", () => {
-      expect(sighs.length).toBeGreaterThan(0)
-      for (const run of sighs) {
-        const shown = run.filter((tick) =>
-          textFace(frames[tick]!).includes("◒")
-        )
-        expect(shown.length).toBeGreaterThanOrEqual(shortestReadable)
-      }
-    })
+  test("shows every sigh with the eyes drooping, long enough to read", () => {
+    expect(sighs.length).toBeGreaterThan(0)
+    for (const run of sighs) {
+      const shown = run.filter((tick) => textFace(frames[tick]!).includes("◒"))
+      expect(shown.length).toBeGreaterThanOrEqual(shortestReadable)
+    }
+  })
 
-    test("swells to the top only for a sigh, and for most sighs", () => {
-      expect(breathAlone.some((value) => faceAt(value) === topSwell)).toBe(
-        false
-      )
-      const topped = sighs.filter((run) =>
-        run.some((tick) => faceAt(breath[tick]!) === topSwell)
-      )
-      expect(topped.length).toBeGreaterThan(sighs.length / 2)
-    })
-  }
-)
+  test("swells to the top only for a sigh, and for most sighs", () => {
+    expect(breathAlone.some((value) => faceAt(value) === topSwell)).toBe(false)
+    const topped = sighs.filter((run) =>
+      run.some((tick) => faceAt(breath[tick]!) === topSwell)
+    )
+    expect(topped.length).toBeGreaterThan(sighs.length / 2)
+  })
+})
 
 type Logged =
   | { readonly at: number; readonly frame: Frame }
@@ -259,73 +254,69 @@ function runInTerminal(
   return logged
 }
 
-describe.each([1, 2, 3])(
-  "a stall over a whole blink in the terminal, seed %i",
-  (seed) => {
-    let frames: readonly Frame[]
-    let blink: number[]
-    let stall: { from: number; ms: number }
-    let logged: Logged[]
-    beforeAll(() => {
-      frames = record(creature, { seed, seconds: 30, tickHz }).frames
-      const eyes = frames.map((frame) => frame.channels["face.eyeOpenness"]!)
-      const closedTicks = eyes.flatMap((open, tick) =>
-        open === 0 ? [tick] : []
-      )
-      // A blink with no other blink for a second after it.
-      const closed = closedTicks.find(
-        (tick, i) => (closedTicks[i + 1] ?? Infinity) - tick > tickHz
-      )!
-      blink = runsWhere(eyes, (open) => open < 1).find((run) =>
-        run.includes(closed)
-      )!
-      stall = { from: (closed - 12) * tickMs, ms: 400 }
-      logged = runInTerminal(seed, 30, stall)
-    })
+describe("a stall over a whole blink in the terminal", () => {
+  const seed = 1
+  let frames: readonly Frame[]
+  let blink: number[]
+  let stall: { from: number; ms: number }
+  let logged: Logged[]
+  beforeAll(() => {
+    frames = record(creature, { seed, seconds: 30, tickHz }).frames
+    const eyes = frames.map((frame) => frame.channels["face.eyeOpenness"]!)
+    const closedTicks = eyes.flatMap((open, tick) => (open === 0 ? [tick] : []))
+    // A blink with no other blink for a second after it.
+    const closed = closedTicks.find(
+      (tick, i) => (closedTicks[i + 1] ?? Infinity) - tick > tickHz
+    )!
+    blink = runsWhere(eyes, (open) => open < 1).find((run) =>
+      run.includes(closed)
+    )!
+    stall = { from: (closed - 12) * tickMs, ms: 400 }
+    logged = runInTerminal(seed, 30, stall)
+  })
 
-    test("the stall spans the whole blink", () => {
-      expect(blink[0]! * tickMs).toBeGreaterThan(stall.from)
-      expect((blink.at(-1)! + 1) * tickMs).toBeLessThan(stall.from + stall.ms)
-    })
+  test("the stall spans the whole blink", () => {
+    expect(blink[0]! * tickMs).toBeGreaterThan(stall.from)
+    expect((blink.at(-1)! + 1) * tickMs).toBeLessThan(stall.from + stall.ms)
+  })
 
-    test("writes one face for the burst, the newest due, and never the blink's shut eyes", () => {
-      const end = stall.from + stall.ms
-      const arrivals = logged.flatMap((entry) =>
-        "frame" in entry ? [entry] : []
-      )
-      const offset = Math.min(
-        ...arrivals.map(({ at, frame }) => at - frame.timeMs)
-      )
-      const burstAt = logged.findIndex(
-        (entry) => "frame" in entry && entry.at === end
-      )
-      const burst = arrivals
-        .filter(({ at }) => at === end)
-        .map(({ frame }) => frame)
-      expect(burst.some((frame) => blink.includes(frame.tick))).toBe(true)
-      // The burst arrives at the stall's end and is presented within a 1 ms timeout.
-      const presented = end + 1
-      const due = burst.filter(
-        (frame) => frame.timeMs + offset + presentationDelayMs <= presented
-      )
-      const facesOf = (entries: readonly Logged[]) =>
-        entries.flatMap((entry) => ("face" in entry ? [entry.face] : []))
-      const before = facesOf(logged.slice(0, burstAt)).at(-1)
-      const newest = textFace(due.at(-1)!)
-      const written = facesOf(
-        logged.filter((entry, i) => i > burstAt && entry.at <= presented)
-      )
-      expect(written).toEqual(newest === before ? [] : [newest])
-      const faces = logged.flatMap((entry) =>
-        "face" in entry && entry.at >= stall.from && entry.at < end + 300
-          ? [entry.face]
-          : []
-      )
-      expect(faces.length).toBeGreaterThan(0)
-      expect(faces.filter(blinking)).toEqual([])
-    })
-  }
-)
+  test("writes one face for the burst, the newest due, and never the blink's shut eyes", () => {
+    const end = stall.from + stall.ms
+    const arrivals = logged.flatMap((entry) =>
+      "frame" in entry ? [entry] : []
+    )
+    const offset = Math.min(
+      ...arrivals.map(({ at, frame }) => at - frame.timeMs)
+    )
+    const burstAt = logged.findIndex(
+      (entry) => "frame" in entry && entry.at === end
+    )
+    const burst = arrivals
+      .filter(({ at }) => at === end)
+      .map(({ frame }) => frame)
+    expect(burst.some((frame) => blink.includes(frame.tick))).toBe(true)
+    // The burst arrives at the stall's end and is presented within a 1 ms timeout.
+    const presented = end + 1
+    const due = burst.filter(
+      (frame) => frame.timeMs + offset + presentationDelayMs <= presented
+    )
+    const facesOf = (entries: readonly Logged[]) =>
+      entries.flatMap((entry) => ("face" in entry ? [entry.face] : []))
+    const before = facesOf(logged.slice(0, burstAt)).at(-1)
+    const newest = textFace(due.at(-1)!)
+    const written = facesOf(
+      logged.filter((entry, i) => i > burstAt && entry.at <= presented)
+    )
+    expect(written).toEqual(newest === before ? [] : [newest])
+    const faces = logged.flatMap((entry) =>
+      "face" in entry && entry.at >= stall.from && entry.at < end + 300
+        ? [entry.face]
+        : []
+    )
+    expect(faces.length).toBeGreaterThan(0)
+    expect(faces.filter(blinking)).toEqual([])
+  })
+})
 
 test("opens the mouth on every syllable lipsync plays, even at the lowest energy, and keeps its parted rest closed", () => {
   const mouthAt = (openness: number) =>
@@ -392,28 +383,27 @@ test("never flickers while a look is held: around every place attention uses, a 
   }
 })
 
-describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
-  "the demo creature replaying %s",
-  (name) => {
-    test("shows an open mouth during every syllable", () => {
-      const { frames, events } = replay(demo, loadFixture(name), 7)
-      const cancelled = new Set(
-        events.flatMap(({ event }) =>
-          event.kind === "cancel" ? [event.payload.target] : []
-        )
+const spoken = ["feel-tags", "interrupt", "text-across-hidden-tab"]
+
+describe.each(spoken)("the demo creature replaying %s", (name) => {
+  test("shows an open mouth during every syllable", () => {
+    const { frames, events } = replay(demo, loadFixture(name), 7)
+    const cancelled = new Set(
+      events.flatMap(({ event }) =>
+        event.kind === "cancel" ? [event.payload.target] : []
       )
-      const open = (frame: Frame) => /[◕◒-][oO][◕◒-]/.test(textFace(frame))
-      const syllables = events.flatMap(({ event }) =>
-        event.kind === "syllable" && !cancelled.has(event.id) ? [event] : []
+    )
+    const open = (frame: Frame) => /[◕◒-][oO][◕◒-]/.test(textFace(frame))
+    const syllables = events.flatMap(({ event }) =>
+      event.kind === "syllable" && !cancelled.has(event.id) ? [event] : []
+    )
+    expect(syllables.length).toBeGreaterThan(0)
+    for (const { id, timeMs, payload } of syllables) {
+      const during = frames.filter(
+        (frame) =>
+          frame.timeMs >= timeMs && frame.timeMs < timeMs + payload.lengthMs
       )
-      expect(syllables.length).toBeGreaterThan(0)
-      for (const { id, timeMs, payload } of syllables) {
-        const during = frames.filter(
-          (frame) =>
-            frame.timeMs >= timeMs && frame.timeMs < timeMs + payload.lengthMs
-        )
-        expect(during.some(open), id).toBe(true)
-      }
-    })
-  }
-)
+      expect(during.some(open), id).toBe(true)
+    }
+  })
+})

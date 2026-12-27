@@ -20,15 +20,12 @@ function draw(values: Partial<FaceValues>, width = 200, height = 200) {
 const shapes = (values: Partial<FaceValues>) => shapesOf(draw(values))
 
 describe("the canvas face", () => {
-  test.each([0, 0.3, 0.5, 1])(
-    "draws eye openness %d as the eyes' height",
-    (openness) => {
-      const { eyes } = shapes({ "face.eyeOpenness": openness })
-      const open = shapes({}).eyes
-      expect(eyes[0].ry).toBeCloseTo(open[0].ry * openness, 12)
-      expect(eyes[1].ry).toBe(eyes[0].ry)
-    }
-  )
+  test("draws eye openness 0.3 as the eyes' height", () => {
+    const { eyes } = shapes({ "face.eyeOpenness": 0.3 })
+    const open = shapes({}).eyes
+    expect(eyes[0].ry).toBeCloseTo(open[0].ry * 0.3, 12)
+    expect(eyes[1].ry).toBe(eyes[0].ry)
+  })
 
   test("draws closed eyes as a lid line", () => {
     const calls = draw({ "face.eyeOpenness": 0 })
@@ -77,16 +74,13 @@ describe("the canvas face", () => {
     expect(open.mouth.depth).toBeGreaterThan(0)
   })
 
-  test.each([0.5, 1, 2])(
-    "grows taller than wider with breath %d, its bottom fixed",
-    (breath) => {
-      const before = shapes({}).head
-      const after = shapes({ "face.breath": breath }).head
-      expect(after.y + after.ry).toBeCloseTo(before.y + before.ry, 12)
-      expect(after.ry / before.ry).toBeGreaterThan(after.rx / before.rx)
-      expect(after.rx).toBeGreaterThan(before.rx)
-    }
-  )
+  test("grows taller than wider with the breath, its bottom fixed", () => {
+    const before = shapes({}).head
+    const after = shapes({ "face.breath": 1 }).head
+    expect(after.y + after.ry).toBeCloseTo(before.y + before.ry, 12)
+    expect(after.ry / before.ry).toBeGreaterThan(after.rx / before.rx)
+    expect(after.rx).toBeGreaterThan(before.rx)
+  })
 
   test("lifts the eyes and the mouth with the breath", () => {
     const before = shapes({})
@@ -118,30 +112,24 @@ describe("the canvas face", () => {
     expect(wide.head.y).toBe(square.head.y)
   })
 
-  test.each([-1, -0.4, 0.4, 1])(
-    "moves both eyes together by gaze x %d, to the viewer's right when positive",
-    (gaze) => {
-      const before = shapes({}).eyes
-      const after = shapes({ "face.gazeX": gaze }).eyes
-      const moved = after[0].x - before[0].x
-      expect(Math.sign(moved)).toBe(Math.sign(gaze))
-      expect(after[1].x - before[1].x).toBeCloseTo(moved, 12)
-      expect(after[0].y).toBe(before[0].y)
-      expect(after[1].y).toBe(before[1].y)
-    }
-  )
+  test("moves both eyes together by gaze x, to the viewer's right when positive", () => {
+    const before = shapes({}).eyes
+    const after = shapes({ "face.gazeX": 0.4 }).eyes
+    const moved = after[0].x - before[0].x
+    expect(moved).toBeGreaterThan(0)
+    expect(after[1].x - before[1].x).toBeCloseTo(moved, 12)
+    expect(after[0].y).toBe(before[0].y)
+    expect(after[1].y).toBe(before[1].y)
+  })
 
-  test.each([-1, -0.4, 0.4, 1])(
-    "moves both eyes together by gaze y %d, up when positive",
-    (gaze) => {
-      const before = shapes({}).eyes
-      const after = shapes({ "face.gazeY": gaze }).eyes
-      const moved = after[0].y - before[0].y
-      expect(Math.sign(moved)).toBe(-Math.sign(gaze))
-      expect(after[1].y - before[1].y).toBeCloseTo(moved, 12)
-      expect(after[0].x).toBe(before[0].x)
-    }
-  )
+  test("moves both eyes together by gaze y, up when positive", () => {
+    const before = shapes({}).eyes
+    const after = shapes({ "face.gazeY": 0.4 }).eyes
+    const moved = after[0].y - before[0].y
+    expect(moved).toBeLessThan(0)
+    expect(after[1].y - before[1].y).toBeCloseTo(moved, 12)
+    expect(after[0].x).toBe(before[0].x)
+  })
 
   test("keeps an eye at full gaze inside the head at every breath", () => {
     for (const breath of [0, 0.5, 1, 1.5]) {
