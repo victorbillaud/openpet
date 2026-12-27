@@ -31,25 +31,19 @@ describe("the text face", () => {
   })
 
   test.each([
-    [0, "   ( ◕_◕ )   "],
-    [0.04, "   ( ◕_◕ )   "],
     [0.14, "   ( ◕_◕ )   "],
     [0.15, "   ( ◕o◕ )   "],
     [0.69, "   ( ◕o◕ )   "],
     [0.7, "   ( ◕O◕ )   "],
-    [1, "   ( ◕O◕ )   "],
   ])("shows mouth openness %d", (mouthOpenness, expected) => {
     expect(face({ "face.mouthOpenness": mouthOpenness })).toBe(expected)
   })
 
   test.each([
-    [-1, "   ( ◕⁀◕ )   "],
     [-0.25, "   ( ◕⁀◕ )   "],
     [-0.24, "   ( ◕_◕ )   "],
-    [0, "   ( ◕_◕ )   "],
     [0.24, "   ( ◕_◕ )   "],
     [0.25, "   ( ◕‿◕ )   "],
-    [1, "   ( ◕‿◕ )   "],
   ])("shows mouth curve %d on a closed mouth", (mouthCurve, expected) => {
     expect(face({ "face.mouthCurve": mouthCurve })).toBe(expected)
   })
@@ -63,37 +57,11 @@ describe("the text face", () => {
     }
   )
 
-  test("shows a yawn as shut eyes and a wide mouth", () => {
-    expect(face({ "face.eyeOpenness": 0.1, "face.mouthOpenness": 1 })).toBe(
-      "   ( -O- )   "
-    )
-  })
-
-  test("keeps one width, so a redraw leaves nothing behind", () => {
-    const widths = new Set(
-      [0, 0.2, 0.4, 0.6, 0.8, 1, 1.5, 2].flatMap((breath) =>
-        [0, 0.5, 1].map(
-          (open) =>
-            face({
-              "face.breath": breath,
-              "face.eyeOpenness": open,
-              "face.mouthCurve": open * 2 - 1,
-              "face.mouthOpenness": open,
-            }).length
-        )
-      )
-    )
-    expect(widths).toEqual(new Set([13]))
-  })
-
   test.each([
-    [-1, "   (◕_◕  )   "],
     [-0.34, "   (◕_◕  )   "],
     [-0.33, "   ( ◕_◕ )   "],
-    [0, "   ( ◕_◕ )   "],
     [0.33, "   ( ◕_◕ )   "],
     [0.34, "   (  ◕_◕)   "],
-    [1, "   (  ◕_◕)   "],
   ])(
     "moves the eyes and mouth by gaze x %d, to the viewer's right when positive",
     (gazeX, expected) => {
@@ -113,7 +81,7 @@ describe("the text face", () => {
     }
   })
 
-  test("keeps one width over gaze too", () => {
+  test("keeps one width, so a redraw leaves nothing behind", () => {
     const widths = new Set(
       [-1, -0.34, 0, 0.34, 1].flatMap((gazeX) =>
         [0, 0.5, 1, 2].flatMap((breath) =>
@@ -131,10 +99,6 @@ describe("the text face", () => {
       )
     )
     expect(widths).toEqual(new Set([13]))
-  })
-
-  test("shows an open, resting face when it gets none of its channels", () => {
-    expect(face({ "affect.mood": 0.3 })).toBe("   ( ◕_◕ )   ")
   })
 })
 

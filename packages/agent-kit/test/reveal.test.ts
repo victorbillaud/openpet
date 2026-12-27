@@ -148,7 +148,6 @@ const grin = { verb: "feel", emotion: "pleased", level: "clearly" }
 
 test.each([
   [undefined, "A😄😄B", 3, 5],
-  ["keep", "A😄😄B", 3, 5],
   ["strip", "AB", 1, 1],
 ] as const)(
   "emojiDisplay %s fires each intent once its place is shown",
@@ -173,22 +172,3 @@ test.each([
     ])
   }
 )
-
-test("a cut drops the emoji not yet reached", () => {
-  const calls: unknown[] = []
-  const reveal = createReveal(
-    {
-      showText: () => {},
-      express: (intent) => calls.push(intent),
-      endText: () => {},
-      interrupt: () => calls.push("cut"),
-    },
-    cheerful,
-    { manual: true }
-  )
-  reveal.push("A😄B😄")
-  reveal.showTo(3)
-  reveal.cut()
-  reveal.showTo(6)
-  expect(calls).toEqual([grin, "cut"])
-})

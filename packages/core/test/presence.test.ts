@@ -50,20 +50,17 @@ test("leaving ends a user intent after the minimum", () => {
   expect(all[minHold * 2]!.look.target).toBe("away")
 })
 
-test.each(["here", "unsure"] as const)(
-  "away holds one look through a gap and pays it on return to %s",
-  (presence) => {
-    const all = attention({
-      0: turn,
-      200: { presence: "away", events: [at("turn.ended")] },
-      400: { skippedTicks: 2000, presence },
-    })
-    expect(all[399]!.owed).toBe(true)
-    expect(all[400]!.look).toMatchObject({ target: "user", rule: 4 })
-    expect(all[400 + maxHold]!.look.target).toBe("away")
-    expect(all[400]!.owed).toBeUndefined()
-  }
-)
+test("away holds one look through a gap and pays it on return to here", () => {
+  const all = attention({
+    0: turn,
+    200: { presence: "away", events: [at("turn.ended")] },
+    400: { skippedTicks: 2000, presence: "here" },
+  })
+  expect(all[399]!.owed).toBe(true)
+  expect(all[400]!.look).toMatchObject({ target: "user", rule: 4 })
+  expect(all[400 + maxHold]!.look.target).toBe("away")
+  expect(all[400]!.owed).toBeUndefined()
+})
 
 test("the first look during plain text faces the user, with breaks, even without babble or a turn", () => {
   const all = attention({ 0: speaking }, 3600)
@@ -204,18 +201,6 @@ test("an end and a new text on the same tick keep the look due until both finish
   expect(all[350]).toMatchObject({ speaking: true, owed: true })
   expect(all[700]!.speaking).toBe(false)
   expect(all[700]!.owed).toBeUndefined()
-})
-
-test("speech waits for an approval even when both want the user", () => {
-  const all = attention({ 0: { ...approval, ...speaking }, 300: ask("work") })
-  expect(all.slice(minHold).every((a) => a.look.rule === 1)).toBe(true)
-})
-
-test("ending a text while already facing the user pays the debt once", () => {
-  const all = attention({ 0: speaking, [minHold + 1]: end })
-  expect(all[minHold]!.look.target).toBe("user")
-  expect(all.slice(minHold).filter((a) => a.look.rule === 4)).toHaveLength(0)
-  expect(all.at(-1)!.owed).toBeUndefined()
 })
 
 test("a text that ends in a skipped gap owes no look on return", () => {

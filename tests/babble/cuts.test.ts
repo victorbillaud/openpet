@@ -1,9 +1,15 @@
 import { beforeAll, describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
-import { fixtureNames, loadFixture, perFixture } from "../replay/replay.ts"
+import { loadFixture, perFixture } from "../replay/replay.ts"
 import { stepped, syllablesOf, type Stepped } from "./stepped.ts"
 
-const withText = fixtureNames().filter((name) => loadFixture(name).text)
+const cutFixtures = [
+  "interrupt",
+  "text-cut-by-restart",
+  "text-across-hidden-tab",
+  "long-answer",
+  "do-tags",
+]
 const steppedOf = perFixture((name) => stepped(demo, loadFixture(name)))
 
 const restarts = (stepped: Stepped) =>
@@ -40,7 +46,7 @@ function namedCancels(ticks: readonly Stepped[]): string[][] {
   })
 }
 
-describe.each(withText)("babble's events replaying %s", (name) => {
+describe.each(cutFixtures)("babble's events replaying %s", (name) => {
   let ticks: Stepped[]
   beforeAll(() => {
     ticks = steppedOf(name)

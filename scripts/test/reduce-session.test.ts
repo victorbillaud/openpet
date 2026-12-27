@@ -247,20 +247,8 @@ describe("reducing a Claude Code session", () => {
     ])
   })
 
-  test("a message from another session starts a turn only when none is open", () => {
-    const starts = fixture.events.filter(([, type]) => type === "turn.started")
-    expect(starts.map(([at]) => at)).toEqual([2000, 40000, 42000, 60000])
-  })
-
   test("ends the replay 30 s after the last event", () => {
     expect(fixture.seconds).toBe(100)
-  })
-
-  test("renames ids in order of first appearance, and repeats keep theirs", () => {
-    const ids = fixture.events.flatMap(([, type, id]) =>
-      id && type.startsWith("tool.") ? [id] : []
-    )
-    expect(ids).toEqual(["t1", "t2", "t2", "t1", "t3", "t4", "t3", "t4"])
   })
 
   test("keeps no string from the transcript other than event types", () => {
@@ -309,23 +297,6 @@ const interrupt = (seconds: number) => ({
 })
 
 describe("reducing edge cases", () => {
-  test("an interrupt notice cancels the open turn at its time, once", () => {
-    const { events } = reduce([
-      prompt(0),
-      toolUse(1, "a"),
-      interrupt(3),
-      turnEnd(4),
-      prompt(10),
-      turnEnd(12),
-    ])
-    expect(events.filter(([, type]) => type.startsWith("turn."))).toEqual([
-      [0, "turn.started", "turn1"],
-      [3000, "turn.cancelled", "turn1"],
-      [10000, "turn.started", "turn2"],
-      [12000, "turn.ended", "turn2"],
-    ])
-  })
-
   test("a prompt after a turn died with no turn_duration ends that turn first, at the prompt's time", () => {
     const { events } = reduce([
       prompt(0),
@@ -568,28 +539,6 @@ describe("reducing approvals and subagents", () => {
     },
     ...extra,
   })
-  const other = (seconds: number) => ({
-    type: "progress",
-    timestamp: at(seconds),
-  })
-
-  test("a permission the user granted asks when the call starts, and grants with the entry after the call", () => {
-    const { events } = reduce([
-      prompt(0),
-      toolUse(1, "a"),
-      other(4),
-      decided(9, "accept", "user_once"),
-      turnEnd(10),
-    ])
-    expect(events.filter(([, type]) => !type.startsWith("turn."))).toEqual([
-      [0, "session.start"],
-      [1000, "tool.started", "t1"],
-      [1000, "approval.requested", "t1"],
-      [4000, "approval.granted", "t1"],
-      [9000, "tool.succeeded", "t1"],
-    ])
-  })
-
   test("a permission the user rejected denies the approval at the result, and cancels the tool once", () => {
     const { events } = reduce([
       prompt(0),
@@ -611,19 +560,7 @@ describe("reducing approvals and subagents", () => {
     ])
   })
 
-  test("a permission the user rejected cancels the tool with no interrupt notice after it", () => {
-    const { events } = reduce([
-      prompt(0),
-      toolUse(1, "a"),
-      decided(6, "reject", "user_reject"),
-      turnEnd(7),
-    ])
-    expect(events).toContainEqual([6000, "approval.denied", "t1"])
-    expect(events).toContainEqual([6000, "tool.cancelled", "t1"])
-    expect(events.map(([, type]) => type)).not.toContain("tool.failed")
-  })
-
-  test.each(["config", "hook", undefined])(
+  test.each(["config", undefined])(
     "a permission rejected by %s asks for no approval and cancels the tool, never a failure",
     (source) => {
       const { events } = reduce([

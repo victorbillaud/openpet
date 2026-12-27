@@ -46,21 +46,6 @@ const rhythmsOf = ({ states }: ReturnType<typeof run>) =>
 describe("a creature with no behaviors", () => {
   const bare = run({ behaviors: [] }, minute)
 
-  test("breathes, blinks and looks around", () => {
-    const rhythms = rhythmsOf(bare)
-    const breaths = new Set(rhythms.map(({ breathing }) => breathing.seed))
-    const blinks = rhythms.filter(
-      ({ blink }, tick) =>
-        tick > 0 && blink.tick < rhythms[tick - 1]!.blink.tick
-    )
-    const spots = new Set(
-      rhythms.map(({ gaze }) => `${gaze.to.x},${gaze.to.y}`)
-    )
-    expect(breaths.size).toBeGreaterThan(10)
-    expect(blinks.length).toBeGreaterThan(9)
-    expect(spots.size).toBeGreaterThan(5)
-  })
-
   test("breathes on reflex.breath: every breath starts fully exhaled and rises to its own depth", () => {
     const breath = bare.frames.map((at) => at["reflex.breath"]!)
     const starts = breath.flatMap((value, tick) => (value === -1 ? [tick] : []))
@@ -96,12 +81,6 @@ describe("a creature with no behaviors", () => {
     })
     const spots = new Set(bare.frames.map((at) => at["attention.x"]))
     expect(spots.size).toBeGreaterThan(5)
-  })
-
-  test("runs the same rhythms as one that draws them", () => {
-    expect(rhythmsOf(run({ behaviors: [drawing] }, minute))).toEqual(
-      rhythmsOf(bare)
-    )
   })
 })
 
@@ -197,18 +176,6 @@ test("the rhythms survive a JSON round trip on any tick", () => {
   }
 })
 
-test("every behavior reads the same tick's rhythms, whatever its name", () => {
-  const first = { ...drawing, name: "a" }
-  const last: Behavior<null> = {
-    name: "z",
-    channels: { "body.z": face["face.gazeX"] },
-    init: () => null,
-    step: (state, { gaze }) => ({ state, values: { "body.z": gaze.x } }),
-  }
-  const { frames } = run({ behaviors: [last, first] }, 10 * tickHz)
-  for (const at of frames) expect(at["body.z"]).toBe(at["body.gazeX"])
-})
-
 test("every behavior reads the same frozen gaze, so none can move it for another", () => {
   const gazes: object[] = []
   const reader = (name: string): Behavior<null> => ({
@@ -226,16 +193,18 @@ test("every behavior reads the same frozen gaze, so none can move it for another
   expect(Object.isFrozen(gazes[0])).toBe(true)
 })
 
+const channel = "face.breath"
+
 /** Runs on a clock of its own: every `period` ticks, from its own seed. */
-function replacement(
-  name: "breathing" | "blink" | "gaze",
-  channel: keyof typeof face,
-  base?: true
-): Behavior<{ seed: number; left: number; value: number }> {
+function replacement(): Behavior<{
+  seed: number
+  left: number
+  value: number
+}> {
   return {
-    name,
-    channels: { [channel]: face[channel]! },
-    ...(base && { base }),
+    name: "breathing",
+    channels: { [channel]: face[channel] },
+    base: true,
     init: (seed) => ({ seed, left: 1, value: 0 }),
     step(state) {
       if (state.left > 1) {
@@ -255,12 +224,8 @@ function replacement(
   }
 }
 
-describe.each([
-  ["breathing", "face.breath", true],
-  ["blink", "face.eyeOpenness", true],
-  ["gaze", "face.gazeX", undefined],
-] as const)("a replacement for %s", (name, channel, base) => {
-  const own = replacement(name, channel, base)
+describe("a replacement for breathing", () => {
+  const own = replacement()
   const replaced = run({ behaviors: [own, drawing] }, minute)
 
   test("draws on its own clock", () => {

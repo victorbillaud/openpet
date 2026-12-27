@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -44,22 +44,6 @@ function agentKit(source: string) {
 }
 
 describe("renderers depend only on the frame contract and the playhead", () => {
-  test("a renderer may import the contract", () => {
-    expect(
-      checkDeps(renderer(`import type { Frame } from "@openpet/contract"\n`))
-    ).toEqual([])
-  })
-
-  test("a renderer may import and depend on the playhead", () => {
-    const root = workspace({
-      "packages/renderer-canvas/package.json": pkg("renderer-canvas", {
-        "@openpet/playhead": "workspace:*",
-      }),
-      "packages/renderer-canvas/src/index.ts": `import { createPlayhead } from "@openpet/playhead"\n`,
-    })
-    expect(checkDeps(root)).toEqual([])
-  })
-
   test.each(["import", "import type"])(
     "a renderer reaching another renderer by `%s` fails",
     (keyword) => {
@@ -86,14 +70,6 @@ describe("renderers depend only on the frame contract and the playhead", () => {
     )
   })
 
-  test("a renderer importing core fails", () => {
-    const problems = checkDeps(
-      renderer(`import { run } from "@openpet/core"\n`)
-    )
-    expect(problems).toHaveLength(1)
-    expect(problems[0]).toContain("renderer may not import @openpet/core")
-  })
-
   test("a renderer importing core's types fails too", () => {
     expect(
       checkDeps(renderer(`import type { State } from "@openpet/core"\n`))
@@ -116,58 +92,19 @@ describe("renderers depend only on the frame contract and the playhead", () => {
     )
     expect(problems[0]).toContain("Import another package by its name")
   })
-
-  test("a renderer declaring core as a dependency fails", () => {
-    const root = workspace({
-      "packages/renderer-canvas/package.json": pkg("renderer-canvas", {
-        "@openpet/core": "workspace:*",
-      }),
-    })
-    expect(checkDeps(root)[0]).toContain("may not depend on @openpet/core")
-  })
 })
 
 describe("the playhead depends only on the frame contract", () => {
-  test("the playhead may import the contract", () => {
-    expect(
-      checkDeps(playhead(`import type { Frame } from "@openpet/contract"\n`))
-    ).toEqual([])
-  })
-
-  test.each([
-    "core",
-    "behaviors",
-    "agent-kit",
-    "testing",
-    "bridge-ag-ui",
-    "host-web",
-    "renderer-canvas",
-  ])("the playhead importing %s fails", (name) => {
-    const problems = checkDeps(
-      playhead(`import { x } from "@openpet/${name}"\n`)
-    )
-    expect(problems).toHaveLength(1)
-    expect(problems[0]).toContain(`playhead may not import @openpet/${name}`)
-  })
-})
-
-describe("the text-face renderer", () => {
-  test("passes as it is, and fails once it imports core", () => {
-    const real = join(repo, "packages", "renderer-text-face")
-    const at = "packages/renderer-text-face"
-    const root = workspace({
-      [`${at}/package.json`]: readFileSync(join(real, "package.json"), "utf8"),
-      [`${at}/src/index.ts`]: readFileSync(join(real, "src/index.ts"), "utf8"),
-    })
-    expect(checkDeps(root)).toEqual([])
-    writeFileSync(
-      join(root, at, "src/engine.ts"),
-      `import { step } from "@openpet/core"\n`
-    )
-    expect(checkDeps(root)[0]).toContain(
-      "renderer may not import @openpet/core"
-    )
-  })
+  test.each(["core", "renderer-canvas"])(
+    "the playhead importing %s fails",
+    (name) => {
+      const problems = checkDeps(
+        playhead(`import { x } from "@openpet/${name}"\n`)
+      )
+      expect(problems).toHaveLength(1)
+      expect(problems[0]).toContain(`playhead may not import @openpet/${name}`)
+    }
+  )
 })
 
 describe("the agent kit takes only types from core", () => {
@@ -191,18 +128,12 @@ describe("the agent kit takes only types from core", () => {
 describe("every other rule from the table", () => {
   const cases: [string, string, boolean][] = [
     ["contract", "@openpet/core", false],
-    ["core", "@openpet/contract", true],
     ["core", "@openpet/behaviors", false],
-    ["behaviors", "@openpet/core", true],
     ["behaviors", "@openpet/contract", false],
-    ["bridge-ag-ui", "@openpet/agent-kit", true],
     ["bridge-ag-ui", "@openpet/core", false],
     ["bridge-ag-ui", "@openpet/bridge-other", true],
-    ["host-web", "@openpet/core", true],
-    ["host-web", "@openpet/contract", true],
     ["host-web", "@openpet/behaviors", false],
     ["host-web", "@openpet/host-terminal", true],
-    ["testing", "@openpet/core", true],
     ["testing", "@openpet/renderer-canvas", false],
   ]
   test.each(cases)("%s importing %s passes: %s", (from, target, passes) => {

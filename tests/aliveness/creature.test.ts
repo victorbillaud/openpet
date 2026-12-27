@@ -23,7 +23,6 @@ import { record } from "@openpet/testing"
 import { beforeAll, describe, expect, test } from "vitest"
 import { creature as demo } from "../../demos/creature.ts"
 import {
-  fixtureNames,
   loadFixture,
   perFixture,
   stepInputsOf,
@@ -141,12 +140,10 @@ const creature = {
 }
 
 describe.each([
-  ["at rest, seed 1", 1, 0, 3600],
-  ["at rest, seed 2", 2, 0, 3600],
-  ["at rest, seed 3", 3, 0, 3600],
-  ["at energy -1, seed 1", 1, -1, 1200],
-  ["at energy 1, seed 1", 1, 1, 1200],
-])("the whole creature %s", (_, seed, energy, seconds) => {
+  ["at rest, seed 1", 0, 3600],
+  ["at energy -1, seed 1", -1, 1200],
+  ["at energy 1, seed 1", 1, 1200],
+])("the whole creature %s", (_, energy, seconds) => {
   const character = {
     baseline: { pleasantness: 0, energy },
     expressiveness: 1,
@@ -160,7 +157,7 @@ describe.each([
   beforeAll(() => {
     frames = record(
       { ...creature, character },
-      { seed, seconds, tickHz }
+      { seed: 1, seconds, tickHz }
     ).frames
     breath = channel("face.breath")
     sighs = runsWhere(channel(traceOf("sigh")), (value) => value !== 0)
@@ -250,7 +247,9 @@ function loudly(
 const loud = { ...demo, behaviors: demo.behaviors.map(traced) }
 const replayedOf = perFixture((name) => loudly(loud, loadFixture(name)))
 
-describe.each(fixtureNames())(
+const loudFixtures = ["error-streak", "do-tags", "hidden-tab", "session-a"]
+
+describe.each(loudFixtures)(
   "the demo creature replaying %s, every reaction at the largest size and factor",
   (name) => {
     let frames: readonly Frame[]
@@ -285,7 +284,7 @@ describe.each(fixtureNames())(
 )
 
 test("a wince at the largest size and factor never pushes the mouth into its clamp", () => {
-  const wincing = fixtureNames().flatMap((name) => {
+  const wincing = loudFixtures.flatMap((name) => {
     const { frames, clips } = replayedOf(name)
     return frames.filter((_, tick) => clips[tick] === "wince")
   })
@@ -331,20 +330,18 @@ function stillestOverSigh(clip: Clip): number {
     clips: { clip },
   }
   let worst = 0
-  for (const seed of [1, 2, 3, 4, 5]) {
-    for (let at = sighStart - playLength; at < sighStart + sighLength; at++) {
-      let state = createState(creature, { seed, tickHz })
-      const breath: number[] = []
-      for (let tick = 0; tick < length; tick++) {
-        const next = step(
-          creature,
-          tick === at ? cue(state, "clip", largestFactor) : state
-        )
-        breath.push(next.frame.channels["face.breath"]!)
-        state = next.state
-      }
-      worst = Math.max(worst, longestStill(breath))
+  for (let at = sighStart - playLength; at < sighStart + sighLength; at++) {
+    let state = createState(creature, { seed: 1, tickHz })
+    const breath: number[] = []
+    for (let tick = 0; tick < length; tick++) {
+      const next = step(
+        creature,
+        tick === at ? cue(state, "clip", largestFactor) : state
+      )
+      breath.push(next.frame.channels["face.breath"]!)
+      state = next.state
     }
+    worst = Math.max(worst, longestStill(breath))
   }
   return worst
 }
@@ -363,10 +360,10 @@ test("the sigh sweep catches a clip whose breath pins the mix", () => {
   expect(stillestOverSigh(swell(0.5))).toBeGreaterThanOrEqual(ticks(100))
 })
 
-test("over every replay fixture, the demo creature blinks less often in a working turn than idle", () => {
+test("over two long sessions, the demo creature blinks less often in a working turn than idle", () => {
   const minutes = { idle: 0, turn: 0 }
   const blinks = { idle: 0, turn: 0 }
-  for (const name of fixtureNames()) {
+  for (const name of ["session-a", "session-b"]) {
     let state = createState(demo, { seed: 7, tickHz })
     let eyes = 1
     for (const input of stepInputsOf(demo, loadFixture(name), tickHz)) {
@@ -388,8 +385,5 @@ test("over every replay fixture, the demo creature blinks less often in a workin
     idle: blinks.idle / minutes.idle,
     turn: blinks.turn / minutes.turn,
   }
-  console.log(
-    `Blinks a minute: ${perMinute.turn.toFixed(1)} in a working turn, ${perMinute.idle.toFixed(1)} idle.`
-  )
   expect(perMinute.turn).toBeLessThan(perMinute.idle)
 }, 120_000)

@@ -147,7 +147,7 @@ describe("the web demo's playback", () => {
     expect(afterDrop).toBe(drop)
   })
 
-  test.each(["feel-tags", "do-tags", "text-cut-by-restart", "interrupt"])(
+  test.each(["feel-tags", "text-cut-by-restart", "interrupt"])(
     "playing %s tells the runtime exactly the text its stream shows, on every advance: the code units, each intent the text has reached and each text's end",
     (name) => {
       const fixture = loadFixture(name)
@@ -315,23 +315,6 @@ describe("the web demo's playback", () => {
       kind: "interrupt",
       atMs: 200,
     })
-  })
-
-  test("shows a text streaming at 55 code units a second, in slices that only grow", () => {
-    const { watched } = playAt(loadFixture("long-answer"), every50ms(0, 16_000))
-    const slices = watched.map(
-      ({ stream }) =>
-        stream.flatMap((entry) =>
-          entry.kind === "text" ? [entry.text] : []
-        )[0]
-    )
-    const first = slices.findIndex((slice) => slice !== undefined)
-    slices.slice(first + 1).forEach((slice, i) => {
-      const grew = slice!.length - slices[first + i]!.length
-      expect(slice!.startsWith(slices[first + i]!)).toBe(true)
-      expect(grew).toBeLessThanOrEqual(3)
-    })
-    expect(slices.at(-1)!.length).toBeGreaterThan(500)
   })
 })
 

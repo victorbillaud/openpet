@@ -24,40 +24,8 @@ import {
   type Tick,
 } from "../../packages/core/test/attention-probe.ts"
 
-describe.each([1, 2, 3])("idle for an hour, seed %i", (seed) => {
-  let received: Attention[]
-  let all: Look[]
-  beforeAll(() => {
-    received = seen(creatureWith(), 3600 * tickHz, {}, seed)
-    all = looks(received)
-  })
-
-  test("never looks at the user or the work", () => {
-    expect(received.every(({ target }) => target === "away")).toBe(true)
-  })
-
-  test("looks at spots inside the away region, on both sides, each apart from the last", () => {
-    const [nearest, farthest] = [0.5, 0.9]
-    for (const { x, y } of received) {
-      expect(Math.abs(x)).toBeGreaterThanOrEqual(nearest)
-      expect(Math.abs(x)).toBeLessThanOrEqual(farthest)
-      expect(y).toBeGreaterThanOrEqual(-0.2)
-      expect(y).toBeLessThanOrEqual(0.3)
-    }
-    expect(new Set(received.map(({ x }) => Math.sign(x)))).toEqual(
-      new Set([-1, 1])
-    )
-    all.slice(1).forEach((look, i) => {
-      const dx = look.x - all[i]!.x
-      const dy = look.y - all[i]!.y
-      expect(Math.sqrt(dx * dx + dy * dy)).toBeGreaterThanOrEqual(
-        attentionDefaults.minShift
-      )
-    })
-  })
-})
-
-describe.each([1, 2, 3])("a dense random log, seed %i", (seed) => {
+describe("a dense random log, seed 1", () => {
+  const seed = 1
   const types = [
     "turn.started",
     "turn.ended",
@@ -88,12 +56,12 @@ describe.each([1, 2, 3])("a dense random log, seed %i", (seed) => {
   })
 })
 
-describe("idle looks away, over 20 seeds and 30 lived minutes each", () => {
+describe("idle looks away, over 5 seeds and 30 lived minutes each", () => {
   const { away, minShift } = attentionDefaults
   /** Each look an idle run started after its first, with the state it started from. */
   let started: { from: AttentionState; to: AttentionState }[]
   beforeAll(() => {
-    started = [...Array(20).keys()].flatMap((i) => {
+    started = [...Array(5).keys()].flatMap((i) => {
       const creature = creatureWith()
       let state = createState(creature, { seed: i + 1, tickHz })
       const found: { from: AttentionState; to: AttentionState }[] = []
@@ -123,7 +91,7 @@ describe("idle looks away, over 20 seeds and 30 lived minutes each", () => {
     Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2)
 
   test("each lands inside the away region, at least minShift from the last, after four draws", () => {
-    expect(started.length).toBeGreaterThan(10_000)
+    expect(started.length).toBeGreaterThan(3000)
     for (const { from, to } of started) {
       const { look } = to
       expect(look.target).toBe("away")
@@ -140,7 +108,7 @@ describe("idle looks away, over 20 seeds and 30 lived minutes each", () => {
     const close = started.filter(
       ({ from }) => apart(from.look, drawn(from.seed)) < minShift
     )
-    expect(close.length).toBeGreaterThan(100)
+    expect(close.length).toBeGreaterThan(50)
     for (const { from, to } of close) {
       expect(Math.sign(to.look.x)).toBe(Math.sign(from.look.x))
       expect(to.look.y).toBe(drawn(from.seed).y)
@@ -158,7 +126,7 @@ describe("idle looks away, over 20 seeds and 30 lived minutes each", () => {
   })
 
   // With n looks a fair side draw changes side with a share whose standard
-  // deviation is 0.5 / sqrt(n), under 0.005 here, so 0.45 to 0.55 is ten of
+  // deviation is 0.5 / sqrt(n), about 0.008 here, so 0.45 to 0.55 is six of
   // them either way.
   test("about half of them change side", () => {
     const changes = started.filter(

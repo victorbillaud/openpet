@@ -12252,6 +12252,139 @@ const mutations = [
     edits: [["packages/behaviors/src/breathing.ts", "base: true,", ""]],
     projects: ["unit"],
   },
+  {
+    name: "a session.start on a wake tick keeps the gap's syllables",
+    edits: [
+      [
+        "packages/core/src/babble.ts",
+        "const inGap = skippedTicks > 0 && now",
+        "const inGap = skippedTicks > 0 && !restarted && now",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a sent event is read at the tick, not when it was sent",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "      pending.push(copy)",
+        "      pending.push(event)",
+      ],
+      [
+        "packages/core/src/runtime.ts",
+        "          events: pending,",
+        "          events: pending.map(copyOf),",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a behavior's NaN reaches the frame",
+    edits: [
+      [
+        "packages/core/src/engine.ts",
+        "if (!Number.isFinite(value)) {",
+        "if (value === undefined || Math.abs(value) === Infinity) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "runtime.send rejects only an empty agent",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "if (agent !== undefined && !nonEmpty(agent)) {",
+        'if (agent === "") {',
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a second interrupt before a tick undoes the first",
+    edits: [
+      [
+        "packages/core/src/runtime.ts",
+        "      interrupted = true",
+        "      interrupted = !interrupted",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the failure gate drops a do against pleasant",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "!(failing && clips[clip]!.toward.pleasantness > 0)",
+        "!(failing && clips[clip]!.toward.pleasantness !== 0)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a clip's keys may go back in time",
+    edits: [
+      [
+        "packages/core/src/clips.ts",
+        "if (tick <= previous) {",
+        "if (tick === previous) {",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "of two looks on one tick the first wins",
+    edits: [
+      [
+        "packages/core/src/attention.ts",
+        "asked = repeats ? undefined : target",
+        "asked = repeats ? undefined : looks.length > 1 ? (asked ?? target) : target",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "a mute cuts a note that is about to start",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/audio-context-output.ts",
+        "        stop(sound)\n      }\n      await ended(sounding)",
+        "        if (sound.note.startS > context.currentTime) sound.oscillator.stop(context.currentTime)\n        else stop(sound)\n      }\n      await ended(sounding)",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "smile takes a negative gain",
+    edits: [
+      [
+        "packages/behaviors/src/smile.ts",
+        "pleasantnessGain > 0 &&",
+        "pleasantnessGain !== 0 &&",
+      ],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "smile takes a limit past the edge",
+    edits: [
+      ["packages/behaviors/src/smile.ts", "limit < edge", "limit !== edge"],
+    ],
+    projects: ["unit"],
+  },
+  {
+    name: "the audio renderer plays into a closed output",
+    edits: [
+      [
+        "packages/renderer-web-audio/src/renderer.ts",
+        'output.state === "running"',
+        'output.state !== "suspended"',
+      ],
+    ],
+    projects: ["unit"],
+  },
 ]
 
 export { mutations }

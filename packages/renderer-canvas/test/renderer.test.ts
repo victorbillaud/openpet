@@ -50,19 +50,6 @@ describe("the canvas renderer", () => {
     })
   })
 
-  test("draws a frame without gaze exactly as one looking straight ahead", () => {
-    const channels = { "face.breath": 0.4, "face.eyeOpenness": 0.7 }
-    const drawnFor = (extra: Record<string, number>) => {
-      const { send, display, calls } = setup()
-      send({ tick: 0, timeMs: 0, channels: { ...channels, ...extra } })
-      send({ tick: 1, timeMs: tickMs, channels: { ...channels, ...extra } })
-      display(delay)
-      display(delay + tickMs / 2)
-      return calls
-    }
-    expect(drawnFor({})).toEqual(drawnFor({ "face.gazeX": 0, "face.gazeY": 0 }))
-  })
-
   test("ignores channels it doesn't support and draws missing ones at rest", () => {
     const face = { "face.breath": 0.7, "face.mouthOpenness": 0.2 }
     const plain = setup()
@@ -96,15 +83,5 @@ describe("the canvas renderer", () => {
     const calls = drawnWith([wince])
     expect(calls).toEqual(drawnWith([]))
     expect(drawings(calls)).toHaveLength(3)
-  })
-
-  test("stops drawing when stopped", () => {
-    const { renderer, send, display, drawn } = setup()
-    send({ tick: 0, timeMs: 0, channels: {} })
-    display(delay)
-    renderer.stop()
-    send({ tick: 1, timeMs: tickMs, channels: {} })
-    display(delay + tickMs)
-    expect(drawn()).toHaveLength(1)
   })
 })

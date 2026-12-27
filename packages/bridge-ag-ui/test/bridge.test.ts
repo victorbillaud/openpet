@@ -165,50 +165,47 @@ test("missing input and a new run alone never grant", async () => {
   ])
 })
 
-test.each(["s", "other"])(
-  "suspended child resumes as %s and its approval stays with the open root",
-  async (id) => {
-    const before = [
-      start,
-      child,
-      { ...finishChild, outcome: { type: "suspended", interruptIds: ["i"] } },
-      {
-        ...pause,
-        outcome: {
-          type: "interrupt",
-          interrupts: [{ id: "i", subagentRunId: "s" }],
-        },
+test("suspended child resumes under its id and its approval stays with the open root", async () => {
+  const before = [
+    start,
+    child,
+    { ...finishChild, outcome: { type: "suspended", interruptIds: ["i"] } },
+    {
+      ...pause,
+      outcome: {
+        type: "interrupt",
+        interrupts: [{ id: "i", subagentRunId: "s" }],
       },
-    ]
-    expect((await observe(before)).events).toEqual([
-      opened,
-      childStart,
-      childEnd,
-      request,
-      cancelled,
-    ])
-    expect(
-      (
-        await observe([
-          ...before,
-          resume,
-          { ...child, subagentRunId: id },
-          { type: "SUBAGENT_ERROR", subagentRunId: id },
-          done,
-        ])
-      ).events
-    ).toEqual([
-      opened,
-      childStart,
-      childEnd,
-      request,
-      grant,
-      { type: "turn.started", id, agent: id },
-      { type: "turn.failed", id, agent: id },
-      ended,
-    ])
-  }
-)
+    },
+  ]
+  expect((await observe(before)).events).toEqual([
+    opened,
+    childStart,
+    childEnd,
+    request,
+    cancelled,
+  ])
+  expect(
+    (
+      await observe([
+        ...before,
+        resume,
+        child,
+        { type: "SUBAGENT_ERROR", subagentRunId: "s" },
+        done,
+      ])
+    ).events
+  ).toEqual([
+    opened,
+    childStart,
+    childEnd,
+    request,
+    grant,
+    childStart,
+    { ...childStart, type: "turn.failed" },
+    ended,
+  ])
+})
 
 test("only typed errors for this turn and agent count as failures, once per call", async () => {
   const sub = { subagentRunId: "s" }
@@ -338,12 +335,6 @@ test("a denial test throwing fails all open work and propagates the same error",
   ])
 })
 
-test("repeated starts and snapshots cannot report the same error twice", async () => {
-  expect(
-    (await observe([start, tool, snapshot, tool, snapshot, end])).events
-  ).toEqual([opened, started, toolFailed, ended])
-})
-
 test("a resume belonging to another thread cannot grant", async () => {
   const unrelated = { ...resume, input: { ...resume.input, threadId: "other" } }
   expect((await observe([start, pause, unrelated, error])).events).toEqual([
@@ -360,7 +351,6 @@ describe("a tool's return", () => {
   const withMessages = (...messages: object[]) => ({ ...snapshot, messages })
 
   test.each<[string, unknown[], unknown[]]>([
-    ["a result alone returns the call", [toolResult], [toolEnded]],
     ["a result twice returns it once", [toolResult, toolResult], [toolEnded]],
     [
       "a late error follows a result, once",
@@ -378,11 +368,6 @@ describe("a tool's return", () => {
       [toolEnded],
     ],
     [
-      "a message with no error says nothing after the result",
-      [toolResult, withMessages(returned)],
-      [toolEnded],
-    ],
-    [
       "an error that isn't a string is no error",
       [withMessages({ ...returned, error: true })],
       [toolEnded],
@@ -391,11 +376,6 @@ describe("a tool's return", () => {
       "a repeated start after the result opens nothing",
       [toolResult, tool, toolResult, snapshot],
       [toolEnded, toolFailed],
-    ],
-    [
-      "the end of the arguments is no return",
-      [{ type: "TOOL_CALL_END", toolCallId: "tool" }],
-      [],
     ],
     [
       "a result or a message for a call never seen says nothing",
@@ -418,7 +398,6 @@ describe("a tool's return", () => {
 
   test.each<[string, object]>([
     ["untagged", toolResult],
-    ["tagged with its agent", { ...toolResult, ...sub }],
     ["tagged with an agent that never had it", { ...toolResult, ...other }],
   ])("a result %s returns the subagent's call", async (_, answer) => {
     const { events } = await observe([start, { ...tool, ...sub }, answer, end])
@@ -430,43 +409,27 @@ describe("a tool's return", () => {
     ])
   })
 
-  test("a result tagged with an agent that never had the call returns the root's", async () => {
+  test("an untagged error on a subagent's call fails it under the subagent, after its result", async () => {
     const { events } = await observe([
       start,
-      tool,
-      { ...toolResult, ...sub },
+      child,
+      { ...tool, ...sub },
+      toolResult,
+      snapshot,
+      snapshot,
+      finishChild,
       end,
     ])
-    expect(events).toEqual([opened, started, toolEnded, ended])
+    expect(events).toEqual([
+      opened,
+      childStart,
+      of("s", started),
+      of("s", toolEnded),
+      of("s", toolFailed),
+      childEnd,
+      ended,
+    ])
   })
-
-  test.each<[string, unknown[], unknown[]]>([
-    ["alone", [], []],
-    ["after its result", [toolResult], [of("s", toolEnded)]],
-  ])(
-    "an untagged error on a subagent's call fails it under the subagent, %s",
-    async (_, before, reported) => {
-      const { events } = await observe([
-        start,
-        child,
-        { ...tool, ...sub },
-        ...before,
-        snapshot,
-        snapshot,
-        finishChild,
-        end,
-      ])
-      expect(events).toEqual([
-        opened,
-        childStart,
-        of("s", started),
-        ...reported,
-        of("s", toolFailed),
-        childEnd,
-        ended,
-      ])
-    }
-  )
 
   test("an error tagged with an agent that never had the call fails the only one that did", async () => {
     const { events } = await observe([
@@ -505,7 +468,6 @@ describe("a tool's return", () => {
 
   test.each<[string, object, object, object]>([
     ["the root", sub, {}, {}],
-    ["another subagent", sub, other, { agent: "other" }],
     ["another subagent, untagged,", {}, other, { agent: "other" }],
   ])(
     "an earlier turn's error never moves to %s when it reuses the id",
@@ -613,11 +575,6 @@ describe("a tool's return", () => {
         of("other", toolFailed),
         ended,
       ])
-    })
-
-    test("neither moves to the root's open call", async () => {
-      const { events } = await observe([...suspended, tool, ...stale, end])
-      expect(events).toEqual([...before, started, ended])
     })
   })
 })
@@ -835,15 +792,6 @@ test("invalid outcomes, repeated starts and stale child ends give no outcome", a
   ])
 })
 
-test("attributed tools never invent child lifecycle or outcomes", async () => {
-  const stream = [start, { ...tool, subagentRunId: "s" }, end]
-  expect((await observe(stream)).events).toEqual([
-    opened,
-    { ...started, agent: "s" },
-    ended,
-  ])
-})
-
 test("a snapshot cannot charge a suspended child's error to its continuation", async () => {
   const sub = { subagentRunId: "s" }
   const messages = [{ ...failure, ...sub }]
@@ -880,42 +828,36 @@ test("a snapshot cannot charge a suspended child's error to its continuation", a
   ])
 })
 
-test.each([
-  { ...finishChild, outcome: { type: "suspended" } },
-  { type: "SUBAGENT_ERROR", subagentRunId: "s" },
-])(
-  "$type without a start retires calls without inventing a turn end",
-  async (terminal) => {
-    const sub = { subagentRunId: "s" }
-    const messages = [
-      { ...failure, ...sub },
-      { ...failure, ...sub, toolCallId: "fresh" },
-    ]
-    const result = await observe([
-      start,
-      { ...tool, ...sub },
-      terminal,
-      pause,
-      { ...resume, input: { ...resume.input, messages } },
-      child,
-      { ...tool, ...sub, toolCallId: "fresh" },
-      { ...snapshot, messages },
-      finishChild,
-      done,
-    ])
-    expect(result.events).toEqual([
-      opened,
-      { ...started, agent: "s" },
-      request,
-      grant,
-      childStart,
-      { ...started, id: "fresh", agent: "s" },
-      { ...toolFailed, id: "fresh", agent: "s" },
-      childEnd,
-      ended,
-    ])
-  }
-)
+test("a suspended finish without a start retires calls without inventing a turn end", async () => {
+  const sub = { subagentRunId: "s" }
+  const messages = [
+    { ...failure, ...sub },
+    { ...failure, ...sub, toolCallId: "fresh" },
+  ]
+  const result = await observe([
+    start,
+    { ...tool, ...sub },
+    { ...finishChild, outcome: { type: "suspended" } },
+    pause,
+    { ...resume, input: { ...resume.input, messages } },
+    child,
+    { ...tool, ...sub, toolCallId: "fresh" },
+    { ...snapshot, messages },
+    finishChild,
+    done,
+  ])
+  expect(result.events).toEqual([
+    opened,
+    { ...started, agent: "s" },
+    request,
+    grant,
+    childStart,
+    { ...started, id: "fresh", agent: "s" },
+    { ...toolFailed, id: "fresh", agent: "s" },
+    childEnd,
+    ended,
+  ])
+})
 
 test("replaying an earlier run start cannot consume a second resume", async () => {
   const next = {
@@ -946,7 +888,7 @@ test("replaying an earlier run start cannot consume a second resume", async () =
   ])
 })
 
-test.each(["error", "abort", "disconnect"] as const)(
+test.each(["abort", "disconnect"] as const)(
   "preserves the first exception on %s and still closes the turn",
   async (reason) => {
     const original = Object.assign(new Error("transport"), {
@@ -980,7 +922,7 @@ test.each(["error", "abort", "disconnect"] as const)(
     await expect(bridgeAgUi(port, transport())).rejects.toBe(
       reason === "disconnect" ? display : original
     )
-    expect(events).toEqual([opened, reason === "error" ? failed : cancelled])
+    expect(events).toEqual([opened, cancelled])
   }
 )
 

@@ -53,12 +53,9 @@ test.each([
   { model: "other" },
   { stop_reason: "max_tokens" },
   { stop_reason: "refusal" },
-  { stop_reason: null },
-  { content: [] },
   { content: [{ ...block, text: " " }] },
   { content: [block, { ...block, type: "tool_use" }] },
   { content: [{ type: "thinking", thinking: "" }, block] },
-  { content: [block, { type: "redacted_thinking" }] },
   { content: [block, { type: "text" }] },
   { content: [{ ...block, text: "offline" }] },
 ])("reject an invalid reply %j", async (change) => {

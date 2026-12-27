@@ -182,6 +182,9 @@
   "a behavior may declare an agent.*, attention.* or reflex.* channel": {
     "unit": "packages/core/test/engine.test.ts"
   },
+  "a behavior's NaN reaches the frame": {
+    "unit": "packages/core/test/engine.test.ts"
+  },
   "a calmed turn holds again while a long approval of its agent waits": {
     "aliveness": "tests/aliveness/affect.test.ts"
   },
@@ -300,6 +303,9 @@
     "unit": "packages/core/test/clips.test.ts"
   },
   "a clip's event scales its length with its size": {
+    "unit": "packages/core/test/clips.test.ts"
+  },
+  "a clip's keys may go back in time": {
     "unit": "packages/core/test/clips.test.ts"
   },
   "a closing turn takes every agent's work with it": {
@@ -551,6 +557,9 @@
   "a mood and impulses of opposite signs show the larger": {
     "unit": "packages/core/test/affect.test.ts"
   },
+  "a mute cuts a note that is about to start": {
+    "unit": "packages/renderer-web-audio/test/audio-context-output.test.ts"
+  },
   "a new bag may start with the last reaction played": {
     "unit": "packages/core/test/selection.test.ts"
   },
@@ -686,6 +695,12 @@
   "a rise that starts during a fall starts from 0": {
     "unit": "packages/core/test/agent.test.ts"
   },
+  "a second interrupt before a tick undoes the first": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
+  "a sent event is read at the tick, not when it was sent": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
   "a session.start gives clip events their ids again": {
     "unit": "packages/core/test/clips.test.ts"
   },
@@ -697,6 +712,9 @@
   },
   "a session.start keeps the text shown before it": {
     "unit": "packages/core/test/runtime.test.ts"
+  },
+  "a session.start on a wake tick keeps the gap's syllables": {
+    "unit": "packages/core/test/babble.test.ts"
   },
   "a session.start still lets a rise finish": {
     "unit": "packages/core/test/agent.test.ts"
@@ -2019,6 +2037,42 @@
   "no-contact: one extra tick is allowed": {
     "attention": "tests/attention/anti-patterns.test.ts"
   },
+  "npm: a link to a file that isn't packed passes": {
+    "scripts": "scripts/test/check-pack.test.ts"
+  },
+  "npm: a link to another package's file passes": {
+    "scripts": "scripts/test/check-pack.test.ts"
+  },
+  "npm: a package needs one exact version of another": {
+    "scripts": "scripts/test/packages.test.ts"
+  },
+  "npm: a package points to its source": {
+    "scripts": "scripts/test/packages.test.ts"
+  },
+  "npm: a private package goes out": {
+    "scripts": "scripts/test/packages.test.ts"
+  },
+  "npm: an action is pinned by its tag": {
+    "scripts": "scripts/test/workflows.test.ts"
+  },
+  "npm: another job can prove to npm who it is": {
+    "scripts": "scripts/test/workflows.test.ts"
+  },
+  "npm: every link starts from the package's root": {
+    "scripts": "scripts/test/check-pack.test.ts"
+  },
+  "npm: only inline links count": {
+    "scripts": "scripts/test/check-pack.test.ts"
+  },
+  "npm: publish doesn't wait for CI": {
+    "scripts": "scripts/test/workflows.test.ts"
+  },
+  "npm: the packed files go out without the proof": {
+    "scripts": "scripts/test/workflows.test.ts"
+  },
+  "of two looks on one tick the first wins": {
+    "unit": "packages/core/test/attention.test.ts"
+  },
   "one agent's success answers every agent's failure": {
     "unit": "packages/core/test/clips.test.ts"
   },
@@ -2312,7 +2366,7 @@
     "unit": "packages/core/test/rhythms.test.ts"
   },
   "rhythms: a creature's blink options are ignored": {
-    "unit": "packages/behaviors/test/rhythms.test.ts"
+    "unit": "packages/core/test/blink.test.ts"
   },
   "rhythms: a creature's breathing options are ignored": {
     "unit": "packages/core/test/rhythms.test.ts"
@@ -2411,6 +2465,9 @@
   "runtime.send keeps the fields it doesn't know": {
     "unit": "packages/core/test/runtime.test.ts"
   },
+  "runtime.send rejects only an empty agent": {
+    "unit": "packages/core/test/runtime.test.ts"
+  },
   "selection plays a clip that isn't eligible": {
     "unit": "packages/core/test/selection.test.ts"
   },
@@ -2437,7 +2494,7 @@
     "unit": "packages/core/test/selection.test.ts"
   },
   "session.start keeps open turns": {
-    "unit": "packages/core/test/attention.test.ts"
+    "unit": "packages/core/test/work.test.ts"
   },
   "session.start keeps the do gate": {
     "unit": "packages/core/test/clips.test.ts"
@@ -2462,6 +2519,12 @@
     "unit": "packages/behaviors/test/smile.test.ts"
   },
   "smile stops at its limit with a corner": {
+    "unit": "packages/behaviors/test/smile.test.ts"
+  },
+  "smile takes a limit past the edge": {
+    "unit": "packages/behaviors/test/smile.test.ts"
+  },
+  "smile takes a negative gain": {
     "unit": "packages/behaviors/test/smile.test.ts"
   },
   "strongly moves the affect less than clearly": {
@@ -2783,6 +2846,9 @@
   "the audio renderer plays a syllable that arrives while the output isn't running": {
     "unit": "packages/renderer-web-audio/test/renderer.test.ts"
   },
+  "the audio renderer plays into a closed output": {
+    "unit": "packages/renderer-web-audio/test/renderer.test.ts"
+  },
   "the audio renderer schedules a start in the past": {
     "unit": "packages/renderer-web-audio/test/renderer.test.ts"
   },
@@ -2962,6 +3028,9 @@
   },
   "the eyes dart during a shift": {
     "unit": "packages/core/test/gaze.test.ts"
+  },
+  "the failure gate drops a do against pleasant": {
+    "unit": "packages/core/test/clips.test.ts"
   },
   "the first passing do of a tick wins": {
     "unit": "packages/core/test/clips.test.ts"

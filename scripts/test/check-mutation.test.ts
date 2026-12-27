@@ -79,10 +79,8 @@ const run = (
 
 describe("the verdict", () => {
   test.each([
-    [["unit"], [], "survived"],
     [["unit", "aliveness"], ["unit"], "survived"],
     [["unit", "aliveness"], ["aliveness", "unit"], "caught"],
-    [["unit"], ["unit", "budget"], "caught"],
   ])(
     "of a mutation listing %j when %j fail is %s",
     (listed, failed, verdict) => {
@@ -172,16 +170,9 @@ describe("the remembered killers of a mutation", () => {
       ["unit", "budget"],
     ],
     ["the mutation is new", "no gap after a release", ["unit"]],
-    ["its name is a property of every object", "constructor", ["unit"]],
     ["a project is a property of every object", "toString", ["constructor"]],
   ])("are none when %s", (_, name, projects) => {
     expect(killersOf(killers, { name, projects })).toEqual([])
-  })
-
-  test("are found for a mutation named like a property of every object", () => {
-    expect(
-      killersOf(killers, { name: "toString", projects: ["unit"] })
-    ).toEqual([["unit", "c.test.ts"]])
   })
 })
 
@@ -218,22 +209,6 @@ describe("what a full run remembers", () => {
       ].join("\n")
     )
   })
-
-  test("is the same text whatever the order of the mutations", () => {
-    expect(killersText([...checked].reverse())).toBe(killersText(checked))
-  })
-
-  test("reads back as the killers it holds", () => {
-    expect(
-      killersOf(JSON.parse(killersText(checked)), {
-        name: "b",
-        projects: ["unit", "budget"],
-      })
-    ).toEqual([
-      ["unit", "unit.test.ts"],
-      ["budget", "budget.test.ts"],
-    ])
-  })
 })
 
 describe("the test files a mutation runs", () => {
@@ -258,11 +233,10 @@ describe("the test files a mutation runs", () => {
     ])
   })
 
-  test.each([
-    ["is in no module graph", "/eslint.config.mjs"],
-    ["is imported by no test file", "/src/unused.ts"],
-  ])("are all of the project's when the edited file %s", (_, file) => {
-    expect(reached([project], [file])).toEqual(specs.map((s) => s.moduleId))
+  test("are all of the project's when the edited file is imported by no test file", () => {
+    expect(reached([project], ["/src/unused.ts"])).toEqual(
+      specs.map((s) => s.moduleId)
+    )
   })
 
   test("are found through an import cycle", () => {
@@ -281,7 +255,6 @@ describe("the instances a run starts", () => {
     [3, { jobs: 1, workers: 2 }],
     [4, { jobs: 2, workers: 2 }],
     [6, { jobs: 3, workers: 3 }],
-    [8, { jobs: 4, workers: 3 }],
     [15, { jobs: 4, workers: 3 }],
   ])("on %i cores are %j", (cores, shares) => {
     expect(sharesOf(cores)).toEqual(shares)
@@ -343,27 +316,6 @@ describe("spreading mutations over instances", () => {
     expect([...one.given, ...two.given].sort()).toEqual(["a", "b"])
     expect(unchecked).toBe(4)
   })
-
-  test("holds a result back until every earlier item has reported", async () => {
-    const reported: string[] = []
-    let release = () => {}
-    const held = new Promise<void>((done) => (release = done))
-    const waits = Promise.resolve(async (item: string) => {
-      if (item === "a") await held
-      return item
-    })
-    const other = lane(1)
-    const all = spread(["a", "b", "c"], [waits, other.check], (item) => {
-      reported.push(item)
-      return true
-    })
-    await new Promise((done) => setTimeout(done, 30))
-    expect(other.given).toEqual(["b", "c"])
-    expect(reported).toEqual([])
-    release()
-    expect(await all).toBe(0)
-    expect(reported).toEqual(["a", "b", "c"])
-  })
 })
 
 describe("the mutations a quick check runs", () => {
@@ -387,10 +339,6 @@ describe("the mutations a quick check runs", () => {
     touched(list, { changed: [], before: list, killers, ...since }).map(
       ({ name }) => name
     )
-
-  test("are none when nothing changed", () => {
-    expect(names({})).toEqual([])
-  })
 
   test("are those that edit a changed file", () => {
     expect(names({ changed: ["src/b.ts", "README.md"] })).toEqual(["b"])

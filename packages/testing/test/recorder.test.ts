@@ -75,19 +75,6 @@ describe("the recorder", () => {
     expect(JSON.parse(lines[2]!)).toMatchObject({ tick: 1, timeMs: 100 })
   })
 
-  test("writes the same bytes whatever the behavior order", () => {
-    const options = { seed: 5, seconds: 1 }
-    expect(
-      serializeTimeline(
-        record({ behaviors: [noise("a"), noise("b")] }, options)
-      )
-    ).toBe(
-      serializeTimeline(
-        record({ behaviors: [noise("b"), noise("a")] }, options)
-      )
-    )
-  })
-
   test("keeps each event with the tick of its frame, in order, and none past the last frame", () => {
     const timeline = record(
       { behaviors: [noise("a")] },

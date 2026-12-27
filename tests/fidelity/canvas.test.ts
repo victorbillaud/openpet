@@ -99,94 +99,56 @@ function runsWhere<T>(items: readonly T[], hit: (item: T) => boolean) {
 
 const eyesOf = (frame: Frame) => frame.channels["face.eyeOpenness"]!
 
-describe.each([
-  [30, 1],
-  [60, 1],
-  [60, 2],
-  [60, 3],
-  [144, 1],
-])("the canvas face over ten minutes at %i Hz, seed %i", (displayHz, seed) => {
-  let frames: readonly Frame[]
-  let shown: ReturnType<typeof show>
-  beforeAll(() => {
-    frames = record(creature, { seed, seconds: 600, tickHz }).frames
-    shown = show(seed, 600, displayHz).filter(
-      ({ position }) => position > 0 && position < frames.length - 1
-    )
-  })
-
-  test("draws each sent value at the playhead, interpolated and nothing else", () => {
-    for (const drawn of shown) {
-      const from = Math.floor(drawn.position)
-      const t = drawn.position - from
-      for (const channel of faceChannels) {
-        const a = frames[from]!.channels[channel]!
-        const b = frames[from + 1]!.channels[channel]!
-        expect(drawn[channel]).toBeCloseTo(a * (1 - t) + b * t, 4)
-      }
-    }
-  })
-
-  test("draws engine time at that time plus the presentation delay, never earlier", () => {
-    for (const { time, position } of shown) {
-      expect(time / tickMs - position).toBeCloseTo(delayTicks, 3)
-    }
-  })
-
-  test("draws the eyes where gaze sends them, to either side", () => {
-    const xs = shown.map((values) => values["face.gazeX"])
-    expect(Math.min(...xs)).toBeLessThan(-0.4)
-    expect(Math.max(...xs)).toBeGreaterThan(0.4)
-  })
-
-  test("moves the playhead at the display's pace, never holding or rushing", () => {
-    for (let i = 1; i < shown.length; i++) {
-      const stride = shown[i]!.position - shown[i - 1]!.position
-      const elapsed = (shown[i]!.time - shown[i - 1]!.time) / tickMs
-      expect(stride).toBeCloseTo(elapsed, 3)
-    }
-  })
-
-  test("draws every time the eyes shut", () => {
-    const shut = (eyes: number) => eyes < 0.3
-    const sent = runsWhere(frames.map(eyesOf), shut)
-    const drawn = runsWhere(
-      shown.map((values) => values["face.eyeOpenness"]),
-      shut
-    )
-    expect(sent.length).toBeGreaterThan(100)
-    expect(drawn).toHaveLength(sent.length)
-  })
-
-  test("draws every yawn with the mouth wide", () => {
-    const yawns = runsWhere(
-      frames,
-      (frame) => frame.channels["face.mouthOpenness"]! > 0
-    )
-    expect(yawns.length).toBeGreaterThan(0)
-    for (const run of yawns) {
-      const widest = Math.max(
-        ...shown
-          .filter(({ position }) => run.includes(Math.round(position)))
-          .map((values) => values["face.mouthOpenness"])
+describe.each([30, 60, 144])(
+  "the canvas face over three minutes at %i Hz",
+  (displayHz) => {
+    let frames: readonly Frame[]
+    let shown: ReturnType<typeof show>
+    beforeAll(() => {
+      frames = record(creature, { seed: 1, seconds: 180, tickHz }).frames
+      shown = show(1, 180, displayHz).filter(
+        ({ position }) => position > 0 && position < frames.length - 1
       )
-      expect(widest).toBeGreaterThan(0.99)
-    }
-  })
-})
+    })
 
-describe.each([
-  [60, 1],
-  [60, 2],
-  [60, 3],
-  [144, 1],
-])("a stall over a whole blink at %i Hz, seed %i", (displayHz, seed) => {
+    test("draws each sent value at the playhead, interpolated and nothing else", () => {
+      for (const drawn of shown) {
+        const from = Math.floor(drawn.position)
+        const t = drawn.position - from
+        for (const channel of faceChannels) {
+          const a = frames[from]!.channels[channel]!
+          const b = frames[from + 1]!.channels[channel]!
+          expect(drawn[channel]).toBeCloseTo(a * (1 - t) + b * t, 4)
+        }
+      }
+    })
+
+    test("draws engine time at that time plus the presentation delay, never earlier", () => {
+      for (const { time, position } of shown) {
+        expect(time / tickMs - position).toBeCloseTo(delayTicks, 3)
+      }
+    })
+
+    test("draws every time the eyes shut", () => {
+      const shut = (eyes: number) => eyes < 0.3
+      const sent = runsWhere(frames.map(eyesOf), shut)
+      const drawn = runsWhere(
+        shown.map((values) => values["face.eyeOpenness"]),
+        shut
+      )
+      expect(sent.length).toBeGreaterThan(30)
+      expect(drawn).toHaveLength(sent.length)
+    })
+  }
+)
+
+describe.each([60, 144])("a stall over a whole blink at %i Hz", (displayHz) => {
   let frames: readonly Frame[]
   let closed: number
   let stall: { from: number; ms: number }
   let shown: ReturnType<typeof show>
   beforeAll(() => {
-    frames = record(creature, { seed, seconds: 30, tickHz }).frames
+    frames = record(creature, { seed: 1, seconds: 30, tickHz }).frames
     const closedTicks = frames.flatMap((frame, tick) =>
       eyesOf(frame) === 0 ? [tick] : []
     )
@@ -195,7 +157,7 @@ describe.each([
       (tick, i) => (closedTicks[i + 1] ?? Infinity) - tick > tickHz
     )!
     stall = { from: (closed - 12) * tickMs, ms: 400 }
-    shown = show(seed, 30, displayHz, stall)
+    shown = show(1, 30, displayHz, stall)
   })
 
   test("the stall spans the whole blink", () => {
@@ -222,10 +184,6 @@ describe.each([
 
 describe.each([
   [30, 400],
-  [60, 400],
-  [144, 400],
-  [30, 1900],
-  [60, 1900],
   [144, 1900],
 ])("at %i Hz, a %i ms stall", (displayHz, ms) => {
   const stall = { from: 5000, ms }

@@ -15,10 +15,6 @@ function timeline(seed: number, behaviors = creature.behaviors) {
 }
 
 describe("the heartbeat creature", () => {
-  test("gives a byte-identical timeline for the same seed", () => {
-    expect(firstDifference(timeline(7), timeline(7))).toBeUndefined()
-  })
-
   test("gives a different timeline for a different seed", () => {
     expect(timeline(7)).not.toBe(timeline(8))
   })

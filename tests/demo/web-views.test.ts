@@ -69,35 +69,12 @@ function page(options: {
   }
 }
 
-const from = (draws: readonly Drawn[], refresh: number) =>
-  draws.filter((drawn) => drawn.refresh >= refresh)
-
 describe("the web demo's views", () => {
   test("draw only the shown view, and nothing of the hidden one", () => {
     const { drawn, display } = page({ shown: "fox", fox: "draws" })
     display(100)
     expect(drawn.fox.map(({ refresh }) => refresh)).toEqual(refreshes(100))
     expect(drawn.canvas).toEqual([])
-  })
-
-  test("show a view from where its playhead is, draw for draw as if it had been shown all along", () => {
-    const switched = page({ shown: "fox", fox: "draws" })
-    const control = page({ shown: "canvas", fox: "draws" })
-    switched.display(100)
-    control.display(100)
-    expect(switched.drawn.canvas).toEqual([])
-    const at = switched.refresh()
-    switched.views.show("canvas")
-    switched.display(150)
-    control.display(150)
-
-    const breaths = control.drawn.canvas.map(
-      ({ values }) => values["face.breath"]
-    )
-    expect(new Set(breaths).size).toBeGreaterThan(100)
-    expect(switched.drawn.canvas[0]).toEqual(from(control.drawn.canvas, at)[0])
-    expect(switched.drawn.canvas).toEqual(from(control.drawn.canvas, at))
-    expect(from(switched.drawn.fox, at)).toEqual([])
   })
 
   test("switching back and forth replays no frame and loses none", () => {

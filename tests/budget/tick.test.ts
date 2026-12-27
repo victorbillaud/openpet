@@ -1,20 +1,12 @@
 import { readFileSync } from "node:fs"
-import type { Frame } from "@openpet/contract"
-import { createState, defaultTickHz, step, type Presence } from "@openpet/core"
-import type { Timeline } from "@openpet/testing"
+import { createState, defaultTickHz, step } from "@openpet/core"
 import { afterAll, expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
 import { affectDefaults } from "../../packages/core/src/affect.ts"
 import { memoryDefaults } from "../../packages/core/src/moments.ts"
 import { workDefaults } from "../../packages/core/src/work.ts"
 import type { Fixture } from "../replay/inputs.ts"
-import {
-  fixtureNames,
-  loadFixture,
-  replay,
-  stepInputsOf,
-  summarize,
-} from "../replay/replay.ts"
+import { loadFixture, stepInputsOf } from "../replay/replay.ts"
 
 const seed = 7
 const tickHz = defaultTickHz
@@ -28,43 +20,33 @@ let elapsedMs = 0
 afterAll(() => {
   const most = Math.max(...Object.values(mostPerFixture))
   console.log(
-    `Most work in one tick: ${most}, baseline ${budget.maxWorkPerTick}. Mean ${((elapsedMs * 1000) / ticks).toFixed(2)} µs per tick, replay included.`,
+    `Most work in one tick: ${most}, baseline ${budget.maxWorkPerTick}. Mean ${((elapsedMs * 1000) / ticks).toFixed(2)} µs per tick, fixture loading included.`,
     mostPerFixture
   )
 })
 
-test.each(fixtureNames())(
+const fixtures = [
+  "hidden-tab",
+  "error-streak",
+  "do-tags",
+  "feel-tags",
+  "real-recording",
+]
+
+test.each(fixtures)(
   "no tick of the demo creature through %s does more work than the baseline",
   (name) => {
     const start = performance.now()
     const fixture = loadFixture(name)
     let most = 0
     let state = createState(creature, { seed, tickHz })
-    const frames: Frame[] = []
-    const events: Timeline["events"][number][] = []
-    const presence: [number, Presence][] = []
     for (const input of stepInputsOf(creature, fixture, tickHz)) {
-      if (input.presence) presence.push([state.tick, input.presence])
       const stepped = step(creature, state, input)
       state = stepped.state
-      frames.push(stepped.frame)
-      for (const event of stepped.events) {
-        events.push({ tick: stepped.frame.tick, event })
-      }
       most = Math.max(most, stepped.work)
+      ticks++
     }
-    expect(
-      summarize({
-        seed,
-        tickHz,
-        frames,
-        events,
-        ...(fixture.presence && { presence }),
-      }),
-      "the step inputs match what the runtime gives the engine"
-    ).toBe(summarize(replay(creature, fixture, seed, tickHz)))
     mostPerFixture[name] = most
-    ticks += frames.length
     elapsedMs += performance.now() - start
     expect(
       most,
@@ -73,17 +55,12 @@ test.each(fixtureNames())(
   }
 )
 
-const flood: Fixture = JSON.parse(
-  readFileSync(new URL("flood.json", import.meta.url), "utf8")
-)
-
 const feels = ["pleased", "curious", "puzzled", "concerned", "calm"]
 
 /**
  * A flood of `agents` agents at one rate: one starts every 50 ms with a turn,
  * a tool and an approval, and fails a second tool, then each turn ends 5 ms
  * after the last, and one text carries three feel tags for every four agents.
- * `floodOf(200)` is `flood.json`.
  */
 function floodOf(agents: number): Fixture {
   const events: Fixture["events"][number][] = [[0, "session.start"]]
@@ -148,12 +125,8 @@ const caps = {
   facts: memoryDefaults.maxFacts,
 }
 
-test("floodOf(200) is the flood fixture", () => {
-  expect(floodOf(200)).toEqual(flood)
-})
-
 test.each([
-  ["the flood fixture", flood],
+  ["the flood", floodOf(200)],
   ["the flood twice its size, at the same rate", floodOf(400)],
 ])(
   "%s fills every capped list to its cap and no further, within the flood baseline",

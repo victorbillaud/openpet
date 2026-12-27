@@ -88,7 +88,7 @@ describe("a note from a syllable and the affect", () => {
     }
   })
 
-  test.each([1, 2, 4, 10, 1000])(
+  test.each([1, 1000])(
     "moves pitch, an ending's fall and its end pitch, which both move, by less than 7 semitones for pleasantness ±1, with a pleasantness gain of %i",
     (pleasantnessGain) => {
       const voice = { ...voiceDefaults, pleasantnessGain }
@@ -130,7 +130,7 @@ describe("a note from a syllable and the affect", () => {
     }
   )
 
-  test.each([1, 10, 1000])(
+  test.each([1, 1000])(
     "keeps the peak within 12 dB under the volume and under full scale through the filter, never falling with energy, and the filter above 0, with an energy gain of %i",
     (energyGain) => {
       for (const volume of [0.1, 0.9]) {

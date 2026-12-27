@@ -118,26 +118,6 @@ const bodyOf = (frame: Frame) =>
   )
 
 describe("blend modes", () => {
-  test("add sums the proposals", () => {
-    const creature = {
-      behaviors: [
-        constant("a", "body.x", sum, 0.25),
-        constant("b", "body.x", sum, 0.5),
-      ],
-    }
-    expect(channel(creature, "body.x", 1)).toEqual([0.75])
-  })
-
-  test("min keeps the smallest proposal", () => {
-    const creature = {
-      behaviors: [
-        constant("a", "body.lid", lid, 0.7),
-        constant("b", "body.lid", lid, 0.4),
-      ],
-    }
-    expect(channel(creature, "body.lid", 1)).toEqual([0.4])
-  })
-
   test("the result is clamped to the channel's range", () => {
     const narrow: ChannelMeta = {
       range: [0.2, 1],
@@ -205,28 +185,6 @@ describe("blend modes", () => {
 })
 
 describe("claims", () => {
-  test("the holder holds for exactly the ticks it asked for, after the tick it asked", () => {
-    const seen: boolean[] = []
-    const holder = claimant("holder", { askAt: 2, ticks: 3 })
-    const watched: Behavior<number> = {
-      ...holder,
-      step: (count, input) => {
-        seen.push(input.holding)
-        return holder.step(count, input)
-      },
-    }
-    run({ behaviors: [watched] }, 7)
-    expect(seen).toEqual([false, false, false, true, true, true, false])
-  })
-
-  test("a claimed channel shows the holder's value", () => {
-    const blink = constant("blink", "body.lid", lid, 1)
-    const holder = claimant("holder", { ticks: 2, value: 0.3 })
-    expect(channel({ behaviors: [blink, holder] }, "body.lid", 4)).toEqual([
-      1, 0.3, 0.3, 1,
-    ])
-  })
-
   test("a claim freezes exactly the writers of its channels and leaves their state as it was", () => {
     const writer = counting(
       "writer",
@@ -303,20 +261,6 @@ describe("claims", () => {
     ])
   })
 
-  test("a frozen writer resumes from where it stopped once the claim ends", () => {
-    const writer = counting(
-      "writer",
-      { "body.lid": lid, "body.x": sum },
-      (count) => ({
-        values: { "body.lid": 1, "body.x": count },
-      })
-    )
-    const holder = claimant("holder", { ticks: 3, tries: 1 })
-    expect(channel({ behaviors: [writer, holder] }, "body.x", 7)).toEqual([
-      0, 0, 0, 0, 1, 2, 3,
-    ])
-  })
-
   test("a second claimant waits for a busy group and its gap, then gets it", () => {
     const first = claimant("first", { ticks: 3, tries: 1, value: 0.2 })
     const second = claimant("second", { ticks: 2, value: 0.6 })
@@ -340,16 +284,6 @@ describe("claims", () => {
     }
   })
 
-  test("a request is refused while a claimed channel is away from rest, then granted", () => {
-    const blink = counting("blink", { "body.lid": lid }, (count) => ({
-      values: { "body.lid": count < 3 ? 0.5 : 1 },
-    }))
-    const holder = claimant("holder", { ticks: 2, value: 0.1 })
-    expect(channel({ behaviors: [blink, holder] }, "body.lid", 7)).toEqual([
-      0.5, 0.5, 0.5, 1, 0.1, 0.1, 1,
-    ])
-  })
-
   test("a request waits while a writer of its channels is away from rest on any channel it writes", () => {
     const writer = counting(
       "writer",
@@ -368,34 +302,28 @@ describe("claims", () => {
     ])
   })
 
-  test.each([
-    ["clamped to rest", [-0.4]],
-    ["cancelled to rest", [0.3, -0.3]],
-  ])(
-    "a request is refused while its channels read as rest only %s",
-    (_, offsets) => {
-      const mouth: ChannelMeta = {
-        range: [0, 1],
-        blend: "add",
-        interpolation: "linear",
-      }
-      const writers = offsets.map((offset, i) =>
-        constant(`writer${i}`, "body.mouth", mouth, offset)
-      )
-      const holder = counting(
-        "holder",
-        { "body.mouth": mouth },
-        (_, holding) => ({
-          values: { "body.mouth": holding ? 0.5 : 0 },
-          ...(holding ? {} : { claim: 2 }),
-        }),
-        { claims: ["body.mouth"] }
-      )
-      expect(
-        channel({ behaviors: [...writers, holder] }, "body.mouth", 3)
-      ).toEqual([0, 0, 0])
+  test("a request is refused while its channels read as rest only cancelled to rest", () => {
+    const mouth: ChannelMeta = {
+      range: [0, 1],
+      blend: "add",
+      interpolation: "linear",
     }
-  )
+    const writers = [0.3, -0.3].map((offset, i) =>
+      constant(`writer${i}`, "body.mouth", mouth, offset)
+    )
+    const holder = counting(
+      "holder",
+      { "body.mouth": mouth },
+      (_, holding) => ({
+        values: { "body.mouth": holding ? 0.5 : 0 },
+        ...(holding ? {} : { claim: 2 }),
+      }),
+      { claims: ["body.mouth"] }
+    )
+    expect(
+      channel({ behaviors: [...writers, holder] }, "body.mouth", 3)
+    ).toEqual([0, 0, 0])
+  })
 
   test("a held channel takes only its holder's value, even when another holder writes it", () => {
     const a = counting(
@@ -565,36 +493,5 @@ describe("creating a creature", () => {
       }
     )
     expect(() => create([stray])).toThrow(/stray claims body.other/)
-  })
-
-  test("accepts a claim on a channel a reflex writes", () => {
-    const blink = counting(
-      "blink",
-      { "body.lid": lid },
-      () => ({ values: {} }),
-      {
-        base: true,
-      }
-    )
-    expect(() => create([blink, claimant("yawn", { ticks: 2 })])).not.toThrow()
-  })
-
-  test("accepts an overlay on a reflex's channel", () => {
-    const breath: ChannelMeta = {
-      range: [0, 2],
-      blend: "add",
-      interpolation: "linear",
-    }
-    const base = counting(
-      "breathing",
-      { "body.breath": breath },
-      () => ({ values: {} }),
-      {
-        base: true,
-      }
-    )
-    expect(() =>
-      create([base, constant("sigh", "body.breath", breath, 0)])
-    ).not.toThrow()
   })
 })

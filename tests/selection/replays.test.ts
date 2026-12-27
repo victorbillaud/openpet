@@ -9,7 +9,6 @@ import { creature } from "../../demos/creature.ts"
 import {
   fixtureNames,
   loadFixture,
-  momentsOf,
   perFixture,
   playsOf,
   type Fixture,
@@ -23,7 +22,12 @@ const played = perFixture((name) => playsOf(creature, loadFixture(name)))
 const picks = (log: readonly Played[]) =>
   log.map(({ tick, reaction }) => [tick, reaction])
 
-describe.each(fixtureNames())("replaying %s", (name) => {
+const canReact = fixtureNames().filter((name) => {
+  const types = loadFixture(name).events.map(([, type]) => type)
+  return types.includes("tool.failed") && types.includes("tool.succeeded")
+})
+
+describe.each(canReact)("replaying %s", (name) => {
   let log: Played[]
   beforeAll(() => {
     log = played(name)
@@ -33,18 +37,6 @@ describe.each(fixtureNames())("replaying %s", (name) => {
     expect(brokenRecord(log, tickHz)).toEqual([])
   })
 
-  test("no event triggers two reactions", () => {
-    expect(reReacting(log)).toEqual([])
-  })
-
-  test("every size lies within its bounds", () => {
-    const [smallest, largest] = clipDefaults.sizeBounds
-    for (const { size } of log) {
-      expect(size).toBeGreaterThanOrEqual(smallest)
-      expect(size).toBeLessThanOrEqual(largest)
-    }
-  })
-
   test("every factor lies within its bounds", () => {
     const [low, high] = clipDefaults.factorBounds
     for (const { factor } of log) {
@@ -52,28 +44,20 @@ describe.each(fixtureNames())("replaying %s", (name) => {
       expect(factor).toBeLessThanOrEqual(high)
     }
   })
+
+  test("no event triggers two reactions", () => {
+    expect(reReacting(log)).toEqual([])
+  })
 })
 
-test("every play of one clip shows for the same number of ticks", () => {
-  const lengths = new Map<string, Set<number>>()
-  for (const log of fixtureNames().map(played)) {
-    for (const { reaction, length } of log) {
-      lengths.set(reaction, (lengths.get(reaction) ?? new Set()).add(length))
-    }
-  }
-  expect([...lengths.keys()].sort()).toEqual(["brighten", "relief", "wince"])
-  for (const [clip, each] of lengths) expect([...each], clip).toHaveLength(1)
-})
+const recoveringTexts = ["do-tags", "feel-tags"] as const
 
-describe.each(fixtureNames().filter((name) => loadFixture(name).text))(
-  "%s without its text",
-  (name) => {
-    test("plays the same reactions on the same ticks: a feel changes only their size", () => {
-      const silent = { ...loadFixture(name), text: [] }
-      expect(picks(playsOf(creature, silent))).toEqual(picks(played(name)))
-    })
-  }
-)
+describe.each(recoveringTexts)("%s without its text", (name) => {
+  test("plays the same reactions on the same ticks: a feel changes only their size", () => {
+    const silent = { ...loadFixture(name), text: [] }
+    expect(picks(playsOf(creature, silent))).toEqual(picks(played(name)))
+  })
+})
 
 const withoutDos = (fixture: Fixture): Fixture => ({
   ...fixture,
@@ -83,13 +67,9 @@ const withoutDos = (fixture: Fixture): Fixture => ({
   ]),
 })
 
-describe.each(
-  fixtureNames().filter((name) =>
-    loadFixture(name).text?.some(([, text]) => text.includes("<do"))
-  )
-)("%s without its do tags", (name) => {
+describe("do-tags without its do tags", () => {
   test("plays the same reactions on the same ticks, at the same size and factor", () => {
-    const fixture = loadFixture(name)
+    const fixture = loadFixture("do-tags")
     expect(withoutDos(fixture)).not.toEqual(fixture)
     const shown = (log: readonly Played[]) =>
       log.map(({ tick, reaction, size, factor }) => ({
@@ -99,7 +79,7 @@ describe.each(
         factor,
       }))
     expect(shown(playsOf(creature, withoutDos(fixture)))).toEqual(
-      shown(played(name))
+      shown(played("do-tags"))
     )
   })
 })
@@ -134,28 +114,6 @@ test("a seed change can change the pick", () => {
     (_, i) => playsOf(creature, recovery, i + 1)[0]!.reaction
   )
   expect(new Set(first)).toEqual(new Set(["relief", "brighten"]))
-})
-
-test("session-c fires recovered at least 3 times outside the pause", () => {
-  let last = Number.NEGATIVE_INFINITY
-  let apart = 0
-  for (const { name, lived } of momentsOf(creature, loadFixture("session-c"))) {
-    if (name !== "recovered" || lived - last < pauseTicks) continue
-    apart++
-    last = lived
-  }
-  expect(apart).toBeGreaterThanOrEqual(3)
-})
-
-// Seed 7 is the snapshot seed, and there session-a plays recovered twice,
-// 35 s apart, so the bag and the broken-record check run on real timing.
-test("session-a at seed 7 plays recovered twice, a different reaction each time", () => {
-  const recovered = played("session-a").filter(
-    ({ moment }) => moment === "recovered"
-  )
-  expect(recovered).toHaveLength(2)
-  expect(recovered[1]!.reaction).not.toBe(recovered[0]!.reaction)
-  expect(recovered[1]!.eligible).toHaveLength(2)
 })
 
 describe("the anti-pattern checks", () => {

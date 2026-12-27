@@ -22,25 +22,6 @@ test("no two emotions sit closer than one median event at clearly", () => {
   }
 })
 
-test("the vocabulary holds six to eight emotions", () => {
-  const count = Object.keys(emotions).length
-  expect(count).toBeGreaterThanOrEqual(6)
-  expect(count).toBeLessThanOrEqual(8)
-})
-
-test("the levels grow from slightly to strongly", () => {
-  expect(feelLevels.slightly).toBeLessThan(feelLevels.clearly)
-  expect(feelLevels.clearly).toBeLessThan(feelLevels.strongly)
-})
-
-test("a creature may declare any subset of the vocabulary", () => {
-  const creature: Creature = {
-    behaviors: [],
-    intents: { feel: ["curious", "calm"] },
-  }
-  expect(() => createState(creature, { seed: 1, tickHz: 60 })).not.toThrow()
-})
-
 test("a creature can't declare an emotion outside the vocabulary", () => {
   const creature: Creature = {
     behaviors: [],

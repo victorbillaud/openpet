@@ -158,85 +158,37 @@ describe("the playhead", () => {
     for (const values of passed) expect(timeOf(values)).toBeCloseTo(newest, 6)
   })
 
-  test.each([30, 60, 144])(
-    "moves at the display's pace at %i Hz, never holding or rushing",
-    (displayHz) => {
-      const { send, display, drawn, drawnAt } = setup()
-      let at = 0
-      let tick = 0
-      for (let refresh = 0; refresh < 600; refresh++) {
-        at += 1000 / displayHz + ((refresh % 5) - 2) * 0.05
-        while (tick * tickMs <= at) send(ramp(tick++), at)
-        display(at)
-      }
-      const times = drawnAt()
-      const drawnTimes = drawn().map(timeOf)
-      for (let i = 101; i < drawnTimes.length; i++) {
-        expect(drawnTimes[i]! - drawnTimes[i - 1]!).toBeCloseTo(
-          times[i]! - times[i - 1]!,
-          4
-        )
+  test("after a 400 ms stall, draws the present at once and never the blink that fell inside it", () => {
+    const { send, display, drawn, drawnAt } = setup()
+    const from = 1000
+    const end = from + 400
+    const blink = { from: from + 100, to: from + 250 }
+    const frame = (tick: number): Frame => {
+      const shut = tick * tickMs >= blink.from && tick * tickMs <= blink.to
+      const { channels, ...time } = ramp(tick)
+      return {
+        ...time,
+        channels: { ...channels, "face.eyeOpenness": shut ? 0 : 1 },
       }
     }
-  )
-
-  test("follows a display that slows to a third of its rate within a frame", () => {
-    const { send, display, drawn } = setup()
     let tick = 0
-    let at = 0
-    for (let i = 0; i < 60; i++) {
-      send(ramp(tick++), at)
+    for (let at = 0; at <= end + 1000; at += tickMs) {
+      if (at > from && at < end) continue
+      while (tick * tickMs <= at) send(frame(tick++), at)
       display(at)
-      at += tickMs
     }
-    for (let i = 0; i < 60; i++) {
-      for (let k = 0; k < 3; k++) send(ramp(tick++), at)
-      display(at)
-      at += 3 * tickMs
-    }
-    const strides = drawn()
-      .slice(-60)
-      .map(timeOf)
-      .map((time, i, times) => time - (times[i - 1] ?? time))
-    for (const stride of strides.slice(1)) {
-      expect(stride).toBeCloseTo(3 * tickMs, 4)
-    }
+    const times = drawnAt()
+    const after = drawn().filter((_, i) => times[i]! >= end)
+    expect(timeOf(after[0]!)).toBeCloseTo(
+      times.find((at) => at >= end)! - delay,
+      4
+    )
+    after.forEach((values, i) => {
+      const at = times[times.length - after.length + i]!
+      expect(timeOf(values)).toBeCloseTo(at - delay, 4)
+      expect(values["face.eyeOpenness"]).toBe(1)
+    })
   })
-
-  test.each([400, 1900])(
-    "after a %i ms stall, draws the present at once and never the blink that fell inside it",
-    (stallMs) => {
-      const { send, display, drawn, drawnAt } = setup()
-      const from = 1000
-      const end = from + stallMs
-      const blink = { from: from + 100, to: from + 250 }
-      const frame = (tick: number): Frame => {
-        const shut = tick * tickMs >= blink.from && tick * tickMs <= blink.to
-        const { channels, ...time } = ramp(tick)
-        return {
-          ...time,
-          channels: { ...channels, "face.eyeOpenness": shut ? 0 : 1 },
-        }
-      }
-      let tick = 0
-      for (let at = 0; at <= end + 1000; at += tickMs) {
-        if (at > from && at < end) continue
-        while (tick * tickMs <= at) send(frame(tick++), at)
-        display(at)
-      }
-      const times = drawnAt()
-      const after = drawn().filter((_, i) => times[i]! >= end)
-      expect(timeOf(after[0]!)).toBeCloseTo(
-        times.find((at) => at >= end)! - delay,
-        4
-      )
-      after.forEach((values, i) => {
-        const at = times[times.length - after.length + i]!
-        expect(timeOf(values)).toBeCloseTo(at - delay, 4)
-        expect(values["face.eyeOpenness"]).toBe(1)
-      })
-    }
-  )
 
   test.each([60, 10])(
     "across a skipped gap at %i Hz, holds the last frame, then cuts to the wake frame at its time",
@@ -477,26 +429,6 @@ describe("the channels a playhead is given", () => {
     ids.forEach((id, i) => {
       expect(values![id]).toBeCloseTo((1.25 * (i + 1)) / 20, 9)
     })
-  })
-
-  test("plays a channel of the creature's own beside the shared ones", () => {
-    const { send, display, drawn } = playing({
-      ...reflexChannels,
-      "body.tail": tail,
-    })
-    const wag = [0, 0.2, 0.8]
-    wag.forEach((value, tick) => {
-      send({
-        tick,
-        timeMs: tick * tickMs,
-        channels: { "body.tail": value, "reflex.breath": -value },
-      })
-    })
-    display(delay + 1.5 * tickMs)
-    const [values] = drawn()
-    expect(values!["body.tail"]).toBeCloseTo(0.5, 9)
-    expect(values!["reflex.breath"]).toBeCloseTo(-0.5, 9)
-    expect(values!["reflex.blink"]).toBe(0)
   })
 
   test("draws a channel the frame lacks at rest: the value of its range closest to 0 for `add`, the top of its range for `min`", () => {

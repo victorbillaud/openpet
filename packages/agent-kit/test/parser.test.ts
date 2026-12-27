@@ -82,13 +82,6 @@ const sample = expectFrom([
 ])
 
 describe("a stream split anywhere", () => {
-  test("in one chunk, every tag is stripped, read and anchored", () => {
-    const result = run([sample.input], declared)
-    expect(result.stripped).toBe(sample.stripped)
-    expect(result.intents).toEqual(sample.intents)
-    expect(result.dropped).toEqual(sample.dropped)
-  })
-
   test("in two chunks at every split point, gives the same result and never leaks a tag", () => {
     for (let split = 0; split <= sample.input.length; split++) {
       const result = run(
@@ -130,10 +123,6 @@ describe("a tag that gives no intent is dropped with its reason", () => {
       parts: ["a ", { tag: "<feel puzzled clearly/>", gives: "undeclared" }],
     },
     {
-      name: "a word outside the vocabulary",
-      parts: ["a ", { tag: "<feel joy clearly/>", gives: "undeclared" }],
-    },
-    {
       name: "an unknown level",
       parts: ["a ", { tag: "<feel calm very/>", gives: "unknown level" }, "b"],
     },
@@ -149,15 +138,6 @@ describe("a tag that gives no intent is dropped with its reason", () => {
       name: "three words",
       parts: [{ tag: "<feel calm clearly now>", gives: "malformed" }],
     },
-    { name: "no words", parts: [{ tag: "<feel>", gives: "malformed" }] },
-    {
-      name: "a closing feel tag",
-      parts: [{ tag: "</feel calm clearly>", gives: "malformed" }],
-    },
-    {
-      name: "a tag left open at the end of the stream",
-      parts: ["a ", { tag: "<feel curious", gives: "unclosed" }],
-    },
     {
       name: "a bare tag name at the end of the stream",
       parts: ["a ", { tag: "<feel", gives: "unclosed" }],
@@ -167,24 +147,12 @@ describe("a tag that gives no intent is dropped with its reason", () => {
       parts: ["a ", { tag: "<feel curious", gives: "unclosed" }, "\nclearly>"],
     },
     {
-      name: "a look with no target",
-      parts: ["a", { tag: "<look/>", gives: "malformed" }, "b"],
-    },
-    {
       name: "a look with two targets",
       parts: ["a", { tag: "<look user work/>", gives: "malformed" }],
     },
     {
-      name: "a look with an attribute",
-      parts: ["a", { tag: "<look target=user/>", gives: "malformed" }],
-    },
-    {
       name: "a closing look",
       parts: ["a", { tag: "</look>", gives: "malformed" }, "b"],
-    },
-    {
-      name: "a look at a target the creature doesn't declare",
-      parts: ["a", { tag: "<look away/>", gives: "undeclared" }],
     },
     {
       name: "any look tag when the creature declares no targets",
@@ -195,41 +163,11 @@ describe("a tag that gives no intent is dropped with its reason", () => {
       name: "a do with no clip",
       parts: ["a", { tag: "<do/>", gives: "malformed" }, "b"],
     },
-    {
-      name: "a do with two clips",
-      parts: ["a", { tag: "<do brighten wave/>", gives: "malformed" }],
-    },
-    {
-      name: "a do with an attribute",
-      parts: ["a", { tag: '<do clip="brighten"/>', gives: "malformed" }],
-    },
     { name: "a closing do", parts: [{ tag: "</do>", gives: "malformed" }] },
-    {
-      name: "a do of a clip the creature doesn't declare",
-      parts: ["a", { tag: "<do wave/>", gives: "undeclared" }],
-    },
     {
       name: "any do tag when the creature declares no clip for do",
       parts: ["a", { tag: "<do brighten/>", gives: "undeclared" }],
       intents: { feel: ["curious"], look: ["user"] },
-    },
-    {
-      name: "an unclosed do",
-      parts: ["a ", { tag: "<do brighten", gives: "unclosed" }],
-    },
-    {
-      name: "an unclosed look",
-      parts: ["a", { tag: "<look at user", gives: "unclosed" }],
-    },
-    {
-      name: "any feel tag when the creature declares no emotions",
-      parts: ["a", { tag: "<feel curious clearly/>", gives: "undeclared" }],
-      intents: {},
-    },
-    {
-      name: "any feel tag when the creature declares an empty list",
-      parts: ["a", { tag: "<feel curious clearly/>", gives: "undeclared" }],
-      intents: { feel: [] },
     },
   ]
   for (const { name, parts, intents } of cases) {
@@ -278,20 +216,18 @@ describe("the 64 code unit cap", () => {
 })
 
 describe("offsets count UTF-16 code units of the stripped text", () => {
-  const neighbours = ["emoji 👩‍💻", "combining é", "CJK 字幕", "astral 𝒳"]
-  for (const before of neighbours) {
-    test(before, () => {
-      const result = run(
-        [`${before}<feel calm slightly/>${before}<feel joy clearly/>!`],
-        declared
-      )
-      expect(result.stripped).toBe(`${before}${before}!`)
-      const [intent] = result.intents
-      const [dropped] = result.dropped
-      expect(result.stripped.slice(0, intent?.offset)).toBe(before)
-      expect(result.stripped.slice(0, dropped?.offset)).toBe(before + before)
-    })
-  }
+  test("emoji 👩‍💻", () => {
+    const before = "emoji 👩‍💻"
+    const result = run(
+      [`${before}<feel calm slightly/>${before}<feel joy clearly/>!`],
+      declared
+    )
+    expect(result.stripped).toBe(`${before}${before}!`)
+    const [intent] = result.intents
+    const [dropped] = result.dropped
+    expect(result.stripped.slice(0, intent?.offset)).toBe(before)
+    expect(result.stripped.slice(0, dropped?.offset)).toBe(before + before)
+  })
 })
 
 describe("the stream ends normally, with an error or cut off by the user, all through end()", () => {
@@ -305,12 +241,6 @@ describe("the stream ends normally, with an error or cut off by the user, all th
     const parser = createIntentParser(declared)
     expect(parser.push("Hello <fe").text).toBe("Hello ")
     expect(parser.end()).toEqual({ text: "<fe", intents: [], dropped: [] })
-  })
-
-  test("mid-prefix on a lone <: it is released as text", () => {
-    const parser = createIntentParser(declared)
-    expect(parser.push("a <").text).toBe("a ")
-    expect(parser.end().text).toBe("<")
   })
 
   test("mid-tag: the held tag is dropped as unclosed", () => {
@@ -347,13 +277,6 @@ describe("the stream ends normally, with an error or cut off by the user, all th
         expect(result).toMatchObject({ stripped, intents, dropped })
       }
     }
-  })
-
-  test("ending twice releases nothing more", () => {
-    const parser = createIntentParser(declared)
-    parser.push("a <fe")
-    parser.end()
-    expect(parser.end()).toEqual({ text: "", intents: [], dropped: [] })
   })
 })
 

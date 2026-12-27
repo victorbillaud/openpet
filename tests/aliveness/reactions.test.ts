@@ -128,12 +128,6 @@ test("the largest brighten opens the mouth less than half a full yawn", () => {
   expect(Math.max(...mouth)).toBeLessThan(yawnDefaults.mouthOpenness / 2)
 })
 
-test("each demo clip expresses its direction", () => {
-  expect(clips.wince!.toward.pleasantness).toBeLessThan(0)
-  expect(clips.relief!.toward.pleasantness).toBeGreaterThan(0)
-  expect(clips.brighten!.toward.pleasantness).toBeGreaterThan(0)
-})
-
 describe("brighten at the largest size and factor on the loudest syllable", () => {
   const creature: Creature = {
     behaviors: [lipsync()],

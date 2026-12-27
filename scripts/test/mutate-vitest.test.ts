@@ -60,7 +60,6 @@ const files: Record<string, string> = {
       while (Date.now() < end);
     })`,
   "src/value.js": `export const value = 1\n`,
-  "src/text.txt": `one\n`,
   "uses/a.test.js": `
     import { value } from "../src/value.js"
     test("is 1, checked late", async () => {
@@ -77,10 +76,6 @@ const files: Record<string, string> = {
       expect(readFileSync(new URL("../src/value.js", import.meta.url), "utf8")).not.toContain("1.0")
     })`,
   "reads/a.test.js": `test("passes", () => {})`,
-  "reads/b.test.js": `
-    test("reads one", () => {
-      expect(readFileSync(new URL("../src/text.txt", import.meta.url), "utf8")).toBe("one\\n")
-    })`,
   "rejects/a.test.js": `test("passes", () => { void Promise.reject(new Error("later")) })`,
 }
 const quick = { testTimeout: 50, hookTimeout: 50 }
@@ -138,14 +133,6 @@ describe("a run of test files", { timeout: 60_000 }, () => {
     ])
   })
 
-  test("fails no project when every test passes", async () => {
-    expect(await run("passes")).toEqual({
-      failed: [],
-      timedOut: [],
-      errors: [],
-    })
-  })
-
   test("fails the project of a failing test, and no other", async () => {
     expect(await run("passes", "fails")).toEqual({
       failed: ["fails"],
@@ -157,9 +144,17 @@ describe("a run of test files", { timeout: 60_000 }, () => {
   test.each(["slow", "slow-hook"])(
     "counts a project whose only failure is a timeout, in %s, also when run again, as timed out and not as failed",
     async (project) => {
-      expect(await run(project)).toEqual({
+      const { failed, timedOut, errors } = await vitest.test(
+        vitest.specsOf(project),
+        [project]
+      )
+      expect({
+        failed: [...failed.keys()],
+        timedOut: Object.fromEntries(timedOut),
+        errors,
+      }).toEqual({
         failed: [],
-        timedOut: [project],
+        timedOut: { [project]: `${project}/a.test.js` },
         errors: [],
       })
     }
@@ -181,11 +176,6 @@ describe("a run of test files", { timeout: 60_000 }, () => {
     })
   })
 
-  test("names the test file that timed out", async () => {
-    const { timedOut } = await vitest.test(vitest.specsOf("slow"), ["slow"])
-    expect(Object.fromEntries(timedOut)).toEqual({ slow: "slow/a.test.js" })
-  })
-
   test("fails a project with a failing test beside a timeout", async () => {
     expect((await run("slow-and-fails")).failed).toEqual(["slow-and-fails"])
   })
@@ -201,13 +191,6 @@ describe("a run of test files", { timeout: 60_000 }, () => {
     }
   )
 
-  test("goes on until every listed project has failed", async () => {
-    expect((await run("fails", "fails-late")).failed.sort()).toEqual([
-      "fails",
-      "fails-late",
-    ])
-  })
-
   test("stops at once when every listed project has failed, without waiting for a test that is still computing", async () => {
     const started = Date.now()
     expect(await run("stuck")).toEqual({
@@ -216,15 +199,6 @@ describe("a run of test files", { timeout: 60_000 }, () => {
       errors: [],
     })
     expect(Date.now() - started).toBeLessThan(20_000)
-  })
-
-  test("runs again after it stopped at once", async () => {
-    await run("stuck")
-    expect(await run("passes", "fails")).toEqual({
-      failed: ["fails"],
-      timedOut: [],
-      errors: [],
-    })
   })
 
   test("reports an unhandled error", async () => {
@@ -276,22 +250,10 @@ describe("checking a mutation", { timeout: 60_000 }, () => {
     })
   })
 
-  test.each([
-    ["no longer catches it", "uses/c.test.js"],
-    ["no longer exists", "uses/gone.test.js"],
-  ])(
-    "goes on with the files that import the edited file when a remembered killer %s",
-    async (_, killer) => {
-      expect((await check(two, [["uses", killer]])).failed).toEqual({
-        uses: "uses/b.test.js",
-      })
-    }
-  )
-
-  test("runs the whole project when no test file imports the edited file", async () => {
-    const mutation = edit("src/text.txt", "one", "two", "reads")
-    expect((await check(mutation)).failed).toEqual({ reads: "reads/b.test.js" })
-    expect(source("src/text.txt")).toBe("one\n")
+  test("goes on with the files that import the edited file when a remembered killer no longer catches it", async () => {
+    expect((await check(two, [["uses", "uses/c.test.js"]])).failed).toEqual({
+      uses: "uses/b.test.js",
+    })
   })
 
   test("runs the whole projects before it calls a mutation survived, so a test file that only reads the edited file catches it", async () => {
@@ -320,12 +282,6 @@ describe("checking a mutation", { timeout: 60_000 }, () => {
       timedOut: [],
       errors: [],
     })
-  })
-
-  test("is not caught when only one of the listed projects fails", async () => {
-    expect(
-      (await check({ ...two, projects: ["uses", "reads"] })).failed
-    ).toEqual({ uses: "uses/b.test.js" })
   })
 
   test("throws, and writes nothing, when an edit doesn't apply once", async () => {

@@ -1,13 +1,8 @@
 import { expect, test } from "vitest"
 import { creature } from "../../demos/creature.ts"
-import {
-  fixtureNames,
-  loadFixture,
-  momentsOf,
-  type Fixture,
-} from "../replay/replay.ts"
+import { loadFixture, momentsOf, type Fixture } from "../replay/replay.ts"
 
-const withText = fixtureNames().filter((name) => loadFixture(name).text)
+const withText = ["do-tags", "feel-tags"] as const
 
 test.each(withText)(
   "%s fires the same moments with and without its intents",

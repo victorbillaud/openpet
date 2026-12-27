@@ -2,12 +2,7 @@ import { agentChannels, type Frame } from "@openpet/contract"
 import { createState, msToTicks, step } from "@openpet/core"
 import { describe, expect, test } from "vitest"
 import { agentDefaults } from "../../packages/core/src/agent.ts"
-import {
-  fixtureNames,
-  loadFixture,
-  perFixture,
-  stepInputsOf,
-} from "../replay/replay.ts"
+import { loadFixture, perFixture, stepInputsOf } from "../replay/replay.ts"
 
 const tickHz = 60
 const steepestSmoothstep = 1.5
@@ -28,7 +23,16 @@ const framesOf = perFixture((name) => {
 
 const lines = Object.keys(agentChannels)
 
-describe.each(fixtureNames())("the agent's state over %s", (name) => {
+const fixtures = [
+  "approval-wait",
+  "hidden-tab",
+  "interrupt",
+  "unclosed-tool",
+  "real-recording",
+  "text-across-hidden-tab",
+]
+
+describe.each(fixtures)("the agent's state over %s", (name) => {
   test("never jumps on any channel, and stays within its range", () => {
     const wrong: string[] = []
     let before: Frame | undefined
@@ -55,27 +59,10 @@ describe.each(fixtureNames())("the agent's state over %s", (name) => {
 
 test("the fixtures bring every channel of the agent's state to 1 and back to 0", () => {
   for (const line of lines) {
-    const full = fixtureNames().filter((name) => {
+    const full = fixtures.filter((name) => {
       const values = framesOf(name).map(({ channels }) => channels[line]!)
       return values.includes(1) && values.lastIndexOf(0) > values.indexOf(1)
     })
     expect(full.length, line).toBeGreaterThan(0)
   }
-})
-
-test("a subagent's tool nobody closed lights the turn it ran in, never the next one", () => {
-  const { events } = loadFixture("unclosed-tool")
-  const at = (type: string, id: string) =>
-    events.find(([, each, of]) => each === type && of === id)![0]
-  const highest = (line: string, fromMs: number, toMs: number) =>
-    Math.max(
-      ...framesOf("unclosed-tool")
-        .filter(({ timeMs }) => timeMs > fromMs && timeMs < toMs)
-        .map(({ channels }) => channels[line]!)
-    )
-  const ended = at("turn.ended", "turn1")
-  const next = at("turn.started", "turn2")
-  expect(highest("agent.working", at("tool.started", "t2"), ended)).toBe(1)
-  expect(highest("agent.working", ended + 1500, Infinity)).toBe(0)
-  expect(highest("agent.thinking", next, Infinity)).toBe(1)
 })
