@@ -1,0 +1,313 @@
+main {
+  padding: 0 0 max(env(safe-area-inset-bottom), clamp(28px, 6svh, 78px));
+  gap: clamp(28px, 7svh, 100px);
+}
+#faces {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+}
+#lineup {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  width: min(100%, 165svh, 1380px);
+}
+#faces.curves #lineup {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#faces.curves:not(.focused) #lineup {
+  width: min(100%, 201svh, 1480px);
+}
+#lineup button {
+  flex-direction: column;
+  min-width: 0;
+  cursor: zoom-in;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#lineup span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  min-height: 40px;
+  border-radius: 32px;
+  white-space: nowrap;
+}
+#detail {
+  display: none;
+}
+#faces.focused #detail {
+  display: block;
+  width: min(98%, calc(93svh - 204px), 760px);
+}
+#faces.focused #lineup {
+  width: min(100%, 350px);
+}
+#faces.curves.focused #lineup {
+  width: min(100%, 464px);
+}
+#faces.focused button {
+  cursor: pointer;
+  font-size: 0.94rem;
+  color: var(--quiet);
+}
+#faces.focused button[aria-pressed="true"] {
+  color: var(--ink);
+}
+#faces.focused button[aria-pressed="true"] span {
+  background: var(--soft);
+  font-weight: 600;
+}
+#faces.focused #lineup canvas {
+  display: none;
+}
+#faces.focused #lineup span {
+  min-height: 36px;
+  padding: 0 15px;
+}
+main:has(#faces.focused) {
+  gap: clamp(18px, 4svh, 50px);
+}
+#panel {
+  gap: 12px;
+}
+#freeze {
+  background: var(--ink);
+  color: var(--paper);
+  min-height: 50px;
+  border-radius: 32px;
+  gap: 10px;
+  width: 166px;
+  font-weight: 520;
+  letter-spacing: -0.02em;
+}
+#freeze:focus-visible {
+  outline-color: var(--ink);
+}
+#freeze svg {
+  height: 20px;
+  width: 20px;
+  color: var(--glint);
+}
+.option,
+#zoom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 9px;
+  cursor: pointer;
+  letter-spacing: -0.015em;
+  -webkit-tap-highlight-color: transparent;
+}
+.option input {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+.option input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.option:has(input:checked) {
+  color: var(--ink);
+}
+.tools {
+  gap: 20px;
+}
+#zoom {
+  min-width: 93px;
+}
+@media (hover: hover) {
+  #lineup button:hover span {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  #freeze:hover {
+    background: color-mix(in srgb, var(--ink) 88%, var(--paper));
+  }
+  .option:hover,
+  #zoom:hover {
+    color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #lineup span {
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  h1 span {
+    display: none;
+  }
+  #zoom,
+  .tools .separator {
+    display: none;
+  }
+  #faces.focused #detail {
+    width: min(100%, 46svh);
+  }
+  #faces.focused #lineup {
+    width: min(100%, 420px);
+  }
+  #faces.focused #lineup canvas {
+    display: block;
+    width: min(98%, 14svh);
+  }
+  #faces.focused #lineup span {
+    padding: 0 12px;
+  }
+  #faces.curves.focused #lineup span {
+    font-size: 0.9rem;
+    padding-inline: 8px;
+  }
+  main:has(#faces.focused) {
+    gap: clamp(20px, 5svh, 48px);
+  }
+}
+@media (max-width: 550px) {
+  h1 span {
+    display: none;
+  }
+}
+@media (max-height: 700px) {
+  main,
+  main:has(#faces.focused) {
+    gap: 3svh;
+    padding-bottom: max(env(safe-area-inset-bottom), 3svh);
+  }
+  #panel {
+    gap: 7px;
+  }
+  #lineup {
+    width: min(100%, calc(280svh - 650px));
+  }
+  #faces.curves:not(.focused) #lineup {
+    width: min(100%, calc(356svh - 856px));
+  }
+  #faces.focused #detail {
+    width: min(97%, calc(99svh - 225px));
+  }
+}
+@media (max-height: 700px) and (max-width: 680px) and (orientation: portrait) {
+  #faces.focused #detail {
+    width: min(97%, 49svh, calc(92svh - 242px));
+  }
+  #faces.focused #lineup canvas {
+    width: min(97%, 13.5svh);
+  }
+}
+@media (max-height: 444px) and (orientation: portrait) {
+  #faces.focused #lineup canvas {
+    display: none;
+  }
+  #faces.focused #detail {
+    width: min(97%, calc(99svh - 227px));
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  main,
+  main:has(#faces.focused) {
+    padding: 0 0 8px;
+    gap: 6px;
+  }
+  #panel {
+    gap: 20px;
+  }
+  #lineup {
+    width: min(100%, calc(295svh - 427px));
+  }
+  #faces.curves:not(.focused) #lineup {
+    width: min(100%, calc(389svh - 566px));
+  }
+  #faces.curves #lineup span {
+    padding-inline: 7px;
+  }
+  .tools {
+    gap: 12px;
+  }
+  #lineup span {
+    min-height: 33px;
+    font-size: 0.93rem;
+  }
+  #faces.focused #detail {
+    width: min(90%, calc(102svh - 164px), 344px);
+  }
+  #freeze {
+    width: 140px;
+    min-height: 44px;
+    font-size: 0.94rem;
+    gap: 8px;
+  }
+  #zoom {
+    min-width: 84px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) and (max-width: 665px) {
+  #panel {
+    gap: 11px;
+  }
+  .buttons {
+    gap: 6px;
+  }
+  .tools {
+    gap: 8px;
+  }
+  #zoom {
+    min-width: auto;
+  }
+  #zoom span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #zoom {
+    width: 36px;
+  }
+  #freeze {
+    width: 121px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) and (max-width: 520px) {
+  #panel {
+    display: grid;
+    gap: 0;
+  }
+  #zoom span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  #zoom {
+    width: auto;
+  }
+  #lineup {
+    width: min(100%, calc(288svh - 550px));
+  }
+  #faces.curves:not(.focused) #lineup {
+    width: min(100%, calc(388svh - 755px));
+  }
+  #faces.focused #detail {
+    width: min(90%, calc(107svh - 202px));
+  }
+}
+
+@media (max-width: 365px) {
+  #faces.curves.focused #lineup span {
+    font-size: 0.875rem;
+    padding-inline: 5px;
+  }
+}

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      name="theme-color"
+      content="#fcfbf8"
+      media="(prefers-color-scheme:light)"
+    />
+    <meta
+      name="theme-color"
+      content="#191919"
+      media="(prefers-color-scheme:dark)"
+    />
+    <title>OpenPet · First sketch</title>
+    <link rel="icon" href="../assets/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../study.css" />
+    <link rel="stylesheet" href="first.css" />
+    <script defer src="first.js"></script>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <h1>
+          <svg class="logo" viewBox="0 0 40 36" aria-hidden="true">
+            <path
+              fill="currentColor"
+              stroke="none"
+              d="M6 17c-4-1-6-4-4-7 2-4 8-3 11 0 3-1 6-1 10-1C23 5 26 0 31 1c5 1 4 7-1 11 5 3 8 8 8 13 0 8-9 10-18 10S3 33 3 26c0-3 1-6 3-9Z"
+            />
+            <path
+              d="M14 21v3m12-3v3"
+              stroke="var(--paper)"
+              stroke-width="3.3"
+            />
+          </svg>
+          <b>OpenPet</b><span>First sketch</span>
+        </h1>
+        <nav aria-label="Other views">
+          <a href="faces.html">Faces</a><a href="../index.html">Studio</a>
+        </nav>
+      </header>
+      <main>
+        <div id="pet-ear-study">
+          <div
+            class="cast"
+            role="img"
+            aria-label="One little apricot creature in pixels, soft clay and type. Each one lifts a single ear when it finds a clue."
+          >
+            <canvas
+              class="dot"
+              width="34"
+              height="30"
+              aria-hidden="true"
+            ></canvas>
+            <canvas
+              class="sun"
+              width="900"
+              height="750"
+              aria-hidden="true"
+            ></canvas>
+            <div class="type" aria-hidden="true"></div>
+          </div>
+          <div class="moments" role="group" aria-label="Try a moment">
+            <button type="button" aria-pressed="false" data-moment="quiet">
+              All quiet
+            </button>
+            <button type="button" aria-pressed="true" data-moment="clue">
+              A clue
+            </button>
+            <button type="button" aria-pressed="false" data-moment="snag">
+              A snag
+            </button>
+            <button type="button" aria-pressed="false" data-moment="done">
+              It worked
+            </button>
+          </div>
+          <div class="reader" aria-live="polite"></div>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

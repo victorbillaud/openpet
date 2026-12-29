@@ -1,0 +1,245 @@
+nav a {
+  color: var(--quiet);
+}
+main {
+  padding: 0 0 max(env(safe-area-inset-bottom), clamp(28px, 6svh, 85px));
+  gap: clamp(20px, 4.7svh, 58px);
+}
+#station {
+  --h: 340;
+  width: min(100%, 674px, calc(91svh - 160px));
+  position: relative;
+  margin: 0;
+  aspect-ratio: 368 / var(--h);
+  container-type: inline-size;
+}
+#station.compact {
+  --h: 197;
+}
+#studio {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  aspect-ratio: auto;
+}
+#name {
+  position: absolute;
+  opacity: 0;
+  cursor: text;
+  appearance: none;
+  left: 3.53261%;
+  bottom: calc(1200% / var(--h));
+  height: calc(10600% / var(--h));
+  width: 92.93478%;
+  border: 0;
+  margin: 0;
+  padding: 0 13.8%;
+  font-family: Arial, sans-serif;
+  font-weight: 500;
+  font-size: clamp(16px, 5.7065cqw, 39px);
+  text-align: center;
+  letter-spacing: 0;
+  color: var(--ink);
+  background: none;
+  border-radius: 4.5cqw;
+  caret-color: var(--violet);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#name::placeholder {
+  font-size: 0.87em;
+  color: var(--quiet);
+  opacity: 0.84;
+}
+#station.editing #name {
+  opacity: 1;
+}
+#name:focus {
+  box-shadow: inset 0 0 0 1.5px
+    color-mix(in srgb, var(--violet) 68%, transparent);
+}
+#panel {
+  gap: 12px;
+}
+#action {
+  border-radius: 32px;
+  min-height: 50px;
+  width: 168px;
+  background: var(--ink);
+  color: var(--paper);
+  gap: 9px;
+  font-weight: 520;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+}
+#action:focus-visible {
+  outline-color: var(--ink);
+}
+#action svg {
+  height: 19px;
+  width: 19px;
+  color: var(--glint);
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.tools {
+  gap: 13px;
+  font-size: 0.925rem;
+  font-weight: 450;
+}
+.tools button {
+  gap: 7px;
+  letter-spacing: -0.015em;
+}
+.tools svg {
+  width: 17px;
+  height: 17px;
+}
+#scale {
+  width: 94px;
+}
+#download {
+  min-width: 94px;
+}
+@media (hover: hover) {
+  nav a:hover,
+  .tools button:not(:disabled):hover {
+    color: var(--ink);
+  }
+  #action:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ink) 88%, var(--paper));
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .page {
+    padding-inline: 10px;
+  }
+  header {
+    padding-inline: 8px;
+  }
+  h1 span {
+    display: none;
+  }
+  nav {
+    gap: 13px;
+    font-size: 0.89rem;
+  }
+  main {
+    padding-bottom: max(env(safe-area-inset-bottom), 10svh);
+    gap: clamp(30px, 5svh, 60px);
+  }
+  #station {
+    width: min(100%, 495px, calc(86svh - 163px));
+  }
+  #panel {
+    gap: 10px;
+  }
+  #action {
+    width: 154px;
+  }
+}
+@media (max-width: 380px) {
+  h1 {
+    font-size: 1rem;
+  }
+  header {
+    padding-inline: 3px;
+  }
+  nav {
+    gap: 9px;
+    font-size: 0.875rem;
+  }
+}
+@media (max-height: 705px) {
+  #station {
+    width: min(100%, calc(100svh - 209px));
+  }
+  main {
+    padding-bottom: 18px;
+    gap: clamp(17px, 3.8svh, 28px);
+  }
+  #panel {
+    gap: 7px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  main {
+    display: flex;
+    flex-direction: row;
+    gap: 3vw;
+    padding: 0 0 12px;
+  }
+  #station {
+    width: min(calc(100% - 308px), calc(108svh - 72px));
+  }
+  #action {
+    width: 139px;
+    min-height: 45px;
+  }
+  #panel {
+    display: grid;
+    gap: 7px;
+  }
+  .buttons {
+    gap: 9px;
+  }
+  .tools {
+    gap: 10px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) and (max-width: 570px) {
+  h1 span {
+    display: none;
+  }
+  .page {
+    padding-inline: 7px;
+  }
+  header {
+    padding-inline: 10px;
+  }
+  #station {
+    width: min(calc(100% - 198px), calc(108svh - 82px));
+  }
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    justify-items: center;
+  }
+  #action {
+    grid-area: 1/1/2/3;
+  }
+  .tools {
+    display: grid;
+    gap: 0;
+  }
+  .separator {
+    display: none;
+  }
+}
+.page.keyboard {
+  min-height: var(--room);
+}
+.keyboard header,
+.keyboard .tools {
+  display: none;
+}
+.keyboard main {
+  padding: 5px 0;
+  gap: 8px;
+  flex-direction: column;
+}
+.keyboard #station {
+  width: min(100%, 520px, calc((var(--room) - 78px) * 1.08));
+}
+@media (orientation: landscape) and (min-width: 530px) {
+  .keyboard main {
+    flex-direction: row;
+    gap: 16px;
+  }
+  .keyboard #station {
+    width: min(calc(100% - 280px), calc((var(--room) - 14px) * 1.08));
+  }
+}
