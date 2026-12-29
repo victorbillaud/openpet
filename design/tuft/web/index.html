@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      name="theme-color"
+      content="#fcfbf8"
+      media="(prefers-color-scheme:light)"
+    />
+    <meta
+      name="theme-color"
+      content="#191919"
+      media="(prefers-color-scheme:dark)"
+    />
+    <title>OpenPet · Tuft in 3D, flat art and ASCII</title>
+    <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="study.css" />
+    <link rel="stylesheet" href="studio.css" />
+    <script defer src="index.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true">
+      <symbol id="play" viewBox="0 0 24 24">
+        <path
+          d="M7.5 4.5a1 1 0 0 1 1.5-.86l12 7.5a1 1 0 0 1 0 1.72l-12 7.5a1 1 0 0 1-1.5-.86Z"
+          fill="currentColor"
+          stroke="none"
+        />
+      </symbol>
+      <symbol id="pause" viewBox="0 0 24 24">
+        <path d="M8 5.5v13M16 5.5v13" stroke-width="4" />
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M6 18 18 6" />
+      </symbol>
+      <symbol id="volume" viewBox="0 0 24 24">
+        <path
+          d="M10 3.3a4.2 4.2 0 0 1 4 0l5.2 3A3.8 3.8 0 0 1 21 9.6v5a3.8 3.8 0 0 1-1.8 3.2l-5.2 3a4.2 4.2 0 0 1-4 0l-5.2-3A3.8 3.8 0 0 1 3 14.6v-5a3.8 3.8 0 0 1 1.8-3.3Z"
+        />
+        <path d="m3.7 7.3 8.3 4.8 8.3-4.8M12 12v9" />
+      </symbol>
+      <symbol id="cutout" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.3" />
+        <path d="M9 10.2V13m6-2.8V13" stroke-width="2.1" />
+      </symbol>
+      <symbol id="shell" viewBox="0 0 24 24">
+        <path d="m3.5 6 5.8 6-5.8 6M12 18h8.5" stroke-width="2.2" />
+      </symbol>
+      <symbol id="spin" viewBox="0 0 24 24">
+        <path
+          d="M16.8 7.7c2.8.8 4.7 2.4 4.7 4.3 0 2.7-4.3 4.9-9.5 4.9S2.5 14.7 2.5 12 6.8 7.1 12 7.1"
+        />
+        <circle cx="12" cy="7.1" r="2.3" fill="currentColor" stroke="none" />
+        <path d="M12 3.2v1M12 11v9.8" stroke-dasharray="1 3" />
+      </symbol>
+      <symbol id="front" viewBox="0 0 24 24">
+        <path d="M9 10v2m6-2v2m-5 3c1 1.3 3 1.3 4 0" />
+        <rect x="3" y="3" width="18" height="18" rx="8" />
+      </symbol>
+      <symbol id="replay" viewBox="0 0 24 24">
+        <path d="M9 4.3a8.3 8.3 0 1 1-4.8 5.8" />
+        <path d="M3.3 3.4v5.8h5.8" />
+      </symbol>
+      <symbol id="photo" viewBox="0 0 24 24">
+        <rect x="3" y="3.5" width="18" height="17" rx="4" />
+        <circle cx="9" cy="9.5" r="1.7" />
+        <path d="m5 19 5.5-5 2.7 2.2 4.1-4.1 3.7 3.7" />
+      </symbol>
+      <symbol id="files-icon" viewBox="0 0 24 24">
+        <path
+          d="M3 9V6.8A2.8 2.8 0 0 1 5.8 4h3.5l2.2 2.7h7A2.5 2.5 0 0 1 21 9.2v7.9a2.9 2.9 0 0 1-2.9 2.9H5.9A2.9 2.9 0 0 1 3 17.1Zm0 1h18"
+        />
+      </symbol>
+      <symbol id="small" viewBox="0 0 24 24">
+        <path d="M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6" />
+      </symbol>
+      <symbol id="large" viewBox="0 0 24 24">
+        <path d="M3 9V3h6m12 6V3h-6M3 15v6h6m12-6v6h-6" />
+      </symbol>
+    </svg>
+    <div class="page">
+      <header>
+        <h1>
+          <a
+            href="studies/play.html"
+            id="home"
+            aria-label="OpenPet, Tuft at play"
+          >
+            <svg class="logo" viewBox="0 0 40 36" aria-hidden="true">
+              <path
+                fill="currentColor"
+                stroke="none"
+                d="M6 17c-4-1-6-4-4-7 2-4 8-3 11 0 3-1 6-1 10-1C23 5 26 0 31 1c5 1 4 7-1 11 5 3 8 8 8 13 0 8-9 10-18 10S3 33 3 26c0-3 1-6 3-9Z"
+              />
+              <path
+                d="M14 21v3m12-3v3"
+                stroke="var(--paper)"
+                stroke-width="3.3"
+              />
+            </svg>
+            <b>OpenPet</b>
+          </a>
+          <span>Tuft</span>
+        </h1>
+        <div id="views" role="group" aria-label="View Tuft">
+          <button data-view="3d" type="button" aria-pressed="true">
+            <svg aria-hidden="true"><use href="#volume" /></svg>3D
+          </button>
+          <button data-view="flat" type="button" aria-pressed="false">
+            <svg aria-hidden="true"><use href="#cutout" /></svg>Flat
+          </button>
+          <button data-view="ascii" type="button" aria-pressed="false">
+            <svg aria-hidden="true"><use href="#shell" /></svg>ASCII
+          </button>
+          <button data-view="all" type="button" aria-pressed="false">
+            All three
+          </button>
+        </div>
+        <nav aria-label="Studio">
+          <a href="studies/first.html">Studies</a>
+          <button
+            id="files"
+            type="button"
+            title="Files"
+            aria-label="Files"
+            aria-haspopup="dialog"
+          >
+            <svg aria-hidden="true"><use href="#files-icon" /></svg
+            ><span>Files</span>
+          </button>
+          <a id="film" href="assets/tuft.mp4"
+            ><svg aria-hidden="true"><use href="#play" /></svg>Film</a
+          >
+        </nav>
+      </header>
+      <main>
+        <section id="deck" data-view="3d" aria-label="Tuft and a little star">
+          <div class="portrait" id="paper" hidden>
+            <canvas
+              id="flat"
+              role="img"
+              aria-label="The original flat apricot Tuft."
+            ></canvas>
+          </div>
+          <div
+            class="portrait"
+            id="orbit"
+            tabindex="0"
+            role="group"
+            aria-label="3D Tuft. Drag or use the arrow keys to turn, Home to face forward."
+            aria-describedby="shortcuts"
+          >
+            <canvas
+              id="model"
+              role="img"
+              aria-label="Tuft with a soft apricot coat and two moving tufts of hair."
+            ></canvas>
+          </div>
+          <div class="portrait" id="terminal" hidden>
+            <pre
+              id="ascii"
+              role="img"
+              aria-label="Tuft drawn in plain ASCII characters."
+            ></pre>
+          </div>
+        </section>
+        <section id="panel" aria-label="Playback">
+          <div id="transport">
+            <button type="button" id="run" title="Pause" aria-label="Pause">
+              <svg aria-hidden="true"><use href="#pause" /></svg>
+            </button>
+            <div class="timeline">
+              <input
+                id="time"
+                type="range"
+                min="0"
+                step="0.01"
+                value="0"
+                aria-label="Position in the scene"
+              />
+              <span id="clock" aria-hidden="true">0:00</span>
+            </div>
+            <button type="button" id="again" title="Replay" aria-label="Replay">
+              <svg aria-hidden="true"><use href="#replay" /></svg>
+            </button>
+            <span class="divider" aria-hidden="true"></span>
+            <button type="button" id="action">
+              <svg aria-hidden="true"><use href="#spin" /></svg
+              ><span>Spin</span>
+            </button>
+          </div>
+          <p id="hint">Drag Tuft to turn.</p>
+          <p class="reader" id="shortcuts">
+            Press Space to pause. Use 1 through 7 for stills. Press R to replay.
+          </p>
+          <div class="reader" id="report" role="status"></div>
+        </section>
+        <noscript><a href="assets/tuft.mp4">Watch the film</a></noscript>
+      </main>
+    </div>
+    <dialog id="downloads" aria-labelledby="keep">
+      <h2 id="keep">Take Tuft with you</h2>
+      <form method="dialog">
+        <button type="submit" class="dismiss" aria-label="Close files">
+          <svg aria-hidden="true"><use href="#close" /></svg>
+        </button>
+      </form>
+      <button id="save" class="file" type="button">
+        <svg aria-hidden="true"><use href="#photo" /></svg>
+        <span
+          ><strong>Save this frame</strong
+          ><span id="format">PNG with transparent background</span></span
+        >
+      </button>
+      <a class="file" href="figure.html">
+        <svg aria-hidden="true"><use href="#cutout" /></svg>
+        <span>
+          <strong>Flat animation</strong>
+          <span>Open the scene on a transparent background</span>
+        </span>
+      </a>
+      <a id="cli" class="file" href="tuft.cjs" download>
+        <svg aria-hidden="true"><use href="#shell" /></svg>
+        <span
+          ><strong>Tuft for the terminal</strong
+          ><span>Run <code>node tuft.cjs</code></span></span
+        >
+      </a>
+      <a id="glb" class="file" href="assets/tuft.glb" download>
+        <svg aria-hidden="true"><use href="#volume" /></svg>
+        <span
+          ><strong>Animated 3D model</strong
+          ><span><code>assets/tuft.glb</code></span></span
+        >
+      </a>
+    </dialog>
+    <dialog id="cinema" aria-label="Tuft in three materials">
+      <form method="dialog">
+        <button type="submit" class="dismiss" aria-label="Close film">
+          <svg aria-hidden="true"><use href="#close" /></svg>
+        </button>
+      </form>
+      <video
+        muted
+        controls
+        playsinline
+        loop
+        preload="none"
+        aria-label="A violet star hides behind Tuft. The camera circles to find it. The same performance plays in flat art, 3D and type."
+      ></video>
+    </dialog>
+  </body>
+</html>

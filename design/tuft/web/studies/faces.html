@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      name="theme-color"
+      content="#fcfbf8"
+      media="(prefers-color-scheme:light)"
+    />
+    <meta
+      name="theme-color"
+      content="#191919"
+      media="(prefers-color-scheme:dark)"
+    />
+    <title>OpenPet · Face study</title>
+    <link rel="icon" href="../assets/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../study.css" />
+    <style>
+      @media (max-width: 520px) {
+        header {
+          flex-wrap: wrap;
+          row-gap: 8px;
+        }
+        nav {
+          gap: 12px;
+          font-size: 14px;
+        }
+        nav a:first-child {
+          color: var(--ink);
+        }
+        h1 {
+          font-size: 1.04rem;
+        }
+      }
+      @media (max-width: 378px) {
+        nav {
+          width: 100%;
+          justify-content: space-between;
+        }
+      }
+    </style>
+    <script defer src="faces.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="zoom" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="7.25" />
+        <path d="m16 16 5 5M7.5 10.5h6M10.5 7.5v6" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path
+          d="M7.5 4.5a1 1 0 0 1 1.5-.86l12 7.5a1 1 0 0 1 0 1.72l-12 7.5a1 1 0 0 1-1.5-.86Z"
+          fill="currentColor"
+          stroke="none"
+        />
+      </symbol>
+      <symbol id="pause" viewBox="0 0 24 24">
+        <path d="M8 5.5v13M16 5.5v13" stroke-width="4" />
+      </symbol>
+      <symbol id="size" viewBox="0 0 24 24">
+        <path
+          d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m13-5v4a1 1 0 0 1-1 1h-4"
+        />
+        <rect
+          x="8"
+          y="8"
+          width="8"
+          height="8"
+          rx="2"
+          fill="currentColor"
+          stroke="none"
+        />
+      </symbol>
+    </svg>
+    <div class="page">
+      <header>
+        <h1>
+          <svg class="logo" viewBox="0 0 40 36" aria-hidden="true">
+            <path
+              fill="currentColor"
+              stroke="none"
+              d="M6 17c-4-1-6-4-4-7 2-4 8-3 11 0 3-1 6-1 10-1C23 5 26 0 31 1c5 1 4 7-1 11 5 3 8 8 8 13 0 8-9 10-18 10S3 33 3 26c0-3 1-6 3-9Z"
+            />
+            <path
+              d="M14 21v3m12-3v3"
+              stroke="var(--paper)"
+              stroke-width="3.3"
+            />
+          </svg>
+          <b>OpenPet</b><span>Face study</span>
+        </h1>
+        <nav aria-label="Other views">
+          <a href="./desk.html">Desk study</a>
+          <a href="./first.html">First study</a>
+          <a href="../index.html">Studio</a>
+        </nav>
+      </header>
+      <main>
+        <div id="stage" role="group">
+          <canvas id="portrait" role="img" aria-label="Cat up close"></canvas>
+          <div
+            id="trio"
+            role="group"
+            aria-label="Choose a shape for a closer look"
+          >
+            <button
+              type="button"
+              class="specimen"
+              data-shape="cat"
+              aria-label="Look closer at Cat"
+            >
+              <canvas aria-hidden="true"></canvas>
+              <span
+                >Cat<svg aria-hidden="true"><use href="#zoom" /></svg
+              ></span>
+            </button>
+            <button
+              type="button"
+              class="specimen"
+              data-shape="tuft"
+              aria-label="Look closer at Tuft"
+            >
+              <canvas aria-hidden="true"></canvas>
+              <span
+                >Tuft<svg aria-hidden="true"><use href="#zoom" /></svg
+              ></span>
+            </button>
+            <button
+              type="button"
+              class="specimen"
+              data-shape="bot"
+              aria-label="Look closer at Bot"
+            >
+              <canvas aria-hidden="true"></canvas>
+              <span
+                >Bot<svg aria-hidden="true"><use href="#zoom" /></svg
+              ></span>
+            </button>
+          </div>
+          <div id="focus-switch" role="group" aria-label="View">
+            <button type="button" data-focus="all">All three</button>
+            <button type="button" data-focus="cat">Cat</button>
+            <button type="button" data-focus="tuft">Tuft</button>
+            <button type="button" data-focus="bot">Bot</button>
+          </div>
+        </div>
+        <section id="controls" aria-label="Motion and appearance">
+          <div class="player">
+            <button
+              type="button"
+              id="autoplay"
+              aria-label="Pause sequence"
+              title="Pause sequence"
+            >
+              <svg aria-hidden="true"><use href="#pause" /></svg>
+            </button>
+            <div class="scenes" role="group" aria-label="Replay a moment">
+              <button type="button" data-scene="quiet">All quiet</button>
+              <button type="button" data-scene="clue">A clue</button>
+              <button type="button" data-scene="snag">A snag</button>
+              <button type="button" data-scene="done">It worked</button>
+            </div>
+          </div>
+          <div class="tools">
+            <div class="paints" role="group" aria-label="Color">
+              <button
+                type="button"
+                data-color="apricot"
+                aria-label="Apricot"
+                title="Apricot"
+              ></button>
+              <button
+                type="button"
+                data-color="blue"
+                aria-label="Blue"
+                title="Blue"
+              ></button>
+              <button
+                type="button"
+                data-color="mint"
+                aria-label="Mint"
+                title="Mint"
+              ></button>
+              <button
+                type="button"
+                data-color="ink"
+                aria-label="Ink"
+                title="Ink"
+              ></button>
+            </div>
+            <div class="separator" aria-hidden="true"></div>
+            <label class="picker">
+              <select id="face" aria-label="Facial features">
+                <option value="auto">Original faces</option>
+                <option value="eyes">Eyes only</option>
+                <option value="mouth">With mouths</option>
+              </select>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </label>
+            <div class="separator" aria-hidden="true"></div>
+            <button
+              type="button"
+              aria-pressed="false"
+              id="tiny"
+              title="Show 32-pixel icons"
+            >
+              <svg aria-hidden="true"><use href="#size" /></svg
+              ><span>32 px</span>
+            </button>
+          </div>
+          <div id="description" class="reader" aria-live="polite"></div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
