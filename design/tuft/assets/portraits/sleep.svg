@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-144 -166 288 288" role="img">
+  <title>Tuft · All tucked in</title>
+  <path transform="matrix(-0.75289 0.49317 0.60984 0.60885 -17.02629 -32.7092)" fill="#ffab50" d="M -7 15 C 1 -29 34 -35 57 -22 C 79 -9 68 21 45 12 C 29 6 8 11 -3 21 Z"/>
+  <path transform="matrix(0.77988 0.46553 -0.57566 0.63068 17.02629 -32.7092)" fill="#ffab50" d="M -7 15 C 1 -29 34 -35 57 -22 C 79 -9 68 21 45 12 C 29 6 8 11 -3 21 Z"/>
+  <path transform="matrix(1.06414 0 0 0.86056 0 10.3187)" fill="#ffab50" d="M0 -74C56 -74 101 -25 101 20C101 59 68 74 0 74C-68 74 -101 59 -101 20C-101 -25 -56 -74 0 -74Z"/>
+  <path transform="matrix(1.06407 -0.01033 0.01277 0.8605 -35.8297 18.92428)" fill="none" stroke="#261c1a" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round" d="M-8.2 -1.909Q0 7.138 8.2 -1.909"/>
+  <path transform="matrix(1.06407 0.01033 -0.01277 0.8605 42.21456 18.92428)" fill="none" stroke="#261c1a" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round" d="M-8.2 -1.909Q0 7.138 8.2 -1.909"/>
+  <path transform="matrix(1.06414 0 0 0.86056 3.19243 27.96014)" fill="none" stroke="#261c1a" stroke-width="4.15" stroke-linecap="round" stroke-linejoin="round" d="M-7.9 -0.566Q0 1.82 7.9 -0.566"/>
+</svg>
